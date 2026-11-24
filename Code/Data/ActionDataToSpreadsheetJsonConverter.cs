@@ -76,6 +76,7 @@ namespace RPGGame.Data
                 ? data.ScaleFormula
                 : (baseRow?.ScaleFormula ?? "");
             row.Verb = !string.IsNullOrWhiteSpace(data.Verb) ? data.Verb : (baseRow?.Verb ?? "");
+            row.Rules = !string.IsNullOrWhiteSpace(data.Rules) ? data.Rules : (baseRow?.Rules ?? "");
             row.Cost = !string.IsNullOrWhiteSpace(data.Cost) ? data.Cost : (baseRow?.Cost ?? "");
 
             row.Damage = FormatDamage(data.DamageMultiplier);

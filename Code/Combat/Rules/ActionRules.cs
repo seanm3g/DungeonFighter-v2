@@ -30,7 +30,43 @@ namespace RPGGame.Combat.Rules
         {
             public object? For;
             public string Verb = "";
+            public string Written = "";
             public IReadOnlyList<CrossWireRule> Rules = Array.Empty<CrossWireRule>();
+        }
+
+        private sealed class WrittenHolder
+        {
+            public string Text = "";
+            public IReadOnlyList<CrossWireRule> Rules = Array.Empty<CrossWireRule>();
+        }
+
+        private static readonly ConditionalWeakTable<Action, WrittenHolder> _written = new();
+
+        /// <summary>
+        /// The card's written rules (its <c>rules</c> field, <c>;</c>-separated, 2026-11-24). Only that field: no bundle or
+        /// verb-column conversion, so <see cref="VerbPresets.GetSpec"/> can read the card's CASH / DETONATE / RELEASE rule
+        /// from here without coming back through <see cref="For"/>. Unparseable rules are logged and skipped.
+        /// </summary>
+        public static IReadOnlyList<CrossWireRule> Written(Action? action)
+        {
+            string text = action?.Rules ?? "";
+            if (action == null || text.Trim().Length == 0)
+                return Array.Empty<CrossWireRule>();
+            var holder = _written.GetOrCreateValue(action);
+            if (holder.Text != text)
+            {
+                var list = new List<CrossWireRule>();
+                foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (CrossWireRule.Parse(part, action.Name ?? "action") is { } rule)
+                        list.Add(rule);
+                    else
+                        RPGGame.DebugLogger.WriteCombatDebug("ActionRules", $"{action.Name}: rule '{part}' does not parse and is ignored");
+                }
+                holder.Rules = list;
+                holder.Text = text;
+            }
+            return holder.Rules;
         }
 
         private static readonly ConditionalWeakTable<Action, Holder> _cache = new();
@@ -49,11 +85,12 @@ namespace RPGGame.Combat.Rules
         {
             var bundles = action?.Triggers?.Bundles;
             string verb = action?.Verb ?? "";
-            if (action == null || ((bundles == null || bundles.Count == 0) && verb.Length == 0))
+            string written = action?.Rules ?? "";
+            if (action == null || ((bundles == null || bundles.Count == 0) && verb.Length == 0 && written.Trim().Length == 0))
                 return Array.Empty<CrossWireRule>();
             var holder = _cache.GetOrCreateValue(action);
             object key = (object?)bundles ?? verb;
-            if (!ReferenceEquals(holder.For, key) || holder.Verb != verb)
+            if (!ReferenceEquals(holder.For, key) || holder.Verb != verb || holder.Written != written)
             {
                 var list = new List<CrossWireRule>();
                 foreach (var bundle in bundles ?? new List<ActionTriggerBundle>())
@@ -61,9 +98,11 @@ namespace RPGGame.Combat.Rules
                         list.AddRange(Convert(action, bundle));
                 if (FromVerb(action) is { } verbRule)
                     list.Add(verbRule);
+                list.AddRange(Written(action));
                 holder.Rules = list;
                 holder.For = key;
                 holder.Verb = verb;
+                holder.Written = written;
                 foreach (string raw in Unsupported(action))
                     RPGGame.DebugLogger.WriteCombatDebug("ActionRules",
                         $"{action.Name}: trigger mechanic '{raw}' has no rule form and is ignored");

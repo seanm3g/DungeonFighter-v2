@@ -123,6 +123,29 @@ Each phase ends green: tests pass, plus the equivalence check from phase 0.
 - **Saves don't store card columns.** Saves keep card names only: `comboStripActionNames`, and each item's `gearAction` (`"SLAM"`). Phase 5 needs no save migration.
 - **A behaviour worth checking:** WIND UP's next-action bank reaches +100% (`N[DAMAGE_MOD100]`) when grants pile up before a card spends them. The snapshot records today's behaviour as it is; whether stacking is intended is a design question.
 
+## Phase 1 progress (2026-11-24)
+
+**Done: GRANT and TOTAL**
+- **GRANT:** `GRANT stat n[%] [FOR swing | rolls [k] | slots [k] | fight | dungeon] [timing] [PER …]` (`CrossWires.ParseGrant`).
+  - Each span parses onto the engine its older spelling already used, so NEXT, BUFF and SWING keep working unchanged and become spellings of GRANT:
+    - rolls (the default) = NEXT, a TURN group
+    - fight / dungeon = BUFF, the fight / dungeon timing bags
+    - swing = SWING, the card pre-damage pass
+  - New: `FOR slots k` is an ACTION grant placed by the card deposit (`ActionExecutionFlow.DepositActionCadenceGroup`). The deposit gained an optional `layerCount` and `amplifyCrit`: a rule's count must not read the swinging card's own duration, and `Fire` has already crit-amplified the amount.
+  - Timing words: RAMP / DECAY / CHARGE, IFTAG, PERTAG, SLOT, DELAY, EVERY, PERSLOT, SLOTIF, UNTILMISS.
+  - Stats: everything a card grants, now including WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE and DISADVANTAGE; fight/dungeon grants take DAMAGE, SPEED and so on as well.
+- **TOTAL:** a new self key, the attack total. **Correction to the gap list:** ROLL already reads the natural die face, so no NATROLL is needed. NATURAL SEVEN becomes `IF ROLL=7`, and ROLL FIFTEEN becomes `IF TOTAL=15`.
+- **CRITFACE stays its own verb.** It sets the crit face for the fight rather than adding a bonus, so it isn't a GRANT span (another correction to the gap list).
+- **Checks:**
+  - GrantVerb tests: 21 pass. Full suite: 420 suites pass.
+  - CARDSNAP against the baseline: all 233 identical.
+  - Seeded DUNGEONSIM, last commit vs this build (worktree), L13 and L40 (8 heroes, 20 dungeons): text and JSON identical. Skill and item rules are unchanged.
+
+**Left in phase 1**
+- **Card verbs (CASH, DETONATE, RELEASE) aren't rule verbs yet.** They run from the card's `verb` column in the damage calculator, before armor (`VerbPresets`). They need a rule form (`-> CASH …`), dispatched in the card pre-damage pass as SWING is.
+- **Convert cards aren't plain CASH.** `materialScale` runs `MaterialSetController`'s convert: it spends the whole bank, pays the class primary stat, and pays damage flat or percent depending on the patch knobs `MaterialConvertPercentPerUnit` / `…ByKeyword`, then raises ONCASH. Either a `CONVERT` verb that calls that path, or CASH with a convert payout. A per-unit rate on CASH alone would not reproduce it.
+- **Cost (D3) and the one-offs (D6)** wait on your decisions.
+
 ## Decisions for you
 
 - **D1 When card rules fire.** Today, effects fire when the card's slot fires, which is a landed action roll. Proposal: they stay card rules that fire on the card's own swing, with `ONCONNECT` as the default WHEN (a bare effect line with no WHEN means ONCONNECT).

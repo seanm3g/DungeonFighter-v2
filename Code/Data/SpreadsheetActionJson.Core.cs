@@ -83,6 +83,10 @@ namespace RPGGame.Data
         [JsonPropertyName("verb")]
         public string Verb { get; set; } = "";
 
+        /// <summary>Card rules (2026-11-24, card rules plan): rule strings in the item / skill grammar, <c>;</c>-separated, that fire on this card's own swing (<see cref="RPGGame.Combat.Rules.ActionRules"/>).</summary>
+        [JsonPropertyName("rules")]
+        public string Rules { get; set; } = "";
+
         /// <summary>Action cost paid when it resolves (<c>HP 5</c> = 5% max HP); see <see cref="RPGGame.ActionCost"/>.</summary>
         [JsonPropertyName("cost")]
         public string Cost { get; set; } = "";

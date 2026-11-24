@@ -517,8 +517,11 @@ namespace RPGGame.Actions.Execution
         /// <see cref="CadenceTiming"/> picks the start slot (slot / delay), scales per application (ramp / decay / perSlot),
         /// gates on this action's slot (slotIf), or keeps the old all-on-one-action burst (shape charge).
         /// </summary>
+        /// <param name="layerCount">GRANT ... FOR slots k (rules): the rule's k, instead of the swinging card's own duration.</param>
+        /// <param name="amplifyCrit">False when the caller already amplified the amount (rule grants).</param>
         internal static void DepositActionCadenceGroup(
-            Character hero, Action selected, ActionAttackBonusGroup group, List<Action> comboActions, int previewSlot)
+            Character hero, Action selected, ActionAttackBonusGroup group, List<Action> comboActions, int previewSlot,
+            int? layerCount = null, bool amplifyCrit = true)
         {
             var timing = group.Timing;
             int n = comboActions.Count;
@@ -526,14 +529,22 @@ namespace RPGGame.Actions.Execution
             if (timing != null && !timing.SlotIfHolds(sourceSlot, n))
                 return;
             double perSlot = (timing?.PerSlot == true ? sourceSlot + 1 : 1) * (timing?.PerTagFactor(comboActions, hero) ?? 1)
-                * CritAmplifier.For(hero); // Q7: a crit's ACTION grants are amplified
+                * (amplifyCrit ? CritAmplifier.For(hero) : 1); // Q7: a crit's ACTION grants are amplified
+            int Requested() => layerCount ?? ActionCadenceDurationResolver.GetRequestedLayerCount(selected, group);
+            int Granted()
+            {
+                if (layerCount == null)
+                    return ActionCadenceDurationResolver.ResolveGrantedLayers(selected, group, comboActions, selected);
+                int remaining = ActionUtilities.CountRemainingComboActionsAfter(selected, comboActions);
+                return remaining >= 0 ? Math.Min(layerCount.Value, remaining) : layerCount.Value;
+            }
             if (perSlot <= 0)
                 return;
 
             if (timing?.IsCharge == true)
             {
                 // Charge: all copies on the next combo action (clipped at strip end, the pre-2026-11-15 ACTION ×N).
-                int layers = ActionCadenceDurationResolver.ResolveGrantedLayers(selected, group, comboActions, selected);
+                int layers = Granted();
                 if (layers > 0)
                     hero.Effects.AccumulatePendingActionCadenceBank(CadenceTiming.Scale(group.Bonuses, perSlot), layers, previewSlot);
                 return;
@@ -542,19 +553,19 @@ namespace RPGGame.Actions.Execution
             // Explicit placement (slot / delay) may wrap the strip into the next combo cycle.
             if (!string.IsNullOrWhiteSpace(timing?.Slot) || (timing?.Delay ?? 0) > 0)
             {
-                int requested = Math.Max(1, ActionCadenceDurationResolver.GetRequestedLayerCount(selected, group));
+                int requested = Math.Max(1, Requested());
                 SpreadActionCadence(hero, group, timing, sourceSlot, n, requested, perSlot);
                 return;
             }
 
             // "Next N actions": clipped to the slots left in this combo cycle (a finisher's ×N grants nothing,
             // but its ×1 "next action" carries to the next cycle's opener).
-            int granted = ActionCadenceDurationResolver.ResolveGrantedLayers(selected, group, comboActions, selected);
+            int granted = Granted();
             if (granted <= 0)
             {
                 // Playtest 11-21: a "Next action" (×1) grant from the finisher carries to the next cycle's opener
                 // (previewSlot wraps to slot 0) instead of vanishing — WIND UP last on the starter strip did nothing.
-                if (n > 0 && ActionCadenceDurationResolver.GetRequestedLayerCount(selected, group) <= 1)
+                if (n > 0 && Requested() <= 1)
                     hero.Effects.AccumulatePendingActionCadenceBank(CadenceTiming.Scale(group.Bonuses, perSlot), 1, previewSlot);
                 return;
             }

@@ -171,6 +171,7 @@ namespace RPGGame.Data
             actionData.KeywordScale = spreadsheet.KeywordScale ?? "";
             actionData.ScaleFormula = spreadsheet.ScaleFormula ?? "";
             actionData.Verb = spreadsheet.Verb ?? "";
+            actionData.Rules = spreadsheet.Rules ?? "";
             actionData.Cost = spreadsheet.Cost ?? "";
 
             // Combo properties: hero actions use the combo strip; environment hazards override below.

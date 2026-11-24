@@ -54,6 +54,8 @@ namespace RPGGame
         public string ScaleFormula { get; set; } = "";
         /// <summary>Verb preset spec (<c>CASH FULLEST 75</c>, <c>DETONATE 100</c>, …); see <see cref="VerbPresets"/>.</summary>
         public string Verb { get; set; } = "";
+        /// <summary>Card rules (2026-11-24, card rules plan): rule strings in the item / skill grammar, <c>;</c>-separated, that fire on this card's own swing (<see cref="RPGGame.Combat.Rules.ActionRules"/>).</summary>
+        public string Rules { get; set; } = "";
         /// <summary>Cost paid when the action resolves (<c>HP 5</c> = 5% max HP); see <see cref="ActionCost"/>.</summary>
         public string Cost { get; set; } = "";
         public bool CausesBleed { get; set; }

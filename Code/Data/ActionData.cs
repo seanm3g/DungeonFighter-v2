@@ -28,6 +28,9 @@ namespace RPGGame
         public string ScaleFormula { get; set; } = "";
         [JsonPropertyName("verb")]
         public string Verb { get; set; } = "";
+        /// <summary>Card rules (2026-11-24, card rules plan): rule strings in the item / skill grammar, <c>;</c>-separated, that fire on this card's own swing (<see cref="RPGGame.Combat.Rules.ActionRules"/>).</summary>
+        [JsonPropertyName("rules")]
+        public string Rules { get; set; } = "";
         [JsonPropertyName("cost")]
         public string Cost { get; set; } = "";
         [JsonPropertyName("length")]

@@ -100,6 +100,10 @@ namespace RPGGame
         public bool Once { get; init; }
         /// <summary>NEXT: how many of your next rolls get the bonus (FOR n).</summary>
         public int Turns { get; init; } = 1;
+        /// <summary>CASH payout (<c>DAMAGE</c>, <c>HEAL</c>, an attribute or a store id), from <c>INTO x</c>.</summary>
+        public string Into { get; init; } = "DAMAGE";
+        /// <summary>GRANT timing options (slot, delay, shape, every, perSlot, slotIf, untilMiss, ifTag, perTag) for roll / slot grants.</summary>
+        public CadenceTiming? Timing { get; init; }
         /// <summary>NEXT: RAMP / DECAY shape over <see cref="Turns"/>.</summary>
         public string? Shape { get; init; }
         /// <summary>NEXT: the bonus waits for (and only counts down on) an action with this tag (IFTAG tag).</summary>
@@ -131,7 +135,7 @@ namespace RPGGame
         /// <summary>Triggered verbs. SPEND store n|all takes from a store (raising ONCASH); NEXTROLL n makes your next natural
         /// roll that face (2026-11-18).</summary>
         public static readonly string[] TriggeredVerbs =
-            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "CRITFACE", "SWING" };
+            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
         public static readonly string[] StripOps =
             { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable" };
@@ -147,13 +151,14 @@ namespace RPGGame
         public static readonly string[] AttributeStats = { "STR", "AGI", "TEC", "INT" };
         /// <summary>What NEXT can grant on your next roll(s).</summary>
         public static readonly string[] NextStats =
-            { "DAMAGE", "SPEED", "AMP", "MULTIHIT", "HIT", "COMBO", "CRIT", "ACCURACY", "STR", "AGI", "TEC", "TECH", "INT" };
+            { "DAMAGE", "SPEED", "AMP", "MULTIHIT", "HIT", "COMBO", "CRIT", "ACCURACY", "STR", "AGI", "TEC", "TECH", "INT",
+              "WEAPONDAMAGE", "WEAPONSPEED", "ADVANTAGE", "DISADVANTAGE" };
         /// <summary>Statuses POTENCY can scale (the hero's damage-over-time on foes).</summary>
         public static readonly string[] PotencyStatuses = { "bleed", "burn", "poison", "acid" };
         public static readonly string[] BuffStats = { "STR", "AGI", "TECH", "TEC", "INT", "HIT", "COMBO", "CRIT", "ACCURACY" };
         public static readonly string[] Exemptions = { "STREAK", "COMBO" };
         internal static readonly string[] SelfKeys =
-            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "STR", "AGI", "TEC", "INT" };
+            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "STR", "AGI", "TEC", "INT" };
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
         private static readonly Regex Compare = new(@"^([A-Za-z_]+)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
@@ -337,6 +342,22 @@ namespace RPGGame
                     Verb = verb, Store = colon > 0 ? head + op[colon..] : head, Amount = n, Source = source, Text = spec.Trim()
                 };
             }
+            if (verb == "GRANT")
+                return ParseGrant(left[0], every, once, chance, conds, right, source, spec);
+            if (verb is "CASH" or "DETONATE" or "RELEASE")
+            {
+                // Card verbs (2026-11-24): a card's own ONCONNECT rule, read by VerbPresets like the verb column, so
+                // no gates or conditions (the column had none).
+                if (!left[0].Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) || every > 0 || once || chance > 0 || conds.Count > 0)
+                    return null;
+                if (VerbSpec.Parse(string.Join(" ", right)) is not { } verbSpec)
+                    return null;
+                return new CrossWireRule
+                {
+                    When = "ONCONNECT", Verb = verb, Store = verbSpec.Store, Amount = verbSpec.Rate, Into = verbSpec.Into,
+                    Source = source, Text = spec.Trim()
+                };
+            }
             if (verb == "CRITFACE")
             {
                 if (right.Length != 2 || !TryAmount(right[1], out double face, out bool facePct) || facePct || face < 2 || face > 20)
@@ -458,9 +479,116 @@ namespace RPGGame
             When = When, Every = Every, Once = Once, Chance = Chance, Conditions = Conditions,
             IfStore = IfStore, IfAtLeast = IfAtLeast, IfTargetStatus = IfTargetStatus,
             Verb = Verb, Store = Store, Amount = Amount * scale, Percent = Percent, Scope = Scope,
-            PerTargetStatus = PerTargetStatus, Per = Per, Turns = Turns, Shape = Shape, IfTag = IfTag, Flat = Flat,
+            PerTargetStatus = PerTargetStatus, Per = Per, Turns = Turns, Shape = Shape, IfTag = IfTag, Flat = Flat, Timing = Timing, Into = Into,
             Source = Source, Text = Text, Scale = scale
         };
+
+        /// <summary>
+        /// GRANT stat n[%] [FOR swing | rolls [k] | slots [k] | fight | dungeon] [timing] [PER ...] (2026-11-23, card rules
+        /// plan phase 1): one verb for every timed bonus. It parses onto the existing engines, so the older spellings behave
+        /// exactly as before: FOR swing = SWING (this swing, card rules), FOR rolls k = NEXT (TURN grant on your next k rolls,
+        /// the default span), FOR fight / dungeon = BUFF, FOR slots k = an ACTION grant on each of the next k strip slots
+        /// (the card cadence deposit). Timing words for rolls / slots: RAMP | DECAY | CHARGE, IFTAG t, PERTAG t, SLOT x,
+        /// DELAY n, EVERY n, PERSLOT, SLOTIF x, UNTILMISS.
+        /// </summary>
+        private static CrossWireRule? ParseGrant(string when, int every, bool once, double chance, List<RuleCondition> conds,
+            string[] right, string source, string spec)
+        {
+            if (right.Length < 3)
+                return null;
+            string stat = right[1].ToUpperInvariant();
+            if (!TryAmount(right[2], out double amount, out bool pct) || amount <= 0)
+                return null;
+            string span = "rolls";
+            int count = 1;
+            string? shape = null, ifTag = null, perTag = null, slot = null, slotIf = null;
+            int delay = 0, everyN = 0;
+            bool perSlot = false, untilMiss = false;
+            RulePer? per = null;
+            int k = 3;
+            while (k < right.Length)
+            {
+                string word = right[k].ToUpperInvariant();
+                string? next = k + 1 < right.Length ? right[k + 1] : null;
+                bool nextIsCount = next != null && int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
+                switch (word)
+                {
+                    case "FOR" when next != null:
+                        if (int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int rolls))
+                        {
+                            span = "rolls"; count = rolls; k += 2; // FOR k = rolls k (the NEXT spelling)
+                            break;
+                        }
+                        span = next.ToLowerInvariant();
+                        if (span is not ("swing" or "rolls" or "slots" or "fight" or "dungeon"))
+                            return null;
+                        k += 2;
+                        if (span is "rolls" or "slots" && k < right.Length
+                            && int.TryParse(right[k], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+                        {
+                            count = n;
+                            k++;
+                        }
+                        break;
+                    case "RAMP" or "DECAY" or "CHARGE":
+                        shape = word.ToLowerInvariant(); k++; break;
+                    case "IFTAG" when next != null:
+                        ifTag = next.ToLowerInvariant(); k += 2; break;
+                    case "PERTAG" when next != null:
+                        perTag = next.ToLowerInvariant(); k += 2; break;
+                    case "SLOT" when next != null:
+                        slot = next.ToLowerInvariant(); k += 2; break;
+                    case "SLOTIF" when next != null:
+                        slotIf = next.ToLowerInvariant(); k += 2; break;
+                    case "DELAY" when nextIsCount:
+                        delay = int.Parse(next!, CultureInfo.InvariantCulture); k += 2; break;
+                    case "EVERY" when nextIsCount:
+                        everyN = int.Parse(next!, CultureInfo.InvariantCulture); k += 2; break;
+                    case "PERSLOT":
+                        perSlot = true; k++; break;
+                    case "UNTILMISS":
+                        untilMiss = true; k++; break;
+                    case "PER" when per == null:
+                        per = ParsePer(right, ref k);
+                        if (per == null)
+                            return null;
+                        break;
+                    default:
+                        return null;
+                }
+            }
+            if (count < 1)
+                return null;
+            bool timed = span is "rolls" or "slots";
+            bool anyTiming = slot != null || slotIf != null || perTag != null || delay > 0 || everyN > 0 || perSlot || untilMiss
+                             || shape == "charge" || (span == "slots" && (shape != null || ifTag != null));
+            if (!timed && (anyTiming || shape != null || ifTag != null))
+                return null;
+            if (span == "swing" ? !SwingStats.Contains(stat) : !NextStats.Contains(stat))
+                return null;
+
+            string verb = span switch { "swing" => "SWING", "fight" or "dungeon" => "BUFF", _ => "NEXT" };
+            CadenceTiming? timing = anyTiming
+                ? new CadenceTiming
+                {
+                    Shape = shape, IfTag = ifTag, PerTag = perTag, Slot = slot, SlotIf = slotIf, Delay = delay, Every = everyN,
+                    PerSlot = perSlot, UntilMiss = untilMiss
+                }
+                : null;
+            var firstStore = conds.FirstOrDefault(c => c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
+            var firstTarget = conds.FirstOrDefault(c => c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
+            return new CrossWireRule
+            {
+                When = when, Every = every, Once = once, Chance = chance, Conditions = conds,
+                IfStore = firstStore?.Key, IfAtLeast = firstStore == null ? 0 : (int)firstStore.Value,
+                IfTargetStatus = firstTarget?.Key,
+                Verb = verb, Store = stat, Amount = amount, Percent = pct,
+                Scope = span switch { "dungeon" => "dungeon", "slots" => "slots", _ => "fight" },
+                PerTargetStatus = per?.Kind == "target" ? per.Arg : null, Per = per,
+                Turns = timed ? count : 1, Shape = shape is "ramp" or "decay" ? shape : null, IfTag = ifTag, Timing = timing,
+                Source = source, Text = spec.Trim()
+            };
+        }
 
         private static RulePer? ParsePer(string[] t, ref int k)
         {
@@ -824,6 +952,8 @@ namespace RPGGame
             }
             if (rule.Verb == "SWING")
                 return false; // this swing's bonus: only an action card's own rules, before damage (ActionRules)
+            if (rule.Verb is "CASH" or "DETONATE" or "RELEASE")
+                return false; // card verbs run through VerbPresets (damage before armor, spend on connect)
             if (rule.Verb == "SPEND")
             {
                 int max = written >= CrossWireRule.SpendAllAmount ? int.MaxValue : (int)Math.Round(written);
@@ -872,6 +1002,8 @@ namespace RPGGame
                     ActionUtilities.ApplyDamage(target, dmg);
                     return true;
                 }
+                case "NEXT" when rule.Scope == "slots":
+                    return DepositSlots(hero, rule, amount, evt);
                 case "NEXT":
                     QueueNext(hero, rule, amount);
                     return amount != 0;
@@ -880,7 +1012,7 @@ namespace RPGGame
                     int n = (int)Math.Round(amount);
                     if (n == 0)
                         return false;
-                    string stat = rule.Store.ToUpperInvariant() == "TEC" ? "TECH" : rule.Store.ToUpperInvariant();
+                    string stat = NextBonusType(rule.Store); // TEC -> TECH; GRANT ... FOR fight also takes DAMAGE, SPEED, ...
                     if (rule.When.StartsWith("ONSTATUSAPPLY", StringComparison.OrdinalIgnoreCase)
                         && stat is "STR" or "AGI" or "TECH" or "INT")
                         StatusBuffPointsGranted += n;
@@ -980,6 +1112,8 @@ namespace RPGGame
             "SPEED" => "SPEED_MOD",
             "AMP" => "AMP_MOD",
             "MULTIHIT" => "MULTIHIT_MOD",
+            "WEAPONDAMAGE" => "WEAPON_DAMAGE",
+            "WEAPONSPEED" => "WEAPON_SPEED",
             "TEC" or "TECH" => "TECH",
             var s => s
         };
@@ -990,8 +1124,8 @@ namespace RPGGame
             if (amount == 0)
                 return;
             int turns = Math.Max(1, rule.Turns);
-            CadenceTiming? timing = null;
-            if (rule.Shape != null || rule.IfTag != null)
+            CadenceTiming? timing = CadenceTiming.CloneOrNull(rule.Timing);
+            if (timing == null && (rule.Shape != null || rule.IfTag != null))
                 timing = new CadenceTiming { Shape = rule.Shape, IfTag = rule.IfTag };
             hero.Effects.TurnBonuses.Add(new ActionAttackBonusGroup
             {
@@ -1002,6 +1136,35 @@ namespace RPGGame
                 Timing = timing,
                 Bonuses = new List<ActionAttackBonusItem> { new() { Type = NextBonusType(rule.Store), Value = amount } }
             });
+        }
+
+        /// <summary>
+        /// GRANT ... FOR slots k: an ACTION grant placed like a card's cadence bundle (each of the next k strip slots, or as
+        /// its timing says), from the slot of the card being swung. No card on the strip = nothing to place.
+        /// </summary>
+        private static bool DepositSlots(Character hero, CrossWireRule rule, double amount, CombatEvent? evt)
+        {
+            if (amount == 0)
+                return false;
+            var card = evt?.Action ?? ActionRules.Swinging(hero);
+            var combo = ActionUtilities.GetComboActions(hero);
+            if (card == null || combo.Count == 0)
+                return false;
+            int count = Math.Max(1, rule.Turns);
+            var group = new ActionAttackBonusGroup
+            {
+                Keyword = CadenceKeywords.Action,
+                CadenceType = CadenceKeywords.Action,
+                Count = count,
+                Total = count,
+                Timing = CadenceTiming.CloneOrNull(rule.Timing),
+                Bonuses = new List<ActionAttackBonusItem> { new() { Type = NextBonusType(rule.Store), Value = amount } }
+            };
+            int previewSlot = ActionUtilities.GetNextComboSlotForPendingBonuses(hero, card, combo);
+            // amount is already crit-amplified by Fire; the layer count is the rule's, not the swinging card's duration.
+            RPGGame.Actions.Execution.ActionExecutionFlow.DepositActionCadenceGroup(hero, card, group, combo, previewSlot,
+                layerCount: count, amplifyCrit: false);
+            return true;
         }
 
         // ------------------------------------------------------------------ PER sources
@@ -1099,6 +1262,7 @@ namespace RPGGame
             "SPENT" => eventAmount,
             "LENGTH" => (evt?.Action ?? action)?.Length ?? 0,
             "ROLL" => evt?.NaturalRollValue ?? 0,
+            "TOTAL" => evt?.RollValue ?? 0,
             "LASTROLL" => LastRoll(hero),
             "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
             "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
@@ -1665,6 +1829,10 @@ namespace RPGGame
                 "RETRIGGER" => rule.Store.Replace("retrigger_", "repeat your ").Replace("slot:", "slot ") + " action",
                 "CRITFACE" => $"crit on natural {rule.Amount:0}+ this fight",
                 "SWING" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% {rule.Store.ToLowerInvariant()} this swing{per}",
+                "CASH" => $"cashes {(FullestStore.IsToken(rule.Store) ? "your fullest store" : rule.Store)} at {rule.Amount:0.#}%"
+                          + (rule.Into == CashPayout.Damage ? "" : $" into {rule.Into}"),
+                "DETONATE" => $"detonates the target's largest status at {rule.Amount:0.#}%",
+                "RELEASE" => $"every queued buff lands on this action at +{rule.Amount:0.#}%",
                 "REFLECT" => (rule.Flat ? $"deal {rule.Amount:0.##} damage back" : $"deal {rule.Amount:0.##}% of it back") + per,
                 "BUFF" => $"+{rule.Amount:0.##} {rule.Store.ToUpperInvariant()}{per} for the {rule.Scope}",
                 "NEXT" => DescribeNext(rule, per),
@@ -1712,6 +1880,8 @@ namespace RPGGame
             string target = rule.IfTag != null ? $"your next {rule.IfTag} action" : "your next action";
             if (rule.Turns > 1)
                 target = rule.IfTag != null ? $"your next {rule.Turns} {rule.IfTag} actions" : $"your next {rule.Turns} actions";
+            if (rule.Scope == "slots")
+                target = rule.Turns > 1 ? $"each of the next {rule.Turns} strip slots" : "the next strip slot";
             string shape = rule.Shape == "ramp" ? " (ramping)" : rule.Shape == "decay" ? " (fading)" : "";
             return $"+{rule.Amount:0.##}{unit} {stat}{per} on {target}{shape}";
         }
@@ -1774,6 +1944,7 @@ namespace RPGGame
                     "DISTINCT" => $"materials worn{cmp}",
                     "TURN" => $"turn{cmp}",
                     "HITSTREAK" => $"hit streak{cmp}",
+                    "TOTAL" => $"roll total{cmp}",
                     "STR" or "AGI" or "TEC" or "INT" => $"{c.Key}{cmp}",
                     _ => c.Op.Length == 0 ? $"with {c.Key} up" : c.Op == ">=" ? $"with {c.Key} {c.Value:0.##}+" : $"{c.Key}{cmp}"
                 }

@@ -104,7 +104,16 @@ namespace RPGGame
         {
             string raw = action?.Verb ?? "";
             if (raw.Length == 0)
-                return null;
+            {
+                // A card rule `ONCONNECT -> CASH ... | DETONATE n | RELEASE n` (2026-11-24) is the same spec as the verb
+                // column: it runs where the column did (damage before armor, the spend on connect, RELEASE in selection).
+                var rule = RPGGame.Combat.Rules.ActionRules.Written(action)
+                    .FirstOrDefault(r => r.Verb is "CASH" or "DETONATE" or "RELEASE");
+                if (rule == null)
+                    return null;
+                string n = rule.Amount.ToString(CultureInfo.InvariantCulture);
+                raw = rule.Verb == "CASH" ? $"CASH {rule.Store} {n} INTO {rule.Into}" : $"{rule.Verb} {n}";
+            }
             lock (_lock)
             {
                 if (!_cache.TryGetValue(raw, out var spec))
