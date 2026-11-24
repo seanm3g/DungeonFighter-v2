@@ -200,7 +200,7 @@ namespace RPGGame.Tests.Unit
             foreach (string name in new[] { "VENOM COAT", "OPEN VEIN", "STOKE", "CORRODE", "DAZE", "BRACE" })
             {
                 var data = ActionLoader.GetActionData(name);
-                TestBase.AssertTrue(data != null && VerbSpec.Parse(data.Verb)?.Kind == VerbKind.Apply
+                TestBase.AssertTrue(data != null && VerbPresets.GetSpec(data)?.Kind == VerbKind.Apply
                     && data.Tags.Any(t => t.Equals("action", StringComparison.OrdinalIgnoreCase)), $"{name} is an APPLY action in the gear pool", ref _run, ref _passed, ref _failed);
             }
         }
@@ -296,7 +296,7 @@ namespace RPGGame.Tests.Unit
                          "RESTORE", "SURGE", "BULWARK", "GRIT TEETH", "CENTER", "BLOODLET", "QUICKEN", "IGNITE", "LAY BARE", "STEEL NERVE" })
             {
                 var data = ActionLoader.GetActionData(name);
-                TestBase.AssertTrue(data != null && VerbSpec.Parse(data.Verb) != null, $"{name} loads with a valid verb", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(data != null && VerbPresets.GetSpec(data) != null, $"{name} loads with a valid verb (column or card rule)", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(data != null && data.Tier <= 3 && data.Tags.Any(t => t == "action"), $"{name} is in play (tier <= 3, action gear pool)", ref _run, ref _passed, ref _failed);
             }
         }

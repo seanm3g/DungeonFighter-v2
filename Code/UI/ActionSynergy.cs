@@ -82,7 +82,7 @@ namespace RPGGame.UI
             AddIf(action.CausesConfusion, "confusion");
             AddIf(action.CausesAbsorb, "absorb");
 
-            string text = (action.Description ?? "") + " " + (action.Verb ?? "");
+            string text = (action.Description ?? "") + " " + (action.Verb ?? "") + " " + (action.Rules ?? "");
             if (text.Trim().Length > 0)
             {
                 foreach (string word in WordSplit.Split(text))

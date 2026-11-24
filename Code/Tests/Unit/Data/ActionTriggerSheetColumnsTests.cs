@@ -212,6 +212,15 @@ namespace RPGGame.Tests.Unit.Data
                 }
             }
 
+            // 2026-11-24: demo cards moved their triggers into card rules (`rules`); an event heard there counts too.
+            foreach (var data in RPGGame.ActionLoader.GetAllActionData())
+                foreach (var rule in RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name))
+                {
+                    string when = rule.When ?? "";
+                    int c = when.IndexOf(':');
+                    covered.Add(ActionTriggerSheetColumns.CanonicalWhen(c >= 0 ? when[..c] : when));
+                }
+
             // ONHIT (normal hits only) has no demo row: HIT HEAL was removed because strip slots 2+ only run on combo rolls,
             // so a normal-hit trigger could only ever fire from slot 1.
             var noDemoRow = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ONHIT" };

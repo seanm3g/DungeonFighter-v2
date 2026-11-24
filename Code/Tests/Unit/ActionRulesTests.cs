@@ -53,7 +53,9 @@ namespace RPGGame.Tests.Unit
                 if (RPGGame.Data.EnemyActionCatalog.TryCreate(enemy) is { } a)
                     actions.Add(a);
             var withBundles = actions.Where(a => a.Triggers?.Bundles?.Any(b => b != null && b.IsEnabled) == true).ToList();
-            TestBase.AssertTrue(withBundles.Count >= 25, $"live actions with trigger bundles found ({withBundles.Count})",
+            // 2026-11-24: hero cards carry their triggers as card rules; trigger bundles remain on enemy kits.
+            int withRules = actions.Count(a => ActionRules.Written(a).Count > 0);
+            TestBase.AssertTrue(withBundles.Count + withRules >= 25, $"live actions with triggers found ({withBundles.Count} bundles, {withRules} written)",
                 ref _run, ref _passed, ref _failed);
             var missing = withBundles.SelectMany(a => ActionRules.Unsupported(a).Select(m => $"{a.Name}:{m}")).ToList();
             TestBase.AssertEqual("", string.Join(", ", missing), "every live bundle mechanic has a rule form", ref _run, ref _passed, ref _failed);

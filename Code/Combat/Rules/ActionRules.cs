@@ -55,18 +55,36 @@ namespace RPGGame.Combat.Rules
             var holder = _written.GetOrCreateValue(action);
             if (holder.Text != text)
             {
-                var list = new List<CrossWireRule>();
-                foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    if (CrossWireRule.Parse(part, action.Name ?? "action") is { } rule)
-                        list.Add(rule);
-                    else
-                        RPGGame.DebugLogger.WriteCombatDebug("ActionRules", $"{action.Name}: rule '{part}' does not parse and is ignored");
-                }
-                holder.Rules = list;
+                holder.Rules = ParseWritten(text, action.Name);
                 holder.Text = text;
             }
             return holder.Rules;
+        }
+
+        private static readonly Dictionary<string, IReadOnlyList<CrossWireRule>> _parsedWritten = new(StringComparer.Ordinal);
+
+        /// <summary>A card's <c>rules</c> text parsed (cached per text + card), for readers that hold loader data.</summary>
+        public static IReadOnlyList<CrossWireRule> ParseWritten(string? text, string? source)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return Array.Empty<CrossWireRule>();
+            string key = (source ?? "") + "|" + text;
+            lock (_parsedWritten)
+            {
+                if (_parsedWritten.TryGetValue(key, out var cached))
+                    return cached;
+            }
+            var list = new List<CrossWireRule>();
+            foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (CrossWireRule.Parse(part, source ?? "action") is { } rule)
+                    list.Add(rule);
+                else
+                    RPGGame.DebugLogger.WriteCombatDebug("ActionRules", $"{source}: rule '{part}' does not parse and is ignored");
+            }
+            lock (_parsedWritten)
+                _parsedWritten[key] = list;
+            return list;
         }
 
         private static readonly ConditionalWeakTable<Action, Holder> _cache = new();
@@ -194,7 +212,8 @@ namespace RPGGame.Combat.Rules
         /// <c>ONCONNECT -> ADD resource n</c> on the hero (haste, fortify, …), as the verb preset did.</summary>
         public static CrossWireRule? FromVerb(Action action)
         {
-            var spec = VerbPresets.GetSpec(action);
+            // The verb column only: a written APPLY rule is already one of the card's rules.
+            var spec = string.IsNullOrWhiteSpace(action.Verb) ? null : VerbSpec.Parse(action.Verb);
             if (spec is not { Kind: VerbKind.Apply } || !Stores.TryGet(spec.Store, out var def))
                 return null;
             int n = Math.Max(1, (int)Math.Round(spec.Rate));

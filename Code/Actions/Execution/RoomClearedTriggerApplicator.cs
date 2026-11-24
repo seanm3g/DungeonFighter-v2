@@ -50,6 +50,14 @@ namespace RPGGame.Actions.Execution
 
         private static bool ActionHasRoomsClearedTrigger(Action action)
         {
+            // Card rules (2026-11-24): ONROOMSCLEARED[:n] -> ...
+            foreach (var rule in RPGGame.Combat.Rules.ActionRules.Written(action))
+            {
+                string when = rule.When ?? "";
+                int c = when.IndexOf(':');
+                if (ActionTriggerGate.NormalizeToken(c >= 0 ? when[..c] : when) == "ONROOMSCLEARED")
+                    return true;
+            }
             if (action.Triggers?.Bundles != null)
             {
                 foreach (var bundle in action.Triggers.Bundles)

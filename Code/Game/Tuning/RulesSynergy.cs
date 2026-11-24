@@ -166,6 +166,28 @@ namespace RPGGame.Tuning
                     if (parts.Length > 1)
                         f["fx:" + parts[1].ToLowerInvariant()] = 1;
                 }
+                // Card rules (2026-11-24) carry what the verb / heroHeal / onCrit / onKill columns did.
+                string rulesText = Str(row, "rules");
+                if (rulesText.Length > 0)
+                {
+                    if (VerbPresets.VerbTextFromRules(rulesText, name) is { } ruleVerb
+                        && ruleVerb.StartsWith("APPLY ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var parts = ruleVerb.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length > 1)
+                            f["fx:" + parts[1].ToLowerInvariant()] = 1;
+                    }
+                    foreach (var rule in RPGGame.Combat.Rules.ActionRules.ParseWritten(rulesText, name))
+                    {
+                        if (rule.Verb == "HEAL")
+                            f["heal"] = 1;
+                        string when = rule.When ?? "";
+                        int c = when.IndexOf(':');
+                        string token = TriggerEvents.TryGet(c >= 0 ? when[..c] : when, out var def, out _) ? def.Token : when;
+                        if (token == "ONCRITICAL") f["oncrit"] = 1;
+                        if (token == "ONKILL") f["onkill"] = 1;
+                    }
+                }
                 double grants = GrantMultiplier(Str(row, "cadenceBundlesJson"));
                 if (grants > 0)
                 {
@@ -354,7 +376,7 @@ namespace RPGGame.Tuning
         /// </summary>
         public static double VerbSynergy(Character hero, string actionName)
         {
-            var spec = VerbSpec.Parse(ActionLoader.GetActionData(actionName)?.Verb);
+            var spec = VerbPresets.GetSpec(ActionLoader.GetActionData(actionName));
             if (spec == null || !Data.VerbWeights.TryGetValue(spec.Kind.ToString(), out double w) || w == 0)
                 return 0;
             var formed = FormedSets(hero);
@@ -410,7 +432,7 @@ namespace RPGGame.Tuning
             });
             bool Tagged(string tag) => strip.Any(a => HasTag(a, tag));
             bool Spends(string store) => keywords.Contains(store, StringComparer.OrdinalIgnoreCase)
-                || strip.Any(a => string.Equals(VerbSpec.Parse(ActionLoader.GetActionData(a)?.Verb)?.Store, store, StringComparison.OrdinalIgnoreCase));
+                || strip.Any(a => string.Equals(VerbPresets.GetSpec(ActionLoader.GetActionData(a))?.Store, store, StringComparison.OrdinalIgnoreCase));
             int total = 0, met = 0;
             void Need(bool ok) { total++; if (ok) met++; }
             foreach (string text in RPGGame.Data.ItemGeneration.BaseModifierRoller.SplitRules(node.CrossWire))
@@ -470,7 +492,7 @@ namespace RPGGame.Tuning
                 int n = others.Count(o => HasTag(o, timing.PerTag)) + (HasTag(action, timing.PerTag) ? 1 : 0);
                 delta += grant * (n - 1);
             }
-            var spec = VerbSpec.Parse(ActionLoader.GetActionData(action)?.Verb);
+            var spec = VerbPresets.GetSpec(ActionLoader.GetActionData(action));
             if (spec != null && Data.VerbWeights.TryGetValue(spec.Kind.ToString(), out double w) && w != 0)
             {
                 if (spec.Kind == VerbKind.Release)
@@ -501,7 +523,7 @@ namespace RPGGame.Tuning
             // Payoffs after their appliers.
             foreach (string a in strip)
             {
-                var spec = VerbSpec.Parse(ActionLoader.GetActionData(a)?.Verb);
+                var spec = VerbPresets.GetSpec(ActionLoader.GetActionData(a));
                 if (spec is not { Kind: VerbKind.Cash } || !IsStatusStore(spec.Store))
                     continue;
                 string fx = "fx:" + spec.Store.ToLowerInvariant();
@@ -521,7 +543,7 @@ namespace RPGGame.Tuning
             }
             // RELEASE last.
             foreach (string a in strip)
-                if (VerbSpec.Parse(ActionLoader.GetActionData(a)?.Verb)?.Kind == VerbKind.Release)
+                if (VerbPresets.GetSpec(ActionLoader.GetActionData(a))?.Kind == VerbKind.Release)
                 {
                     s.Remove(a);
                     s.Add(a);

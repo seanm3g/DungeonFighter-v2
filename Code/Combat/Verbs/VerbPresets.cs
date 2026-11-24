@@ -100,20 +100,41 @@ namespace RPGGame
         private static readonly Dictionary<string, VerbSpec?> _cache = new(StringComparer.Ordinal);
         private static readonly object _lock = new();
 
-        public static VerbSpec? GetSpec(Action? action)
+        /// <summary>The card's verb: its verb column, else the verb its written rules state (2026-11-24, see <see cref="VerbTextFromRules"/>).</summary>
+        public static VerbSpec? GetSpec(Action? action) => SpecFor(action?.Verb, action?.Rules, action?.Name);
+
+        /// <summary>Same read on loader data (bot and pricing read <see cref="ActionData"/>).</summary>
+        public static VerbSpec? GetSpec(ActionData? data) => SpecFor(data?.Verb, data?.Rules, data?.Name);
+
+        /// <summary>
+        /// The verb a card's written rules state: a CASH / DETONATE / RELEASE rule first, else a plain
+        /// <c>ONCONNECT -> APPLY status n</c> (on the target) or <c>ONCONNECT -> ADD resource n</c> (on the hero), which is
+        /// what the APPLY verb column ran as. Null when the rules state none.
+        /// </summary>
+        internal static string? VerbTextFromRules(string? rules, string? source)
         {
-            string raw = action?.Verb ?? "";
-            if (raw.Length == 0)
+            var written = RPGGame.Combat.Rules.ActionRules.ParseWritten(rules, source);
+            var verbRule = written.FirstOrDefault(r => r.Verb is "CASH" or "DETONATE" or "RELEASE");
+            if (verbRule != null)
             {
-                // A card rule `ONCONNECT -> CASH ... | DETONATE n | RELEASE n` (2026-11-24) is the same spec as the verb
-                // column: it runs where the column did (damage before armor, the spend on connect, RELEASE in selection).
-                var rule = RPGGame.Combat.Rules.ActionRules.Written(action)
-                    .FirstOrDefault(r => r.Verb is "CASH" or "DETONATE" or "RELEASE");
-                if (rule == null)
-                    return null;
-                string n = rule.Amount.ToString(CultureInfo.InvariantCulture);
-                raw = rule.Verb == "CASH" ? $"CASH {rule.Store} {n} INTO {rule.Into}" : $"{rule.Verb} {n}";
+                string n = verbRule.Amount.ToString(CultureInfo.InvariantCulture);
+                return verbRule.Verb == "CASH" ? $"CASH {verbRule.Store} {n} INTO {verbRule.Into}" : $"{verbRule.Verb} {n}";
             }
+            var apply = written.FirstOrDefault(r =>
+                r.When.Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) && r.Every == 0 && !r.Once && r.Chance == 0
+                && r.Conditions.Count == 0 && r.Per == null
+                && Stores.TryGet(r.Store, out var def)
+                && (r.Verb == "APPLY" ? def.Kind == StoreKind.Status : r.Verb == "ADD" && def.Kind == StoreKind.Resource));
+            return apply == null ? null : $"APPLY {apply.Store} {apply.Amount.ToString(CultureInfo.InvariantCulture)}";
+        }
+
+        private static VerbSpec? SpecFor(string? verbColumn, string? rules, string? source)
+        {
+            string raw = verbColumn ?? "";
+            if (raw.Length == 0)
+                raw = VerbTextFromRules(rules, source) ?? "";
+            if (raw.Length == 0)
+                return null;
             lock (_lock)
             {
                 if (!_cache.TryGetValue(raw, out var spec))

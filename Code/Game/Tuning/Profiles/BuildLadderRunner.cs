@@ -513,7 +513,7 @@ namespace RPGGame.Tuning.Profiles
             max = Math.Max(1, max);
             if (strip.Count <= max)
                 return strip;
-            bool IsConvert(string n) => ActionLoader.GetActionData(n) is { } d && !string.IsNullOrWhiteSpace(d.ScaleFormula);
+            bool IsConvert(string n) => RPGGame.Data.MaterialBuildsLoader.FindByConvertAction(n) != null;
             var order = Enumerable.Range(0, strip.Count)
                 .OrderBy(i => string.Equals(strip[i], basic, StringComparison.OrdinalIgnoreCase) ? 0 : IsConvert(strip[i]) ? 1 : 2)
                 .ThenBy(i => i)

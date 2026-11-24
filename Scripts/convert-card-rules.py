@@ -9,6 +9,7 @@ one column family at a time, and removes the columns it moved. CARDSNAP judges e
 Families:
   verb     the verb column: CASH / DETONATE / RELEASE as card verb rules, APPLY as APPLY (statuses) or ADD (hero resources)
   scale    materialScale / keywordScale / scaleFormula: dead copies of the convert defaults, dropped
+  aab      actionAttackBonusesJson: a load-time cache of the cadence bundle + stat columns, dropped
   bundles  triggerBundlesJson (+ the old onCrit / onKill / onMiss / onRoomsCleared / onRollValue / triggerConditions cells
            that mirror it); a heal bundle also takes the card's heal (heroHeal + its `heal` cadence bundle)
 
@@ -152,7 +153,15 @@ def convert_bundles(row, log):
     return True
 
 
-FAMILIES = (("verb", convert_verb), ("scale", convert_scale), ("bundles", convert_bundles))
+def convert_aab(row, log):
+    """actionAttackBonusesJson: rebuilt at load from the cadence bundle + stat columns (dropping it changes no card)."""
+    if "actionAttackBonusesJson" not in row:
+        return False
+    del row["actionAttackBonusesJson"]
+    return True
+
+
+FAMILIES = (("verb", convert_verb), ("scale", convert_scale), ("bundles", convert_bundles), ("aab", convert_aab))
 
 
 def main():

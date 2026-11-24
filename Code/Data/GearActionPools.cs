@@ -9,7 +9,7 @@ namespace RPGGame.Data
     /// Class actions carry a class tag (barbarian / warrior / rogue / wizard) or a weapon tag (mace / sword / dagger / wand);
     /// hybrid actions carry both of their classes' tags; neutral actions carry neither.
     /// Never on gear: weapon starter attacks (startingweapon / weapon_basic / required), <c>unique</c> rows and material
-    /// set converts (granted by the worn set, <see cref="ActionData.MaterialScale"/>).
+    /// set converts (granted by the worn set: the action a MaterialBuilds.json row names as its convertAction).
     /// The item roller (<see cref="ItemGeneration.ItemRoller"/>) picks gear actions: weapons lean to their own class's actions,
     /// every other slot draws from the whole pool, tilted by the item's influence tags.
     /// </summary>
@@ -60,7 +60,7 @@ namespace RPGGame.Data
 
         /// <summary>False for starter attacks, <c>unique</c> rows and material set converts.</summary>
         public static bool CanRollOnGear(ActionData? data) =>
-            data == null || (!IsBasicAttack(data.Tags) && string.IsNullOrWhiteSpace(data.MaterialScale));
+            data == null || (!IsBasicAttack(data.Tags) && MaterialBuildsLoader.FindByConvertAction(data.Name) == null);
 
         /// <summary>The hero's class tags for <paramref name="item"/>: <paramref name="heroClassTags"/>, else the weapon's own class.</summary>
         public static IReadOnlyCollection<string> ResolveClassTags(Item item, IReadOnlyCollection<string>? heroClassTags)
