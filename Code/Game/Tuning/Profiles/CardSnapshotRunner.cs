@@ -120,6 +120,23 @@ namespace RPGGame.Tuning.Profiles
                     full.Append(text);
                     summary.AppendLine($"enemy:{kit}\t{Hash(text)}");
                 }
+
+                // Tooltip pass (--tooltips): what the player reads on each card, from a fixed L30 hero. Compare the same build
+                // on two data sets to see what a data change does to card text.
+                if (TuningCliArgs.HasFlag(args, "--tooltips"))
+                {
+                    foreach (var card in cards)
+                    {
+                        var hero = new Character("TooltipHero", level);
+                        var action = ActionLoader.GetAction(card.Name);
+                        var lines = action == null
+                            ? new List<string> { "(no action)" }
+                            : RPGGame.CombatActionStripBuilder.BuildActionTooltipLinesForAction(hero, action, 80, 60, includeExtendedDetails: true);
+                        string text = $"## tip:{card.Name}\n" + string.Join("\n", lines) + "\n";
+                        full.Append(text);
+                        summary.AppendLine($"tip:{card.Name}\t{Hash(text)}");
+                    }
+                }
             }
             finally
             {

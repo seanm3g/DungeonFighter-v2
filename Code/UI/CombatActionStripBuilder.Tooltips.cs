@@ -554,7 +554,35 @@ namespace RPGGame
             foreach (var summary in ItemTriggerBundleDisplay.FormatSummaries(action.Triggers?.Bundles))
                 AddSegment(segments, summary);
 
+            foreach (string line in CardRuleLines(action))
+                AddSegment(segments, line);
+
             return segments;
+        }
+
+        /// <summary>
+        /// The card's written rules (2026-11-24) as trigger lines, "On crit: heal 10 HP". The card's verb rule is left out:
+        /// the verb line already shows it.
+        /// </summary>
+        internal static IEnumerable<string> CardRuleLines(Action action)
+        {
+            var rules = RPGGame.Combat.Rules.ActionRules.Written(action);
+            if (rules.Count == 0)
+                yield break;
+            string? verbText = string.IsNullOrWhiteSpace(action.Verb) ? VerbPresets.VerbTextFromRules(action.Rules, action.Name) : null;
+            bool applyVerbSkipped = false;
+            foreach (var rule in rules)
+            {
+                if (rule.Verb is "CASH" or "DETONATE" or "RELEASE")
+                    continue;
+                if (!applyVerbSkipped && verbText != null && verbText.StartsWith("APPLY ", StringComparison.OrdinalIgnoreCase)
+                    && rule.Verb is "APPLY" or "ADD" && verbText.Split(' ')[1].Equals(rule.Store, StringComparison.OrdinalIgnoreCase))
+                {
+                    applyVerbSkipped = true;
+                    continue;
+                }
+                yield return CrossWires.Describe(rule); // "On crit: heal 10 HP"
+            }
         }
 
         /// <summary>

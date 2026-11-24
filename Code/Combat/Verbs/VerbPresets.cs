@@ -111,6 +111,9 @@ namespace RPGGame
         /// <c>ONCONNECT -> APPLY status n</c> (on the target) or <c>ONCONNECT -> ADD resource n</c> (on the hero), which is
         /// what the APPLY verb column ran as. Null when the rules state none.
         /// </summary>
+        /// <summary>Hero resources the APPLY verb could grant (fight counters such as salvage / loaded are not verbs).</summary>
+        private static readonly HashSet<string> VerbResources = new(StringComparer.OrdinalIgnoreCase) { "harden", "fortify", "focus", "haste", "temphp" };
+
         internal static string? VerbTextFromRules(string? rules, string? source)
         {
             var written = RPGGame.Combat.Rules.ActionRules.ParseWritten(rules, source);
@@ -124,7 +127,7 @@ namespace RPGGame
                 r.When.Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) && r.Every == 0 && !r.Once && r.Chance == 0
                 && r.Conditions.Count == 0 && r.Per == null
                 && Stores.TryGet(r.Store, out var def)
-                && (r.Verb == "APPLY" ? def.Kind == StoreKind.Status : r.Verb == "ADD" && def.Kind == StoreKind.Resource));
+                && (r.Verb == "APPLY" ? def.Kind == StoreKind.Status : r.Verb == "ADD" && VerbResources.Contains(def.Id)));
             return apply == null ? null : $"APPLY {apply.Store} {apply.Amount.ToString(CultureInfo.InvariantCulture)}";
         }
 
