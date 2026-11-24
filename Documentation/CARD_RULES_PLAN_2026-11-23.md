@@ -178,21 +178,31 @@ The remaining 101 cards (cadence bundles, stat columns, status flags, self Harde
 2. **Two grants:** TURN cards grant both a bonus group (the next N rolls) and the column package (this roll), so the bonus is granted twice.
 3. **Status strength:** column status flags apply at a different strength than rule APPLY. WEAKEN's Weaken cut a Goblin hit to 89 from the column but to 44 from a rule; Expose, Harden, Pierce, Disrupt and Confuse differ too. Enemies share these rows (the Goblin's JAB / TAUNT), so the change also hits enemies.
 
-**Measured** with the converter `timing` family: same branch build, current data vs converted data, seeded DUNGEONSIM, 3 seeds × 3 runs × 3 dungeons per class:
+**Measured** with the converter `timing` family: same branch build, current data vs converted data, seeded DUNGEONSIM, 3 runs × 3 dungeons per class per seed.
 
-| Level | Clear now | Clear unified | Change | Hero acts / fight |
-|---|---|---|---|---|
-| L5 | 91.2% | 91.1% | 0 | 4.13 → 4.22 |
-| L13 | 62.5% | 47.4% | **−15** (Rogue 70 → 27, Warrior 48 → 32) | 8.49 → 9.47 |
-| L25 | 83.2% | 78.4% | −5 (Barbarian +19, Rogue −20, Warrior −18) | 8.00 → 8.61 |
-| L40 | 85.6% | 84.4% | −1 | 7.98 → 8.61 |
-| L60 | 79.2% | 75.5% | −4 | 7.02 → 7.33 |
+Correction: a first measurement showed −15 pts at L13. That was a bug, not the semantics: card GRANT rules did nothing, because `ActionRules.Fire` had no NEXT / BUFF case; fixed in 36d256a2. With card GRANTs firing:
 
-That's about 100 dungeons per side per level, so a class read moves ±10 pts; the overall L13 drop is well past noise.
+| Level | Seeds 31 / 7 / 99 | Seeds 5 / 11 / 17 |
+|---|---|---|
+| L5 | 91.2% → 92.1% | |
+| L13 | 62.5% → 66.7% (Rogue 70 → 85) | 72.3% → 72.3% |
+| L25 | 83.2% → 84.3% | 71.7% → 72.6% |
+| L40 | 85.6% → 85.6% | |
+| L60 | 79.2% → 81.2% | 74.7% → 73.5% |
+
+That's about 100 dungeons per side per cell (±10 pts per class). The unified semantics are **about balance-neutral**, within noise, leaning up to +4 at L13. Hero actions per fight barely move.
+
+**Applying it is still work:** the converted data fails about 30 tests because these readers are still on the timing columns:
+- **Bot strip placement:** `RulesSynergy.TimingOf` / `TimingPosition` read the cadence bundle's timing.
+- **Hover "Does" section:** built from the columns.
+- **WIND UP's carry:** a ×1 grant from the strip's finisher should carry to the next cycle's opener; the `FOR slots` rule path doesn't do that yet.
+- **Tests** that check a card's cadence columns.
+
+The bot's card features already read rules (36d256a2).
 
 **Options:**
 - **(a) Keep legacy behaviour under rule spelling.** Card GRANT / APPLY lines expand at load back into the columns the engine reads (equivalent by construction). Data becomes body + rules; the legacy timing engine stays, and so do two meanings of GRANT (card vs item / skill).
-- **(b) Unify and rebalance.** Apply the `timing` family, decide whether "this swing" belongs in card grants (a `FOR swing+rolls k` span, or card-scoped WHILE rules for roll bands), then re-solve the curve.
+- **(b) Unify** (measured about neutral, so likely no rebalance needed). Apply the `timing` family, move the readers above, decide whether "this swing" belongs in card grants (a `FOR swing+rolls k` span, or card-scoped WHILE rules for roll bands), then re-solve the curve.
 - **(c) Leave timing columns as they are.** Cards are body + rules + timing columns. Smallest change; the redundancy stays.
 
 Untouched either way: LUCK / UNLUCK / EXPLODING DICE (dice one-offs with no value column), the 4 enemy kit status bundles (same status-strength question), and opener / finisher / target / cost (body fields, per D3).
