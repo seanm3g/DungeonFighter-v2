@@ -333,6 +333,15 @@ namespace RPGGame
                     return;
                 }
 
+                if (args.Length > 0 && args[0].Equals("PUSH_ACTION_MODEL", StringComparison.OrdinalIgnoreCase))
+                {
+                    // PUSH_ACTION_MODEL [tab] [actionsJson] [pushConfig]: card model (body + rules) to its own tab.
+                    executionMode = "PUSH_ACTION_MODEL";
+                    await RPGGame.Data.ActionModelSheetPush.PushAsync(
+                        args.Length > 1 ? args[1] : null, args.Length > 2 ? args[2] : null, args.Length > 3 ? args[3] : null);
+                    return;
+                }
+
                 if (args.Length > 0 && args[0].Equals("PUSH_SHEETS", StringComparison.OrdinalIgnoreCase))
                 {
                     executionMode = "PUSH_SHEETS";
