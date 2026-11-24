@@ -497,7 +497,8 @@ namespace RPGGame
             if (right.Length < 3)
                 return null;
             string stat = right[1].ToUpperInvariant();
-            if (!TryAmount(right[2], out double amount, out bool pct) || amount <= 0)
+            // Negative grants are allowed (a card's -20% speed, -1 HIT); zero is not.
+            if (!TryAmount(right[2], out double amount, out bool pct) || amount == 0)
                 return null;
             string span = "rolls";
             int count = 1;
@@ -1009,13 +1010,14 @@ namespace RPGGame
                     return amount != 0;
                 case "BUFF":
                 {
-                    int n = (int)Math.Round(amount);
+                    string stat = NextBonusType(rule.Store); // TEC -> TECH; GRANT ... FOR fight also takes DAMAGE, SPEED, ...
+                    // Attributes and roll bands are whole points; percent grants (DAMAGE_MOD, SPEED_MOD, ...) keep fractions.
+                    double n = stat.EndsWith("_MOD", StringComparison.Ordinal) ? amount : Math.Round(amount);
                     if (n == 0)
                         return false;
-                    string stat = NextBonusType(rule.Store); // TEC -> TECH; GRANT ... FOR fight also takes DAMAGE, SPEED, ...
                     if (rule.When.StartsWith("ONSTATUSAPPLY", StringComparison.OrdinalIgnoreCase)
                         && stat is "STR" or "AGI" or "TECH" or "INT")
-                        StatusBuffPointsGranted += n;
+                        StatusBuffPointsGranted += (int)n;
                     var bonus = new[] { new ActionAttackBonusItem { Type = stat, Value = n } };
                     if (rule.Scope == "dungeon")
                         hero.DungeonCadenceBuffs.MergeAdditively(bonus);

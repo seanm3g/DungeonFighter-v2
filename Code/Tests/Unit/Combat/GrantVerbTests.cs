@@ -28,6 +28,7 @@ namespace RPGGame.Tests.Unit.Combat
             TestFightGrantBuffs();
             TestCardVerbRules();
             TestRulesSheetColumn();
+            TestEveryCardRuleParses();
 
             TestBase.PrintSummary("GRANT Verb Tests", _run, _passed, _failed);
         }
@@ -164,6 +165,18 @@ namespace RPGGame.Tests.Unit.Combat
             Check(row.Length > 2 && row[2] == data.Rules, "Rules writes back to the RULES column");
             var noRules = new SpreadsheetHeader(new[] { "", "" }, new[] { "ACTION", "OPENER" }, labelRowIndex: 1, dataStartRowIndex: 2);
             Check(SpreadsheetActionDataCsvParser.FromCsvRow(new[] { "TEST CARD", "" }, noRules).Rules == "", "no RULES column = empty Rules");
+        }
+
+        /// <summary>Every rule written on a card parses (an unparseable rule is skipped at load, so a typo would drop an effect).</summary>
+        private static void TestEveryCardRuleParses()
+        {
+            ActionLoader.LoadActions();
+            var bad = new List<string>();
+            foreach (var data in ActionLoader.GetAllActionData())
+                foreach (string part in (data.Rules ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    if (CrossWireRule.Parse(part, data.Name) == null)
+                        bad.Add($"{data.Name}: {part}");
+            Check(bad.Count == 0, $"every card rule parses ({string.Join(" | ", bad.Take(5))})");
         }
 
         private static void TestFightGrantBuffs()

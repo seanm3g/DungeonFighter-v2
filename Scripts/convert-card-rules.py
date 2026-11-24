@@ -161,7 +161,88 @@ def convert_aab(row, log):
     return True
 
 
-FAMILIES = (("verb", convert_verb), ("scale", convert_scale), ("bundles", convert_bundles), ("aab", convert_aab))
+# --- timing (UNIFIED semantics, changes behaviour; measure before keeping) ---------------------------------------------
+# A card's cadence bundle + stat columns + status flags become plain card rules with rule semantics:
+#   TURN N   -> ONCONNECT -> GRANT stat v FOR rolls N   (the next N rolls; the legacy path also boosted the granting swing)
+#   ACTION N -> ONCOMBO   -> GRANT stat v FOR slots N   (deposited on a landed combo, as before)
+#   FIGHT / DUNGEON -> ONCONNECT -> GRANT stat v FOR fight | dungeon
+#   status flags -> ONCONNECT -> APPLY status 1 (rule strength); self harden -> ONCONNECT -> ADD harden 1
+#   lifesteal n% -> ONCONNECT -> HEAL n% (of the damage dealt)
+MECH_STAT = {
+    "hero_next_action_damage": ("DAMAGE", "damageMod", True), "hero_next_action_speed": ("SPEED", "speedMod", True),
+    "hero_next_action_amp": ("AMP", "ampMod", True), "hero_next_action_multihit": ("MULTIHIT", "multiHitMod", False),
+    "hero_weapon_damage": ("WEAPONDAMAGE", "weaponDamageMod", False), "hero_weapon_speed": ("WEAPONSPEED", "weaponSpeedMod", False),
+    "hero_hit_threshold": ("HIT", "heroHit", False), "hero_combo_threshold": ("COMBO", "heroCombo", False),
+    "hero_crit_threshold": ("CRIT", "heroCrit", False),
+}
+STAT_BONUS = (("heroSTR", "STR"), ("heroAGI", "AGI"), ("heroTECH", "TEC"), ("heroINT", "INT"))
+STATUS_FLAGS = ("weaken", "slow", "expose", "pierce", "disrupt", "confuse")
+TIMING_WORDS = {"shape": lambda v: v.upper(), "ifTag": lambda v: f"IFTAG {v}", "perTag": lambda v: f"PERTAG {v}",
+                "slot": lambda v: f"SLOT {v}", "slotIf": lambda v: f"SLOTIF {v}", "delay": lambda v: f"DELAY {v}",
+                "every": lambda v: f"EVERY {v}", "perSlot": lambda v: "PERSLOT" if v else "",
+                "untilMiss": lambda v: "UNTILMISS" if v else ""}
+
+
+def convert_timing(row, log):
+    cad = json.loads(row.get("cadenceBundlesJson") or "[]")
+    statuses = [f for f in STATUS_FLAGS if row.get(f)]
+    self_harden = (row.get("selfTargetEffects") or "").strip().lower() == "harden" or bool(row.get("harden"))
+    if (row.get("selfTargetEffects") or "").strip().lower() not in ("", "harden"):
+        log.append(f"{row['action']}: selfTargetEffects {row['selfTargetEffects']} has no rule form; card left as is")
+        return False
+    if not cad and not statuses and not self_harden and not row.get("lifesteal"):
+        return False
+    rules, used = [], set()
+    for b in cad:
+        if not b.get("IsEnabled", True):
+            continue
+        cadence = (b.get("cadence") or "").upper()
+        n = int(float(b.get("duration") or 1))
+        timing = " ".join(w for w in (TIMING_WORDS[k](v) for k, v in (b.get("timing") or {}).items() if k in TIMING_WORDS) if w)
+        span = {"TURN": f"FOR rolls {n}", "ACTION": f"FOR slots {n}", "FIGHT": "FOR fight", "DUNGEON": "FOR dungeon"}.get(cadence)
+        when = "ONCOMBO" if cadence == "ACTION" else "ONCONNECT"
+        if span is None:
+            log.append(f"{row['action']}: cadence {cadence} has no rule form; card left as is")
+            return False
+        for mech in [m.strip().lower() for m in (b.get("mechanics") or "").split(",") if m.strip()]:
+            grants = []
+            if mech in MECH_STAT:
+                stat, col, pct = MECH_STAT[mech]
+                if row.get(col):
+                    grants.append((stat, row[col] + ("%" if pct else "")))
+                    used.add(col)
+            elif mech == "hero_stat_bonus":
+                for col, stat in STAT_BONUS:
+                    if row.get(col):
+                        grants.append((stat, row[col]))
+                        used.add(col)
+            elif mech in STATUS_FLAGS or mech == "harden":
+                continue  # the flag below states it
+            else:
+                log.append(f"{row['action']}: mechanic {mech} has no rule form; card left as is")
+                return False
+            if not grants:
+                log.append(f"{row['action']}: mechanic {mech} has no value column; card left as is")
+                return False
+            for stat, v in grants:
+                tail = (" " + timing) if timing and cadence in ("TURN", "ACTION") else ""
+                if cadence in ("FIGHT", "DUNGEON") and timing:
+                    log.append(f"{row['action']}: {cadence} timing {timing} dropped")
+                rules.append(f"{when} -> GRANT {stat} {v} {span}{tail}")
+    for f in statuses:
+        rules.append(f"ONCONNECT -> APPLY {f} {row[f]}")
+    if self_harden:
+        rules.append("ONCONNECT -> ADD harden 1")
+    if row.get("lifesteal"):
+        rules.append(f"ONCONNECT -> HEAL {row['lifesteal']}")
+    add_rules(row, rules)
+    for k in ["cadenceBundlesJson", "selfTargetEffects", "harden", "lifesteal"] + list(statuses) + sorted(used):
+        row.pop(k, None)
+    return True
+
+
+FAMILIES = (("verb", convert_verb), ("scale", convert_scale), ("bundles", convert_bundles), ("aab", convert_aab),
+            ("timing", convert_timing))
 
 
 def main():
