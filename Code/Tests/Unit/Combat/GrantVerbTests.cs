@@ -27,6 +27,7 @@ namespace RPGGame.Tests.Unit.Combat
             TestSlotsGrantDeposits();
             TestFightGrantBuffs();
             TestCardVerbRules();
+            TestRulesSheetColumn();
 
             TestBase.PrintSummary("GRANT Verb Tests", _run, _passed, _failed);
         }
@@ -151,6 +152,18 @@ namespace RPGGame.Tests.Unit.Combat
             var mixed = new Action { Name = "RULE MIX", Rules = "ONCONNECT -> APPLY bleed 2; ONCONNECT -> DETONATE 50" };
             Check(RPGGame.Combat.Rules.ActionRules.For(mixed).Count == 2 && VerbPresets.GetSpec(mixed) is { Kind: VerbKind.Detonate },
                 "written rules join the card's rules and the verb rule is found among them");
+        }
+
+        /// <summary>The RULES sheet column round-trips (2026-11-24); a sheet without it leaves Rules empty.</summary>
+        private static void TestRulesSheetColumn()
+        {
+            var header = new SpreadsheetHeader(new[] { "", "", "" }, new[] { "ACTION", "OPENER", "RULES" }, labelRowIndex: 1, dataStartRowIndex: 2);
+            var data = SpreadsheetActionDataCsvParser.FromCsvRow(new[] { "TEST CARD", "", "ONCONNECT -> APPLY bleed 2; ONKILL -> HEAL 5 HP" }, header);
+            Check(data.Rules == "ONCONNECT -> APPLY bleed 2; ONKILL -> HEAL 5 HP", "RULES column reads into Rules");
+            var row = SpreadsheetActionDataSheetRowSerializer.ToRow(data, header);
+            Check(row.Length > 2 && row[2] == data.Rules, "Rules writes back to the RULES column");
+            var noRules = new SpreadsheetHeader(new[] { "", "" }, new[] { "ACTION", "OPENER" }, labelRowIndex: 1, dataStartRowIndex: 2);
+            Check(SpreadsheetActionDataCsvParser.FromCsvRow(new[] { "TEST CARD", "" }, noRules).Rules == "", "no RULES column = empty Rules");
         }
 
         private static void TestFightGrantBuffs()

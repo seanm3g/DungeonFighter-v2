@@ -77,6 +77,7 @@ namespace RPGGame.Data
             new("CADENCE", SpreadsheetColumnUsage.RuntimeCombat),
             new("MECHANICS", SpreadsheetColumnUsage.JsonRoundTrip),
             new("OPENER", SpreadsheetColumnUsage.RuntimeCombat),
+            new("RULES", SpreadsheetColumnUsage.RuntimeCombat), // card rules (2026-11-24)
             new("FINISHER", SpreadsheetColumnUsage.RuntimeCombat),
 
             // Hero dice

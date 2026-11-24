@@ -58,6 +58,8 @@ namespace RPGGame.Data
                 header.GetValue(columns, null, "MECHANICS"));
             SpreadsheetDurationSemantics.NormalizeDurationAndCadence(data);
             data.Opener = header.GetValue(columns, null, "OPENER");
+            // Card rules (2026-11-24): one RULES column, ;-separated rule strings (empty when the sheet has no RULES column).
+            data.Rules = header.GetValue(columns, null, "RULES");
             data.Finisher = header.GetValue(columns, null, "FINISHER");
             data.ReservePool = FirstNonEmpty(
                 header.GetValue(columns, null, ActionTagSyncHelper.ReservePoolColumnLabel),

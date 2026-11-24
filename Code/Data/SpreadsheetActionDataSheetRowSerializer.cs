@@ -34,6 +34,7 @@ namespace RPGGame.Data
             h.SetCell(row, null, "MECHANICS", "");
             ActionCadenceSheetColumns.WriteToRow(h, row, data);
             h.SetCell(row, null, "OPENER", data.Opener);
+            h.SetCell(row, null, "RULES", data.Rules); // no-op until the sheet has a RULES column
             h.SetCell(row, null, "FINISHER", data.Finisher);
             h.SetCell(row, null, ActionTagSyncHelper.ReservePoolColumnLabel, data.ReservePool);
             ActionConvertScaleSheetColumns.Write(h, row, data, existingRow);
