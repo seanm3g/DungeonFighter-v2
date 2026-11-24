@@ -13,6 +13,17 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
     /// </summary>
     public static class CadenceTimingTests
     {
+        /// <summary>A card's grant timing: its first cadence group's, else its first GRANT rule's (cards carry GRANT rules since 2026-11-24).</summary>
+        internal static CadenceTiming? CardTiming(Action? action)
+        {
+            if (action == null) return null;
+            var group = action.ActionAttackBonuses?.BonusGroups?.FirstOrDefault();
+            if (group != null) return group.Timing;
+            var grant = RPGGame.Combat.Rules.ActionRules.Written(action).FirstOrDefault(r => (r.Text ?? "").Contains("-> GRANT", StringComparison.OrdinalIgnoreCase));
+            if (grant == null) return null;
+            return grant.Timing ?? (grant.Shape != null || grant.IfTag != null ? new CadenceTiming { Shape = grant.Shape, IfTag = grant.IfTag } : null);
+        }
+
         private static int _run, _passed, _failed;
 
         public static void RunAll(ref int testsRun, ref int testsPassed, ref int testsFailed)
@@ -254,7 +265,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             foreach (var (name, ok) in expected)
             {
                 var action = ActionLoader.GetAction(name);
-                var timing = action?.ActionAttackBonuses?.BonusGroups?.FirstOrDefault()?.Timing;
+                var timing = CardTiming(action);
                 Check(timing != null && ok(timing), $"{name} loads with its timing");
             }
         }

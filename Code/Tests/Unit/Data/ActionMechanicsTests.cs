@@ -332,8 +332,10 @@ namespace RPGGame.Tests.Unit.Data
                 }
             }
 
-            TestBase.AssertTrue(testedTypes > 0,
-                $"At least one status effect type should be found, found {testedTypes}",
+            // Cards state their statuses as card rules since 2026-11-24 (ONCONNECT -> APPLY weaken 1).
+            int ruleStatusCards = allActions.Count(a => RPGGame.Combat.Rules.ActionRules.Written(a).Any(r => r.Verb == "APPLY"));
+            TestBase.AssertTrue(testedTypes > 0 || ruleStatusCards > 0,
+                $"At least one status effect type should be found, found {testedTypes} flags / {ruleStatusCards} card rules",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             TestBase.AssertTrue(validTypes == testedTypes,

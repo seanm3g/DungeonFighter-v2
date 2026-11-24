@@ -316,7 +316,7 @@ namespace RPGGame.Tuning
         /// </summary>
         public static double? TimingPosition(string actionName, int length)
         {
-            var timing = ActionLoader.GetAction(actionName)?.ActionAttackBonuses?.BonusGroups?.FirstOrDefault()?.Timing;
+            var timing = TimingOf(actionName);
             if (timing == null || length <= 1)
                 return null;
             double At(int slot1) => Math.Clamp((slot1 - 1) / (double)(length - 1), 0, 1);
@@ -528,8 +528,21 @@ namespace RPGGame.Tuning
             return total == 0 ? 0.5 : (double)met / total;
         }
 
-        private static CadenceTiming? TimingOf(string name) =>
-            ActionLoader.GetAction(name)?.ActionAttackBonuses?.BonusGroups?.FirstOrDefault()?.Timing;
+        /// <summary>The card's grant timing: its first cadence group's, else its first GRANT rule's (2026-11-24).</summary>
+        private static CadenceTiming? TimingOf(string name)
+        {
+            var action = ActionLoader.GetAction(name);
+            if (action == null)
+                return null;
+            var group = action.ActionAttackBonuses?.BonusGroups?.FirstOrDefault();
+            if (group != null)
+                return group.Timing;
+            var grant = RPGGame.Combat.Rules.ActionRules.Written(action)
+                .FirstOrDefault(r => (r.Text ?? "").Contains("-> GRANT", StringComparison.OrdinalIgnoreCase));
+            if (grant == null)
+                return null;
+            return grant.Timing ?? (grant.Shape != null || grant.IfTag != null ? new CadenceTiming { Shape = grant.Shape, IfTag = grant.IfTag } : null);
+        }
 
         private static bool HasTag(string name, string tag) =>
             ActionLoader.GetAction(name)?.Tags?.Any(t => string.Equals(t?.Trim(), tag.Trim(), StringComparison.OrdinalIgnoreCase)) == true;

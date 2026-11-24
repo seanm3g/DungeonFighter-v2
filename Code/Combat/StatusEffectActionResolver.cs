@@ -17,6 +17,26 @@ namespace RPGGame
         /// <summary>
         /// Gets all effect types that an action can cause.
         /// </summary>
+        /// <summary>
+        /// For hover text only: the action's status flags plus the statuses its written card rules apply or add
+        /// (<c>ONCONNECT -> APPLY weaken 1</c>, <c>ADD harden 1</c>; 2026-11-24). Combat uses <see cref="GetEffectTypesFromAction"/>:
+        /// card rules run through ActionRules, so adding them there would apply them twice.
+        /// </summary>
+        public static List<string> GetEffectTypesForDisplay(Action action)
+        {
+            var effects = GetEffectTypesFromAction(action);
+            foreach (var rule in RPGGame.Combat.Rules.ActionRules.Written(action))
+            {
+                if (rule.Verb is not ("APPLY" or "ADD") || string.IsNullOrWhiteSpace(rule.Store))
+                    continue;
+                string id = rule.Store.Trim().ToLowerInvariant() == "confuse" ? "confusion" : rule.Store.Trim().ToLowerInvariant();
+                if (!RemovedEffectTypes.Contains(id) && Stores.TryGet(id, out _) || id is "confusion" or "pierce" or "disrupt")
+                    if (!effects.Contains(id))
+                        effects.Add(id);
+            }
+            return effects;
+        }
+
         public static List<string> GetEffectTypesFromAction(Action action)
         {
             var effects = new List<string>();

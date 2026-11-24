@@ -852,7 +852,10 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             }
 
             var data = ActionLoader.GetActionData("ACTION BONUS");
-            TestBase.AssertTrue(data != null && data.ComboBonusDuration == 3,
+            // Cards carry their timing as GRANT rules (2026-11-24): ACTION BONUS grants FOR slots 3.
+            bool three = data != null && (data.ComboBonusDuration == 3
+                || RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name).Any(r => r.Scope == "slots" && r.Turns == 3));
+            TestBase.AssertTrue(three,
                 "ACTION BONUS loader data should have cadence duration 3",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 

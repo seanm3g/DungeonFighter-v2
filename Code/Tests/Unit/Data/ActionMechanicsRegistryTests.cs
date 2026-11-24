@@ -243,7 +243,12 @@ namespace RPGGame.Tests.Unit.Data
                     && string.Equals(e.Type, stat, StringComparison.OrdinalIgnoreCase)) == true;
                 bool viaBonusGroups = data.ActionAttackBonuses?.BonusGroups?.Any(g => g.Bonuses?.Any(b => b.Value > 0
                     && string.Equals(b.Type, stat, StringComparison.OrdinalIgnoreCase)) == true) == true;
-                TestHarnessBase.AssertTrue(viaStatBonuses || viaBonusGroups, $"{name} grants hero {stat}");
+                // Cards carry the grant as a GRANT rule since 2026-11-24 (GRANT TEC n = the TECH bonus).
+                string ruleStat = stat == "TECH" ? "TEC" : stat;
+                bool viaRule = RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name).Any(r =>
+                    (r.Text ?? "").Contains("-> GRANT", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(r.Store, ruleStat, StringComparison.OrdinalIgnoreCase) && r.Amount > 0);
+                TestHarnessBase.AssertTrue(viaStatBonuses || viaBonusGroups || viaRule, $"{name} grants hero {stat}");
             }
         }
     }

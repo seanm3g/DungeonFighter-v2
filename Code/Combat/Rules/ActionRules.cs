@@ -263,6 +263,10 @@ namespace RPGGame.Combat.Rules
                 var rule = rules[i];
                 if ((rule.Verb == "SWING") != swingOnly)
                     continue;
+                // A card's ONCOMBO fires on its landed action roll only: combo-end, threshold and death events carry
+                // IsCombo too, and a card grant must land once per swing (as the cadence deposit did).
+                if (ActionTriggerGate.NormalizeToken(rule.When) == "ONCOMBO" && evt != null && evt.Type != CombatEventType.ActionHit)
+                    continue;
                 if (ActionTriggerGate.MatchesConditionToken(rule.When, action, evt))
                     matched.Add(new RuleEntry(rule, owner, i));
             }

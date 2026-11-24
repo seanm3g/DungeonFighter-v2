@@ -144,7 +144,7 @@ namespace RPGGame
             if (lines.Count >= maxLines) return TrimColored(lines, maxLines);
 
             // How each status this action applies actually behaves (tick timing, decay, stacking).
-            var statusIds = StatusEffectActionResolver.GetEffectTypesFromAction(action);
+            var statusIds = StatusEffectActionResolver.GetEffectTypesForDisplay(action);
             if (statusIds.Count > 0 && lines.Count < maxLines)
             {
                 AddColoredBlank(lines);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using RPGGame.Actions;
 using RPGGame.Data;
 
@@ -18,13 +19,18 @@ namespace RPGGame.Combat
             const double FocusAmpPercent = 10.0;
             const double InsightAccuracy = 2.0;
 
+            // A card that grants the stat itself (its column, or a GRANT rule since 2026-11-24) gets no tag fallback.
+            bool Grants(string stat) => RPGGame.Combat.Rules.ActionRules.Written(action).Any(r =>
+                (r.Text ?? "").Contains("-> GRANT", System.StringComparison.OrdinalIgnoreCase)
+                && string.Equals(r.Store, stat, System.StringComparison.OrdinalIgnoreCase));
+
             var bonuses = new List<ActionAttackBonusItem>();
             // Tags are inferred from sheet mod columns (ActionTagSyncHelper); skip duplicate FIFO layers when the sheet field already drives cadence bonuses.
-            if (ActionTagSyncHelper.HasTag(action.Tags, "swift") && string.IsNullOrWhiteSpace(action.SpeedMod))
+            if (ActionTagSyncHelper.HasTag(action.Tags, "swift") && string.IsNullOrWhiteSpace(action.SpeedMod) && !Grants("SPEED"))
                 bonuses.Add(new ActionAttackBonusItem { Type = "SPEED_MOD", Value = swiftSpeed });
-            if (ActionTagSyncHelper.HasTag(action.Tags, "bludgeon") && string.IsNullOrWhiteSpace(action.DamageMod))
+            if (ActionTagSyncHelper.HasTag(action.Tags, "bludgeon") && string.IsNullOrWhiteSpace(action.DamageMod) && !Grants("DAMAGE"))
                 bonuses.Add(new ActionAttackBonusItem { Type = "DAMAGE_MOD", Value = bludgeonDamage });
-            if (ActionTagSyncHelper.HasTag(action.Tags, "focus") && string.IsNullOrWhiteSpace(action.AmpMod))
+            if (ActionTagSyncHelper.HasTag(action.Tags, "focus") && string.IsNullOrWhiteSpace(action.AmpMod) && !Grants("AMP"))
                 bonuses.Add(new ActionAttackBonusItem { Type = "AMP_MOD", Value = FocusAmpPercent });
             if (ActionTagSyncHelper.HasTag(action.Tags, "insight")
                 && action.Advanced?.RollBonus == 0

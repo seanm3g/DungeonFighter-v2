@@ -25,9 +25,8 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"IsEnabled\":true}]",
-    "damageMod": "25",
-    "tags": "startingweapon, mace, bludgeon"
+    "tags": "startingweapon, mace, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 25% FOR slots 1"
   },
   {
     "action": "STRIKE",
@@ -46,9 +45,8 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "25",
-    "tags": "startingweapon, sword, swift"
+    "tags": "startingweapon, sword, swift",
+    "rules": "ONCOMBO -> GRANT SPEED 25% FOR slots 1"
   },
   {
     "action": "STAB",
@@ -67,9 +65,8 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_multihit\",\"IsEnabled\":true}]",
-    "multiHitMod": "1",
-    "tags": "startingweapon, dagger"
+    "tags": "startingweapon, dagger",
+    "rules": "ONCOMBO -> GRANT MULTIHIT 1 FOR slots 1"
   },
   {
     "action": "MAGIC MISSILE",
@@ -89,9 +86,8 @@
     "damage": "75%",
     "speed": "0.75",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"IsEnabled\":true}]",
-    "ampMod": "25",
-    "tags": "startingweapon, wand, focus"
+    "tags": "startingweapon, wand, focus",
+    "rules": "ONCOMBO -> GRANT AMP 25% FOR slots 1"
   },
   {
     "action": "STEADY HAND",
@@ -102,8 +98,7 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_hit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "1"
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR rolls 2"
   },
   {
     "action": "ACTION BONUS",
@@ -114,9 +109,8 @@
     "damage": "75%",
     "speed": "1.25",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_next_action_damage\",\"IsEnabled\":true}]",
-    "damageMod": "25",
-    "tags": "bludgeon, class, barbarian"
+    "tags": "bludgeon, class, barbarian",
+    "rules": "ONCOMBO -> GRANT DAMAGE 25% FOR slots 3"
   },
   {
     "action": "FIGHT BONUS",
@@ -127,8 +121,7 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_hit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "1"
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR fight"
   },
   {
     "action": "KEEN EYE",
@@ -139,8 +132,7 @@
     "damage": "75%",
     "speed": "0.85",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_crit_threshold\",\"IsEnabled\":true}]",
-    "heroCrit": "1"
+    "rules": "ONCONNECT -> GRANT CRIT 1 FOR rolls 3"
   },
   {
     "action": "LUCKY CHARM",
@@ -152,10 +144,8 @@
     "damage": "55.0%",
     "speed": "0.55",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_hit_threshold, hero_crit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "1",
-    "heroCrit": "1",
-    "tags": "rare, class, rogue"
+    "tags": "rare, class, rogue",
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR rolls 1; ONCONNECT -> GRANT CRIT 1 FOR rolls 1"
   },
   {
     "action": "CONCENTRATION",
@@ -167,9 +157,8 @@
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_combo_threshold\",\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "tags": "common"
+    "tags": "common",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 1"
   },
   {
     "action": "MEASURED ADVANCE",
@@ -181,9 +170,8 @@
     "damage": "85%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_combo_threshold\",\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "tags": "common"
+    "tags": "common",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 2"
   },
   {
     "action": "CRITICAL ATTACK",
@@ -195,9 +183,8 @@
     "damage": "150%",
     "speed": "1.50",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_crit_threshold\",\"IsEnabled\":true}]",
-    "heroCrit": "1",
-    "tags": "rare"
+    "tags": "rare",
+    "rules": "ONCONNECT -> GRANT CRIT 1 FOR rolls 1"
   },
   {
     "action": "EXTRA EFFORT",
@@ -209,9 +196,8 @@
     "damage": "140%",
     "speed": "1.40",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroSTR": "5",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> GRANT STR 5 FOR rolls 1"
   },
   {
     "action": "FIGHTER",
@@ -223,9 +209,8 @@
     "damage": "120%",
     "speed": "1.45",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroSTR": "1",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> GRANT STR 1 FOR fight"
   },
   {
     "action": "MOMENTUM BASH",
@@ -237,9 +222,8 @@
     "damage": "100%",
     "speed": "1.60",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroSTR": "1",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> GRANT STR 1 FOR dungeon"
   },
   {
     "action": "REACTION TRAINING",
@@ -251,9 +235,8 @@
     "damage": "50%",
     "speed": "0.50",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroAGI": "5",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT AGI 5 FOR rolls 1"
   },
   {
     "action": "DEEP BREATHING",
@@ -265,9 +248,8 @@
     "damage": "45%",
     "speed": "0.55",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroAGI": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT AGI 1 FOR fight"
   },
   {
     "action": "DANCE",
@@ -279,9 +261,8 @@
     "damage": "30%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroAGI": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT AGI 1 FOR dungeon"
   },
   {
     "action": "TAKING AIM",
@@ -293,9 +274,8 @@
     "damage": "45%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroTECH": "5",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> GRANT TEC 5 FOR rolls 1"
   },
   {
     "action": "QUIET MIND",
@@ -307,9 +287,8 @@
     "damage": "40%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroTECH": "1",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> GRANT TEC 1 FOR fight"
   },
   {
     "action": "FOCUS",
@@ -321,9 +300,8 @@
     "damage": "30%",
     "speed": "0.90",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroTECH": "1",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> GRANT TEC 1 FOR dungeon"
   },
   {
     "action": "READ BOOK",
@@ -335,9 +313,8 @@
     "damage": "90%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroINT": "3",
-    "tags": "common, class, wizard"
+    "tags": "common, class, wizard",
+    "rules": "ONCONNECT -> GRANT INT 3 FOR dungeon"
   },
   {
     "action": "PRE-FIGHT PLANNING",
@@ -349,9 +326,8 @@
     "damage": "60%",
     "speed": "0.72",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroINT": "1",
-    "tags": "common, class, wizard"
+    "tags": "common, class, wizard",
+    "rules": "ONCONNECT -> GRANT INT 1 FOR fight"
   },
   {
     "action": "DUNGEON ANALYSIS",
@@ -363,9 +339,8 @@
     "damage": "40%",
     "speed": "0.60",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroINT": "1",
-    "tags": "common, class, wizard"
+    "tags": "common, class, wizard",
+    "rules": "ONCONNECT -> GRANT INT 1 FOR dungeon"
   },
   {
     "action": "SPRINT",
@@ -376,9 +351,8 @@
     "damage": "50%",
     "speed": "0.50",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "5",
-    "tags": "swift"
+    "tags": "swift",
+    "rules": "ONCONNECT -> GRANT SPEED 5% FOR rolls 1"
   },
   {
     "action": "RUSH",
@@ -389,9 +363,8 @@
     "damage": "45%",
     "speed": "0.45",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "5",
-    "tags": "swift"
+    "tags": "swift",
+    "rules": "ONCOMBO -> GRANT SPEED 5% FOR slots 1"
   },
   {
     "action": "MOMENTUM",
@@ -402,9 +375,8 @@
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "1",
-    "tags": "swift, class, warrior"
+    "tags": "swift, class, warrior",
+    "rules": "ONCONNECT -> GRANT SPEED 1% FOR fight"
   },
   {
     "action": "MARATHON",
@@ -415,9 +387,8 @@
     "damage": "50%",
     "speed": "0.70",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "0.5",
-    "tags": "swift, class, warrior"
+    "tags": "swift, class, warrior",
+    "rules": "ONCONNECT -> GRANT SPEED 0.5% FOR dungeon"
   },
   {
     "action": "STRONGER",
@@ -428,9 +399,8 @@
     "damage": "90%",
     "speed": "1.10",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"IsEnabled\":true}]",
-    "damageMod": "25",
-    "tags": "bludgeon, class, barbarian"
+    "tags": "bludgeon, class, barbarian",
+    "rules": "ONCOMBO -> GRANT DAMAGE 25% FOR slots 1"
   },
   {
     "action": "RAPID STRIKE",
@@ -451,9 +421,8 @@
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"IsEnabled\":true}]",
-    "ampMod": "10",
-    "tags": "focus, class, wizard"
+    "tags": "focus, class, wizard",
+    "rules": "ONCOMBO -> GRANT AMP 10% FOR slots 1"
   },
   {
     "action": "SHARPEN",
@@ -464,8 +433,7 @@
     "damage": "50%",
     "speed": "0.60",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_weapon_damage\",\"IsEnabled\":true}]",
-    "weaponDamageMod": "4"
+    "rules": "ONCONNECT -> GRANT WEAPONDAMAGE 4 FOR rolls 1"
   },
   {
     "action": "HONE",
@@ -476,8 +444,7 @@
     "damage": "60%",
     "speed": "0.85",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"FIGHT\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_weapon_damage\",\"IsEnabled\":true}]",
-    "weaponDamageMod": "1"
+    "rules": "ONCONNECT -> GRANT WEAPONDAMAGE 1 FOR fight"
   },
   {
     "action": "WHETSTONE",
@@ -488,8 +455,7 @@
     "damage": "50%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_weapon_damage\",\"IsEnabled\":true}]",
-    "weaponDamageMod": "1"
+    "rules": "ONCONNECT -> GRANT WEAPONDAMAGE 1 FOR dungeon"
   },
   {
     "action": "LOOSE GRIP",
@@ -500,9 +466,7 @@
     "damage": "30%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_weapon_speed, hero_weapon_damage\",\"IsEnabled\":true}]",
-    "weaponSpeedMod": "2",
-    "weaponDamageMod": "-2"
+    "rules": "ONCONNECT -> GRANT WEAPONSPEED 2 FOR rolls 1; ONCONNECT -> GRANT WEAPONDAMAGE -2 FOR rolls 1"
   },
   {
     "action": "JUICED",
@@ -513,8 +477,7 @@
     "damage": "45%",
     "speed": "0.50",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_weapon_speed\",\"IsEnabled\":true}]",
-    "weaponSpeedMod": "1"
+    "rules": "ONCONNECT -> GRANT WEAPONSPEED 1 FOR rolls 1"
   },
   {
     "action": "BLUR",
@@ -525,8 +488,7 @@
     "damage": "25%",
     "speed": "0.60",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_weapon_speed\",\"IsEnabled\":true}]",
-    "weaponSpeedMod": "1"
+    "rules": "ONCONNECT -> GRANT WEAPONSPEED 1 FOR rolls 2"
   },
   {
     "action": "OPENER",
@@ -561,8 +523,7 @@
     "damage": "40%",
     "speed": "0.90",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_multihit\",\"IsEnabled\":true}]",
-    "multiHitMod": "1"
+    "rules": "ONCOMBO -> GRANT MULTIHIT 1 FOR slots 1"
   },
   {
     "action": "WEAKEN",
@@ -573,9 +534,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "0",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022weaken\u0022,\u0022IsEnabled\u0022:true}]",
-    "weaken": "1",
-    "tags": "hybrid, hexblade, rogue, wizard"
+    "tags": "hybrid, hexblade, rogue, wizard",
+    "rules": "ONCONNECT -> APPLY weaken 1"
   },
   {
     "action": "SLOW",
@@ -586,9 +546,8 @@
     "damage": "45%",
     "speed": "0.55",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022slow\u0022,\u0022IsEnabled\u0022:true}]",
-    "slow": "1",
-    "tags": "hybrid, spellblade, warrior, wizard"
+    "tags": "hybrid, spellblade, warrior, wizard",
+    "rules": "ONCONNECT -> APPLY slow 1"
   },
   {
     "action": "HARDEN",
@@ -599,10 +558,8 @@
     "damage": "70%",
     "speed": "1.10",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022harden\u0022,\u0022IsEnabled\u0022:true}]",
-    "harden": "1",
-    "selfTargetEffects": "harden",
-    "tags": "class, warrior"
+    "tags": "class, warrior",
+    "rules": "ONCONNECT -> ADD harden 1"
   },
   {
     "action": "PIERCE",
@@ -613,9 +570,8 @@
     "damage": "150%",
     "speed": "1.40",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022pierce\u0022,\u0022IsEnabled\u0022:true}]",
-    "pierce": "1",
-    "tags": "hybrid, duelist, warrior, rogue"
+    "tags": "hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> APPLY pierce 1"
   },
   {
     "action": "CONFUSE",
@@ -626,9 +582,8 @@
     "damage": "50%",
     "speed": "0.70",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022confuse\u0022,\u0022IsEnabled\u0022:true}]",
-    "confuse": "1",
-    "tags": "hybrid, hexblade, rogue, wizard"
+    "tags": "hybrid, hexblade, rogue, wizard",
+    "rules": "ONCONNECT -> APPLY confuse 1"
   },
   {
     "action": "SELF TARGET",
@@ -666,16 +621,15 @@
   },
   {
     "action": "JAB",
-    "description": "Resets the enemy\u0027s combo.",
+    "description": "Resets the enemy's combo.",
     "tier": 2,
     "dps": "88%",
     "numberOfHits": "1",
     "damage": "35%",
     "speed": "0.40",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022disrupt\u0022,\u0022IsEnabled\u0022:true}]",
-    "disrupt": "1",
-    "tags": "hybrid, duelist, warrior, rogue"
+    "tags": "hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> APPLY disrupt 1"
   },
   {
     "action": "EXPOSE",
@@ -686,9 +640,8 @@
     "damage": "60%",
     "speed": "0.75",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022expose\u0022,\u0022IsEnabled\u0022:true}]",
-    "expose": "1",
-    "tags": "hybrid, ravager, barbarian, rogue"
+    "tags": "hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> APPLY expose 1"
   },
   {
     "action": "SET BONUS",
@@ -733,10 +686,8 @@
     "damage": "130%",
     "speed": "1.20",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_crit_threshold, hero_hit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "-1",
-    "heroCrit": "2",
-    "tags": "hybrid, ravager, barbarian, rogue"
+    "tags": "hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> GRANT CRIT 2 FOR rolls 3; ONCONNECT -> GRANT HIT -1 FOR rolls 3"
   },
   {
     "action": "GAMBLERS BLESSING",
@@ -759,9 +710,8 @@
     "damage": "300%",
     "speed": "2.50",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_hit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "-2",
-    "tags": "class, barbarian"
+    "tags": "class, barbarian",
+    "rules": "ONCONNECT -> GRANT HIT -2 FOR rolls 1"
   },
   {
     "action": "TAUNT",
@@ -772,10 +722,8 @@
     "damage": "10%",
     "speed": "0.50",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_combo_threshold\",\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "expose": "1",
-    "tags": "class, barbarian"
+    "tags": "class, barbarian",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 2; ONCONNECT -> APPLY expose 1"
   },
   {
     "action": "BASH",
@@ -786,9 +734,8 @@
     "damage": "150%",
     "speed": "1.50",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00222\u0022,\u0022mechanics\u0022:\u0022expose\u0022,\u0022IsEnabled\u0022:true}]",
-    "expose": "1",
-    "tags": "class, barbarian"
+    "tags": "class, barbarian",
+    "rules": "ONCONNECT -> APPLY expose 1"
   },
   {
     "action": "STRIP JUMP",
@@ -1088,9 +1035,8 @@
     "damage": "180%",
     "speed": "1.60",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022pierce\u0022,\u0022IsEnabled\u0022:true}]",
-    "pierce": "1",
-    "tags": "rare, class, barbarian, bludgeon"
+    "tags": "rare, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> APPLY pierce 1"
   },
   {
     "action": "WARCRY",
@@ -1102,10 +1048,8 @@
     "damage": "40%",
     "speed": "0.80",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"weaken\",\"IsEnabled\":true}]",
-    "weaken": "1",
     "tags": "common, class, barbarian",
-    "rules": "ONCONNECT -> ADD salvage 1"
+    "rules": "ONCONNECT -> ADD salvage 1; ONCONNECT -> APPLY weaken 1"
   },
   {
     "action": "BARBARIAN RAGE",
@@ -1117,11 +1061,8 @@
     "damage": "80%",
     "speed": "1.00",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_damage, hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "10",
-    "damageMod": "25",
     "tags": "rare, class, barbarian, swift, bludgeon",
-    "rules": "ONKILL -> RETRIGGER retrigger_opener"
+    "rules": "ONKILL -> RETRIGGER retrigger_opener; ONCOMBO -> GRANT DAMAGE 25% FOR slots 2; ONCOMBO -> GRANT SPEED 10% FOR slots 2"
   },
   {
     "action": "CHALLENGE",
@@ -1133,10 +1074,8 @@
     "damage": "30%",
     "speed": "0.70",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_hit_threshold, weaken\",\"IsEnabled\":true}]",
-    "heroHit": "1",
-    "weaken": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR rolls 1; ONCONNECT -> APPLY weaken 1"
   },
   {
     "action": "MEASURED CUT",
@@ -1148,9 +1087,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_combo_threshold\",\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 1"
   },
   {
     "action": "MISDIRECT",
@@ -1214,10 +1152,8 @@
     "damage": "20%",
     "speed": "1.20",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp, hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "-20",
-    "ampMod": "50",
-    "tags": "common, class, wizard, swift, focus"
+    "tags": "common, class, wizard, swift, focus",
+    "rules": "ONCOMBO -> GRANT AMP 50% FOR slots 1; ONCOMBO -> GRANT SPEED -20% FOR slots 1"
   },
   {
     "action": "MIGHT",
@@ -1229,13 +1165,12 @@
     "damage": "120%",
     "speed": "1.80",
     "block": "0",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroSTR": "3",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> GRANT STR 3 FOR dungeon"
   },
   {
     "action": "BLUDGEON",
-    "description": "Resets the enemy\u0027s combo.",
+    "description": "Resets the enemy's combo.",
     "rarity": "COMMON",
     "tier": 3,
     "dps": "100%",
@@ -1243,9 +1178,8 @@
     "damage": "140%",
     "speed": "1.40",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022disrupt\u0022,\u0022IsEnabled\u0022:true}]",
-    "disrupt": "1",
-    "tags": "common, class, barbarian, bludgeon, mace"
+    "tags": "common, class, barbarian, bludgeon, mace",
+    "rules": "ONCONNECT -> APPLY disrupt 1"
   },
   {
     "action": "CUNNING",
@@ -1257,9 +1191,8 @@
     "damage": "25%",
     "speed": "1.10",
     "block": "180",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroAGI": "3",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT AGI 3 FOR dungeon"
   },
   {
     "action": "AVENGE",
@@ -1284,9 +1217,8 @@
     "damage": "20%",
     "speed": "1.20",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"DUNGEON\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_stat_bonus\",\"IsEnabled\":true}]",
-    "heroTECH": "3",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> GRANT TEC 3 FOR dungeon"
   },
   {
     "action": "CONCENTRATED CHAOS",
@@ -1311,9 +1243,8 @@
     "damage": "130%",
     "speed": "1.30",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022expose\u0022,\u0022IsEnabled\u0022:true}]",
-    "expose": "1",
-    "tags": "common, class, barbarian, mace"
+    "tags": "common, class, barbarian, mace",
+    "rules": "ONCONNECT -> APPLY expose 1"
   },
   {
     "action": "PARRY",
@@ -1325,10 +1256,8 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022harden\u0022,\u0022IsEnabled\u0022:true}]",
-    "harden": "1",
-    "selfTargetEffects": "harden",
-    "tags": "common, class, warrior, sword"
+    "tags": "common, class, warrior, sword",
+    "rules": "ONCONNECT -> ADD harden 1"
   },
   {
     "action": "LEECHING CUT",
@@ -1340,8 +1269,8 @@
     "damage": "45%",
     "speed": "0.90",
     "block": "100",
-    "lifesteal": "2%",
-    "tags": "common, class, rogue, dagger"
+    "tags": "common, class, rogue, dagger",
+    "rules": "ONCONNECT -> HEAL 2%"
   },
   {
     "action": "FROST BOLT",
@@ -1353,9 +1282,8 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022slow\u0022,\u0022IsEnabled\u0022:true}]",
-    "slow": "1",
-    "tags": "common, class, wizard, wand"
+    "tags": "common, class, wizard, wand",
+    "rules": "ONCONNECT -> APPLY slow 1"
   },
   {
     "action": "IRON CULL",
@@ -1885,9 +1813,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_next_action_amp\",\"IsEnabled\":true}]",
-    "ampMod": "15",
-    "tags": "action, verb, prep, hybrid, spellblade, warrior, wizard, focus"
+    "tags": "action, verb, prep, hybrid, spellblade, warrior, wizard, focus",
+    "rules": "ONCOMBO -> GRANT AMP 15% FOR slots 3"
   },
   {
     "action": "BLOOD OATH",
@@ -1898,10 +1825,9 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"IsEnabled\":true}]",
     "cost": "HP 5",
-    "damageMod": "60",
-    "tags": "action, verb, prep, hybrid, ragecaller, barbarian, wizard, bludgeon"
+    "tags": "action, verb, prep, hybrid, ragecaller, barbarian, wizard, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 60% FOR slots 1"
   },
   {
     "action": "VENOM COAT",
@@ -1985,9 +1911,8 @@
     "damage": "90%",
     "speed": "0.60",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_speed\",\"IsEnabled\":true}]",
-    "speedMod": "10",
-    "tags": "common, class, warrior, swift"
+    "tags": "common, class, warrior, swift",
+    "rules": "ONCOMBO -> GRANT SPEED 10% FOR slots 1"
   },
   {
     "action": "HOLD THE LINE",
@@ -1999,10 +1924,8 @@
     "damage": "40%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022harden\u0022,\u0022IsEnabled\u0022:true}]",
-    "harden": "1",
-    "selfTargetEffects": "harden",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> ADD harden 1"
   },
   {
     "action": "CADENCE STRIKE",
@@ -2014,9 +1937,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_combo_threshold\",\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 2"
   },
   {
     "action": "LOW BLOW",
@@ -2028,9 +1950,8 @@
     "damage": "40%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022weaken\u0022,\u0022IsEnabled\u0022:true}]",
-    "weaken": "1",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> APPLY weaken 1"
   },
   {
     "action": "FAN OF KNIVES",
@@ -2046,7 +1967,7 @@
   },
   {
     "action": "SHOULDER CHECK",
-    "description": "Resets the enemy\u0027s combo.",
+    "description": "Resets the enemy's combo.",
     "rarity": "COMMON",
     "tier": 3,
     "dps": "100%",
@@ -2054,9 +1975,8 @@
     "damage": "110.0%",
     "speed": "1.10",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022disrupt\u0022,\u0022IsEnabled\u0022:true}]",
-    "disrupt": "1",
-    "tags": "common, hybrid, warbrute, barbarian, warrior"
+    "tags": "common, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> APPLY disrupt 1"
   },
   {
     "action": "IRON GUARD",
@@ -2068,10 +1988,8 @@
     "damage": "60%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"IsEnabled\":true}]",
-    "damageMod": "25",
-    "selfTargetEffects": "harden",
-    "tags": "common, hybrid, warbrute, barbarian, warrior, bludgeon"
+    "tags": "common, hybrid, warbrute, barbarian, warrior, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 25% FOR slots 1; ONCONNECT -> ADD harden 1"
   },
   {
     "action": "CLEAVE THROUGH",
@@ -2083,9 +2001,8 @@
     "damage": "160%",
     "speed": "1.50",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022pierce\u0022,\u0022IsEnabled\u0022:true}]",
-    "pierce": "1",
-    "tags": "common, hybrid, warbrute, barbarian, warrior"
+    "tags": "common, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> APPLY pierce 1"
   },
   {
     "action": "GUTTING STRIKE",
@@ -2123,10 +2040,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"IsEnabled\":true}]",
-    "ampMod": "25",
-    "expose": "1",
-    "tags": "common, hybrid, ragecaller, barbarian, wizard, focus"
+    "tags": "common, hybrid, ragecaller, barbarian, wizard, focus",
+    "rules": "ONCOMBO -> GRANT AMP 25% FOR slots 1; ONCONNECT -> APPLY expose 1"
   },
   {
     "action": "FEINT AND THRUST",
@@ -2138,9 +2053,8 @@
     "damage": "45%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_hit_threshold\",\"IsEnabled\":true}]",
-    "heroHit": "1",
-    "tags": "common, hybrid, duelist, warrior, rogue"
+    "tags": "common, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR rolls 1"
   },
   {
     "action": "RIPOSTE",
@@ -2152,11 +2066,8 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_crit_threshold, harden\",\"IsEnabled\":true}]",
-    "heroCrit": "1",
-    "harden": "1",
-    "selfTargetEffects": "harden",
-    "tags": "common, hybrid, duelist, warrior, rogue"
+    "tags": "common, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> GRANT CRIT 1 FOR rolls 1; ONCONNECT -> ADD harden 1"
   },
   {
     "action": "DISARM",
@@ -2168,10 +2079,8 @@
     "damage": "50%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022weaken, slow\u0022,\u0022IsEnabled\u0022:true}]",
-    "weaken": "1",
-    "slow": "1",
-    "tags": "common, hybrid, duelist, warrior, rogue"
+    "tags": "common, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> APPLY weaken 1; ONCONNECT -> APPLY slow 1"
   },
   {
     "action": "GATHERING STORM",
@@ -2183,9 +2092,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"shape\":\"ramp\"},\"IsEnabled\":true}]",
-    "damageMod": "10",
-    "tags": "common, class, barbarian, bludgeon"
+    "tags": "common, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> GRANT DAMAGE 10% FOR rolls 3 RAMP"
   },
   {
     "action": "LIT FUSE",
@@ -2197,9 +2105,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"delay\":2},\"IsEnabled\":true}]",
-    "damageMod": "50",
-    "tags": "common, class, barbarian, bludgeon"
+    "tags": "common, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> GRANT DAMAGE 50% FOR rolls 1 DELAY 2"
   },
   {
     "action": "HEADSMAN'S PROMISE",
@@ -2211,9 +2118,8 @@
     "damage": "75%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"slot\":\"last\"},\"IsEnabled\":true}]",
-    "damageMod": "60",
-    "tags": "common, class, barbarian, bludgeon"
+    "tags": "common, class, barbarian, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 60% FOR slots 1 SLOT last"
   },
   {
     "action": "BLOOD FRENZY",
@@ -2225,9 +2131,8 @@
     "damage": "65%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"4\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"shape\":\"ramp\",\"untilMiss\":true},\"IsEnabled\":true}]",
-    "damageMod": "10",
-    "tags": "rare, hybrid, ravager, barbarian, rogue, bludgeon"
+    "tags": "rare, hybrid, ravager, barbarian, rogue, bludgeon",
+    "rules": "ONCONNECT -> GRANT DAMAGE 10% FOR rolls 4 RAMP UNTILMISS"
   },
   {
     "action": "MARCHING DRUM",
@@ -2239,9 +2144,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"6\",\"mechanics\":\"hero_combo_threshold\",\"timing\":{\"every\":2},\"IsEnabled\":true}]",
-    "heroCombo": "3",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT COMBO 3 FOR rolls 6 EVERY 2"
   },
   {
     "action": "RELAY STRIKE",
@@ -2253,9 +2157,8 @@
     "damage": "85%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_speed\",\"timing\":{\"delay\":1},\"IsEnabled\":true}]",
-    "speedMod": "20",
-    "tags": "common, class, warrior, swift"
+    "tags": "common, class, warrior, swift",
+    "rules": "ONCOMBO -> GRANT SPEED 20% FOR slots 2 DELAY 1"
   },
   {
     "action": "OPENING GAMBIT",
@@ -2267,10 +2170,8 @@
     "damage": "85%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_hit_threshold, hero_combo_threshold\",\"timing\":{\"slotIf\":\"first\"},\"IsEnabled\":true}]",
-    "heroHit": "1",
-    "heroCombo": "1",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT HIT 1 FOR rolls 3 SLOTIF first; ONCONNECT -> GRANT COMBO 1 FOR rolls 3 SLOTIF first"
   },
   {
     "action": "FLURRY STEP",
@@ -2282,9 +2183,8 @@
     "damage": "80%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_next_action_speed\",\"timing\":{\"shape\":\"decay\"},\"IsEnabled\":true}]",
-    "speedMod": "10",
-    "tags": "common, class, warrior, swift"
+    "tags": "common, class, warrior, swift",
+    "rules": "ONCOMBO -> GRANT SPEED 10% FOR slots 3 DECAY"
   },
   {
     "action": "PATIENT BLADE",
@@ -2296,10 +2196,8 @@
     "damage": "75%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_crit_threshold, hero_next_action_damage\",\"timing\":{\"delay\":1},\"IsEnabled\":true}]",
-    "heroCrit": "2",
-    "damageMod": "20",
-    "tags": "common, class, rogue, bludgeon"
+    "tags": "common, class, rogue, bludgeon",
+    "rules": "ONCONNECT -> GRANT CRIT 2 FOR rolls 2 DELAY 1; ONCONNECT -> GRANT DAMAGE 20% FOR rolls 2 DELAY 1"
   },
   {
     "action": "THIRD CUT",
@@ -2311,9 +2209,8 @@
     "damage": "80%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"slot\":\"3\"},\"IsEnabled\":true}]",
-    "damageMod": "60",
-    "tags": "common, class, rogue, dagger, bludgeon"
+    "tags": "common, class, rogue, dagger, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 60% FOR slots 1 SLOT 3"
   },
   {
     "action": "COUNTED PACES",
@@ -2325,9 +2222,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"perSlot\":true},\"IsEnabled\":true}]",
-    "damageMod": "15",
-    "tags": "rare, class, rogue, bludgeon"
+    "tags": "rare, class, rogue, bludgeon",
+    "rules": "ONCONNECT -> GRANT DAMAGE 15% FOR rolls 1 PERSLOT"
   },
   {
     "action": "EVEN ODDS",
@@ -2339,9 +2235,8 @@
     "damage": "75%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"slotIf\":\"even\"},\"IsEnabled\":true}]",
-    "damageMod": "40",
-    "tags": "common, hybrid, hexblade, rogue, wizard, bludgeon"
+    "tags": "common, hybrid, hexblade, rogue, wizard, bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 40% FOR slots 2 SLOTIF even"
   },
   {
     "action": "CRESCENDO",
@@ -2353,9 +2248,8 @@
     "damage": "75%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"timing\":{\"perSlot\":true},\"IsEnabled\":true}]",
-    "ampMod": "25",
-    "tags": "common, class, wizard, focus"
+    "tags": "common, class, wizard, focus",
+    "rules": "ONCOMBO -> GRANT AMP 25% FOR slots 1 PERSLOT"
   },
   {
     "action": "RUNE OF THE FIFTH",
@@ -2367,9 +2261,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"timing\":{\"slot\":\"5\"},\"IsEnabled\":true}]",
-    "ampMod": "50",
-    "tags": "rare, class, wizard, focus"
+    "tags": "rare, class, wizard, focus",
+    "rules": "ONCOMBO -> GRANT AMP 50% FOR slots 1 SLOT 5"
   },
   {
     "action": "RISING CHORD",
@@ -2381,9 +2274,8 @@
     "damage": "75%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"4\",\"mechanics\":\"hero_next_action_amp\",\"timing\":{\"shape\":\"ramp\"},\"IsEnabled\":true}]",
-    "ampMod": "5",
-    "tags": "common, class, wizard, focus"
+    "tags": "common, class, wizard, focus",
+    "rules": "ONCOMBO -> GRANT AMP 5% FOR slots 4 RAMP"
   },
   {
     "action": "LATE BLOOM",
@@ -2395,10 +2287,8 @@
     "damage": "80%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_combo_threshold, hero_next_action_damage\",\"timing\":{\"slotIf\":\"\\u003E=3\"},\"IsEnabled\":true}]",
-    "heroCombo": "1",
-    "damageMod": "15",
-    "tags": "common, hybrid, spellblade, warrior, wizard, bludgeon"
+    "tags": "common, hybrid, spellblade, warrior, wizard, bludgeon",
+    "rules": "ONCONNECT -> GRANT COMBO 1 FOR rolls 3 SLOTIF >=3; ONCONNECT -> GRANT DAMAGE 15% FOR rolls 3 SLOTIF >=3"
   },
   {
     "action": "HOURGLASS",
@@ -2409,10 +2299,8 @@
     "damage": "85%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"3\",\"mechanics\":\"hero_crit_threshold, hero_next_action_damage\",\"timing\":{\"delay\":3},\"IsEnabled\":true}]",
-    "heroCrit": "1",
-    "damageMod": "15",
-    "tags": "bludgeon"
+    "tags": "bludgeon",
+    "rules": "ONCONNECT -> GRANT CRIT 1 FOR rolls 3 DELAY 3; ONCONNECT -> GRANT DAMAGE 15% FOR rolls 3 DELAY 3"
   },
   {
     "action": "NEXT TIME",
@@ -2423,9 +2311,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"slot\":\"first\"},\"IsEnabled\":true}]",
-    "damageMod": "35",
-    "tags": "bludgeon"
+    "tags": "bludgeon",
+    "rules": "ONCOMBO -> GRANT DAMAGE 35% FOR slots 2 SLOT first"
   },
   {
     "action": "STAGGERING BLOW",
@@ -2684,9 +2571,8 @@
     "damage": "75%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"ifTag\":\"bludgeon\"},\"IsEnabled\":true}]",
-    "damageMod": "50",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> GRANT DAMAGE 50% FOR rolls 1 IFTAG bludgeon"
   },
   {
     "action": "DRILL",
@@ -2698,9 +2584,8 @@
     "damage": "80%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_speed\",\"timing\":{\"ifTag\":\"swift\"},\"IsEnabled\":true}]",
-    "speedMod": "25",
-    "tags": "common, class, warrior"
+    "tags": "common, class, warrior",
+    "rules": "ONCONNECT -> GRANT SPEED 25% FOR rolls 2 IFTAG swift"
   },
   {
     "action": "PRIMER",
@@ -2712,9 +2597,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"timing\":{\"ifTag\":\"focus\"},\"IsEnabled\":true}]",
-    "ampMod": "40",
-    "tags": "common, class, wizard"
+    "tags": "common, class, wizard",
+    "rules": "ONCONNECT -> GRANT AMP 40% FOR rolls 1 IFTAG focus"
   },
   {
     "action": "FEINT",
@@ -2726,9 +2610,8 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"ifTag\":\"rogue\"},\"IsEnabled\":true}]",
-    "damageMod": "40",
-    "tags": "common, hybrid, duelist, warrior, rogue"
+    "tags": "common, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> GRANT DAMAGE 40% FOR rolls 1 IFTAG rogue"
   },
   {
     "action": "SET THE TRAP",
@@ -2740,9 +2623,8 @@
     "damage": "65%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"ifTag\":\"status\"},\"IsEnabled\":true}]",
-    "damageMod": "60",
-    "tags": "common, hybrid, hexblade, rogue, wizard"
+    "tags": "common, hybrid, hexblade, rogue, wizard",
+    "rules": "ONCONNECT -> GRANT DAMAGE 60% FOR rolls 1 IFTAG status"
   },
   {
     "action": "WAR BAND",
@@ -2754,9 +2636,8 @@
     "damage": "85%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"perTag\":\"warbrute\"},\"IsEnabled\":true}]",
-    "damageMod": "8",
-    "tags": "common, hybrid, warbrute, barbarian, warrior"
+    "tags": "common, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> GRANT DAMAGE 8% FOR rolls 1 PERTAG warbrute"
   },
   {
     "action": "CHORUS",
@@ -2768,9 +2649,8 @@
     "damage": "75%",
     "speed": "0.95",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_amp\",\"timing\":{\"perTag\":\"wizard\"},\"IsEnabled\":true}]",
-    "ampMod": "10",
-    "tags": "common, class, wizard, focus"
+    "tags": "common, class, wizard, focus",
+    "rules": "ONCONNECT -> GRANT AMP 10% FOR rolls 1 PERTAG wizard"
   },
   {
     "action": "PACK TACTICS",
@@ -2782,9 +2662,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"hero_next_action_damage\",\"timing\":{\"perTag\":\"status\"},\"IsEnabled\":true}]",
-    "damageMod": "8",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> GRANT DAMAGE 8% FOR rolls 1 PERTAG status"
   },
   {
     "action": "UNLEASH",

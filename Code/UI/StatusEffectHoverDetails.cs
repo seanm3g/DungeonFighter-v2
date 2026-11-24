@@ -107,7 +107,7 @@ namespace RPGGame
                 {
                     if (action == null || string.IsNullOrWhiteSpace(action.Name) || !seen.Add(owner + action.Name))
                         continue;
-                    if (!StatusEffectActionResolver.GetEffectTypesFromAction(action)
+                    if (!StatusEffectActionResolver.GetEffectTypesForDisplay(action)
                             .Any(e => string.Equals(e, id, StringComparison.OrdinalIgnoreCase)))
                         continue;
                     if (HoverEffectCopy.IsSelfTarget(action, id) == wantSelf)

@@ -371,7 +371,7 @@ namespace RPGGame.Tests.Unit.Combat
                 Check(ActionLoader.GetActionData(name) != null, $"{name} loads");
             Check(VerbPresets.GetSpec(ActionLoader.GetAction("SUNDER")) is { Kind: VerbKind.Apply, Store: "brittle" }, "SUNDER applies Brittle");
             var coil = ActionLoader.GetAction("COILED STRIKE");
-            var timing = coil?.ActionAttackBonuses?.BonusGroups?.FirstOrDefault()?.Timing;
+            var timing = RPGGame.Tests.Unit.Data.ActionBonusMechanics.CadenceTimingTests.CardTiming(coil);
             Check(timing?.IfTag == "bludgeon", "COILED STRIKE's grant waits for a bludgeon action");
         }
 

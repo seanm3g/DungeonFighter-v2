@@ -85,7 +85,7 @@ namespace RPGGame
             if (!string.IsNullOrEmpty(presented))
                 lines.Add(presented);
 
-            foreach (string effectId in StatusEffectActionResolver.GetEffectTypesFromAction(action))
+            foreach (string effectId in StatusEffectActionResolver.GetEffectTypesForDisplay(action))
             {
                 if (lines.Count >= 8)
                     break;
