@@ -146,6 +146,59 @@ Each phase ends green: tests pass, plus the equivalence check from phase 0.
 - **Convert cards aren't plain CASH.** `materialScale` runs `MaterialSetController`'s convert: it spends the whole bank, pays the class primary stat, and pays damage flat or percent depending on the patch knobs `MaterialConvertPercentPerUnit` / `…ByKeyword`, then raises ONCASH. Either a `CONVERT` verb that calls that path, or CASH with a convert payout. A per-unit rate on CASH alone would not reproduce it.
 - **Cost (D3) and the one-offs (D6)** wait on your decisions.
 
+## Away block 2026-11-24: phases 1–4 (branch card-rules-2026-11-24)
+
+| Commit | What | Behaviour |
+|---|---|---|
+| 2e1be3a7 | Phase 1: GRANT, TOTAL, card `rules` field, CASH / DETONATE / RELEASE as card rules | identical |
+| 217614ae | Phase 2a: verb (41), convert-scale (18) and trigger-bundle (31) columns become card rules (`Scripts/convert-card-rules.py`) | identical in CARDSNAP, but readers were still on the columns: **take with 57af996b** |
+| 57af996b | Dead `actionAttackBonusesJson` dropped (83); readers move to card rules (bot verb reads and features, gear-pool / BUILDLAB convert checks, room clears, ActionSynergy) | identical |
+| c197b635 | Tooltips list card rules under Triggers; `CARDSNAP --tooltips` | text only (31 cards) |
+| 1c82292a | Phase 4: RULES sheet column (read, write, usage) | identical |
+| 5ed588bb | GRANT takes negative amounts, percent fight / dungeon grants keep fractions, card-rule parse test, converter `timing` family (not applied) | identical |
+
+**How "identical" was checked:**
+- CARDSNAP (233 entries) against the 2026-11-23 baseline.
+- Seeded DUNGEONSIM pairs: the 04d8d23b build on the original data, against the branch build on the converted data. Identical at L13 / L40 (seed 31), L25 / L60 (seed 7) and L5 / L18 / L80 (seed 99). The sim covers the bot, loot, room clears and skills, which CARDSNAP doesn't.
+- 420 suites pass. StableManager's live-feed check is timing-flaky (1 of 3 runs) and unrelated.
+
+**Data now:** 90 hero cards have only `rules` for their verb, bundle and convert effects. No card has `actionAttackBonusesJson`. The timing and status columns remain on 101 cards; see the next section.
+
+**Readers found the hard way:** none of these were visible to CARDSNAP. The seeded DUNGEONSIM pair and the full test suite are what catch them; run both after any data move.
+- The bot read the verb column in five places, and built card features (`fx:`, heal, oncrit / onkill) from raw JSON.
+- `GearActionPools.CanRollOnGear` kept converts off gear by their `materialScale`, so dropping that dead column would have put the 18 converts into gear drops.
+- `RoomClearedTriggerApplicator` found room-clear cards by their bundles.
+
+**Sheet:** a pull rewrites Actions.json from the sheet entirely. It already dropped the JSON-only `verb` / `cost` fields. Give the sheet a RULES column and push the converted cards before anyone pulls again.
+
+### The timing and status columns: a design call (not applied)
+
+The remaining 101 cards (cadence bundles, stat columns, status flags, self Harden, lifesteal) cannot become plain rules without changing behaviour. The legacy card path differs from rules in three ways:
+1. **The granting swing:** a TURN-cadence card's column bonuses also apply to the swing that grants them, including roll bonuses on the current roll. Rules fire after the roll, so they cannot do this. GATHERING STORM's own hit is +20% at baseline.
+2. **Two grants:** TURN cards grant both a bonus group (the next N rolls) and the column package (this roll), so the bonus is granted twice.
+3. **Status strength:** column status flags apply at a different strength than rule APPLY. WEAKEN's Weaken cut a Goblin hit to 89 from the column but to 44 from a rule; Expose, Harden, Pierce, Disrupt and Confuse differ too. Enemies share these rows (the Goblin's JAB / TAUNT), so the change also hits enemies.
+
+**Measured** with the converter `timing` family: same branch build, current data vs converted data, seeded DUNGEONSIM, 3 seeds × 3 runs × 3 dungeons per class:
+
+| Level | Clear now | Clear unified | Change | Hero acts / fight |
+|---|---|---|---|---|
+| L5 | 91.2% | 91.1% | 0 | 4.13 → 4.22 |
+| L13 | 62.5% | 47.4% | **−15** (Rogue 70 → 27, Warrior 48 → 32) | 8.49 → 9.47 |
+| L25 | 83.2% | 78.4% | −5 (Barbarian +19, Rogue −20, Warrior −18) | 8.00 → 8.61 |
+| L40 | 85.6% | 84.4% | −1 | 7.98 → 8.61 |
+| L60 | 79.2% | 75.5% | −4 | 7.02 → 7.33 |
+
+That's about 100 dungeons per side per level, so a class read moves ±10 pts; the overall L13 drop is well past noise.
+
+**Options:**
+- **(a) Keep legacy behaviour under rule spelling.** Card GRANT / APPLY lines expand at load back into the columns the engine reads (equivalent by construction). Data becomes body + rules; the legacy timing engine stays, and so do two meanings of GRANT (card vs item / skill).
+- **(b) Unify and rebalance.** Apply the `timing` family, decide whether "this swing" belongs in card grants (a `FOR swing+rolls k` span, or card-scoped WHILE rules for roll bands), then re-solve the curve.
+- **(c) Leave timing columns as they are.** Cards are body + rules + timing columns. Smallest change; the redundancy stays.
+
+Untouched either way: LUCK / UNLUCK / EXPLODING DICE (dice one-offs with no value column), the 4 enemy kit status bundles (same status-strength question), and opener / finisher / target / cost (body fields, per D3).
+
+**Phase 5 (delete):** waits on that call. The bundle path is still used by the enemy kits, and the cadence path by the 101 cards.
+
 ## Decisions for you
 
 - **D1 When card rules fire.** Today, effects fire when the card's slot fires, which is a landed action roll. Proposal: they stay card rules that fire on the card's own swing, with `ONCONNECT` as the default WHEN (a bare effect line with no WHEN means ONCONNECT).
