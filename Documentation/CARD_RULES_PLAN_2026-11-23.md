@@ -200,6 +200,14 @@ That's about 100 dungeons per side per cell (±10 pts per class). The unified se
 
 The bot's card features already read rules (36d256a2).
 
+**Option (b) is built** on branch `card-rules-unified-2026-11-24` (e4ea796b, on top of this branch).
+- **What it does:** applies the `timing` family to 101 cards and moves the remaining readers:
+  - a card's ONCOMBO rules fire once per swing (combo-end events carry IsCombo, so WIND UP had banked twice)
+  - the swift / bludgeon / focus tag bonuses skip a card that GRANTs the same stat
+  - bot strip timing reads GRANT timing
+  - hover Does / status sections list rule statuses
+- **Re-measured with that build,** 6 seeds, about 200 dungeons per side per level: clear L5 93.2 → 93.6, L13 67.5 → 69.0, L25 77.5 → 78.5, L40 85.4 → 85.9, L60 77.2 → 78.3. Hero acts per fight are unchanged except L40 (8.29 → 8.60). **Balance-neutral within noise.**
+
 **Options:**
 - **(a) Keep legacy behaviour under rule spelling.** Card GRANT / APPLY lines expand at load back into the columns the engine reads (equivalent by construction). Data becomes body + rules; the legacy timing engine stays, and so do two meanings of GRANT (card vs item / skill).
 - **(b) Unify** (measured about neutral, so likely no rebalance needed). Apply the `timing` family, move the readers above, decide whether "this swing" belongs in card grants (a `FOR swing+rolls k` span, or card-scoped WHILE rules for roll bands), then re-solve the curve.
