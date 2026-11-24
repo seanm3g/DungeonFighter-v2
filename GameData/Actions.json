@@ -753,15 +753,15 @@
   },
   {
     "action": "BERSERKER",
-    "description": "\u002B1% damage for every 1% of HP you are missing.",
+    "description": "+1% damage for every 1% of HP you are missing.",
     "tier": 3,
     "dps": "92%",
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.30",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022hero_action_damage\u0022,\u0022value\u0022:1,\u0022filters\u0022:null,\u0022scaleFrom\u0022:\u0022MISSINGHP\u0022,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "class, barbarian"
+    "tags": "class, barbarian",
+    "rules": "ONCONNECT -> SWING DAMAGE 1% PER SELF MISSINGHP"
   },
   {
     "action": "ENRAGE",
@@ -787,9 +787,8 @@
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "onCrit": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCRITICAL\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_next\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "class, rogue"
+    "tags": "class, rogue",
+    "rules": "ONCRITICAL -> RETRIGGER retrigger_next"
   },
   {
     "action": "HAYMAKER",
@@ -842,8 +841,8 @@
     "damage": "40%",
     "speed": "0.40",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00223\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_jump\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONCONNECT -> STRIP strip_jump 3"
   },
   {
     "action": "STRIP SKIP",
@@ -854,8 +853,8 @@
     "damage": "50%",
     "speed": "0.50",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_skip\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONCONNECT -> STRIP strip_skip 1"
   },
   {
     "action": "STRIP REPEAT",
@@ -866,8 +865,8 @@
     "damage": "90%",
     "speed": "1.20",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCOMBO\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_repeat\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, spellblade, warrior, wizard"
+    "tags": "action, hybrid, spellblade, warrior, wizard",
+    "rules": "ONCOMBO -> STRIP strip_repeat 1"
   },
   {
     "action": "STRIP LOOP",
@@ -878,8 +877,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_loop\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, spellblade, warrior, wizard"
+    "tags": "action, hybrid, spellblade, warrior, wizard",
+    "rules": "ONCONNECT -> STRIP strip_loop 1"
   },
   {
     "action": "STRIP STOP",
@@ -890,9 +889,8 @@
     "damage": "130%",
     "speed": "1.10",
     "block": "0",
-    "onMiss": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONMISS\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_stop\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, duelist, warrior, rogue"
+    "tags": "action, hybrid, duelist, warrior, rogue",
+    "rules": "ONMISS -> STRIP strip_stop 1"
   },
   {
     "action": "STRIP RANDOM",
@@ -903,8 +901,8 @@
     "damage": "25%",
     "speed": "1.00",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_random\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONCONNECT -> STRIP strip_random 1"
   },
   {
     "action": "STRIP SHUFFLE",
@@ -915,8 +913,8 @@
     "damage": "80%",
     "speed": "0.90",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONFIRSTHIT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_shuffle\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONFIRSTHIT -> STRIP strip_shuffle 1"
   },
   {
     "action": "STRIP REPLACE",
@@ -927,8 +925,8 @@
     "damage": "55.0%",
     "speed": "0.60",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_replace_next:STRIKE\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, rogue"
+    "tags": "action, class, rogue",
+    "rules": "ONCONNECT -> STRIP strip_replace_next:STRIKE 1"
   },
   {
     "action": "RETRIGGER NEXT",
@@ -939,8 +937,8 @@
     "damage": "40%",
     "speed": "1.40",
     "block": "0",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCOMBO\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_next\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, spellblade, warrior, wizard"
+    "tags": "action, hybrid, spellblade, warrior, wizard",
+    "rules": "ONCOMBO -> RETRIGGER retrigger_next"
   },
   {
     "action": "RETRIGGER OPENER",
@@ -951,9 +949,8 @@
     "damage": "120%",
     "speed": "1.20",
     "block": "180",
-    "onKill": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONKILL\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_opener\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, barbarian"
+    "tags": "action, class, barbarian",
+    "rules": "ONKILL -> RETRIGGER retrigger_opener"
   },
   {
     "action": "RETRIGGER FINISHER",
@@ -964,8 +961,8 @@
     "damage": "100%",
     "speed": "1.40",
     "block": "0",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCOMBO\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_finisher\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, warrior"
+    "tags": "action, class, warrior",
+    "rules": "ONCOMBO -> RETRIGGER retrigger_finisher"
   },
   {
     "action": "RETRIGGER SLOT",
@@ -976,8 +973,8 @@
     "damage": "100%",
     "speed": "1.40",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_slot:2\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONCONNECT -> RETRIGGER retrigger_slot:2"
   },
   {
     "action": "SALVAGE MISS",
@@ -988,8 +985,8 @@
     "damage": "65%",
     "speed": "0.75",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022FIGHT\u0022,\u0022mechanics\u0022:\u0022salvage_miss\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, warbrute, barbarian, warrior"
+    "tags": "action, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> ADD salvage 1"
   },
   {
     "action": "CRIT FACES",
@@ -1000,8 +997,8 @@
     "damage": "60%",
     "speed": "0.90",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022FIGHT\u0022,\u0022mechanics\u0022:\u0022crit_face_min:19\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, rogue"
+    "tags": "action, class, rogue",
+    "rules": "ONCONNECT -> CRITFACE 19"
   },
   {
     "action": "REPLACE ROLL",
@@ -1012,8 +1009,8 @@
     "damage": "45%",
     "speed": "0.80",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022replace_next_roll:20\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, rogue"
+    "tags": "action, class, rogue",
+    "rules": "ONCONNECT -> NEXTROLL 20"
   },
   {
     "action": "EXPLODING DICE",
@@ -1036,10 +1033,8 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "10",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONNATURALROLL\u0022,\u0022count\u0022:\u00227\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, hexblade, rogue, wizard"
+    "tags": "action, hybrid, hexblade, rogue, wizard",
+    "rules": "ONNATURALROLL:7 -> HEAL 10 HP"
   },
   {
     "action": "CRIT HEAL",
@@ -1050,11 +1045,8 @@
     "damage": "85%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "10",
-    "onCrit": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCRITICAL\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, ravager, barbarian, rogue"
+    "tags": "action, hybrid, ravager, barbarian, rogue",
+    "rules": "ONCRITICAL -> HEAL 10 HP"
   },
   {
     "action": "COMBO END HEAL",
@@ -1065,10 +1057,8 @@
     "damage": "90%",
     "speed": "0.90",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "4",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCOMBOEND\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, warrior"
+    "tags": "action, class, warrior",
+    "rules": "ONCOMBOEND -> HEAL 4 HP"
   },
   {
     "action": "CRIT MISS HEAL",
@@ -1079,10 +1069,8 @@
     "damage": "130%",
     "speed": "1.20",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "10",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCRITICALMISS\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, barbarian"
+    "tags": "action, class, barbarian",
+    "rules": "ONCRITICALMISS -> HEAL 10 HP"
   },
   {
     "action": "AFTER MISS HEAL",
@@ -1093,10 +1081,8 @@
     "damage": "60%",
     "speed": "0.60",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "10",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONAFTERMISS\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, hybrid, warbrute, barbarian, warrior"
+    "tags": "action, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONAFTERMISS -> HEAL 10 HP"
   },
   {
     "action": "ROOM CLEAR HEAL",
@@ -1107,12 +1093,8 @@
     "damage": "80%",
     "speed": "1.00",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "10",
-    "onRoomsCleared": "1",
-    "triggerConditions": "ONROOMSCLEARED:1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONROOMSCLEARED\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action"
+    "tags": "action",
+    "rules": "ONROOMSCLEARED:1 -> HEAL 10 HP"
   },
   {
     "action": "ROLL FIFTEEN",
@@ -1123,12 +1105,8 @@
     "damage": "75%",
     "speed": "0.85",
     "block": "100",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022IsEnabled\u0022:true}]",
-    "heroHeal": "6",
-    "onRollValue": "15",
-    "triggerConditions": "ONROLLVALUE",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONROLLVALUE\u0022,\u0022count\u0022:\u002215\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022heal\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, rogue"
+    "tags": "action, class, rogue",
+    "rules": "ONROLLVALUE:15 -> HEAL 6 HP"
   },
   {
     "action": "STRIP DISABLE",
@@ -1139,8 +1117,8 @@
     "damage": "200%",
     "speed": "1.50",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_disable\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "action, class, wizard"
+    "tags": "action, class, wizard",
+    "rules": "ONCONNECT -> STRIP strip_disable 1"
   },
   {
     "action": "MIGHTY SWING",
@@ -1166,14 +1144,14 @@
     "damage": "40%",
     "speed": "0.80",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022TURN\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00221\u0022,\u0022mechanics\u0022:\u0022weaken\u0022,\u0022IsEnabled\u0022:true}]",
+    "cadenceBundlesJson": "[{\"cadence\":\"TURN\",\"enable\":\"1\",\"duration\":\"1\",\"mechanics\":\"weaken\",\"IsEnabled\":true}]",
     "weaken": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022FIGHT\u0022,\u0022mechanics\u0022:\u0022salvage_miss\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "common, class, barbarian"
+    "tags": "common, class, barbarian",
+    "rules": "ONCONNECT -> ADD salvage 1"
   },
   {
     "action": "BARBARIAN RAGE",
-    "description": "Next 2 actions: \u002B25% damage, \u002B10% speed. A kill retriggers your opener.",
+    "description": "Next 2 actions: +25% damage, +10% speed. A kill retriggers your opener.",
     "rarity": "RARE",
     "tier": 3,
     "dps": "80%",
@@ -1181,13 +1159,12 @@
     "damage": "80%",
     "speed": "1.00",
     "block": "180",
-    "cadenceBundlesJson": "[{\u0022cadence\u0022:\u0022ACTION\u0022,\u0022enable\u0022:\u00221\u0022,\u0022duration\u0022:\u00222\u0022,\u0022mechanics\u0022:\u0022hero_next_action_damage, hero_next_action_speed\u0022,\u0022IsEnabled\u0022:true}]",
+    "cadenceBundlesJson": "[{\"cadence\":\"ACTION\",\"enable\":\"1\",\"duration\":\"2\",\"mechanics\":\"hero_next_action_damage, hero_next_action_speed\",\"IsEnabled\":true}]",
     "speedMod": "10",
     "damageMod": "25",
-    "onKill": "1",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONKILL\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_opener\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "actionAttackBonusesJson": "{\u0022bonusGroups\u0022:[{\u0022keyword\u0022:\u0022ACTION\u0022,\u0022cadenceType\u0022:\u0022ACTION\u0022,\u0022count\u0022:2,\u0022bonuses\u0022:[{\u0022type\u0022:\u0022DAMAGE_MOD\u0022,\u0022value\u0022:25},{\u0022type\u0022:\u0022SPEED_MOD\u0022,\u0022value\u0022:10}],\u0022durationType\u0022:\u0022ACTION\u0022}]}",
-    "tags": "rare, class, barbarian, swift, bludgeon"
+    "actionAttackBonusesJson": "{\"bonusGroups\":[{\"keyword\":\"ACTION\",\"cadenceType\":\"ACTION\",\"count\":2,\"bonuses\":[{\"type\":\"DAMAGE_MOD\",\"value\":25},{\"type\":\"SPEED_MOD\",\"value\":10}],\"durationType\":\"ACTION\"}]}",
+    "tags": "rare, class, barbarian, swift, bludgeon",
+    "rules": "ONKILL -> RETRIGGER retrigger_opener"
   },
   {
     "action": "CHALLENGE",
@@ -1230,8 +1207,8 @@
     "damage": "40%",
     "speed": "0.80",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022strip_replace_next:STAB\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "common, class, rogue"
+    "tags": "common, class, rogue",
+    "rules": "ONCONNECT -> STRIP strip_replace_next:STAB 1"
   },
   {
     "action": "LOADED DICE",
@@ -1243,8 +1220,8 @@
     "damage": "50%",
     "speed": "0.90",
     "block": "180",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022replace_next_roll:12\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "rare, class, rogue"
+    "tags": "rare, class, rogue",
+    "rules": "ONCONNECT -> NEXTROLL 12"
   },
   {
     "action": "ECHO SPELL",
@@ -1256,8 +1233,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCOMBO\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022retrigger_next\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "rare, class, wizard"
+    "tags": "rare, class, wizard",
+    "rules": "ONCOMBO -> RETRIGGER retrigger_next"
   },
   {
     "action": "REWRITE FATE",
@@ -1269,8 +1246,8 @@
     "damage": "40%",
     "speed": "0.90",
     "block": "100",
-    "triggerBundlesJson": "[{\u0022identityName\u0022:null,\u0022when\u0022:\u0022ONCONNECT\u0022,\u0022count\u0022:\u00221\u0022,\u0022scope\u0022:\u0022\u0022,\u0022mechanics\u0022:\u0022replace_next_roll:18\u0022,\u0022value\u0022:null,\u0022filters\u0022:null,\u0022scaleFrom\u0022:null,\u0022description\u0022:null,\u0022IsEnabled\u0022:true}]",
-    "tags": "rare, class, wizard"
+    "tags": "rare, class, wizard",
+    "rules": "ONCONNECT -> NEXTROLL 18"
   },
   {
     "action": "CHANNEL",
@@ -1431,254 +1408,200 @@
   },
   {
     "action": "IRON CULL",
-    "description": "\u002B5 damage per CRISIS",
+    "description": "+5 damage per CRISIS",
     "tier": 3,
     "dps": "106%",
     "numberOfHits": "1",
     "damage": "170%",
     "speed": "1.60",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "CRISIS",
     "tags": "iron"
   },
   {
     "action": "STEEL CREST",
-    "description": "\u002B5 damage per TRIUMPH",
+    "description": "+5 damage per TRIUMPH",
     "tier": 3,
     "dps": "100%",
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.20",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "TRIUMPH",
     "tags": "steel"
   },
   {
     "action": "BONE WRATH",
-    "description": "\u002B5 damage per RAGE",
+    "description": "+5 damage per RAGE",
     "tier": 3,
     "dps": "108%",
     "numberOfHits": "1",
     "damage": "140%",
     "speed": "1.30",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "RAGE",
     "tags": "bone"
   },
   {
     "action": "DRUM CUT",
-    "description": "\u002B5 damage per BEAT",
+    "description": "+5 damage per BEAT",
     "tier": 3,
     "dps": "111%",
     "numberOfHits": "4",
     "damage": "25%",
     "speed": "0.90",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "BEAT",
     "tags": "bronze"
   },
   {
     "action": "GOLD ANCHOR",
-    "description": "\u002B5 damage per DRAG",
+    "description": "+5 damage per DRAG",
     "tier": 3,
     "dps": "100%",
     "numberOfHits": "1",
     "damage": "200%",
     "speed": "2.00",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "DRAG",
     "tags": "gold"
   },
   {
     "action": "MITHRIL FLOW",
-    "description": "\u002B5 damage per STREAK",
+    "description": "+5 damage per STREAK",
     "tier": 3,
     "dps": "110%",
     "numberOfHits": "1",
     "damage": "55.0%",
     "speed": "0.50",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "STREAK",
     "tags": "mithril"
   },
   {
     "action": "GLASS NICK",
-    "description": "\u002B5 damage per GRAZE",
+    "description": "+5 damage per GRAZE",
     "tier": 3,
     "dps": "111%",
     "numberOfHits": "1",
     "damage": "40%",
     "speed": "0.36",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "GRAZE",
     "tags": "glass"
   },
   {
     "action": "UMBRA",
-    "description": "\u002B5 damage per SWING",
+    "description": "+5 damage per SWING",
     "tier": 3,
     "dps": "108%",
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.65",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "SWING",
     "tags": "shadow"
   },
   {
     "action": "HEADHUNT",
-    "description": "\u002B5 damage per TROPHY",
+    "description": "+5 damage per TROPHY",
     "tier": 3,
     "dps": "112%",
     "numberOfHits": "1",
     "damage": "190%",
     "speed": "1.70",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "TROPHY",
     "tags": "obsidian"
   },
   {
     "action": "WILLOW LASH",
-    "description": "\u002B5 damage per CHAIN",
+    "description": "+5 damage per CHAIN",
     "tier": 3,
     "dps": "111%",
     "numberOfHits": "3",
     "damage": "35%",
     "speed": "0.95",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "CHAIN",
     "tags": "willow"
   },
   {
     "action": "REFRACT",
-    "description": "\u002B5 damage per LENS",
+    "description": "+5 damage per LENS",
     "tier": 3,
     "dps": "105%",
     "numberOfHits": "2",
     "damage": "50%",
     "speed": "0.95",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "LENS",
     "tags": "silver"
   },
   {
     "action": "RESONATE",
-    "description": "\u002B5 damage per CONTACT",
+    "description": "+5 damage per CONTACT",
     "tier": 3,
     "dps": "109%",
     "numberOfHits": "4",
     "damage": "30%",
     "speed": "1.10",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "CONTACT",
     "tags": "crystal"
   },
   {
     "action": "LANDSLIDE",
-    "description": "\u002B5 damage per GRIT",
+    "description": "+5 damage per GRIT",
     "tier": 3,
     "dps": "106%",
     "numberOfHits": "1",
     "damage": "180%",
     "speed": "1.70",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "GRIT",
     "tags": "stone"
   },
   {
     "action": "REVEAL",
-    "description": "\u002B5 damage per ENIGMA",
+    "description": "+5 damage per ENIGMA",
     "tier": 3,
     "dps": "109%",
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.10",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "ENIGMA",
     "tags": "unknown"
   },
   {
     "action": "QUIRK",
-    "description": "\u002B5 damage per ODDITY",
+    "description": "+5 damage per ODDITY",
     "tier": 3,
     "dps": "106%",
     "numberOfHits": "1",
     "damage": "90%",
     "speed": "0.85",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "ODDITY",
     "tags": "strange"
   },
   {
     "action": "STARFALL",
-    "description": "\u002B5 damage per OMEN",
+    "description": "+5 damage per OMEN",
     "tier": 3,
     "dps": "108%",
     "numberOfHits": "3",
     "damage": "45%",
     "speed": "1.25",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "OMEN",
     "tags": "celestial"
   },
   {
     "action": "KINDLE",
-    "description": "\u002B5 damage per KINDLING",
+    "description": "+5 damage per KINDLING",
     "tier": 3,
     "dps": "109%",
     "numberOfHits": "2",
     "damage": "30%",
     "speed": "0.55",
     "block": "100",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "KINDLING",
     "tags": "wood"
   },
   {
     "action": "UNRAVEL",
-    "description": "\u002B5 damage per FRAY",
+    "description": "+5 damage per FRAY",
     "tier": 3,
     "dps": "107%",
     "numberOfHits": "2",
     "damage": "40%",
     "speed": "0.75",
     "block": "180",
-    "materialScale": "5",
-    "keywordScale": "DAMAGE",
-    "scaleFormula": "FRAY",
     "tags": "cloth"
   },
   {
@@ -1867,20 +1790,20 @@
     "damage": "110.0%",
     "speed": "1.10",
     "block": "100",
-    "verb": "CASH FULLEST 75",
-    "tags": "action, verb, store"
+    "tags": "action, verb, store",
+    "rules": "ONCONNECT -> CASH FULLEST 75"
   },
   {
     "action": "DETONATE",
-    "description": "Spend the target\u0027s largest status (Expose, Poison, Bleed or Burn): \u002B6% damage per stack spent.",
+    "description": "Spend the target's largest status (Expose, Poison, Bleed or Burn): +6% damage per stack spent.",
     "tier": 3,
     "dps": "90%",
     "numberOfHits": "1",
     "damage": "90%",
     "speed": "1.00",
     "block": "100",
-    "verb": "DETONATE 100",
-    "tags": "action, verb, store, hybrid, ragecaller, barbarian, wizard"
+    "tags": "action, verb, store, hybrid, ragecaller, barbarian, wizard",
+    "rules": "ONCONNECT -> DETONATE 100"
   },
   {
     "action": "RESTORE",
@@ -1891,8 +1814,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO HEAL",
-    "tags": "action, verb, store"
+    "tags": "action, verb, store",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO HEAL"
   },
   {
     "action": "SURGE",
@@ -1903,8 +1826,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO PRIMARY",
-    "tags": "action, verb, store"
+    "tags": "action, verb, store",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO PRIMARY"
   },
   {
     "action": "BULWARK",
@@ -1915,8 +1838,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO temphp",
-    "tags": "action, verb, store, class, warrior"
+    "tags": "action, verb, store, class, warrior",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO temphp"
   },
   {
     "action": "GRIT TEETH",
@@ -1927,8 +1850,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO harden",
-    "tags": "action, verb, store, class, barbarian"
+    "tags": "action, verb, store, class, barbarian",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO harden"
   },
   {
     "action": "CENTER",
@@ -1939,8 +1862,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO focus",
-    "tags": "action, verb, store, class, wizard"
+    "tags": "action, verb, store, class, wizard",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO focus"
   },
   {
     "action": "BLOODLET",
@@ -1951,8 +1874,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO bleed",
-    "tags": "action, verb, store, class, rogue"
+    "tags": "action, verb, store, class, rogue",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO bleed"
   },
   {
     "action": "QUICKEN",
@@ -1963,8 +1886,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO haste",
-    "tags": "action, verb, store, hybrid, duelist, warrior, rogue"
+    "tags": "action, verb, store, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO haste"
   },
   {
     "action": "IGNITE",
@@ -1975,8 +1898,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO burn",
-    "tags": "action, verb, store, hybrid, ragecaller, barbarian, wizard"
+    "tags": "action, verb, store, hybrid, ragecaller, barbarian, wizard",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO burn"
   },
   {
     "action": "LAY BARE",
@@ -1987,8 +1910,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO expose",
-    "tags": "action, verb, store, hybrid, ravager, barbarian, rogue"
+    "tags": "action, verb, store, hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO expose"
   },
   {
     "action": "STEEL NERVE",
@@ -1999,8 +1922,8 @@
     "damage": "70%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH FULLEST 100 INTO fortify",
-    "tags": "action, verb, store, hybrid, warbrute, barbarian, warrior"
+    "tags": "action, verb, store, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> CASH FULLEST 100 INTO fortify"
   },
   {
     "action": "PRELUDE",
@@ -2040,8 +1963,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "verb": "APPLY poison 6",
-    "tags": "action, status, poison, class, rogue"
+    "tags": "action, status, poison, class, rogue",
+    "rules": "ONCONNECT -> APPLY poison 6"
   },
   {
     "action": "OPEN VEIN",
@@ -2052,8 +1975,8 @@
     "damage": "65%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY bleed 2",
-    "tags": "action, status, bleed, hybrid, ravager, barbarian, rogue"
+    "tags": "action, status, bleed, hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> APPLY bleed 2"
   },
   {
     "action": "STOKE",
@@ -2064,8 +1987,8 @@
     "damage": "60%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY burn 2",
-    "tags": "action, status, burn, hybrid, ragecaller, barbarian, wizard"
+    "tags": "action, status, burn, hybrid, ragecaller, barbarian, wizard",
+    "rules": "ONCONNECT -> APPLY burn 2"
   },
   {
     "action": "CORRODE",
@@ -2076,8 +1999,8 @@
     "damage": "60%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY acid 1",
-    "tags": "action, status, acid, hybrid, hexblade, rogue, wizard"
+    "tags": "action, status, acid, hybrid, hexblade, rogue, wizard",
+    "rules": "ONCONNECT -> APPLY acid 1"
   },
   {
     "action": "DAZE",
@@ -2088,8 +2011,8 @@
     "damage": "50%",
     "speed": "1.20",
     "block": "100",
-    "verb": "APPLY stun 1",
-    "tags": "action, status, stun, class, barbarian"
+    "tags": "action, status, stun, class, barbarian",
+    "rules": "ONCONNECT -> APPLY stun 1"
   },
   {
     "action": "BRACE",
@@ -2100,8 +2023,8 @@
     "damage": "50%",
     "speed": "0.80",
     "block": "100",
-    "verb": "APPLY fortify 2",
-    "tags": "action, status, fortify, class, warrior"
+    "tags": "action, status, fortify, class, warrior",
+    "rules": "ONCONNECT -> ADD fortify 2"
   },
   {
     "action": "LUNGE",
@@ -2228,8 +2151,8 @@
     "damage": "55.0%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY bleed 1",
-    "tags": "common, hybrid, ravager, barbarian, rogue, status, bleed"
+    "tags": "common, hybrid, ravager, barbarian, rogue, status, bleed",
+    "rules": "ONCONNECT -> APPLY bleed 1"
   },
   {
     "action": "FLAME BRAND",
@@ -2241,8 +2164,8 @@
     "damage": "120%",
     "speed": "1.20",
     "block": "100",
-    "verb": "APPLY burn 2",
-    "tags": "common, hybrid, ragecaller, barbarian, wizard, status, burn"
+    "tags": "common, hybrid, ragecaller, barbarian, wizard, status, burn",
+    "rules": "ONCONNECT -> APPLY burn 2"
   },
   {
     "action": "THUNDER CLAP",
@@ -2589,8 +2512,8 @@
     "damage": "85%",
     "speed": "1.10",
     "block": "100",
-    "verb": "APPLY stagger 2",
-    "tags": "action, status, stagger, class, barbarian, bludgeon"
+    "tags": "action, status, stagger, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> APPLY stagger 2"
   },
   {
     "action": "BLOOD RUSH",
@@ -2602,8 +2525,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "verb": "APPLY haste 2",
-    "tags": "action, status, haste, class, barbarian"
+    "tags": "action, status, haste, class, barbarian",
+    "rules": "ONCONNECT -> ADD haste 2"
   },
   {
     "action": "SUNDER",
@@ -2615,8 +2538,8 @@
     "damage": "70%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY brittle 2",
-    "tags": "action, status, brittle, hybrid, warbrute, barbarian, warrior"
+    "tags": "action, status, brittle, hybrid, warbrute, barbarian, warrior",
+    "rules": "ONCONNECT -> APPLY brittle 2"
   },
   {
     "action": "GUT CHECK",
@@ -2628,8 +2551,8 @@
     "damage": "75%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY stagger 2",
-    "tags": "action, status, stagger, hybrid, ravager, barbarian, rogue"
+    "tags": "action, status, stagger, hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> APPLY stagger 2"
   },
   {
     "action": "HAMSTRING",
@@ -2641,8 +2564,8 @@
     "damage": "70%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY slow 2",
-    "tags": "action, status, slow, class, warrior, swift"
+    "tags": "action, status, slow, class, warrior, swift",
+    "rules": "ONCONNECT -> APPLY slow 2"
   },
   {
     "action": "RATTLING BLOW",
@@ -2654,8 +2577,8 @@
     "damage": "75%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY rattle 2",
-    "tags": "action, status, rattle, class, warrior"
+    "tags": "action, status, rattle, class, warrior",
+    "rules": "ONCONNECT -> APPLY rattle 2"
   },
   {
     "action": "QUICKSTEP",
@@ -2667,8 +2590,8 @@
     "damage": "55%",
     "speed": "0.70",
     "block": "100",
-    "verb": "APPLY haste 2",
-    "tags": "action, status, haste, class, warrior, swift"
+    "tags": "action, status, haste, class, warrior, swift",
+    "rules": "ONCONNECT -> ADD haste 2"
   },
   {
     "action": "BARGE",
@@ -2680,8 +2603,8 @@
     "damage": "80%",
     "speed": "0.80",
     "block": "100",
-    "verb": "APPLY stagger 1",
-    "tags": "action, status, stagger, hybrid, duelist, warrior, rogue"
+    "tags": "action, status, stagger, hybrid, duelist, warrior, rogue",
+    "rules": "ONCONNECT -> APPLY stagger 1"
   },
   {
     "action": "FIND WEAKNESS",
@@ -2693,8 +2616,8 @@
     "damage": "65%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY brittle 2",
-    "tags": "action, status, brittle, class, rogue"
+    "tags": "action, status, brittle, class, rogue",
+    "rules": "ONCONNECT -> APPLY brittle 2"
   },
   {
     "action": "FADE STEP",
@@ -2706,8 +2629,8 @@
     "damage": "80%",
     "speed": "0.75",
     "block": "100",
-    "verb": "APPLY haste 1",
-    "tags": "action, status, haste, class, rogue"
+    "tags": "action, status, haste, class, rogue",
+    "rules": "ONCONNECT -> ADD haste 1"
   },
   {
     "action": "HEX",
@@ -2719,8 +2642,8 @@
     "damage": "55%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY weaken 3",
-    "tags": "action, status, weaken, hybrid, hexblade, rogue, wizard"
+    "tags": "action, status, weaken, hybrid, hexblade, rogue, wizard",
+    "rules": "ONCONNECT -> APPLY weaken 3"
   },
   {
     "action": "JINX",
@@ -2732,8 +2655,8 @@
     "damage": "60%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY rattle 3",
-    "tags": "action, status, rattle, class, wizard, focus"
+    "tags": "action, status, rattle, class, wizard, focus",
+    "rules": "ONCONNECT -> APPLY rattle 3"
   },
   {
     "action": "ENERVATE",
@@ -2745,8 +2668,8 @@
     "damage": "70%",
     "speed": "0.95",
     "block": "100",
-    "verb": "APPLY weaken 2",
-    "tags": "action, status, weaken, class, wizard"
+    "tags": "action, status, weaken, class, wizard",
+    "rules": "ONCONNECT -> APPLY weaken 2"
   },
   {
     "action": "TIME WARP",
@@ -2758,8 +2681,8 @@
     "damage": "60%",
     "speed": "0.85",
     "block": "100",
-    "verb": "APPLY haste 2",
-    "tags": "action, status, haste, hybrid, spellblade, warrior, wizard"
+    "tags": "action, status, haste, hybrid, spellblade, warrior, wizard",
+    "rules": "ONCONNECT -> ADD haste 2"
   },
   {
     "action": "CRYSTALLIZE",
@@ -2771,8 +2694,8 @@
     "damage": "65%",
     "speed": "0.90",
     "block": "100",
-    "verb": "APPLY brittle 2",
-    "tags": "action, status, brittle, hybrid, ragecaller, barbarian, wizard"
+    "tags": "action, status, brittle, hybrid, ragecaller, barbarian, wizard",
+    "rules": "ONCONNECT -> APPLY brittle 2"
   },
   {
     "action": "TOPPLE",
@@ -2784,8 +2707,8 @@
     "damage": "110%",
     "speed": "1.10",
     "block": "100",
-    "verb": "CASH stagger 100",
-    "tags": "action, verb, store, class, barbarian, bludgeon"
+    "tags": "action, verb, store, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> CASH stagger 100"
   },
   {
     "action": "SHATTERPOINT",
@@ -2797,8 +2720,8 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "verb": "CASH brittle 100",
-    "tags": "action, verb, store, hybrid, ravager, barbarian, rogue"
+    "tags": "action, verb, store, hybrid, ravager, barbarian, rogue",
+    "rules": "ONCONNECT -> CASH brittle 100"
   },
   {
     "action": "FLASH CUT",
@@ -2810,8 +2733,8 @@
     "damage": "105%",
     "speed": "0.80",
     "block": "100",
-    "verb": "CASH haste 100",
-    "tags": "action, verb, store, class, warrior, swift"
+    "tags": "action, verb, store, class, warrior, swift",
+    "rules": "ONCONNECT -> CASH haste 100"
   },
   {
     "action": "MIND BREAK",
@@ -2823,8 +2746,8 @@
     "damage": "95%",
     "speed": "0.95",
     "block": "100",
-    "verb": "CASH rattle 100",
-    "tags": "action, verb, store, class, wizard"
+    "tags": "action, verb, store, class, wizard",
+    "rules": "ONCONNECT -> CASH rattle 100"
   },
   {
     "action": "COILED STRIKE",
@@ -2956,8 +2879,8 @@
     "damage": "95%",
     "speed": "1.00",
     "block": "100",
-    "verb": "RELEASE 25",
-    "tags": "action, verb, class, barbarian, bludgeon"
+    "tags": "action, verb, class, barbarian, bludgeon",
+    "rules": "ONCONNECT -> RELEASE 25"
   },
   {
     "action": "CODA",
@@ -2969,7 +2892,7 @@
     "damage": "70%",
     "speed": "0.95",
     "block": "100",
-    "verb": "RELEASE 40",
-    "tags": "action, verb, hybrid, spellblade, warrior, wizard"
+    "tags": "action, verb, hybrid, spellblade, warrior, wizard",
+    "rules": "ONCONNECT -> RELEASE 40"
   }
 ]
