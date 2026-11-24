@@ -121,6 +121,20 @@ namespace RPGGame.Tuning.Profiles
                     summary.AppendLine($"enemy:{kit}\t{Hash(text)}");
                 }
 
+                // Bot feature pass (--features): what the synergy bot reads off each card.
+                if (TuningCliArgs.HasFlag(args, "--features"))
+                {
+                    foreach (var card in cards)
+                    {
+                        var feats = RPGGame.Tuning.RulesSynergy.Features(card.Name)
+                            .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                            .Select(kv => $"{kv.Key}={kv.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
+                        string text = $"## feat:{card.Name}" + System.Environment.NewLine + string.Join(" ", feats) + System.Environment.NewLine;
+                        full.Append(text);
+                        summary.AppendLine($"feat:{card.Name}" + "\t" + Hash(text));
+                    }
+                }
+
                 // Tooltip pass (--tooltips): what the player reads on each card, from a fixed L30 hero. Compare the same build
                 // on two data sets to see what a data change does to card text.
                 if (TuningCliArgs.HasFlag(args, "--tooltips"))

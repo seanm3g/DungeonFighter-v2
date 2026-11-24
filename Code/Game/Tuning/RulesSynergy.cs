@@ -135,22 +135,25 @@ namespace RPGGame.Tuning
                 var f = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
                 foreach (string tag in Str(row, "tags").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     f["tag:" + tag.ToLowerInvariant()] = 1;
-                double hits = Math.Max(0, Num(row, "numberOfHits", 1) - 1) + Math.Max(0, Num(row, "multiHitMod", 0));
+                // Card rules (2026-11-24): GRANT / status rules stand in for the timing and status columns they replace.
+                var ruleCols = RuleColumns(Str(row, "rules"), name, out string? ruleCadence);
+                double Col(string key) => row.TryGetProperty(key, out _) ? Num(row, key, 0) : ruleCols.GetValueOrDefault(key);
+                double hits = Math.Max(0, Num(row, "numberOfHits", 1) - 1) + Math.Max(0, Col("multiHitMod"));
                 Set(f, "hits", hits);
                 double speed = Num(row, "speed", 1);
                 Set(f, "fast", Math.Max(0, 1 - speed));
                 Set(f, "slowAction", Math.Max(0, speed - 1));
                 Set(f, "heavy", Math.Max(0, Num(row, "damage", 100) / 100.0 - 1));
-                Set(f, "hit", Math.Clamp(Num(row, "heroHit", 0), -3, 3));
-                Set(f, "crit", Math.Clamp(Num(row, "heroCrit", 0), -3, 3));
-                Set(f, "combo", Math.Clamp(Num(row, "heroCombo", 0), -3, 3));
+                Set(f, "hit", Math.Clamp(Col("heroHit"), -3, 3));
+                Set(f, "crit", Math.Clamp(Col("heroCrit"), -3, 3));
+                Set(f, "combo", Math.Clamp(Col("heroCombo"), -3, 3));
                 foreach (var (field, feature) in new[] { ("slow", "slow"), ("weaken", "weaken"), ("expose", "expose"), ("vulnerability", "expose"),
                     ("harden", "harden"), ("pierce", "pierce"), ("confuse", "confuse"), ("disrupt", "disrupt"), ("onCrit", "oncrit"), ("onKill", "onkill") })
-                    if (Num(row, field, 0) != 0)
+                    if (Col(field) != 0)
                         f[feature] = 1;
                 if (Str(row, "finisher").Equals("true", StringComparison.OrdinalIgnoreCase)) f["finisher"] = 1;
                 if (Str(row, "opener").Equals("true", StringComparison.OrdinalIgnoreCase)) f["opener"] = 1;
-                if (new[] { "heroSTR", "heroAGI", "heroTECH", "heroINT" }.Any(k => Num(row, k, 0) != 0)) f["statbuff"] = 1;
+                if (new[] { "heroSTR", "heroAGI", "heroTECH", "heroINT" }.Any(k => Col(k) != 0)) f["statbuff"] = 1;
                 if (Num(row, "heroHeal", 0) != 0 || Str(row, "lifesteal").Length > 0) f["heal"] = 1;
                 string bundles = (Str(row, "cadenceBundlesJson") + " " + Str(row, "triggerBundlesJson")).ToLowerInvariant();
                 foreach (string word in new[] { "bleed", "burn", "poison", "stun", "fortify", "focus" })
@@ -188,16 +191,73 @@ namespace RPGGame.Tuning
                         if (token == "ONKILL") f["onkill"] = 1;
                     }
                 }
-                double grants = GrantMultiplier(Str(row, "cadenceBundlesJson"));
+                string cadence = Str(row, "cadenceBundlesJson");
+                double grants = GrantMultiplier(cadence.Length > 0 ? cadence : ruleCadence ?? "");
                 if (grants > 0)
                 {
-                    Set(f, "dmgGrant", grants * Num(row, "damageMod", 0) / 100.0);
-                    Set(f, "ampGrant", grants * Num(row, "ampMod", 0) / 100.0);
-                    Set(f, "speedGrant", grants * Num(row, "speedMod", 0) / 100.0);
+                    Set(f, "dmgGrant", grants * Col("damageMod") / 100.0);
+                    Set(f, "ampGrant", grants * Col("ampMod") / 100.0);
+                    Set(f, "speedGrant", grants * Col("speedMod") / 100.0);
                 }
                 result[name] = f;
             }
             return result;
+        }
+
+        private static readonly string[] RuleStatusFields = { "slow", "weaken", "expose", "pierce", "confuse", "disrupt" };
+
+        /// <summary>
+        /// The timing / status column values a card's written rules state (GRANT stat -> its column, plain ONCONNECT APPLY of a
+        /// flag status -> that flag, ADD harden -> harden), and its first GRANT as a cadence bundle for <see cref="GrantMultiplier"/>.
+        /// </summary>
+        internal static Dictionary<string, double> RuleColumns(string rules, string name, out string? cadence)
+        {
+            cadence = null;
+            var cols = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            // The card's verb APPLY (fx:<status>, read through VerbPresets) is not a status flag column.
+            string? verbText = VerbPresets.VerbTextFromRules(rules, name);
+            string? verbStore = verbText != null && verbText.StartsWith("APPLY ", StringComparison.OrdinalIgnoreCase)
+                ? verbText.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1] : null;
+            foreach (var rule in RPGGame.Combat.Rules.ActionRules.ParseWritten(rules, name))
+            {
+                if (verbStore != null && rule.Verb is "APPLY" or "ADD" && rule.Store.Equals(verbStore, StringComparison.OrdinalIgnoreCase))
+                {
+                    verbStore = null; // only the first match is the verb
+                    continue;
+                }
+                bool plain = rule.When.Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) && rule.Every == 0 && !rule.Once
+                             && rule.Chance == 0 && rule.Conditions.Count == 0 && rule.Per == null;
+                if (!(rule.Text ?? "").Contains("-> GRANT", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (plain && rule.Verb == "APPLY" && RuleStatusFields.Contains(rule.Store.ToLowerInvariant()))
+                        cols.TryAdd(rule.Store.ToLowerInvariant(), rule.Amount);
+                    else if (plain && rule.Verb == "ADD" && rule.Store.Equals("harden", StringComparison.OrdinalIgnoreCase))
+                        cols.TryAdd("harden", rule.Amount);
+                    continue;
+                }
+                string? col = rule.Store.ToUpperInvariant() switch
+                {
+                    "DAMAGE" => "damageMod", "SPEED" => "speedMod", "AMP" => "ampMod", "MULTIHIT" => "multiHitMod",
+                    "WEAPONDAMAGE" => "weaponDamageMod", "WEAPONSPEED" => "weaponSpeedMod",
+                    "HIT" => "heroHit", "COMBO" => "heroCombo", "CRIT" => "heroCrit",
+                    "STR" => "heroSTR", "AGI" => "heroAGI", "TEC" or "TECH" => "heroTECH", "INT" => "heroINT",
+                    _ => null
+                };
+                if (col != null)
+                    cols.TryAdd(col, rule.Amount);
+                if (cadence == null)
+                {
+                    var t = rule.Timing;
+                    string? shape = t?.Shape ?? rule.Shape;
+                    var timing = new List<string>();
+                    if (!string.IsNullOrEmpty(shape)) timing.Add($"\"shape\":\"{shape}\"");
+                    if (t?.Every > 1) timing.Add($"\"every\":{t.Every}");
+                    if (t?.PerSlot == true) timing.Add("\"perSlot\":true");
+                    int n = rule.Verb == "BUFF" ? 1 : Math.Max(1, rule.Turns);
+                    cadence = $"[{{\"duration\":\"{n}\"" + (timing.Count > 0 ? ",\"timing\":{" + string.Join(",", timing) + "}" : "") + "}]";
+                }
+            }
+            return cols;
         }
 
         /// <summary>

@@ -386,6 +386,9 @@ namespace RPGGame.Combat.Rules
                         amount = Math.Max(1, (int)Math.Round(rule.Amount));
                     return HealFlat(source, amount, messages);
                 }
+                case "NEXT" or "BUFF" when source is Character granter && granter is not Enemy:
+                    // GRANT on a card (2026-11-24): the same timed-bonus engine item and skill rules use.
+                    return CrossWires.FireCardGrant(granter, rule, evt);
                 case "APPLY" when rule.CardStatus:
                     return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount : null, action, source, target, messages);
                 case "APPLY":

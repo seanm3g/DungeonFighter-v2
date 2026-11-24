@@ -1169,6 +1169,10 @@ namespace RPGGame
             return true;
         }
 
+        /// <summary>A card's own GRANT (NEXT / BUFF / FOR slots) rule, fired by <see cref="ActionRules"/> on the card's swing.</summary>
+        internal static bool FireCardGrant(Character hero, CrossWireRule rule, CombatEvent? evt) =>
+            rule.Verb is "NEXT" or "BUFF" && Fire(hero, rule, evt?.Damage ?? 0, evt);
+
         // ------------------------------------------------------------------ PER sources
 
         [ThreadStatic] private static int _attributeDepth;

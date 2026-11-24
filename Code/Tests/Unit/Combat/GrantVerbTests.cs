@@ -29,6 +29,7 @@ namespace RPGGame.Tests.Unit.Combat
             TestCardVerbRules();
             TestRulesSheetColumn();
             TestEveryCardRuleParses();
+            TestCardGrantFires();
 
             TestBase.PrintSummary("GRANT Verb Tests", _run, _passed, _failed);
         }
@@ -177,6 +178,21 @@ namespace RPGGame.Tests.Unit.Combat
                     if (CrossWireRule.Parse(part, data.Name) == null)
                         bad.Add($"{data.Name}: {part}");
             Check(bad.Count == 0, $"every card rule parses ({string.Join(" | ", bad.Take(5))})");
+        }
+
+        /// <summary>A GRANT written on a card fires on that card's swing (card rules run through ActionRules, 2026-11-24).</summary>
+        private static void TestCardGrantFires()
+        {
+            var card = new Action { Name = "GRANT CARD", Type = ActionType.Attack, IsComboAction = true, Tags = new List<string>(),
+                Rules = "ONCONNECT -> GRANT TEC 3 FOR dungeon; ONCONNECT -> GRANT DAMAGE 20% FOR rolls 2" };
+            var hero = TestDataBuilders.Character().WithName("CardGrant").Build();
+            hero.Effects.TurnBonuses.Clear();
+            hero.DungeonCadenceBuffs.Clear();
+            var foe = TestDataBuilders.Enemy().WithName("Dummy").Build();
+            var evt = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = card, NaturalRollValue = 12, RollValue = 12, Damage = 5 };
+            RPGGame.Combat.Rules.ActionRules.Dispatch(card, evt, hero, foe, new List<string>());
+            Check(hero.DungeonCadenceBuffs.GetStatBonus("TECH") == 3, $"card GRANT TEC 3 FOR dungeon lands ({hero.DungeonCadenceBuffs.GetStatBonus("TECH")})");
+            Check(hero.Effects.SnapshotTurnBonuses().Any(g => g.Count == 2 && g.Bonuses.Any(b => b.Type == "DAMAGE_MOD")), "card GRANT DAMAGE FOR rolls 2 queues");
         }
 
         private static void TestFightGrantBuffs()
