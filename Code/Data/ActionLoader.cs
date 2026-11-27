@@ -63,11 +63,13 @@ namespace RPGGame
                 }
             }
 
+            if (CardSet.ActionsPath() is { } setPath)
+                return setPath;
             string? existing = GameConstants.TryGetExistingGameDataFilePath(GameConstants.ActionsJson);
             if (!string.IsNullOrEmpty(existing))
                 return existing;
 
-            return GameConstants.GetGameDataFilePath(GameConstants.ActionsJson);
+            return (CardSet.ActionsPath() ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson));
         }
 
         /// <summary>
@@ -84,7 +86,7 @@ namespace RPGGame
         /// </summary>
         public static void ReloadActionsIfChanged()
         {
-            string path = _loadedActionsFilePath ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson);
+            string path = _loadedActionsFilePath ?? (CardSet.ActionsPath() ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson));
             (string, DateTime, long)? stamp = null;
             try
             {
@@ -117,7 +119,7 @@ namespace RPGGame
                     catch { _loadedActionsFilePath = explicitFilePath; }
                 }
 
-                ClearActionsJsonCache(_loadedActionsFilePath ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson));
+                ClearActionsJsonCache(_loadedActionsFilePath ?? (CardSet.ActionsPath() ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson)));
                 var previous = (_actions, _actionNameAliases, _wasSpreadsheetFormat, _originalSpreadsheetActions, _loadedActionsFilePath);
                 _actions = null;
                 _actionNameAliases = null;
@@ -162,7 +164,7 @@ namespace RPGGame
                 if (filePath == null)
                 {
                     // Use single canonical path (same as GameSettings) so load and save always use the same file
-                    filePath = GameConstants.GetGameDataFilePath(GameConstants.ActionsJson);
+                    filePath = (CardSet.ActionsPath() ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson));
                 }
 
                 if (filePath == null || !File.Exists(filePath))
@@ -485,6 +487,10 @@ namespace RPGGame
                 { "BARRIER", "BULWARK" },
                 { "DISTILL", "DETONATE" },
             };
+
+            // Card set (2026-11-27): every retired card name resolves to its nearest card in the set.
+            foreach (var kv in CardSet.Aliases())
+                _actionNameAliases[kv.Key] = kv.Value;
 
             if (_actions == null)
                 return;

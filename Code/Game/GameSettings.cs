@@ -64,6 +64,12 @@ namespace RPGGame
         /// Settings → Actions dropdown binds to this; higher-tier rows stay on disk for editing when the set is raised.
         /// </summary>
         public int? ActionsActiveSetMaxTier { get; set; }
+
+        /// <summary>
+        /// Card set (2026-11-27): a folder under <c>GameData/CardSets/</c> whose Actions.json (+ ActionAliases.json) replaces
+        /// the card catalog. Empty = GameData/Actions.json. The env var <c>DF_CARD_SET</c> overrides it (sims).
+        /// </summary>
+        public string? CardSet { get; set; }
         
         // Appearance/Color Settings
         public string PanelBackgroundColor { get; set; } = "#FFFFFF"; // White

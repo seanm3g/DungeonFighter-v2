@@ -77,14 +77,32 @@ namespace RPGGame.Combat.Rules
             var list = new List<CrossWireRule>();
             foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                if (CrossWireRule.Parse(part, source ?? "action") is { } rule)
+                string line = WithDefaultEvent(part, out bool bare);
+                if (CrossWireRule.Parse(line, source ?? "action") is { } rule)
+                {
+                    rule.Bare = bare;
                     list.Add(rule);
+                }
                 else
                     RPGGame.DebugLogger.WriteCombatDebug("ActionRules", $"{source}: rule '{part}' does not parse and is ignored");
             }
             lock (_parsedWritten)
                 _parsedWritten[key] = list;
             return list;
+        }
+
+        /// <summary>
+        /// Bare card lines (2026-11-27): a card line with no event means "when this card lands". <c>-> APPLY stagger 1</c>,
+        /// <c>IF SLOTSLEFT=0 -> ...</c>, <c>ONCE -> ...</c>, <c>CHANCE 50% -> ...</c> and <c>EVERY 2 -> ...</c> read as
+        /// ONCONNECT. Card rules only; item and skill rules keep naming their event.
+        /// </summary>
+        public static string WithDefaultEvent(string part, out bool bare)
+        {
+            string t = part.Trim();
+            string first = t.StartsWith("->", StringComparison.Ordinal) ? "->"
+                : t.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToUpperInvariant() ?? "";
+            bare = first is "->" or "IF" or "ONCE" or "CHANCE" or "EVERY";
+            return bare ? "ONCONNECT " + t : t;
         }
 
         private static readonly ConditionalWeakTable<Action, Holder> _cache = new();
@@ -359,6 +377,24 @@ namespace RPGGame.Combat.Rules
 
         private static bool Fire(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
         {
+            // Card lines read conditions, gates and PER like item rules (2026-11-27: Lead / Close faces, ONCE, PER SELF SLOT).
+            double per = 1.0;
+            // GRANT (NEXT / BUFF) goes through the item rule path, which checks conditions, gates and PER itself.
+            if (source is Character self && rule.Verb is not ("NEXT" or "BUFF"))
+            {
+                var condTarget = ReferenceEquals(target, source) ? null : target;
+                if (!CrossWires.ConditionsHold(self, condTarget, rule, 0, evt, action))
+                    return false;
+                if (!CrossWires.PassesGates(self, rule))
+                    return false;
+                // SWING applies its own PER.
+                if (rule.Per != null && rule.Verb != "SWING")
+                {
+                    per = CrossWires.PerValue(self, condTarget, rule.Per, 0, evt, action);
+                    if (per <= 0)
+                        return false;
+                }
+            }
             switch (rule.Verb)
             {
                 case "SWING":
@@ -383,22 +419,28 @@ namespace RPGGame.Combat.Rules
                     messages.Add($"{source.Name} gains miss salvage ({charges}).");
                     return true;
                 }
+                case "HEAL" when !rule.Flat && !rule.Percent && source is Character healer:
+                {
+                    // HEAL n = n% of max HP (the item-rule reading), × PER.
+                    int hp = Math.Max(1, (int)Math.Round(healer.GetEffectiveMaxHealth() * rule.Amount * per / 100.0));
+                    return HealFlat(source, hp, messages);
+                }
                 case "HEAL":
                 {
                     int amount = action.Advanced?.HealAmount ?? 0;
                     if (amount <= 0 && rule.Amount > 0)
-                        amount = Math.Max(1, (int)Math.Round(rule.Amount));
+                        amount = Math.Max(1, (int)Math.Round(rule.Amount * per));
                     return HealFlat(source, amount, messages);
                 }
                 case "NEXT" or "BUFF" when source is Character granter && granter is not Enemy:
                     // GRANT on a card (2026-11-24): the same timed-bonus engine item and skill rules use.
                     return CrossWires.FireCardGrant(granter, rule, evt);
                 case "APPLY" when rule.CardStatus:
-                    return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount : null, action, source, target, messages);
+                    return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount * per : null, action, source, target, messages);
                 case "APPLY":
-                    return !ReferenceEquals(source, target) && Stores.Add(target, rule.Store, (int)Math.Round(rule.Amount)) > 0;
+                    return !ReferenceEquals(source, target) && Stores.Add(target, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
                 case "ADD":
-                    return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount)) > 0;
+                    return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
             }
             return false;
         }

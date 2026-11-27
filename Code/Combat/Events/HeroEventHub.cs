@@ -39,8 +39,18 @@ namespace RPGGame.Combat.Events
         /// </summary>
         public static void Raise(Character? hero, string token, string? arg = null, int amount = 0)
         {
-            if (hero == null || hero is Enemy)
+            if (hero == null)
                 return;
+            if (hero is Enemy)
+            {
+                // Enemies play the same cards (the mirror, 2026-11-27): the card an enemy is swinging hears its own hub
+                // events. Enemies have no hero rule book, so nothing else does.
+                var enemyCard = Rules.ActionRules.Swinging(hero);
+                if (enemyCard != null)
+                    Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg,
+                        () => Rules.ActionRules.OnHub(hero, enemyCard, token, arg));
+                return;
+            }
             // The card swinging when the event is raised hears it too, even when it resolves later in the queue.
             var card = Rules.ActionRules.Swinging(hero);
             Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg, () => Resolve(hero, token, arg, amount, card));
@@ -97,7 +107,7 @@ namespace RPGGame.Combat.Events
         /// <summary>Statuses the hero applied to an enemy this resolution.</summary>
         public static void OnStatusesApplied(Actor source, Actor target, IEnumerable<string> statuses)
         {
-            if (source is not Character hero || hero is Enemy || ReferenceEquals(source, target))
+            if (source is not Character hero || ReferenceEquals(source, target))
                 return;
             foreach (string status in statuses)
             {

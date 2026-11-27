@@ -113,6 +113,9 @@ namespace RPGGame
         public string Source { get; init; } = "";
         /// <summary>The rule text it was parsed from (EVERY counters key on it).</summary>
         public string Text { get; init; } = "";
+
+        /// <summary>A card line written with no event (2026-11-27): reads as ONCONNECT, described as the card's plain effect.</summary>
+        public bool Bare { get; set; }
         /// <summary>A material set's earn rule (owner kind Set): mints the set's currency by the set's own amount
         /// (pieces, feed material, charm, MINTBONUS) while 2+ pieces are worn. Built by <see cref="Combat.Rules.RuleBook"/>.</summary>
         public MaterialBuildData? SetBuild { get; init; }
@@ -158,7 +161,7 @@ namespace RPGGame
         public static readonly string[] BuffStats = { "STR", "AGI", "TECH", "TEC", "INT", "HIT", "COMBO", "CRIT", "ACCURACY" };
         public static readonly string[] Exemptions = { "STREAK", "COMBO" };
         internal static readonly string[] SelfKeys =
-            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "STR", "AGI", "TEC", "INT" };
+            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "FULLEST", "STR", "AGI", "TEC", "INT" };
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
         private static readonly Regex Compare = new(@"^([A-Za-z_]+)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
@@ -901,20 +904,12 @@ namespace RPGGame
                 : Math.Max(0, action.Advanced.MultiHitCount - 1) + (int)hero.Effects.ConsumedMultiHitMod
                     + ActionUtilities.GetGearMultiHitBonus(hero, action);
 
-        /// <returns>True when the rule resolved (its gates passed and it took effect).</returns>
-        private static bool Fire(Character hero, CrossWireRule rule, int eventAmount, CombatEvent? evt, bool takeHit = false)
+        /// <summary>
+        /// A triggered rule's gates: EVERY n (counts this rule's matches this fight), ONCE (first each fight), CHANCE n%.
+        /// Shared by item / skill rules and card rules (2026-11-27). Counting happens here, so call it once per match.
+        /// </summary>
+        internal static bool PassesGates(Character hero, CrossWireRule rule)
         {
-            if (rule.Verb == "COUNTAS")
-                return false;
-            if (rule.Coded != null)
-                return rule.Coded(hero, evt);
-            if (rule.SetBuild != null)
-                return FireSetEarn(hero, rule, rule.SetBuild, evt);
-            var target = takeHit ? evt?.Source ?? HeroEventHub.CurrentTarget(hero) : evt?.Target ?? HeroEventHub.CurrentTarget(hero);
-            if (ReferenceEquals(target, hero))
-                target = HeroEventHub.CurrentTarget(hero);
-            if (!ConditionsHold(hero, target, rule, eventAmount, evt))
-                return false;
             if (rule.Every > 1)
             {
                 var counters = _everyCounters.GetOrCreateValue(hero);
@@ -931,7 +926,24 @@ namespace RPGGame
                     return false;
                 counters[key] = 1;
             }
-            if (rule.Chance > 0 && rule.Chance < 1 && RandomUtility.NextDouble() >= rule.Chance)
+            return !(rule.Chance > 0 && rule.Chance < 1 && RandomUtility.NextDouble() >= rule.Chance);
+        }
+
+        /// <returns>True when the rule resolved (its gates passed and it took effect).</returns>
+        private static bool Fire(Character hero, CrossWireRule rule, int eventAmount, CombatEvent? evt, bool takeHit = false)
+        {
+            if (rule.Verb == "COUNTAS")
+                return false;
+            if (rule.Coded != null)
+                return rule.Coded(hero, evt);
+            if (rule.SetBuild != null)
+                return FireSetEarn(hero, rule, rule.SetBuild, evt);
+            var target = takeHit ? evt?.Source ?? HeroEventHub.CurrentTarget(hero) : evt?.Target ?? HeroEventHub.CurrentTarget(hero);
+            if (ReferenceEquals(target, hero))
+                target = HeroEventHub.CurrentTarget(hero);
+            if (!ConditionsHold(hero, target, rule, eventAmount, evt))
+                return false;
+            if (!PassesGates(hero, rule))
                 return false;
 
             // SPEND and NEXTROLL read their written number (no rank scaling, PER or crit amplification).
@@ -1272,6 +1284,8 @@ namespace RPGGame
             "LASTROLL" => LastRoll(hero),
             "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
             "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
+            // Units in your fullest material store (2026-11-27, CONVERT: one card that scales with whichever set you wear).
+            "FULLEST" => FullestStore.GetBuild(hero) is { } fb ? hero.Effects.GetMaterialKeyword(fb.Keyword) : 0,
             "TURN" => HeroEventHub.FightTurns(hero),
             "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
             "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),
@@ -1848,6 +1862,13 @@ namespace RPGGame
                     : $"spend {rule.Amount / (rule.Scale > 0 ? rule.Scale : 1):0} {rule.Store}",
                 _ => $"{amount} {rule.Store}{per} on the target"
             };
+            if (rule.Bare && rule.When == "ONCONNECT")
+            {
+                // Card lines with no event: "+1 stagger on the target", "First each fight: your next roll is a 20".
+                string head = (gate.Trim().Trim('(', ')') + cond).Trim();
+                string line = head.Length == 0 ? what : $"{head}: {what}";
+                return line.Length == 0 ? line : char.ToUpperInvariant(line[0]) + line[1..];
+            }
             return $"{when}{gate}{cond}: {what}";
         }
 
@@ -1912,6 +1933,7 @@ namespace RPGGame
                     "EXTRAHITS" => $"per {step}extra hit",
                     "HITSTREAK" => $"per {step}hit in your streak",
                     "DISTINCT" => $"per {step}distinct material",
+                    "FULLEST" => $"per {step}unit in your fullest store",
                     _ => $"per {step}{p.Arg}"
                 }
             };

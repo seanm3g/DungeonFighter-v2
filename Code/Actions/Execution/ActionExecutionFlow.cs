@@ -204,6 +204,9 @@ namespace RPGGame.Actions.Execution
             }
 
             // Hub events raised during the outcome (cash-ins, statuses landing, stores filling) reach this card's rules.
+            // The swinger's target, so its card's hub-event lines (APPLY) land on the foe; enemies included (the mirror).
+            if (source is Character swinger && combatTarget != null)
+                RPGGame.Combat.Events.HeroEventHub.SetTarget(swinger, combatTarget);
             using (RPGGame.Combat.Rules.ActionRules.BeginSwing(source, result.SelectedAction))
             {
                 if (result.Hit)
