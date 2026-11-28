@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Combat.Events;
@@ -140,8 +140,11 @@ namespace RPGGame.Tests.Unit.Combat
             Check(P("ONCONNECT -> CASH FULLEST 75") is { Verb: "CASH", Amount: 75, Into: "DAMAGE" }, "CASH FULLEST 75 parses");
             Check(P("ONCONNECT -> CASH FULLEST 100 INTO HEAL") is { Verb: "CASH", Into: "HEAL" }, "CASH ... INTO HEAL keeps its payout");
             Check(P("ONCONNECT -> DETONATE 100") is { Verb: "DETONATE", Amount: 100 }, "DETONATE parses");
-            Check(P("ONCRITICAL -> CASH FULLEST 75") == null, "card verbs fire on connect only (the column had no other event)");
-            Check(P("ONCONNECT IF HP<50 -> RELEASE 25") == null, "card verbs take no conditions");
+            // Wiring audit 2026-11-27: the verbs take any event, gate and condition (items and skills use them too);
+            // only a card's plain ONCONNECT line is its verb.
+            Check(P("ONCRITICAL -> CASH FULLEST 75") is { When: "ONCRITICAL", IsPlainOnConnect: false }, "CASH keeps another event (not the card's verb)");
+            Check(P("ONCONNECT IF HP<50 -> RELEASE 25") is { IsPlainOnConnect: false }, "RELEASE takes conditions (not the card's verb)");
+            Check(P("ONCONNECT -> DETONATE 100") is { IsPlainOnConnect: true }, "a plain ONCONNECT line is the card's verb");
 
             var column = new Action { Name = "COLUMN CASH", Verb = "CASH FULLEST 100 INTO HEAL" };
             var written = new Action { Name = "RULE CASH", Rules = "ONCONNECT -> CASH FULLEST 100 INTO HEAL" };

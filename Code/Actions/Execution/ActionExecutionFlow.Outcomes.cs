@@ -50,6 +50,16 @@ namespace RPGGame.Actions.Execution
                     target,
                     result.StatusEffectMessages,
                     swingOnly: true);
+                // Item, set and skill SWING lines on this hit's events land here too, before damage.
+                RPGGame.Combat.Rules.ActionRules.DispatchOwnedSwing(
+                    turnBonusCharacter, target, selected,
+                    new CombatEvent(CombatEventType.ActionHit, source)
+                    {
+                        Target = target, Action = selected, NaturalRollValue = result.NaturalRollValue,
+                        RollValue = result.ModifiedBaseRoll + result.RollBonus, IsCombo = result.IsCombo,
+                        IsCritical = result.IsCritical, IsMiss = false
+                    },
+                    result.StatusEffectMessages);
             }
             // Rebuild Q7 (D2.5): from here on a crit amplifies heals, cadence grants, trigger bundles and rule amounts
             // too (same-swing mods above are already in; damage-read effects scale through the crit damage).
@@ -490,6 +500,17 @@ namespace RPGGame.Actions.Execution
             {
                 CombatEffectsSimplified.ApplyStatusEffects(
                     result.SelectedAction, source, target, result.StatusEffectMessages, missEvent);
+            }
+            // The strip card that was up hears the miss (its ONMISS / ONCRITICALMISS lines); the swing itself was plain.
+            if (RetriggerDepth == 0 && source is Character upHero && target != null)
+            {
+                var strip = ActionUtilities.GetComboActions(upHero);
+                if (strip.Count > 0)
+                {
+                    var up = strip[((upHero.ComboStep % strip.Count) + strip.Count) % strip.Count];
+                    if (up != null && !ReferenceEquals(up, result.SelectedAction))
+                        RPGGame.Combat.Rules.ActionRules.DispatchMissed(up, missEvent, source, target, result.StatusEffectMessages);
+                }
             }
             if (source is Character characterMiss)
                 ActionStatisticsTracker.RecordMissAction(characterMiss, result.BaseRoll, result.RollBonus);

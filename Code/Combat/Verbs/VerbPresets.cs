@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -117,7 +117,7 @@ namespace RPGGame
         internal static string? VerbTextFromRules(string? rules, string? source)
         {
             var written = RPGGame.Combat.Rules.ActionRules.ParseWritten(rules, source);
-            var verbRule = written.FirstOrDefault(r => r.Verb is "CASH" or "DETONATE" or "RELEASE");
+            var verbRule = written.FirstOrDefault(r => r.Verb is "CASH" or "DETONATE" or "RELEASE" && r.IsPlainOnConnect);
             if (verbRule != null)
             {
                 string n = verbRule.Amount.ToString(CultureInfo.InvariantCulture);
@@ -277,6 +277,51 @@ namespace RPGGame
                 MaterialSetController.GrantConvertPrimaryStat(hero, def.Id, spent, share);
             RPGGame.Combat.Events.HeroEventHub.OnCash(hero, storeId, spent);
             return spent;
+        }
+
+        // ------------------------------------------------------------------ item / skill verbs (wiring audit 2026-11-27)
+
+        /// <summary>
+        /// CASH / DETONATE from an item or skill rule: spends now. The damage payout (a card's % of its hit) lands on your
+        /// next hit as a DAMAGE grant of the same size; other payouts pay at once. Returns units spent.
+        /// </summary>
+        public static int CashFromRule(Character hero, Actor? target, CrossWireRule rule)
+        {
+            if (hero is Enemy)
+                return 0;
+            string? id = rule.Verb == "DETONATE" ? LargestTargetStatus(target) : ResolveStore(hero, rule.Store);
+            if (id == null)
+                return 0;
+            double share = rule.Amount / 100.0;
+            string into = rule.Verb == "DETONATE" ? CashPayout.Damage : rule.Into ?? CashPayout.Damage;
+            if (into != CashPayout.Damage)
+            {
+                int paid = Stores.SpendAll(Holder(hero, target, id), id);
+                CashPayout.Pay(hero, target, id, paid, share, into);
+                RPGGame.Combat.Events.HeroEventHub.OnCash(hero, id, paid);
+                return paid;
+            }
+            double pct = CashDamagePercent(hero, target, id) * share;
+            int spent = Cash(hero, target, id, share);
+            if (spent > 0 && pct > 0)
+                CrossWires.QueueNextDamage(hero, pct);
+            return spent;
+        }
+
+        [ThreadStatic] private static Dictionary<Actor, double>? _pendingRelease;
+
+        /// <summary>RELEASE from an item or skill rule: your next swing pulls every queued buff onto it at +n%.</summary>
+        public static void QueueRelease(Character hero, double rate)
+        {
+            _pendingRelease ??= new Dictionary<Actor, double>();
+            _pendingRelease[hero] = Math.Max(_pendingRelease.GetValueOrDefault(hero), rate);
+        }
+
+        /// <summary>Takes a queued item / skill RELEASE for this swing.</summary>
+        public static bool TryTakeRelease(Actor hero, out double rate)
+        {
+            rate = 0;
+            return _pendingRelease != null && _pendingRelease.Remove(hero, out rate);
         }
 
         // ------------------------------------------------------------------ helpers

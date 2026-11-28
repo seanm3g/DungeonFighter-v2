@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RPGGame.Combat.Events;
+
+namespace RPGGame.Combat.Rules
+{
+    /// <summary>
+    /// What each rule owner can hear and do (wiring audit 2026-11-27, Documentation/WIRING_AUDIT_2026-11-27.md). One table
+    /// read by the linter (<see cref="RuleLint"/>) and the generated reference (<see cref="RuleReference"/>), so what the
+    /// docs say, what the linter flags and what the engine runs stay the same.
+    /// </summary>
+    public static class RuleCapabilities
+    {
+        /// <summary>
+        /// Events a card never hears: its rules fire on its own swing (and on a miss while it is up), and these happen on
+        /// someone else's swing or outside any swing.
+        /// </summary>
+        public static readonly string[] CardUnreachableEvents = { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER" };
+
+        /// <summary>Passive verbs only worn items and learned skills use (they change gear, tags, ranks or other rules).</summary>
+        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS" };
+
+        /// <summary>One line per verb: what it does, and who can use it.</summary>
+        public static readonly IReadOnlyList<(string Verb, string Kind, string Does, string Owners)> Verbs = new[]
+        {
+            ("ADD", "triggered", "adds n to one of your stores (a resource, a currency, a fight counter)", "all"),
+            ("APPLY", "triggered", "puts n of a status on the target", "all"),
+            ("HEAL", "triggered", "heals n% max HP, n% of the damage, or n HP (`HEAL n HP`)", "all"),
+            ("REFLECT", "triggered", "deals n% of the hit (or n flat) back", "all"),
+            ("SPEND", "triggered", "spends n (or all) of a store, raising ONCASH", "all"),
+            ("NEXT / GRANT", "triggered", "a bonus on coming rolls, slots, the fight or the dungeon (`GRANT stat n[%] FOR rolls|slots|swing|fight|dungeon [k]`, timing words); ADVANTAGE / DISADVANTAGE roll 2d20", "all"),
+            ("BUFF", "triggered", "+n attribute or roll band for the fight", "all"),
+            ("NEXTROLL", "triggered", "your next natural roll is n", "all"),
+            ("CRITFACE", "triggered", "crit on natural n+ this fight", "all"),
+            ("STRIP", "triggered", "changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next)", "all"),
+            ("RETRIGGER", "triggered", "replays a strip card after your next hit (next, opener, finisher, slot:n, tag:x); queued in order, 3 at most", "all"),
+            ("PLAY", "triggered", "swings a named card after your next hit, on the strip or not", "all"),
+            ("SWING", "triggered", "this swing's damage / speed / AMP n% (lands before damage)", "all"),
+            ("CASH", "triggered", "spends a store for a payout; on a card it is % of the hit, on items and skills the damage lands on your next hit", "all"),
+            ("DETONATE", "triggered", "spends the target's largest status (as CASH)", "all"),
+            ("RELEASE", "triggered", "pulls every queued buff onto the swing at +n% (items and skills: your next swing)", "all"),
+            ("DAMAGE / ARMOR / SPEED / HIT / COMBO / CRIT / AMP / MULTIHIT / STR..INT", "passive", "WHILE: a standing bonus while the conditions hold", "all"),
+            ("TAGAS", "passive", "the swing counts as having a tag", "items, skills"),
+            ("RANK", "passive", "+n effective rank on a learned skill node", "items, skills"),
+            ("SETCOUNT", "passive", "the piece counts n more toward its material set", "items, skills"),
+            ("EXEMPT", "passive", "a miss does not end STREAK / COMBO", "items, skills"),
+            ("COUNTAS", "triggered", "a combat event also counts as another (one hop)", "items, skills"),
+            ("DROP / MINTBONUS / POTENCY", "passive", "loot material share / +n per mint / DoT strength", "items, skills"),
+        };
+
+        /// <summary>Self keys (IF key op n, PER key): what each reads.</summary>
+        public static readonly IReadOnlyList<(string Key, string Reads)> SelfKeys = new[]
+        {
+            ("HP / MISSINGHP", "your HP % / missing HP %"),
+            ("STR / AGI / TEC / INT", "your effective attribute"),
+            ("PRIMARY", "your highest attribute"),
+            ("BARBARIAN / WARRIOR / ROGUE / WIZARD", "class points you have put into that class"),
+            ("RANK:node_id", "your effective rank on a skill node (worn RANK lines included)"),
+            ("ROLL / TOTAL / LASTROLL", "this natural roll / this roll with bonuses / your latest natural roll"),
+            ("HITAT / COMBOAT / CRITAT", "the roll you need right now to hit / to combo / to crit"),
+            ("MARGIN", "this roll's total minus the combo threshold (negative = short)"),
+            ("STEP / SLOT / SLOTS / SLOTSLEFT / EXTRASLOTS", "combo step, this card's 1-based strip slot, strip length, slots after this card, extra slots"),
+            ("LENGTH / EXTRAHITS", "the swing's action length / its extra hits"),
+            ("HITSTREAK / TURN", "connects in a row / your turns this fight"),
+            ("SPENT", "the event's amount (units spent on ONCASH, units gained on ONGAIN)"),
+            ("FULLEST / DISTINCT", "units in your fullest material store / distinct worn materials"),
+            ("<store>", "units of any of your stores (harden, focus, RAGE, loaded, ...)"),
+        };
+
+        /// <summary>Condition subjects (IF ...).</summary>
+        public static readonly IReadOnlyList<(string Form, string Reads)> Conditions = new[]
+        {
+            ("key op n", "a self key or store (`IF HP<50`, `IF RANK:b-lvl2>=2`, `IF MARGIN>=0`)"),
+            ("TARGET status [op n] / TARGET HP op n", "the target's status units / HP %"),
+            ("ACTION name / TAG tag / CLASS class / WEAPON type", "this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon"),
+            ("PREV tag / NEXT tag", "the swing before this one has the tag / the strip card after this one has it"),
+            ("PREFIX tag", "the enemy's spawn prefix"),
+        };
+
+        /// <summary>PER sources.</summary>
+        public static readonly IReadOnlyList<(string Form, string Reads)> Per = new[]
+        {
+            ("PER key [div] / PER SELF key [div]", "a self key or store, divided by div"),
+            ("PER TARGET status", "the target's units of a status"),
+            ("PER WORN tag / PER TAGS tag", "worn pieces with the tag / gear, strip and hybrid partners with it"),
+            ("PER QUALITY a|b", "item quality"),
+        };
+
+        public static bool EventReachable(RuleOwnerKind owner, string when)
+        {
+            if (owner != RuleOwnerKind.Action)
+                return true;
+            string token = TriggerEvents.TryGet(when, out var def) ? def.Token : (when ?? "").Split(':')[0].ToUpperInvariant();
+            return !CardUnreachableEvents.Contains(token, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static bool VerbAllowed(RuleOwnerKind owner, string verb) =>
+            owner != RuleOwnerKind.Action || !OwnerOnlyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
+    }
+}

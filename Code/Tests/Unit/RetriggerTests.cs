@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame;
@@ -106,10 +106,14 @@ namespace RPGGame.Tests.Unit
             var messages = new List<string>();
             var first = hero.GetComboActions()[0];
             RetriggerScheduler.TrySchedule("retrigger_opener", null, "1", first, hero, messages);
+            // Wiring audit 2026-11-27: a second schedule queues behind the first (was: ignored).
             bool second = RetriggerScheduler.TrySchedule("retrigger_finisher", null, "1", first, hero, messages);
-            TestBase.AssertTrue(!second, "second schedule ignored while pending", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(second, "second schedule queues while one is pending", ref _run, ref _passed, ref _failed);
             RetriggerScheduler.TryConsume(hero, out var forced);
-            TestBase.AssertTrue(forced != null && forced.Name == "Opener", "first schedule wins", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(forced != null && forced.Name == "Opener", "first schedule plays first", ref _run, ref _passed, ref _failed);
+            RetriggerScheduler.TryConsume(hero, out var then);
+            TestBase.AssertTrue(then != null && then.Name != "Opener", "then the queued one", ref _run, ref _passed, ref _failed);
+            RetriggerScheduler.ResetForBattle();
         }
 
         private static void TestAllowSchedulingGate()

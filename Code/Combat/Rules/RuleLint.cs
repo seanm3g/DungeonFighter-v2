@@ -1,0 +1,144 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using RPGGame.Data;
+
+namespace RPGGame.Combat.Rules
+{
+    /// <summary>
+    /// Rule linter (wiring audit 2026-11-27): every written rule of every owner (cards, item RULE lines, base modifiers,
+    /// skill nodes), checked for lines that do not parse and lines that parse but cannot fire as written. Run with
+    /// <c>DF.exe RULELINT</c>; <c>RuleWiringTests</c> fails on parse errors.
+    /// </summary>
+    public static class RuleLint
+    {
+        public const string Error = "error";
+        public const string Warning = "warning";
+        public const string Info = "info";
+
+        public sealed record Issue(string Severity, string OwnerKind, string Owner, string Line, string Message);
+
+        private static readonly Regex RangeValue = new(@"\{(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\}", RegexOptions.Compiled);
+
+        /// <summary>Lints every owner's rules in the active data (the active card set's cards).</summary>
+        public static List<Issue> Run()
+        {
+            var issues = new List<Issue>();
+            var cards = ActionLoader.GetAllActions().Where(a => !string.IsNullOrWhiteSpace(a.Name)).ToList();
+            var cardNames = new HashSet<string>(cards.Select(a => a.Name!), StringComparer.OrdinalIgnoreCase);
+            var tags = new HashSet<string>(cards.SelectMany(a => a.Tags ?? new List<string>()), StringComparer.OrdinalIgnoreCase);
+            foreach (string c in new[] { "barbarian", "warrior", "rogue", "wizard", "sword", "mace", "dagger", "wand" })
+                tags.Add(c);
+            var sources = new List<(RuleOwnerKind Kind, string Owner, string Text, bool Card)>();
+
+            foreach (var card in cards)
+                if (!string.IsNullOrWhiteSpace(card.Rules))
+                    sources.Add((RuleOwnerKind.Action, card.Name!, card.Rules!, true));
+            foreach (var mod in LootDataCache.Load().Modifications ?? new List<Modification>())
+                if (!string.IsNullOrWhiteSpace(mod.CrossWire))
+                    sources.Add((RuleOwnerKind.Item, $"mod {mod.Name}", mod.CrossWire.Replace("{n}", "1"), false));
+            foreach (var (owner, text) in BaseModifiers())
+                sources.Add((RuleOwnerKind.Item, owner, text, false));
+            foreach (var tree in GameConfiguration.Instance.SkillTrees?.Trees ?? new List<SkillTreeDefinition>())
+                foreach (var node in tree.Nodes)
+                    if (!string.IsNullOrWhiteSpace(node.CrossWire))
+                        sources.Add((RuleOwnerKind.Skill, $"node {node.Id}", node.CrossWire.Replace("{n}", "1"), false));
+
+            // TAGAS lines give tags too.
+            var parsed = new List<(RuleOwnerKind Kind, string Owner, string Line, CrossWireRule? Rule)>();
+            foreach (var (kind, owner, text, card) in sources)
+                foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    string line = card ? ActionRules.WithDefaultEvent(part, out _) : part;
+                    var rule = CrossWireRule.Parse(line, owner);
+                    parsed.Add((kind, owner, part, rule));
+                    if (rule?.Verb == "TAGAS" && !string.IsNullOrEmpty(rule.Store))
+                        tags.Add(rule.Store);
+                }
+            var nodes = GameConfiguration.Instance.SkillTrees?.NodesById;
+            LastScanned = parsed.GroupBy(p => p.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count());
+
+            foreach (var (kind, owner, line, rule) in parsed)
+            {
+                void Add(string sev, string msg) => issues.Add(new Issue(sev, kind.ToString(), owner, line, msg));
+                if (rule == null)
+                {
+                    Add(Error, "does not parse");
+                    continue;
+                }
+                if (!rule.IsPassive && !RuleCapabilities.EventReachable(kind, rule.When))
+                    Add(Warning, $"a card never hears {rule.When} (it fires on its own swing)");
+                if (!RuleCapabilities.VerbAllowed(kind, rule.Verb))
+                    Add(Warning, $"{rule.Verb} works on worn items and skills only");
+                if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
+                    && !cardNames.Contains(rule.Store["retrigger_play:".Length..]))
+                    Add(Warning, $"PLAY names a card that is not loaded ({rule.Store["retrigger_play:".Length..]})");
+                if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_tag:", StringComparison.OrdinalIgnoreCase)
+                    && !tags.Contains(rule.Store["retrigger_tag:".Length..]))
+                    Add(Info, $"no card carries tag '{rule.Store["retrigger_tag:".Length..]}'");
+                foreach (var c in rule.Conditions)
+                {
+                    if (c.Subject is "tag" or "prev" or "next" && !tags.Contains(c.Key))
+                        Add(Info, $"no card carries tag '{c.Key}'");
+                    if (c.Subject == "self" && c.Key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal)
+                        && nodes != null && !nodes.ContainsKey(c.Key[CrossWireRule.RankKeyPrefix.Length..]))
+                        Add(Warning, $"no skill node '{c.Key[CrossWireRule.RankKeyPrefix.Length..]}'");
+                    if (c.Subject == "self" && !IsKnownSelfKey(c.Key))
+                        Add(Warning, $"'{c.Key}' is not a self key or store (reads 0)");
+                }
+                if (rule.Verb is "ADD" or "APPLY" or "SPEND" && !rule.CardStatus && !(kind == RuleOwnerKind.Action && ActionRules.IsCardStatus(rule.Store)) && !string.IsNullOrEmpty(rule.Store)
+                    && !Stores.TryGet(rule.Store, out _) && !IsKnownSelfKey(rule.Store))
+                    Add(Warning, $"'{rule.Store}' is not a store");
+            }
+            return issues;
+        }
+
+        /// <summary>Lines scanned per owner kind by the last <see cref="Run"/>.</summary>
+        public static Dictionary<string, int> LastScanned { get; private set; } = new();
+
+        private static bool IsKnownSelfKey(string key) =>
+            CrossWireRule.IsSelfKey(key) || key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) || Stores.TryGet(key, out _);
+
+        /// <summary>Base modifier lines of every weapon and armor base ({lo-hi} values read as lo).</summary>
+        private static IEnumerable<(string Owner, string Text)> BaseModifiers()
+        {
+            foreach (string file in new[] { "Weapons.json", "Armor.json" })
+            {
+                string path = GameConstants.ResolveGameDataPath(file);
+                if (!File.Exists(path))
+                    continue;
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                    continue;
+                foreach (var row in doc.RootElement.EnumerateArray())
+                {
+                    if (!row.TryGetProperty("modifier", out var m) || m.ValueKind != JsonValueKind.String)
+                        continue;
+                    string text = RangeValue.Replace(m.GetString() ?? "", x => x.Groups[1].Value).Replace("{n}", "1");
+                    if (text.Length == 0)
+                        continue;
+                    string name = row.TryGetProperty("name", out var n) ? n.GetString() ?? "?" : "?";
+                    yield return ($"base {name}", text);
+                }
+            }
+        }
+
+        /// <summary>Plain-text report, grouped by severity.</summary>
+        public static string Report(IReadOnlyList<Issue> issues)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("scanned: " + string.Join(", ", LastScanned.Select(kv => $"{kv.Key} {kv.Value} lines")));
+            foreach (var sev in new[] { Error, Warning, Info })
+            {
+                var list = issues.Where(i => i.Severity == sev).ToList();
+                sb.AppendLine($"{sev}s: {list.Count}");
+                foreach (var i in list.Take(200))
+                    sb.AppendLine($"  [{i.OwnerKind}] {i.Owner}: '{i.Line}': {i.Message}");
+            }
+            return sb.ToString();
+        }
+    }
+}

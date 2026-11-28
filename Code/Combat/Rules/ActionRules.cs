@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -107,6 +107,9 @@ namespace RPGGame.Combat.Rules
 
         private static readonly ConditionalWeakTable<Action, Holder> _cache = new();
         private static readonly EffectHandlerRegistry EffectRegistry = new();
+
+        /// <summary>A card status flag (pierce, confuse, disrupt, ...) a card line can APPLY through its status columns.</summary>
+        public static bool IsCardStatus(string? id) => id != null && StatusIds.Contains(id);
 
         private static readonly HashSet<string> StatusIds = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -305,6 +308,44 @@ namespace RPGGame.Combat.Rules
             return any;
         }
 
+        /// <summary>
+        /// A miss resolves as the plain swing, never as the strip card, so a card's own ONMISS / ONCRITICALMISS lines fire
+        /// here instead: for the card that was up on the strip when the hero missed (wiring audit 2026-11-27).
+        /// </summary>
+        public static bool DispatchMissed(Action upCard, CombatEvent miss, Actor source, Actor target, List<string> messages)
+        {
+            var rules = For(upCard);
+            if (rules.Count == 0)
+                return false;
+            var evt = new CombatEvent(CombatEventType.ActionMiss, source)
+            {
+                Target = target, Action = upCard, RollValue = miss.RollValue, NaturalRollValue = miss.NaturalRollValue,
+                IsMiss = true, IsCriticalMiss = miss.IsCriticalMiss, IsChainBreak = miss.IsChainBreak
+            };
+            var owner = new RuleOwner(RuleOwnerKind.Action, upCard.Name ?? "action", RuleBook.ActionOrder);
+            var matched = new List<RuleEntry>();
+            for (int i = 0; i < rules.Count; i++)
+            {
+                string token = ActionTriggerGate.NormalizeToken(rules[i].When);
+                if (token is "ONMISS" or "ONCRITICALMISS" && ActionTriggerGate.MatchesConditionToken(rules[i].When, upCard, evt))
+                    matched.Add(new RuleEntry(rules[i], owner, i));
+            }
+            if (matched.Count == 0)
+                return false;
+            using var scope = RuleEngine.Scope();
+            bool any = false;
+            var hero = source as Character;
+            foreach (var entry in RuleEngine.InOrder(matched))
+            {
+                if (!Fire(entry.Rule, upCard, evt, source, target, messages))
+                    continue;
+                any = true;
+                if (hero != null)
+                    RuleEngine.Record(hero, entry, "ActionMiss");
+            }
+            return any;
+        }
+
         // ------------------------------------------------------------------ hub events on the swinging card
 
         [ThreadStatic] private static Dictionary<Actor, Action>? _swinging;
@@ -320,8 +361,27 @@ namespace RPGGame.Combat.Rules
             _swinging ??= new Dictionary<Actor, Action>();
             _swinging.TryGetValue(source, out var previous);
             if (card != null)
+            {
                 _swinging[source] = card;
+                // Swing history for PREV conditions: the swing before this one (plain unnamed swings count, with no tags).
+                _history ??= new Dictionary<Actor, (Action? Prev, Action? Last)>();
+                _history.TryGetValue(source, out var h);
+                _history[source] = (h.Last, card);
+            }
             return new SwingScope(source, previous);
+        }
+
+        [ThreadStatic] private static Dictionary<Actor, (Action? Prev, Action? Last)>? _history;
+
+        /// <summary>The swing before the current (or latest) one this fight; null at the fight's first swing.</summary>
+        public static Action? PreviousCard(Actor? source) =>
+            source != null && _history != null && _history.TryGetValue(source, out var h) ? h.Prev : null;
+
+        /// <summary>New fight: the swing history restarts.</summary>
+        public static void ResetHistory(Actor? source)
+        {
+            if (source != null)
+                _history?.Remove(source);
         }
 
         private sealed class SwingScope : IDisposable
@@ -397,6 +457,13 @@ namespace RPGGame.Combat.Rules
             }
             switch (rule.Verb)
             {
+                // A card's CASH / DETONATE / RELEASE on another event or with gates fires like an item's (its plain
+                // ONCONNECT line is the card's verb, run by VerbPresets).
+                case "CASH" or "DETONATE" when !rule.IsPlainOnConnect && source is Character casher:
+                    return VerbPresets.CashFromRule(casher, target, rule) > 0;
+                case "RELEASE" when !rule.IsPlainOnConnect && source is Character releaser:
+                    VerbPresets.QueueRelease(releaser, rule.Amount);
+                    return true;
                 case "SWING":
                     return Swing(source, target, rule, evt, messages);
                 case "STRIP":
@@ -438,7 +505,13 @@ namespace RPGGame.Combat.Rules
                 case "APPLY" when rule.CardStatus:
                     return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount * per : null, action, source, target, messages);
                 case "APPLY":
-                    return !ReferenceEquals(source, target) && Stores.Add(target, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
+                {
+                    if (ReferenceEquals(source, target))
+                        return false;
+                    int added = Stores.Add(target, rule.Store, (int)Math.Round(rule.Amount * per));
+                    HeroEventHub.OnRuleApplied(source, target, rule.Store.ToLowerInvariant(), added);
+                    return added > 0;
+                }
                 case "ADD":
                     return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
             }
@@ -446,6 +519,29 @@ namespace RPGGame.Combat.Rules
         }
 
         // ------------------------------------------------------------------ verb bodies (shared with item / skill rules)
+
+        /// <summary>
+        /// Item, set and skill SWING lines whose event this hit raises (ONCONNECT, ONATTACK, ONCRITICAL, ONCOMBO, ...): they land
+        /// on this swing before damage, after the card's own (wiring audit 2026-11-27).
+        /// </summary>
+        public static bool DispatchOwnedSwing(Character hero, Actor target, Action card, CombatEvent evt, List<string> messages)
+        {
+            var matched = RuleBook.For(hero)
+                .Where(e => e.Rule.Verb == "SWING" && !e.Rule.IsPassive && ActionTriggerGate.MatchesConditionToken(e.Rule.When, card, evt))
+                .ToList();
+            bool any = false;
+            foreach (var entry in RuleEngine.InOrder(matched, card, hero))
+            {
+                var rule = entry.Rule;
+                if (!CrossWires.ConditionsHold(hero, target, rule, 0, evt, card) || !CrossWires.PassesGates(hero, rule))
+                    continue;
+                if (!Swing(hero, target, rule, evt, messages))
+                    continue;
+                any = true;
+                RuleEngine.Record(hero, entry, evt.Type.ToString());
+            }
+            return any;
+        }
 
         /// <summary>SWING stat n%: this swing's damage / speed / amp (PER scales it; heroes only).</summary>
         private static bool Swing(Actor source, Actor target, CrossWireRule rule, CombatEvent? evt, List<string> messages)

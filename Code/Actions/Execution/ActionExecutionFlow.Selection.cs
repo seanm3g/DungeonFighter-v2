@@ -185,13 +185,18 @@ namespace RPGGame.Actions.Execution
                 // 2. Consume TURN bonuses (roll-based; consumed per roll, apply only on hit for stat bonuses)
                 var turnBonuses = actionBonusCharacter.Effects.GetAndConsumeTurnBonuses(result.SelectedAction);
                 // RELEASE verb: every queued buff lands on this swing.
-                if (VerbPresets.GetSpec(result.SelectedAction) is { Kind: VerbKind.Release } releaseSpec)
+                double? releaseRate = VerbPresets.GetSpec(result.SelectedAction) is { Kind: VerbKind.Release } releaseSpec
+                    ? releaseSpec.Rate : null;
+                // An item / skill RELEASE queued for this swing (wiring audit 2026-11-27).
+                if (VerbPresets.TryTakeRelease(actionBonusCharacter, out double ruleRelease))
+                    releaseRate = Math.Max(releaseRate ?? 0, ruleRelease);
+                if (releaseRate is { } rate)
                 {
                     var strip = ActionUtilities.GetComboActions(actionBonusCharacter);
                     int releaseSlot = strip.Count > 0
                         ? ActionUtilities.GetComboSlotForPendingBonuses(actionBonusCharacter, result.SelectedAction, strip)
                         : -1;
-                    turnBonuses.AddRange(actionBonusCharacter.Effects.ReleaseQueuedBonuses(1.0 + releaseSpec.Rate / 100.0, releaseSlot));
+                    turnBonuses.AddRange(actionBonusCharacter.Effects.ReleaseQueuedBonuses(1.0 + rate / 100.0, releaseSlot));
                 }
                 RollModificationManager.ApplyDeferredThresholdPackageSetPhase(source, turnBonuses);
                 actionBonusCharacter.Effects.AccumulateConsumedModifierBonuses(turnBonuses);

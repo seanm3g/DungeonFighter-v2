@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Data;
@@ -105,7 +105,11 @@ namespace RPGGame
         {
             if (actor == null || amount <= 0 || !TryGet(id, out var def) || def.AddFn == null)
                 return 0;
-            return Math.Max(0, def.AddFn(actor, amount));
+            int added = Math.Max(0, def.AddFn(actor, amount));
+            // ONGAIN for resources (mints raise it in MintKeyword; statuses raise ONSTATUSAPPLY / ONSUFFER).
+            if (added > 0 && def.Kind == StoreKind.Resource)
+                RPGGame.Combat.Events.HeroEventHub.OnGain(actor, def.Id, added);
+            return added;
         }
 
         /// <summary>Spends up to <paramref name="max"/>; returns how much was spent.</summary>

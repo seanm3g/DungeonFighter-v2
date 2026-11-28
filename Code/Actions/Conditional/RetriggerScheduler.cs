@@ -27,7 +27,23 @@ namespace RPGGame.Actions.Conditional
             Play
         }
 
-        private static readonly ConcurrentDictionary<Actor, PendingRetrigger> Pending = new();
+        /// <summary>Replays waiting per actor, in the order scheduled (wiring audit 2026-11-27: was "first one wins").</summary>
+        private static readonly ConcurrentDictionary<Actor, List<PendingRetrigger>> Pending = new();
+
+        /// <summary>Most replays an actor can have waiting; later ones are dropped (logged).</summary>
+        public const int MaxQueued = 3;
+
+        /// <summary>Replays dropped (queue full or scheduled inside a replayed swing) since start (diagnostics).</summary>
+        public static long Dropped { get; private set; }
+
+        private static PendingRetrigger? Peek(Actor source) =>
+            Pending.TryGetValue(source, out var q) && q.Count > 0 ? q[0] : null;
+
+        private static void Pop(Actor source)
+        {
+            if (Pending.TryGetValue(source, out var q) && q.Count > 0)
+                q.RemoveAt(0);
+        }
 
         private sealed class PendingRetrigger
         {
@@ -63,8 +79,15 @@ namespace RPGGame.Actions.Conditional
             Actor source,
             List<string> messages)
         {
-            if (!AllowScheduling || source == null)
+            if (source == null)
                 return false;
+            if (!AllowScheduling)
+            {
+                // A replayed swing cannot queue another replay (no endless encores); say so instead of dropping silently.
+                Dropped++;
+                RPGGame.DebugLogger.WriteCombatDebug("Retrigger", $"{source.Name}: replay scheduled inside a replay, dropped");
+                return false;
+            }
 
             string id = ActionMechanicsRegistry.NormalizeMechanicId(mechanicId);
             RetriggerKind kind;
@@ -102,12 +125,16 @@ namespace RPGGame.Actions.Conditional
             if (kind == RetriggerKind.None)
                 return false;
 
-            // Do not overwrite with a second schedule in the same swing; first wins.
-            if (Pending.ContainsKey(source))
+            var queue = Pending.GetOrAdd(source, _ => new List<PendingRetrigger>());
+            if (queue.Count >= MaxQueued)
+            {
+                Dropped++;
+                messages.Add($"{source.Name} already has {MaxQueued} replays waiting; this one is dropped.");
                 return false;
+            }
 
             int resolved = kind == RetriggerKind.Next ? ResolveNextStripIndex(source, action) : -1;
-            Pending[source] = new PendingRetrigger { Kind = kind, Slot1Based = slot, ResolvedIndex = resolved, Arg = mechanicArg?.Trim() };
+            queue.Add(new PendingRetrigger { Kind = kind, Slot1Based = slot, ResolvedIndex = resolved, Arg = mechanicArg?.Trim() });
             string label = kind switch
             {
                 RetriggerKind.Next => "next strip slot",
@@ -130,14 +157,14 @@ namespace RPGGame.Actions.Conditional
             forcedAction = null;
             kind = RetriggerKind.None;
             slotIndex = -1;
-            if (source == null || !Pending.TryGetValue(source, out var pending) || pending == null)
+            if (source == null || Peek(source) is not { } pending)
                 return false;
             if (source is not Character character)
                 return false;
 
             if (pending.Kind == RetriggerKind.Play)
             {
-                Pending.TryRemove(source, out _);
+                Pop(source);
                 forcedAction = ActionLoader.GetAction(pending.Arg ?? "");
                 kind = pending.Kind;
                 return forcedAction != null;
@@ -150,7 +177,7 @@ namespace RPGGame.Actions.Conditional
             if (pending.Kind == RetriggerKind.Tag)
             {
                 // The first strip card with the tag; none on the strip = the replay is spent.
-                Pending.TryRemove(source, out _);
+                Pop(source);
                 int at = combo.FindIndex(a => a?.Tags?.Any(t => string.Equals(t, pending.Arg, StringComparison.OrdinalIgnoreCase)) == true);
                 if (at < 0)
                     return false;
@@ -194,7 +221,7 @@ namespace RPGGame.Actions.Conditional
             kind = pending.Kind;
             slotIndex = idx;
             // Only drop pending once we have a resolvable strip action.
-            Pending.TryRemove(source, out _);
+            Pop(source);
             return true;
         }
 

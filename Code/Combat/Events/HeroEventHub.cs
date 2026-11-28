@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -104,10 +104,36 @@ namespace RPGGame.Combat.Events
                 Raise(hero, "ONCASH", store, units);
         }
 
-        /// <summary>Statuses the hero applied to an enemy this resolution.</summary>
+        /// <summary>
+        /// A rule applied <paramref name="status"/> outside a hit's snapshot (a chained event, a turn or fight-start rule): it
+        /// raises ONSTATUSAPPLY itself, so status chains link (wiring audit 2026-11-27; the rule engine's generation cap
+        /// stops loops). Inside a hit the snapshot publishes it once.
+        /// </summary>
+        public static void OnRuleApplied(Actor source, Actor? target, string status, int added)
+        {
+            if (added <= 0 || target == null || StatusApplySnapshot.IsOpenFor(target)
+                || !Stores.TryGet(status, out var def) || def.Kind != StoreKind.Status)
+                return;
+            OnStatusesApplied(source, target, new[] { def.Id });
+        }
+
+        /// <summary>A resource or currency of <paramref name="holder"/> rose by <paramref name="units"/>: ONGAIN:store.</summary>
+        public static void OnGain(Actor? holder, string store, int units)
+        {
+            if (units > 0 && holder is Character hero)
+                Raise(hero, "ONGAIN", store, units);
+        }
+
+        /// <summary>Statuses the hero applied to an enemy this resolution (and ONSUFFER for a hero an enemy statused).</summary>
         public static void OnStatusesApplied(Actor source, Actor target, IEnumerable<string> statuses)
         {
-            if (source is not Character hero || ReferenceEquals(source, target))
+            if (ReferenceEquals(source, target))
+                return;
+            // A status put on a hero by someone else (wiring audit 2026-11-27).
+            if (target is Character victim && victim is not Enemy && source is Enemy)
+                foreach (string status in statuses)
+                    Raise(victim, "ONSUFFER", status);
+            if (source is not Character hero)
                 return;
             foreach (string status in statuses)
             {

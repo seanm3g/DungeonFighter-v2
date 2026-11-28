@@ -1,0 +1,122 @@
+# Rules reference
+
+Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleReference.cs`); do not edit by hand.
+Check the data with `DF.exe RULELINT`.
+
+## Shape
+
+`EVENT[:arg] [EVERY n] [ONCE] [CHANCE n%] [IF cond [AND cond]...] -> VERB ... [PER source [div]]`, or
+`WHILE [IF ...] -> passive`. Lines are separated by `;`. A card line with no event (`-> ...`, `IF ...`,
+`ONCE ...`) is `ONCONNECT`. Owners: cards (fire on their own swing, and their ONMISS / ONCRITICALMISS
+lines when you miss while the card is up), worn items, learned skill nodes, material sets, enemies and
+rooms. The rule engine resolves gains first, then owner order; events raised while one resolves queue,
+two generations deep.
+
+## Events
+
+| Event | Family | Fires | Cards hear it |
+|---|---|---|---|
+| ONCONNECT | Hit | each of your attacks that connects (normal, action or crit) | yes |
+| ONATTACK | Hit | each attack you make, hit or miss | yes |
+| ONFIRSTHIT | Hit | your first hit that lands each fight | yes |
+| ONKILL | Hit | each enemy you kill | yes |
+| ONHEALTHTHRESHOLD | Hit | each time your hit pushes an enemy past a health milestone | yes |
+| ONCRITICAL | Dice | each critical hit | yes |
+| ONMISS | Dice | each attack you miss | yes |
+| ONCRITICALMISS | Dice | each critical miss | yes |
+| ONAFTERMISS | Dice | each hit that lands right after a miss | yes |
+| ONEVEN | Dice | each even roll | yes |
+| ONODD | Dice | each odd roll | yes |
+| ONNATURALROLL | Dice | each natural roll of the given face | yes |
+| ONROLLVALUE | Dice | each roll totalling the given value | yes |
+| ONFOCUS | Dice | each hit that gains you Focus | yes |
+| ONTAKEHIT | Defense | each time an enemy hits you | no |
+| ONCOMBO | Combo | each action roll that lands | yes |
+| ONCOMBOEND | Combo | each time your combo sequence ends | yes |
+| ONCONSECUTIVEATTACK | Combo | each hit that lands while you have 2+ hits in a row (a miss resets the run) | yes |
+| ONTURN | Time | at the start of each of your turns | no |
+| ONSLOW | Time | each hit that slows the target | yes |
+| ONROOMSCLEARED | Time | each room you clear | yes |
+| ONSTATUSAPPLY | Hit | each time you apply a status | yes |
+| ONCASH | Combo | each time you spend a stored resource | yes |
+| ONSTOREFULL | Combo | each time a stored resource reaches its cap | yes |
+| ONSELFCOST | Defense | each time you pay HP, item condition or a status on yourself | yes |
+| ONENEMYACT | Defense | each time the enemy takes an action | no |
+| ONGAIN | Combo | each time a resource or currency of yours rises (harden, focus, haste, temp HP, a mint) | yes |
+| ONSUFFER | Defense | each time an enemy puts a status on you | no |
+| ONFIGHTSTART | Time | at the start of each fight | no |
+
+## Verbs
+
+| Verb | Kind | Does | Owners |
+|---|---|---|---|
+| ADD | triggered | adds n to one of your stores (a resource, a currency, a fight counter) | all |
+| APPLY | triggered | puts n of a status on the target | all |
+| HEAL | triggered | heals n% max HP, n% of the damage, or n HP (`HEAL n HP`) | all |
+| REFLECT | triggered | deals n% of the hit (or n flat) back | all |
+| SPEND | triggered | spends n (or all) of a store, raising ONCASH | all |
+| NEXT / GRANT | triggered | a bonus on coming rolls, slots, the fight or the dungeon (`GRANT stat n[%] FOR rolls|slots|swing|fight|dungeon [k]`, timing words); ADVANTAGE / DISADVANTAGE roll 2d20 | all |
+| BUFF | triggered | +n attribute or roll band for the fight | all |
+| NEXTROLL | triggered | your next natural roll is n | all |
+| CRITFACE | triggered | crit on natural n+ this fight | all |
+| STRIP | triggered | changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next) | all |
+| RETRIGGER | triggered | replays a strip card after your next hit (next, opener, finisher, slot:n, tag:x); queued in order, 3 at most | all |
+| PLAY | triggered | swings a named card after your next hit, on the strip or not | all |
+| SWING | triggered | this swing's damage / speed / AMP n% (lands before damage) | all |
+| CASH | triggered | spends a store for a payout; on a card it is % of the hit, on items and skills the damage lands on your next hit | all |
+| DETONATE | triggered | spends the target's largest status (as CASH) | all |
+| RELEASE | triggered | pulls every queued buff onto the swing at +n% (items and skills: your next swing) | all |
+| DAMAGE / ARMOR / SPEED / HIT / COMBO / CRIT / AMP / MULTIHIT / STR..INT | passive | WHILE: a standing bonus while the conditions hold | all |
+| TAGAS | passive | the swing counts as having a tag | items, skills |
+| RANK | passive | +n effective rank on a learned skill node | items, skills |
+| SETCOUNT | passive | the piece counts n more toward its material set | items, skills |
+| EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
+| COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
+| DROP / MINTBONUS / POTENCY | passive | loot material share / +n per mint / DoT strength | items, skills |
+
+## Self keys
+
+| Key | Reads |
+|---|---|
+| HP / MISSINGHP | your HP % / missing HP % |
+| STR / AGI / TEC / INT | your effective attribute |
+| PRIMARY | your highest attribute |
+| BARBARIAN / WARRIOR / ROGUE / WIZARD | class points you have put into that class |
+| RANK:node_id | your effective rank on a skill node (worn RANK lines included) |
+| ROLL / TOTAL / LASTROLL | this natural roll / this roll with bonuses / your latest natural roll |
+| HITAT / COMBOAT / CRITAT | the roll you need right now to hit / to combo / to crit |
+| MARGIN | this roll's total minus the combo threshold (negative = short) |
+| STEP / SLOT / SLOTS / SLOTSLEFT / EXTRASLOTS | combo step, this card's 1-based strip slot, strip length, slots after this card, extra slots |
+| LENGTH / EXTRAHITS | the swing's action length / its extra hits |
+| HITSTREAK / TURN | connects in a row / your turns this fight |
+| SPENT | the event's amount (units spent on ONCASH, units gained on ONGAIN) |
+| FULLEST / DISTINCT | units in your fullest material store / distinct worn materials |
+| <store> | units of any of your stores (harden, focus, RAGE, loaded, ...) |
+
+## Conditions
+
+| Form | Reads |
+|---|---|
+| key op n | a self key or store (`IF HP<50`, `IF RANK:b-lvl2>=2`, `IF MARGIN>=0`) |
+| TARGET status [op n] / TARGET HP op n | the target's status units / HP % |
+| ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
+| PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
+| PREFIX tag | the enemy's spawn prefix |
+
+## PER
+
+| Form | Reads |
+|---|---|
+| PER key [div] / PER SELF key [div] | a self key or store, divided by div |
+| PER TARGET status | the target's units of a status |
+| PER WORN tag / PER TAGS tag | worn pieces with the tag / gear, strip and hybrid partners with it |
+| PER QUALITY a|b | item quality |
+
+## Timing notes
+
+- ONCRITICAL fires once per swing, not once per hit of a multi-hit card.
+- RETRIGGER / PLAY replays wait for your next hit, queue in order (3 at most), and a replayed swing cannot queue another.
+- A status a rule applies outside a hit raises ONSTATUSAPPLY itself; inside a hit the hit's snapshot raises it once.
+- Item and skill SWING lines land on the swing whose event they hear, before damage, after the card's own.
+- Item and skill CASH / DETONATE spend at once; their damage payout lands on your next hit. RELEASE lands on your next swing.
+- Stores: acid (status), BEAT (mint), bleed (status), brittle (status), burn (status), CHAIN (mint), CONTACT (mint), CRISIS (mint), DRAG (mint), ENIGMA (mint), expose (status), focus (resource), fortify (resource), FRAY (mint), GRAZE (mint), GRIT (mint), harden (resource), haste (resource), KINDLING (mint), LENS (mint), loaded (resource), mark (status), ODDITY (mint), OMEN (mint), poison (status), RAGE (mint), rattle (status), salvage (resource), slow (status), stagger (status), STREAK (mint), stun (status), SWING (mint), temphp (resource), TRIUMPH (mint), TROPHY (mint), weaken (status).

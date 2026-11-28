@@ -157,6 +157,7 @@ namespace RPGGame.Tests.Runners
             RunSuiteSafely("HeroEventHubTests", () => HeroEventHubTests.RunAllTests());
             RunSuiteSafely("CardSetTests", () => CardSetTests.RunAllTests());
             RunSuiteSafely("ReactionLinesTests", () => ReactionLinesTests.RunAllTests());
+            RunSuiteSafely("RuleWiringTests", () => RuleWiringTests.RunAllTests());
             RunSuiteSafely("AffixTemplatesTests", () => AffixTemplatesTests.RunAllTests());
             RunSuiteSafely("CrossWiresTests", () => CrossWiresTests.RunAllTests());
             RunSuiteSafely("BotDecisionTests", () => BotDecisionTests.RunAllTests());

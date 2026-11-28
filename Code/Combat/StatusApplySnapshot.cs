@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using RPGGame.Combat.Events;
 
 namespace RPGGame.Combat
@@ -45,7 +45,17 @@ namespace RPGGame.Combat
             _rattle = TempoStatuses.Rattle(t);
         }
 
-        public static StatusApplySnapshot Take(Actor target) => new(target);
+        public static StatusApplySnapshot Take(Actor target)
+        {
+            _openFor = target;
+            return new(target);
+        }
+
+        /// <summary>The target a hit's snapshot is open on (between <see cref="Take"/> and <see cref="PublishGained"/>).</summary>
+        [ThreadStatic] private static Actor? _openFor;
+
+        /// <summary>True while a hit's snapshot on <paramref name="target"/> will publish what lands (so rules need not).</summary>
+        public static bool IsOpenFor(Actor? target) => target != null && ReferenceEquals(_openFor, target);
 
         /// <summary>Statuses the target gained since this snapshot (added, stacked higher or extended).</summary>
         public List<string> Gained(Actor target)
@@ -73,6 +83,8 @@ namespace RPGGame.Combat
         /// <summary>Publishes one StatusEffectApplied per gained status (source applied it to target). Returns them.</summary>
         public List<string> PublishGained(Actor source, Actor target, Action? action)
         {
+            if (ReferenceEquals(_openFor, target))
+                _openFor = null;
             var gained = Gained(target);
             if (ReferenceEquals(source, target)) return gained;
             RPGGame.Combat.Events.HeroEventHub.OnStatusesApplied(source, target, gained);

@@ -126,6 +126,11 @@ namespace RPGGame
         public bool Flat { get; init; }
         /// <summary>APPLY from an action card's trigger bundle: uses the card's status settings (<see cref="Combat.Rules.ActionRules"/>).</summary>
         public bool CardStatus { get; init; }
+
+        /// <summary>A plain ONCONNECT line (no gates, conditions or PER): on a card, its CASH / DETONATE / RELEASE line of
+        /// this shape is the card's verb (VerbPresets); other such lines fire like item rules.</summary>
+        public bool IsPlainOnConnect =>
+            When.Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) && Every == 0 && !Once && Chance == 0 && Conditions.Count == 0 && Per == null;
         /// <summary>A coded rule (verb CODE): its effect needs real code (conversion rows, hybrid accumulators and unique
         /// actions, per-rank pack mods; <see cref="Combat.Rules.SkillRules"/>). Resolves in owner order like any rule;
         /// returns true when it took effect.</summary>
@@ -161,10 +166,17 @@ namespace RPGGame
         public static readonly string[] BuffStats = { "STR", "AGI", "TECH", "TEC", "INT", "HIT", "COMBO", "CRIT", "ACCURACY" };
         public static readonly string[] Exemptions = { "STREAK", "COMBO" };
         internal static readonly string[] SelfKeys =
-            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "FULLEST", "STR", "AGI", "TEC", "INT" };
+            { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "FULLEST", "STR", "AGI", "TEC", "INT",
+              // Wiring audit 2026-11-27: attributes, class investment and roll thresholds as values.
+              "PRIMARY", "BARBARIAN", "WARRIOR", "ROGUE", "WIZARD", "HITAT", "COMBOAT", "CRITAT", "MARGIN" };
+        /// <summary>True for a built-in self key (HP, SLOT, STR, MARGIN, ...).</summary>
+        public static bool IsSelfKey(string? key) => key != null && SelfKeys.Contains(key.ToUpperInvariant());
+
+        /// <summary>Self key prefix for a skill node's effective rank: <c>RANK:node_id</c> (worn RANK modifiers included).</summary>
+        public const string RankKeyPrefix = "RANK:";
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
-        private static readonly Regex Compare = new(@"^([A-Za-z_]+)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
+        private static readonly Regex Compare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
 
         /// <summary>A combat-pipeline event (not a hub event): what COUNTAS can link.</summary>
         private static bool IsCombatEvent(string token) => TriggerEvents.TryGet(token, out var def) && def.Emitted;
@@ -361,15 +373,15 @@ namespace RPGGame
                 return ParseGrant(left[0], every, once, chance, conds, right, source, spec);
             if (verb is "CASH" or "DETONATE" or "RELEASE")
             {
-                // Card verbs (2026-11-24): a card's own ONCONNECT rule, read by VerbPresets like the verb column, so
-                // no gates or conditions (the column had none).
-                if (!left[0].Equals("ONCONNECT", StringComparison.OrdinalIgnoreCase) || every > 0 || once || chance > 0 || conds.Count > 0)
-                    return null;
+                // Card verbs (2026-11-24): on a card, its ONCONNECT line is read by VerbPresets like the verb column.
                 if (VerbSpec.Parse(string.Join(" ", right)) is not { } verbSpec)
                     return null;
+                // The written event, gates and conditions are kept (items and skills fire these on any event; a card's verb
+                // line is its bare ONCONNECT one).
                 return new CrossWireRule
                 {
-                    When = "ONCONNECT", Verb = verb, Store = verbSpec.Store, Amount = verbSpec.Rate, Into = verbSpec.Into,
+                    When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                    Verb = verb, Store = verbSpec.Store, Amount = verbSpec.Rate, Into = verbSpec.Into,
                     Source = source, Text = spec.Trim()
                 };
             }
@@ -659,7 +671,7 @@ namespace RPGGame
         private static RuleCondition? ParseCondition(string[] t, ref int i)
         {
             string head = t[i].ToUpperInvariant();
-            if (head is "ACTION" or "TAG" or "CLASS" or "WEAPON" && i + 1 < t.Length)
+            if (head is "ACTION" or "TAG" or "CLASS" or "WEAPON" or "PREV" or "NEXT" && i + 1 < t.Length)
             {
                 string subject = head.ToLowerInvariant();
                 string body = t[i + 1];
@@ -692,6 +704,9 @@ namespace RPGGame
             string up = raw.ToUpperInvariant();
             if (up == "TECH")
                 return "TEC";
+            // RANK:node_id keeps the node id's spelling.
+            if (up.StartsWith(RankKeyPrefix, StringComparison.Ordinal) && raw.Length > RankKeyPrefix.Length)
+                return RankKeyPrefix + raw[RankKeyPrefix.Length..];
             return SelfKeys.Contains(up) ? up : raw;
         }
 
@@ -897,6 +912,7 @@ namespace RPGGame
         /// <summary>New fight: EVERY counters restart.</summary>
         public static void ResetFight(Character? hero)
         {
+            ActionRules.ResetHistory(hero);
             if (hero == null)
                 return;
             _everyCounters.Remove(hero);
@@ -975,10 +991,16 @@ namespace RPGGame
                     _ => ActionRules.CritFace(hero, (int)Math.Round(written), true, log)
                 };
             }
+            // Wiring audit 2026-11-27: every owner can use the card verbs.
             if (rule.Verb == "SWING")
-                return false; // this swing's bonus: only an action card's own rules, before damage (ActionRules)
-            if (rule.Verb is "CASH" or "DETONATE" or "RELEASE")
-                return false; // card verbs run through VerbPresets (damage before armor, spend on connect)
+                return false; // item / skill SWING lines run before damage with the card's (ActionRules.DispatchOwnedSwing)
+            if (rule.Verb is "CASH" or "DETONATE")
+                return VerbPresets.CashFromRule(hero, target, rule) > 0;
+            if (rule.Verb == "RELEASE")
+            {
+                VerbPresets.QueueRelease(hero, rule.Amount);
+                return true;
+            }
             if (rule.Verb == "SPEND")
             {
                 int max = written >= CrossWireRule.SpendAllAmount ? int.MaxValue : (int)Math.Round(written);
@@ -1069,6 +1091,7 @@ namespace RPGGame
                     if (target == null)
                         return false;
                     ApplyToTarget(target, rule.Store.ToLowerInvariant(), units);
+                    HeroEventHub.OnRuleApplied(hero, target, rule.Store.ToLowerInvariant(), units);
                     return true;
             }
             return false;
@@ -1143,6 +1166,10 @@ namespace RPGGame
             "TEC" or "TECH" => "TECH",
             var s => s
         };
+
+        /// <summary>+<paramref name="percent"/>% damage on the hero's next roll (item / skill CASH damage payout).</summary>
+        internal static void QueueNextDamage(Character hero, double percent) =>
+            QueueNext(hero, new CrossWireRule { Verb = "NEXT", Store = "DAMAGE", Amount = percent, Percent = true, Turns = 1 }, percent);
 
         /// <summary>NEXT: a TURN grant on the hero's next roll(s), with optional RAMP / DECAY shape and IFTAG wait.</summary>
         private static void QueueNext(Character hero, CrossWireRule rule, double amount)
@@ -1279,7 +1306,25 @@ namespace RPGGame
             return count;
         }
 
-        private static double SelfValue(Character hero, string key, int eventAmount, CombatEvent? evt, Action? action) => key switch
+        private static double SelfValue(Character hero, string key, int eventAmount, CombatEvent? evt, Action? action)
+        {
+            if (key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal))
+                return EffectiveSkillRank(hero, key[CrossWireRule.RankKeyPrefix.Length..]);
+            return SelfKeyValue(hero, key, eventAmount, evt, action);
+        }
+
+        private static double Threshold(Character hero, string which)
+        {
+            var tm = RPGGame.Actions.RollModification.RollModificationManager.GetThresholdManager();
+            return which switch
+            {
+                "HITAT" => tm.GetHitThreshold(hero),
+                "COMBOAT" => tm.GetComboThreshold(hero),
+                _ => tm.GetCriticalHitThreshold(hero)
+            };
+        }
+
+        private static double SelfKeyValue(Character hero, string key, int eventAmount, CombatEvent? evt, Action? action) => key switch
         {
             "HP" => HealthPercent(hero),
             "MISSINGHP" => ItemTriggerMagnitude.MissingHealthPercent(hero),
@@ -1301,8 +1346,30 @@ namespace RPGGame
             "TURN" => HeroEventHub.FightTurns(hero),
             "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
             "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),
+            // Your highest attribute (the CASH INTO PRIMARY fallback).
+            "PRIMARY" => CrossWireRule.AttributeStats.Max(a => AttributeValue(hero, a)),
+            "BARBARIAN" => hero.BarbarianPoints,
+            "WARRIOR" => hero.WarriorPoints,
+            "ROGUE" => hero.RoguePoints,
+            "WIZARD" => hero.WizardPoints,
+            "HITAT" or "COMBOAT" or "CRITAT" => Threshold(hero, key),
+            // How far this roll's total cleared (or missed) the combo threshold.
+            "MARGIN" => (evt != null ? evt.RollValue : LastRoll(hero)) - Threshold(hero, "COMBOAT"),
             _ => Stores.Get(hero, key)
         };
+
+        /// <summary>The strip card after <paramref name="action"/>'s slot (wrapping), or null with no strip.</summary>
+        private static Action? NextStripCard(Character hero, Action? action)
+        {
+            var combo = ActionUtilities.GetComboActions(hero);
+            if (combo.Count == 0)
+                return null;
+            int slot = (int)StripSlot(hero, action); // 1-based
+            return combo[slot % combo.Count];
+        }
+
+        private static bool CardHasTag(Character hero, Action card, string tag) =>
+            card.Tags?.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) == true || HasTag(hero, card, tag);
 
         // ------------------------------------------------------------------ conditions
 
@@ -1325,6 +1392,11 @@ namespace RPGGame
                     return HasTag(hero, action, c.Key);
                 case "class":
                     return action != null && (GearActionPools.IsClassActionFor(action.Tags, new[] { c.Key }) || HasTag(hero, action, c.Key));
+                // PREV tag: the card you swung before this one; NEXT tag: the strip card after this one (wiring audit 2026-11-27).
+                case "prev":
+                    return ActionRules.PreviousCard(hero) is { } prev && CardHasTag(hero, prev, c.Key);
+                case "next":
+                    return NextStripCard(hero, action) is { } next && CardHasTag(hero, next, c.Key);
                 case "weapon":
                     return hero.Equipment.Weapon is WeaponItem w
                         && string.Equals(w.WeaponType.ToString(), c.Key, StringComparison.OrdinalIgnoreCase);

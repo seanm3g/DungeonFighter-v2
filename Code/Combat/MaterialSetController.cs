@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -462,6 +462,7 @@ namespace RPGGame
             RecordFightMint(hero, keyword, amount);
             hero.Effects.SetMaterialKeywordSource(keyword, cause);
             RPGGame.Combat.Events.HeroEventHub.OnMintChanged(hero, keyword, before, before + amount);
+            RPGGame.Combat.Events.HeroEventHub.OnGain(hero, keyword, amount);
         }
 
         /// <summary>Keyword minted each time the set's WHEN fires with the hero's current gear, charm and skills (0 below 2 pieces).</summary>

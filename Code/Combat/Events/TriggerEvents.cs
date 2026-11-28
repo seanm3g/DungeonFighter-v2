@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -105,6 +105,9 @@ namespace RPGGame.Combat.Events
             // Defense (body) also hears the enemy acting and the hero paying a cost (2026-11-23).
             new("ONSELFCOST", TriggerEventFamily.Defense, "On self cost", "each time you pay HP, item condition or a status on yourself", emitted: false),
             new("ONENEMYACT", TriggerEventFamily.Defense, "On enemy act", "each time the enemy takes an action", emitted: false),
+            // Wiring audit 2026-11-27: gains on you and statuses put on you. Not in Listener pools (no loot change).
+            new("ONGAIN", TriggerEventFamily.Combo, "On gain", "each time a resource or currency of yours rises (harden, focus, haste, temp HP, a mint)", argLabel: "On {0} gained", emitted: false, listenable: false),
+            new("ONSUFFER", TriggerEventFamily.Defense, "On suffer", "each time an enemy puts a status on you", argLabel: "On {0} suffered", emitted: false, listenable: false),
             // Fight start (2026-11-20): enemy / room start statuses, and hero rules. Once a fight, so Listening never rolls it.
             new("ONFIGHTSTART", TriggerEventFamily.Time, "On fight start", "at the start of each fight", new[] { "ONBATTLESTART" }, emitted: false, listenable: false),
         };
