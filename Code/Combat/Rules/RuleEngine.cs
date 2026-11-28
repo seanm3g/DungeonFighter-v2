@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,16 +14,18 @@ namespace RPGGame.Combat.Rules
     /// (<see cref="RuleBook"/>), with the item that granted the swing's card first, then by written order.</item>
     /// <item>D6.13: an event raised while another is resolving (a spend, a store filling up) waits in a first-in,
     /// first-out queue and resolves after every rule on the current event; the queue drains before the swing moves on.</item>
-    /// <item>D6.14: generation 0 is the beat step's own event; rule-raised events may reach generation
-    /// <see cref="MaxGeneration"/>; deeper ones are dropped with a log line.</item>
+    /// <item>D6.14 (revised 2026-11-28, user): a chain runs until a rule would fire a second time in it. Generation 0 is the
+    /// root event; every rule-raised event joins the same chain; a rule that already fired in the chain is skipped (with
+    /// a log line), so loops end and long chains of different rules run. <see cref="MaxGeneration"/> is only a backstop.</item>
     /// <item>D6.16: every fire is recorded with its owner and generation (<see cref="Trace"/>).</item>
     /// </list>
     /// Hero-side only for now; enemy and room owners (D6.15) arrive with their migration.
     /// </summary>
     public static class RuleEngine
     {
-        /// <summary>Deepest generation of rule-raised events that still resolves (D6.14).</summary>
-        public const int MaxGeneration = 2;
+        /// <summary>Backstop: deepest generation of rule-raised events that still resolves. Chains end when a rule repeats;
+        /// this only stops a chain of very many different rules.</summary>
+        public const int MaxGeneration = 32;
 
         /// <summary>How many recent fires <see cref="Trace"/> keeps.</summary>
         public const int TraceSize = 64;
@@ -41,8 +43,11 @@ namespace RPGGame.Combat.Rules
         [ThreadStatic] private static Queue<Pending>? _queue;
         [ThreadStatic] private static List<RuleFire>? _trace;
         [ThreadStatic] private static List<string>? _stopped;
+        /// <summary>Rules that fired in the chain resolving now (cleared when the root scope opens).</summary>
+        [ThreadStatic] private static HashSet<string>? _firedInChain;
 
-        /// <summary>Events dropped past <see cref="MaxGeneration"/> since start (tests and sims read it).</summary>
+        /// <summary>Chain stops since start: a rule skipped because it already fired in its chain, or an event past the
+        /// backstop (tests and sims read it).</summary>
         public static long ChainsStopped { get; private set; }
 
         /// <summary>Raised for each dropped event: hero, event name.</summary>
@@ -72,7 +77,7 @@ namespace RPGGame.Combat.Rules
                 return Array.Empty<string>();
             var lines = _stopped
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(n => $"    Chain stops: {RPGGame.Combat.Events.TriggerEvents.Label(n) ?? n} is {MaxGeneration + 1} triggers deep")
+                .Select(n => $"    Chain stops: {n}")
                 .ToList();
             _stopped.Clear();
             return lines;
@@ -91,7 +96,7 @@ namespace RPGGame.Combat.Rules
                 {
                     ChainsStopped++;
                     RPGGame.DebugLogger.WriteCombatDebug("Rules", $"{name}: the trigger chain stops here (generation {generation})");
-                    (_stopped ??= new List<string>()).Add(name);
+                    (_stopped ??= new List<string>()).Add($"{RPGGame.Combat.Events.TriggerEvents.Label(name) ?? name} is {generation} triggers deep");
                     ChainStopped?.Invoke(hero, name);
                     return;
                 }
@@ -115,7 +120,10 @@ namespace RPGGame.Combat.Rules
             public ScopeHandle()
             {
                 if (_scopeDepth == 0)
+                {
                     _generation = 0;
+                    _firedInChain?.Clear(); // a new root event: a new chain
+                }
                 _scopeDepth++;
             }
 
@@ -158,10 +166,27 @@ namespace RPGGame.Combat.Rules
         {
             Item? granting = swing != null && hero != null ? GrantingItem(hero, swing) : null;
             return entries
+                .Where(e => NotYetInChain(e, hero))
                 .OrderBy(e => e.Phase)
                 .ThenBy(e => granting != null && ReferenceEquals(e.Owner.Item, granting) ? 0 : 1)
                 .ThenBy(e => e.Owner.Order)
                 .ThenBy(e => e.Index);
+        }
+
+        private static string ChainKey(RuleEntry e) => $"{e.Owner.Kind}|{e.Owner.Name}|{e.Index}|{e.Rule.Text}";
+
+        /// <summary>False for a rule that already fired in the chain resolving now (the chain stops there, logged).</summary>
+        private static bool NotYetInChain(RuleEntry e, Character? hero)
+        {
+            if (_scopeDepth == 0 || _firedInChain == null || !_firedInChain.Contains(ChainKey(e)))
+                return true;
+            ChainsStopped++;
+            string line = $"{e.Owner.Name}'s {(string.IsNullOrWhiteSpace(e.Rule.Text) ? e.Rule.Verb : e.Rule.Text)} already fired in this chain";
+            RPGGame.DebugLogger.WriteCombatDebug("Rules", "Chain stops: " + line);
+            (_stopped ??= new List<string>()).Add(line);
+            if (hero != null)
+                ChainStopped?.Invoke(hero, line);
+            return false;
         }
 
         /// <summary>The worn piece whose gear action is <paramref name="swing"/>, if any.</summary>
@@ -179,6 +204,8 @@ namespace RPGGame.Combat.Rules
         public static void Record(Character hero, RuleEntry entry, string eventName)
         {
             var fire = new RuleFire(entry.Owner.Name, entry.Owner.Kind, entry.Rule.Text, eventName, _generation);
+            if (_scopeDepth > 0)
+                (_firedInChain ??= new HashSet<string>(StringComparer.Ordinal)).Add(ChainKey(entry));
             var trace = _trace ??= new List<RuleFire>(TraceSize);
             if (trace.Count >= TraceSize)
                 trace.RemoveAt(0);

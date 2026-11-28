@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -35,8 +35,8 @@ namespace RPGGame.Combat.Rules
             sb.AppendLine("`WHILE [IF ...] -> passive`. Lines are separated by `;`. A card line with no event (`-> ...`, `IF ...`,");
             sb.AppendLine("`ONCE ...`) is `ONCONNECT`. Owners: cards (fire on their own swing, and their ONMISS / ONCRITICALMISS");
             sb.AppendLine("lines when you miss while the card is up), worn items, learned skill nodes, material sets, enemies and");
-            sb.AppendLine("rooms. The rule engine resolves gains first, then owner order; events raised while one resolves queue,");
-            sb.AppendLine("two generations deep.");
+            sb.AppendLine("rooms. The rule engine resolves gains first, then owner order; events raised while one resolves queue in");
+            sb.AppendLine("the same chain, which runs until a rule would fire a second time in it.");
             sb.AppendLine();
             sb.AppendLine("## Events");
             sb.AppendLine();

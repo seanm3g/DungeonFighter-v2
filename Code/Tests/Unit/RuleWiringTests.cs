@@ -38,6 +38,7 @@ namespace RPGGame.Tests.Unit
             TestChargesAndSelfAmplify();
             TestAttributeGain();
             TestEnemyWrittenRules();
+            TestLongChainRuns();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -331,6 +332,31 @@ namespace RPGGame.Tests.Unit
             Ok(Stores.Get(enemy, "focus") > fo0, "an enemy hears ONSUFFER when the hero statuses it");
             Ok(!RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "GRANT", passive: false) && RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "APPLY", passive: false),
                 "the linter knows which verbs enemies use");
+        }
+
+        private static void TestLongChainRuns()
+        {
+            TestBase.SetCurrentTestName(nameof(TestLongChainRuns));
+            var hero = Hero("Chainer Long");
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            // Five different rules, each fed by the one before: generation 0 .. 4.
+            Wear(hero, "ONSELFCOST -> ADD harden 1; ONGAIN:harden -> ADD focus 1; ONGAIN:focus -> ADD fortify 1; "
+                + "ONGAIN:fortify -> ADD haste 1; ONGAIN:haste -> ADD temphp 3");
+            int t0 = Stores.Get(hero, "temphp");
+            long stopped = RuleEngine.ChainsStopped;
+            HeroEventHub.Raise(hero, "ONSELFCOST");
+            Ok(Stores.Get(hero, "temphp") > t0, "a chain of five different rules runs to the end (past the old 2-step cap)");
+            Ok(RuleEngine.ChainsStopped == stopped, "nothing repeated, nothing stopped");
+            // A loop: bleed adds burn, burn adds bleed; each line fires once per chain.
+            var hero2 = Hero("Looper");
+            HeroEventHub.SetTarget(hero2, foe);
+            Wear(hero2, "ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1");
+            int b0 = foe.BurnIntensity + foe.PendingBurnFromHits, l0 = foe.BleedIntensity + foe.PendingBleedFromHits;
+            HeroEventHub.OnStatusesApplied(hero2, foe, new[] { "bleed" });
+            int burn = foe.BurnIntensity + foe.PendingBurnFromHits - b0, bleed = foe.BleedIntensity + foe.PendingBleedFromHits - l0;
+            Ok(burn == 1 && bleed == 1, $"a loop runs each line once, then stops ({burn} burn, {bleed} bleed)");
+            Ok(!RuleEngine.Resolving, "no scope is left open");
         }
 
         private static void TestLintClean()

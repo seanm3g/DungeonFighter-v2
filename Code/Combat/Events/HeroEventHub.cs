@@ -35,7 +35,7 @@ namespace RPGGame.Combat.Events
         /// Raises <paramref name="token"/> for <paramref name="hero"/>. <paramref name="arg"/> is the status / store id
         /// (ONSTATUSAPPLY, ONCASH, ONSTOREFULL). Resolution goes through
         /// <see cref="Rules.RuleEngine"/>: raised while another event is resolving (a mint filling a store, a rule's spend),
-        /// it queues and resolves after that event, up to two generations deep (D6.13–D6.14).
+        /// it queues and resolves after that event in the same chain; a chain stops when a rule would fire twice in it (D6.13–D6.14).
         /// </summary>
         public static void Raise(Character? hero, string token, string? arg = null, int amount = 0)
         {
@@ -113,8 +113,8 @@ namespace RPGGame.Combat.Events
 
         /// <summary>
         /// A rule applied <paramref name="status"/> outside a hit's snapshot (a chained event, a turn or fight-start rule): it
-        /// raises ONSTATUSAPPLY itself, so status chains link (wiring audit 2026-11-27; the rule engine's generation cap
-        /// stops loops). Inside a hit the snapshot publishes it once.
+        /// raises ONSTATUSAPPLY itself, so status chains link (wiring audit 2026-11-27; a chain stops when a rule would
+        /// fire twice, so loops end). Inside a hit the snapshot publishes it once.
         /// </summary>
         public static void OnRuleApplied(Actor source, Actor? target, string status, int added)
         {

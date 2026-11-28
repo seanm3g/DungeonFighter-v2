@@ -170,8 +170,9 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
   items Weapon → Feet, material sets in MaterialBuilds.json order, skill nodes in tree order; each owner's lines in
   written order. Cards resolve on their own swing.
 - **Rule chains** (one rule's effect raising an event that fires another rule; not combo chains down the strip): an event
-  raised while another resolves queues behind it, two generations deep (`RuleEngine.MaxGeneration`); deeper ones are
-  dropped and counted ("Chain stops" in the combat log, `RuleEngine.ChainsStopped`).
+  raised while another resolves queues behind it in the same chain. A chain runs as long as each link is a different
+  rule; a rule that already fired in the chain is skipped ("Chain stops: X already fired in this chain" in the combat
+  log, `RuleEngine.ChainsStopped`), so loops end after one pass. 32 links is a backstop (`RuleEngine.MaxGeneration`).
 - **A hit:** card SWING lines, then item and skill SWING lines, land before damage; then the hit's events; statuses that
   landed are published once (ONSTATUSAPPLY) from the hit's before/after snapshot.
 - **Misses:** a miss is the plain swing, never the strip card; the card that was up hears ONMISS / ONCRITICALMISS.
@@ -245,6 +246,10 @@ the first replay won and later ones vanished, and broken lines failed silently. 
 - The linter also covers material-set earn rules (18) and generated affix-template rules.
 - The sim bot prices card-level verbs on gear (a replay ≈ 0.8 of a swing, SWING / RELEASE by amount, CASH, NEXTROLL,
   CRITFACE, STRIP small shares) and CHANCE / ONCE gates; RULE lines that play cards are priced by what they do.
+
+**2026-11-28 (rule chains, user).** A chain no longer stops after two generations: it runs until a rule would fire a
+second time in it (each rule once per chain; 32-link backstop). Long cross-system chains (kill -> charge -> amplify ->
+status -> card play) resolve fully; loops such as bleed -> burn -> bleed run each line once.
 
 **2026-11-28 (remaining links).**
 

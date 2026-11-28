@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Actions.Conditional;
@@ -157,13 +157,14 @@ namespace RPGGame.Tests.Unit
             long stoppedBefore = RuleEngine.ChainsStopped;
             RuleEngine.TakeStoppedLines();
             HeroEventHub.Raise(hero, "ONSELFCOST");
+            // 2026-11-28: a chain stops when a rule would fire a second time in it (no fixed depth).
             var stopLines = RuleEngine.TakeStoppedLines();
-            TestBase.AssertTrue(stopLines.Count == 1 && stopLines[0].Contains("Chain stops") && stopLines[0].Contains("loaded", StringComparison.OrdinalIgnoreCase),
-                "the dropped event becomes one combat log line", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(stopLines.Count == 1 && stopLines[0].Contains("Chain stops") && stopLines[0].Contains("already fired"),
+                "the repeat becomes one combat log line", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(0, RuleEngine.TakeStoppedLines().Count, "taking the lines clears them", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(7, Stores.Get(hero, "loaded"),
-                "a self-feeding chain resolves the event plus two generations of follow-ups (3 spends)", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(stoppedBefore + 1, RuleEngine.ChainsStopped, "the third generation is dropped and counted",
+            TestBase.AssertEqual(8, Stores.Get(hero, "loaded"),
+                "a self-feeding chain runs each rule once (2 spends), then stops", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(stoppedBefore + 1, RuleEngine.ChainsStopped, "the repeat is skipped and counted",
                 ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(!RuleEngine.Resolving, "no scope is left open", ref _run, ref _passed, ref _failed);
         }

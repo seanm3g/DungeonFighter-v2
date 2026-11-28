@@ -9,8 +9,8 @@ Check the data with `DF.exe RULELINT`.
 `WHILE [IF ...] -> passive`. Lines are separated by `;`. A card line with no event (`-> ...`, `IF ...`,
 `ONCE ...`) is `ONCONNECT`. Owners: cards (fire on their own swing, and their ONMISS / ONCRITICALMISS
 lines when you miss while the card is up), worn items, learned skill nodes, material sets, enemies and
-rooms. The rule engine resolves gains first, then owner order; events raised while one resolves queue,
-two generations deep.
+rooms. The rule engine resolves gains first, then owner order; events raised while one resolves queue in
+the same chain, which runs until a rule would fire a second time in it.
 
 ## Events
 
