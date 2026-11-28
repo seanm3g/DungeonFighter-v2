@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -49,6 +49,14 @@ namespace RPGGame.Data
             }
             string path = Path.Combine(dir, GameConstants.ActionsJson);
             return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>A file in the active set's folder (e.g. <c>rules-bot.json</c>), or null when no set is active or it lacks one.</summary>
+        public static string? FilePath(string fileName)
+        {
+            string? dir = SetDir();
+            string? path = dir == null ? null : Path.Combine(dir, fileName);
+            return path != null && File.Exists(path) ? path : null;
         }
 
         /// <summary>Retired card name → card in the set (empty when no set is active).</summary>

@@ -15,6 +15,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument('dirs', nargs='+', help='folders of DUNGEONSIM shard JSON (smart bot)')
 ap.add_argument('--out', default=os.path.join(ROOT, 'GameData', 'TuningProfiles', 'rules-bot.json'))
 ap.add_argument('--min-share', type=float, default=0.25, help='skill picks made in fewer runs than this go last')
+ap.add_argument('--all-fights', action='store_true', help='mine every fight strip, not only the first per dungeon (small samples)')
+ap.add_argument('--actions-only', action='store_true', help='write only the card lists (a card set rules-bot.json keeps the base skill orders)')
 A = ap.parse_args()
 
 skill_pos = collections.defaultdict(lambda: collections.defaultdict(list))   # class -> token -> [normalized index]
@@ -45,7 +47,7 @@ for d in A.dirs:
                 seen[node] += 1
                 skill_pos[cls][f'{node}#{seen[node]}'].append(i / len(learned))
         for r in data.get('Fights', []):
-            if r.get('FightInDungeon') != 1:
+            if r.get('FightInDungeon') != 1 and not A.all_fights:
                 continue
             strip = r.get('Strip') or []
             # Strip picks shift with level: mine per class and per "Class@Level" (the bot uses the closest level).
@@ -63,7 +65,10 @@ for cls, tokens in skill_pos.items():
 for cls, uses in action_uses.items():
     out['actionPriority'][cls] = [a for a, _ in uses.most_common()]
     out['actionOrder'][cls] = {a: round(statistics.mean(v), 3) for a, v in action_pos[cls].items()}
+if A.actions_only:
+    out.pop('skillOrder')
+    out['description'] = 'Card lists for this card set, mined from smart-bot DUNGEONSIM runs on it by Scripts/rules-bot-mine.py --actions-only.'
 json.dump(out, open(A.out, 'w', encoding='utf-8'), indent=2)
 print(f'{len(sources)} shard files -> {A.out}')
-for cls in sorted(out['skillOrder']):  # per-level strip keys (Class@L) are in actionPriority only
-    print(f"  {cls}: {len(out['skillOrder'][cls])} skill picks, top actions {out['actionPriority'].get(cls, [])[:6]}")
+for cls in sorted(out.get('skillOrder') or out['actionPriority']):  # per-level strip keys (Class@L) are in actionPriority only
+    print(f"  {cls}: {len((out.get('skillOrder') or {}).get(cls, []))} skill picks, top actions {out['actionPriority'].get(cls, [])[:6]}")

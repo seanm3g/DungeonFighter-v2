@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -121,7 +121,8 @@ namespace RPGGame.Tuning
         private static Dictionary<string, Dictionary<string, double>> LoadFeatures()
         {
             var result = new Dictionary<string, Dictionary<string, double>>(StringComparer.OrdinalIgnoreCase);
-            string path = GameConstants.ResolveGameDataPath("Actions.json");
+            // The active card set's actions (DF_CARD_SET), else GameData/Actions.json.
+            string path = RPGGame.Data.CardSet.ActionsPath() ?? GameConstants.ResolveGameDataPath("Actions.json");
             if (!File.Exists(path))
                 return result;
             using var doc = JsonDocument.Parse(File.ReadAllText(path));

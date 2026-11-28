@@ -1,0 +1,216 @@
+{
+  "description": "Card lists for this card set, mined from smart-bot DUNGEONSIM runs on it by Scripts/rules-bot-mine.py --actions-only.",
+  "sources": 12,
+  "actionPriority": {
+    "Barbarian": [
+      "CRUSH",
+      "CONVERT",
+      "HEADHUNT",
+      "ANVIL",
+      "FAN OF KNIVES",
+      "STRIKE",
+      "BLOOD PRICE",
+      "BOLT"
+    ],
+    "Barbarian@20": [
+      "CRUSH",
+      "FAN OF KNIVES",
+      "HEADHUNT",
+      "CONVERT"
+    ],
+    "Rogue": [
+      "STAB",
+      "HEADHUNT",
+      "CRUSH",
+      "CONVERT",
+      "DETONATE",
+      "STRIKE",
+      "WARD ECHO"
+    ],
+    "Rogue@20": [
+      "STAB",
+      "HEADHUNT",
+      "CRUSH",
+      "STRIKE"
+    ],
+    "Warrior": [
+      "STRIKE",
+      "CONVERT",
+      "HEADHUNT",
+      "ECHO",
+      "CRUSH"
+    ],
+    "Warrior@20": [
+      "STRIKE",
+      "CONVERT",
+      "HEADHUNT"
+    ],
+    "Wizard": [
+      "STRIKE",
+      "BOLT",
+      "CONVERT",
+      "CRUSH",
+      "HEADHUNT",
+      "RALLY",
+      "HEX"
+    ],
+    "Wizard@20": [
+      "CONVERT",
+      "HEADHUNT",
+      "CRUSH"
+    ],
+    "Barbarian@35": [
+      "CONVERT",
+      "HEADHUNT",
+      "ANVIL",
+      "CRUSH",
+      "BLOOD PRICE"
+    ],
+    "Rogue@35": [
+      "STAB",
+      "HEADHUNT",
+      "CONVERT",
+      "WARD ECHO"
+    ],
+    "Warrior@35": [
+      "CONVERT",
+      "STRIKE",
+      "ECHO",
+      "HEADHUNT"
+    ],
+    "Wizard@35": [
+      "STRIKE",
+      "BOLT",
+      "RALLY",
+      "HEX",
+      "CRUSH"
+    ],
+    "Barbarian@8": [
+      "CRUSH",
+      "STRIKE",
+      "BOLT"
+    ],
+    "Rogue@8": [
+      "CONVERT",
+      "STAB",
+      "DETONATE",
+      "CRUSH"
+    ],
+    "Warrior@8": [
+      "STRIKE",
+      "CONVERT",
+      "CRUSH"
+    ],
+    "Wizard@8": [
+      "BOLT",
+      "STRIKE",
+      "CONVERT"
+    ]
+  },
+  "actionOrder": {
+    "Barbarian": {
+      "CRUSH": 0.23,
+      "CONVERT": 0.233,
+      "HEADHUNT": 0.147,
+      "FAN OF KNIVES": 0.0,
+      "BLOOD PRICE": 0.0,
+      "ANVIL": 0.707,
+      "BOLT": 0.5,
+      "STRIKE": 0.5
+    },
+    "Barbarian@20": {
+      "CRUSH": 0.25,
+      "CONVERT": 0.5,
+      "HEADHUNT": 0.0,
+      "FAN OF KNIVES": 0.0
+    },
+    "Rogue": {
+      "CRUSH": 0.38,
+      "STAB": 0.381,
+      "HEADHUNT": 0.122,
+      "STRIKE": 0.333,
+      "WARD ECHO": 0.0,
+      "CONVERT": 0.316,
+      "DETONATE": 0.0
+    },
+    "Rogue@20": {
+      "CRUSH": 0.312,
+      "STAB": 0.508,
+      "HEADHUNT": 0.068,
+      "STRIKE": 0.333
+    },
+    "Warrior": {
+      "HEADHUNT": 0.154,
+      "STRIKE": 0.248,
+      "CONVERT": 0.32,
+      "ECHO": 0.0,
+      "CRUSH": 0.5
+    },
+    "Warrior@20": {
+      "HEADHUNT": 0.0,
+      "STRIKE": 0.256,
+      "CONVERT": 0.444
+    },
+    "Wizard": {
+      "HEADHUNT": 0.0,
+      "CONVERT": 0.333,
+      "CRUSH": 0.185,
+      "RALLY": 0.0,
+      "STRIKE": 0.444,
+      "HEX": 0.0,
+      "BOLT": 0.138
+    },
+    "Wizard@20": {
+      "HEADHUNT": 0.0,
+      "CONVERT": 0.5,
+      "CRUSH": 0.0
+    },
+    "Barbarian@35": {
+      "BLOOD PRICE": 0.0,
+      "CRUSH": 0.547,
+      "CONVERT": 0.181,
+      "HEADHUNT": 0.208,
+      "ANVIL": 0.707
+    },
+    "Rogue@35": {
+      "HEADHUNT": 0.228,
+      "STAB": 0.299,
+      "WARD ECHO": 0.0,
+      "CONVERT": 0.5
+    },
+    "Warrior@35": {
+      "STRIKE": 0.274,
+      "ECHO": 0.0,
+      "HEADHUNT": 0.333,
+      "CONVERT": 0.352
+    },
+    "Wizard@35": {
+      "RALLY": 0.0,
+      "STRIKE": 0.5,
+      "HEX": 0.0,
+      "BOLT": 0.098,
+      "CRUSH": 0.667
+    },
+    "Barbarian@8": {
+      "CRUSH": 0.0,
+      "BOLT": 0.5,
+      "STRIKE": 0.5
+    },
+    "Rogue@8": {
+      "DETONATE": 0.0,
+      "CRUSH": 0.5,
+      "CONVERT": 0.2,
+      "STAB": 0.3
+    },
+    "Warrior@8": {
+      "STRIKE": 0.212,
+      "CRUSH": 0.5,
+      "CONVERT": 0.0
+    },
+    "Wizard@8": {
+      "STRIKE": 0.381,
+      "CONVERT": 0.0,
+      "BOLT": 0.167
+    }
+  }
+}

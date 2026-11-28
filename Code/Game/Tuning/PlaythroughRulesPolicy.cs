@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -62,9 +62,21 @@ namespace RPGGame.Tuning
                 if (_data != null)
                     return _data;
                 string path = GameConstants.ResolveGameDataPath("TuningProfiles", "rules-bot.json");
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                 _data = File.Exists(path)
-                    ? JsonSerializer.Deserialize<RulesData>(File.ReadAllText(path), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new RulesData()
+                    ? JsonSerializer.Deserialize<RulesData>(File.ReadAllText(path), options) ?? new RulesData()
                     : new RulesData();
+                // An active card set (DF_CARD_SET) names other cards: its own rules-bot.json (mined from smart-bot runs on the
+                // set) replaces the card lists; skill orders stay from the base file unless the set's file has them.
+                if (RPGGame.Data.CardSet.FilePath("rules-bot.json") is { } setPath
+                    && JsonSerializer.Deserialize<RulesData>(File.ReadAllText(setPath), options) is { } set)
+                {
+                    _data.ActionPriority = set.ActionPriority;
+                    _data.ActionOrder = set.ActionOrder;
+                    _data.StripLength = set.StripLength;
+                    if (set.SkillOrder.Count > 0)
+                        _data.SkillOrder = set.SkillOrder;
+                }
                 return _data;
             }
         }
