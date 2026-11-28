@@ -267,6 +267,52 @@ Open: **LUCK / UNLUCK / EXPLODING DICE** have no rule verb (Q3).
 - **Still unchecked:** whether BLOOD PRICE's IFTAG grant survives into the next turn.
 - **Not built:** Fragile, `GRANT ADVANTAGE` (Q3), and skill-tree rewrites (nodes still name the old cards; the aliases keep them resolving to the nearest card). No balance run has been done.
 
+## 7c. Why setups lose, and items that react (2026-11-27)
+
+**Measured.** In dungeons 59-76% of swings land on strip slot 1, 24-35% on slot 2 and at most 6% on slot 3 (each step needs a
+combo, the combo roll needed rises 1 per slot, fights last 7-9 hero actions). In SEQLAB a third card changes damage taken per
+kill by about 2%. The required starter and the set's free CONVERT fill the two live slots, and CONVERT is the best second
+card for Mace, Dagger and Wand. Setups are not weak alone: setup + starter beats starter alone by 20-35%. Even the smart bot
+plays starter + CONVERT.
+
+**Direction (user, 11-27).** Items take part in the same conditions as cards: a card, a roll outcome or the situation fires an
+item, and the item can fire a card or change something else. That moves sequences off the strip: a setup in slot 1 and an
+item that answers it do what a three-card strip rarely reaches.
+
+**Already there.** Item rules use the card event vocabulary (ONNATURALROLL, ONROLLVALUE, ONEVEN/ONODD, ONCRITICAL,
+ONCRITICALMISS, ONMISS, ONAFTERMISS, ONCOMBO, ONCOMBOEND, ONKILL, ONTAKEHIT, ONSTATUSAPPLY, ONCASH, ONSTOREFULL, ...), the
+conditions (ROLL, LASTROLL, SLOT, SLOTS, SLOTSLEFT, combo step, HP / MISSINGHP, target status / HP, card tag) and the verbs
+RETRIGGER (next / opener / finisher / slot:n), STRIP (repeat / stop / jump / loop / skip / ...), GRANT, NEXTROLL, APPLY, ADD.
+Chains run through the rule engine (card -> item -> card, two generations). No gear uses any of the card verbs today: 0 of
+490 base-modifier rules use RETRIGGER, STRIP, GRANT or NEXTROLL, and roll-outcome events are nearly unused.
+
+**Gaps (small).**
+1. `RETRIGGER tag:<tag>`: replay the first strip card with that tag (`tag:payoff`, `tag:setup`), so an item links a setup to
+   the payoff wherever it sits.
+2. `PLAY <card>`: swing a named card that is not on the strip (the forced-action path RETRIGGER uses). This is "items
+   trigger actions"; it also lets a material set's CONVERT fire from `ONSTOREFULL -> PLAY CONVERT` instead of taking a slot.
+
+**Example reaction lines** (one rolled line on gear; tier = strength / reliability):
+
+| Fires on | Line | Does |
+|---|---|---|
+| natural 20 | `ONNATURALROLL:20 -> RETRIGGER finisher` | a perfect roll plays your finisher too |
+| natural 1 | `ONCRITICALMISS -> NEXTROLL 15` | bad luck buys the next roll |
+| high roll on a setup | `ONROLLVALUE:17 IF CARD setup -> RETRIGGER tag:payoff` | a strong setup cashes at once |
+| reaching slot 2 | `ONCOMBO IF SLOT=2 -> GRANT COMBO 2 FOR rolls 1` | the chain reaches slot 3 |
+| a miss mid-chain | `ONAFTERMISS IF SLOT>=2 -> GRANT COMBO 1 FOR rolls 1` | recover the chain |
+| enemy low | `ONCONNECT IF TARGET HP<30 -> RETRIGGER tag:payoff` | finish faster |
+| status threshold | `ONSTATUSAPPLY:stagger IF TARGET stagger>=3 -> PLAY TOPPLE` | the item supplies the payoff card |
+| hurt | `ONTAKEHIT IF MISSINGHP>=50 -> RETRIGGER opener` | swing back from behind |
+| store full | `ONSTOREFULL -> PLAY CONVERT` | the set's payoff without a strip slot |
+| a kill | `ONKILL -> STRIP strip_jump 1` | carry tempo into the next target |
+
+**Where they roll.** A `reaction` prefix family in ItemMods.json (rolled lines with tiers, like other families), not the
+one fixed base modifier per base; card-tag lines lean to the class's cards.
+
+**Check after building.** Swings by slot, setup pick rate when owned (smart bot), clear rate vs the old set, and rule
+fires per reaction line (trace).
+
 ## 8. Migration
 
 - **221 → 37 hero cards + 3 enemy-only cards.**
