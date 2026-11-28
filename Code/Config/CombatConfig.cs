@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -216,10 +216,12 @@ namespace RPGGame
         public double WeaponSpeedPercentPerPoint { get; set; } = 10.0;
         public double GetWeaponSpeedPercentPerPoint() => WeaponSpeedPercentPerPoint > 0 ? WeaponSpeedPercentPerPoint : 10.0;
         /// <summary>
-        /// Cap on the elegant (+) / dilapidated (−) room roll shift. Legacy (0) shifts every hero roll by the hero's level,
-        /// which makes dilapidated rooms an automatic loss and elegant rooms an automatic win from about level 10.
+        /// Cap on the elegant (+) / dilapidated (−) room roll shift. Defaults to 2, the value every balance patch sets, so
+        /// a patch that omits it (or a worktree missing its base chain) stays playable. 0 is the legacy uncapped shift: every
+        /// hero roll moves by the hero's level, which makes dilapidated rooms an automatic loss (and stalls sims) and elegant
+        /// rooms an automatic win from about level 10.
         /// </summary>
-        public int RoomStructureRollShiftCap { get; set; }
+        public int RoomStructureRollShiftCap { get; set; } = 2;
 
         /// <summary>Defense multiplier for actions authored as aggressive stance (block "0"). Neutral is always 1.0.</summary>
         public double StanceAggressiveBlock { get; set; } = 0.5;
