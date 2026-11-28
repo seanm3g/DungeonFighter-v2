@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -46,7 +46,7 @@ namespace RPGGame.Tests.Unit
                 && tag.Conditions.Any(c => c.Subject == "tag" && c.Key == "setup"), "RETRIGGER tag:payoff with CHANCE and IF TAG", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> PLAY", "t") == null, "PLAY needs a card", ref _run, ref _passed, ref _failed);
             string text = play == null ? "" : CrossWires.Describe(play);
-            TestBase.AssertTrue(text.Contains("play FAN OF KNIVES"), $"describes as playing the card ('{text}')", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(text.Contains("plays FAN OF KNIVES"), $"describes as playing the card ('{text}')", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestSetReactionLinesParse()

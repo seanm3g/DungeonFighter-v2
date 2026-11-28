@@ -1931,9 +1931,9 @@ namespace RPGGame
                 "HEAL" => (rule.Flat ? $"heal {rule.Amount:0.##} HP" : rule.Percent ? $"heal {rule.Amount:0.##}% of the damage" : $"heal {rule.Amount:0.##}% max HP") + per,
                 "STRIP" => DescribeStrip(rule.Store, rule.Amount),
                 "RETRIGGER" when rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
-                    => $"play {rule.Store["retrigger_play:".Length..]}",
+                    => $"your next hit also plays {rule.Store["retrigger_play:".Length..]}",
                 "RETRIGGER" when rule.Store.StartsWith("retrigger_tag:", StringComparison.OrdinalIgnoreCase)
-                    => $"repeat your {rule.Store["retrigger_tag:".Length..].ToLowerInvariant()} card",
+                    => $"your next hit also plays your {rule.Store["retrigger_tag:".Length..].ToLowerInvariant()} card",
                 "RETRIGGER" => rule.Store.Replace("retrigger_", "repeat your ").Replace("slot:", "slot ") + " action",
                 "CRITFACE" => $"crit on natural {rule.Amount:0}+ this fight",
                 "SWING" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% {rule.Store.ToLowerInvariant()} this swing{per}",
@@ -2022,9 +2022,28 @@ namespace RPGGame
                     "HITSTREAK" => $"per {step}hit in your streak",
                     "DISTINCT" => $"per {step}distinct material",
                     "FULLEST" => $"per {step}unit in your fullest store",
+                    "PRIMARY" => $"per {step}point of your highest attribute",
+                    "BARBARIAN" or "WARRIOR" or "ROGUE" or "WIZARD" => $"per {step}{ClassName(p.Arg)} point",
+                    "MARGIN" => $"per {step}point your roll clears the combo roll by",
+                    "HITAT" or "COMBOAT" or "CRITAT" => $"per {step}point of the roll you need to {ThresholdVerb(p.Arg)}",
+                    "TURN" => $"per {step}turn this fight",
+                    "MISSINGHP" => $"per {step}% HP missing",
+                    "STR" or "AGI" or "TEC" or "INT" => $"per {step}{p.Arg}",
+                    var a when a.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) => $"per {step}rank in {NodeName(a)}",
                     _ => $"per {step}{p.Arg}"
                 }
             };
+        }
+
+        private static string ClassName(string key) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(key.ToLowerInvariant());
+
+        private static string ThresholdVerb(string key) => key switch { "HITAT" => "hit", "COMBOAT" => "combo", _ => "crit" };
+
+        private static string NodeName(string rankKey)
+        {
+            string id = rankKey[CrossWireRule.RankKeyPrefix.Length..];
+            var node = SkillTreeService.Trees?.GetNode(id);
+            return string.IsNullOrWhiteSpace(node?.Name) ? id : node!.Name;
         }
 
         private static string DescribeCondition(RuleCondition c)
@@ -2037,6 +2056,8 @@ namespace RPGGame
                 "tag" => $"with {c.Key} actions",
                 "class" => $"with {CultureInfo.InvariantCulture.TextInfo.ToTitleCase(c.Key)} actions",
                 "weapon" => $"with a {c.Key}",
+                "prev" => $"right after a {c.Key} action",
+                "next" => $"with a {c.Key} action next on your strip",
                 "target" => c.Key == "HP" ? $"target HP{cmp}%" : c.Op.Length == 0 ? $"vs a target with {c.Key}" : $"target {c.Key}{cmp}",
                 _ => c.Key switch
                 {
@@ -2062,6 +2083,16 @@ namespace RPGGame
                     "HITSTREAK" => $"hit streak{cmp}",
                     "TOTAL" => $"roll total{cmp}",
                     "STR" or "AGI" or "TEC" or "INT" => $"{c.Key}{cmp}",
+                    "PRIMARY" => $"highest attribute{cmp}",
+                    "BARBARIAN" or "WARRIOR" or "ROGUE" or "WIZARD" => $"{ClassName(c.Key)} points{cmp}",
+                    "HITAT" or "COMBOAT" or "CRITAT" => $"roll needed to {ThresholdVerb(c.Key)}{cmp}",
+                    "MARGIN" => c.Op switch
+                    {
+                        ">=" when Math.Abs(c.Value) < 1e-9 => "when the roll makes the combo",
+                        "<" when Math.Abs(c.Value) < 1e-9 => "when the roll falls short of the combo",
+                        _ => $"combo margin{cmp}"
+                    },
+                    var k when k.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) => $"{NodeName(k)} rank{cmp}",
                     _ => c.Op.Length == 0 ? $"with {c.Key} up" : c.Op == ">=" ? $"with {c.Key} {c.Value:0.##}+" : $"{c.Key}{cmp}"
                 }
             };

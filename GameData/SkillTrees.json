@@ -231,7 +231,7 @@
           "payoff": "RAGE pays twice.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:RAGE -> NEXT DAMAGE 3% PER SPENT; ONCASH:RAGE -> HEAL 0.3 PER SPENT"
+          "crossWire": "ONCASH:RAGE -> GRANT DAMAGE 3% FOR rolls 1 PER SPENT; ONCASH:RAGE -> HEAL 0.3 PER SPENT"
         },
         {
           "id": "b-sink-bone",
@@ -400,7 +400,7 @@
           "customEffectId": "rule",
           "sharedWith": [],
           "power": 3.0,
-          "crossWire": "ONSTATUSAPPLY:bleed -> BUFF STR 6 FOR dungeon; ONSTATUSAPPLY:stun -> BUFF STR 6 FOR dungeon",
+          "crossWire": "ONSTATUSAPPLY:bleed -> GRANT STR 6 FOR dungeon; ONSTATUSAPPLY:stun -> GRANT STR 6 FOR dungeon",
           "excludes": [
             "b-roar"
           ]
@@ -562,7 +562,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCOMBOEND -> NEXT DAMAGE 25% IFTAG bludgeon",
+          "crossWire": "ONCOMBOEND -> GRANT DAMAGE 25% FOR rolls 1 IFTAG bludgeon",
           "excludes": [
             "b-th-steel"
           ]
@@ -675,7 +675,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONKILL -> NEXT DAMAGE 40% FOR 2 DECAY",
+          "crossWire": "ONKILL -> GRANT DAMAGE 40% FOR rolls 2 DECAY",
           "excludes": [
             "b-ex-iron"
           ]
@@ -766,7 +766,7 @@
           "customEffectId": "rule",
           "power": 0.5677,
           "sharedWith": [],
-          "crossWire": "ONATTACK -> NEXT SPEED 1% PER ROLL"
+          "crossWire": "ONATTACK -> GRANT SPEED 1% FOR rolls 1 PER ROLL"
         },
         {
           "id": "w-puberty",
@@ -913,7 +913,7 @@
           "payoff": "BEAT becomes tempo.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:BEAT -> NEXT DAMAGE 3% PER SPENT IFTAG swift",
+          "crossWire": "ONCASH:BEAT -> GRANT DAMAGE 3% FOR rolls 1 PER SPENT IFTAG swift",
           "excludes": [
             "w-hymn"
           ]
@@ -1089,7 +1089,7 @@
           "customEffectId": "rule",
           "sharedWith": [],
           "power": 4.0,
-          "crossWire": "ONSTATUSAPPLY:slow -> BUFF AGI 8 FOR dungeon; ONSTATUSAPPLY:weaken -> BUFF AGI 8 FOR dungeon"
+          "crossWire": "ONSTATUSAPPLY:slow -> GRANT AGI 8 FOR dungeon; ONSTATUSAPPLY:weaken -> GRANT AGI 8 FOR dungeon"
         },
         {
           "id": "w-x-bronze",
@@ -1245,7 +1245,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONTURN EVERY 4 -> NEXT DAMAGE 30% IFTAG swift",
+          "crossWire": "ONTURN EVERY 4 -> GRANT DAMAGE 30% FOR rolls 1 IFTAG swift",
           "excludes": [
             "w-drum"
           ]
@@ -1449,7 +1449,7 @@
           "customEffectId": "rule",
           "power": 0.6445,
           "sharedWith": [],
-          "crossWire": "ONATTACK -> NEXT DAMAGE 1% PER ROLL"
+          "crossWire": "ONATTACK -> GRANT DAMAGE 1% FOR rolls 1 PER ROLL"
         },
         {
           "id": "r-puberty",
@@ -1615,7 +1615,7 @@
           "power": 0.6445,
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCONNECT IF ROLL<=7 -> NEXT TEC 1 FOR 2; ONEVEN EVERY 3 -> APPLY rattle 1",
+          "crossWire": "ONCONNECT IF ROLL<=7 -> GRANT TEC 1 FOR rolls 2; ONEVEN EVERY 3 -> APPLY rattle 1",
           "excludes": [
             "r-feint"
           ]
@@ -1818,7 +1818,7 @@
           "customEffectId": "rule",
           "sharedWith": [],
           "power": 3.0,
-          "crossWire": "ONSTATUSAPPLY:poison -> BUFF TEC 1 FOR dungeon; ONSTATUSAPPLY:expose -> BUFF TEC 1 FOR dungeon"
+          "crossWire": "ONSTATUSAPPLY:poison -> GRANT TEC 1 FOR dungeon; ONSTATUSAPPLY:expose -> GRANT TEC 1 FOR dungeon"
         },
         {
           "id": "r-x-glass",
@@ -1974,7 +1974,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONSTATUSAPPLY:brittle -> NEXT DAMAGE 20%",
+          "crossWire": "ONSTATUSAPPLY:brittle -> GRANT DAMAGE 20% FOR rolls 1",
           "excludes": []
         },
         {
@@ -2173,7 +2173,7 @@
           "customEffectId": "rule",
           "power": 0.414,
           "sharedWith": [],
-          "crossWire": "ONATTACK -> NEXT AMP 1% PER ROLL"
+          "crossWire": "ONATTACK -> GRANT AMP 1% FOR rolls 1 PER ROLL"
         },
         {
           "id": "z-puberty",
@@ -2286,7 +2286,7 @@
           "power": 0.828,
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCONNECT IF WEAPON wand -> NEXT DAMAGE 2%",
+          "crossWire": "ONCONNECT IF WEAPON wand -> GRANT DAMAGE 2% FOR rolls 1",
           "excludes": [
             "z-tempo"
           ]
@@ -2356,7 +2356,7 @@
           "power": 0.828,
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCONNECT IF ROLL>=15 -> NEXT INT 1 FOR 2",
+          "crossWire": "ONCONNECT IF ROLL>=15 -> GRANT INT 1 FOR rolls 2",
           "excludes": [
             "z-clarity"
           ]
@@ -2541,7 +2541,7 @@
           "customEffectId": "rule",
           "sharedWith": [],
           "power": 3.0,
-          "crossWire": "ONSTATUSAPPLY:burn -> BUFF INT 1 FOR dungeon; ONSTATUSAPPLY:expose -> BUFF INT 1 FOR dungeon",
+          "crossWire": "ONSTATUSAPPLY:burn -> GRANT INT 1 FOR dungeon; ONSTATUSAPPLY:expose -> GRANT INT 1 FOR dungeon",
           "excludes": [
             "z-dilation"
           ]
@@ -2810,7 +2810,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCOMBO IF TAG focus -> NEXT AMP 40% IFTAG status",
+          "crossWire": "ONCOMBO IF TAG focus -> GRANT AMP 40% FOR rolls 1 IFTAG status",
           "excludes": []
         }
       ]

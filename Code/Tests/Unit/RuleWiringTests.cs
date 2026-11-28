@@ -11,7 +11,7 @@ using RPGGame.Tests;
 
 namespace RPGGame.Tests.Unit
 {
-    /// <summary>Wiring audit 2026-11-27 (Documentation/WIRING_AUDIT_2026-11-27.md): new reads, events, verbs, gotcha fixes, tools.</summary>
+    /// <summary>Wiring audit 2026-11-27 (Documentation/RULE_WIRING.md): new reads, events, verbs, gotcha fixes, tools.</summary>
     public static class RuleWiringTests
     {
         private static int _run, _passed, _failed;

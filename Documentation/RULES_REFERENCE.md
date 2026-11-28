@@ -55,8 +55,7 @@ two generations deep.
 | HEAL | triggered | heals n% max HP, n% of the damage, or n HP (`HEAL n HP`) | all |
 | REFLECT | triggered | deals n% of the hit (or n flat) back | all |
 | SPEND | triggered | spends n (or all) of a store, raising ONCASH | all |
-| NEXT / GRANT | triggered | a bonus on coming rolls, slots, the fight or the dungeon (`GRANT stat n[%] FOR rolls|slots|swing|fight|dungeon [k]`, timing words); ADVANTAGE / DISADVANTAGE roll 2d20 | all |
-| BUFF | triggered | +n attribute or roll band for the fight | all |
+| GRANT | triggered | a bonus on coming rolls, slots, the swing, the fight or the dungeon (`GRANT stat n[%] FOR rolls|slots|swing|fight|dungeon [k]`, timing words); ADVANTAGE / DISADVANTAGE roll 2d20. `NEXT stat n [FOR k]` (= FOR rolls k) and `BUFF stat n FOR fight|dungeon` are older spellings | all |
 | NEXTROLL | triggered | your next natural roll is n | all |
 | CRITFACE | triggered | crit on natural n+ this fight | all |
 | STRIP | triggered | changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next) | all |

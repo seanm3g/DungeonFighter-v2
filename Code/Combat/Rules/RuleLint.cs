@@ -61,6 +61,32 @@ namespace RPGGame.Combat.Rules
             var nodes = GameConfiguration.Instance.SkillTrees?.NodesById;
             LastScanned = parsed.GroupBy(p => p.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count());
 
+            // Material sets: each set's earn rule is built from MaterialBuilds.json (WHEN token -> ADD keyword).
+            int sets = 0;
+            foreach (var build in MaterialBuildsLoader.GetAll())
+            {
+                if (string.IsNullOrWhiteSpace(build.WhenToken))
+                    continue;
+                sets++;
+                if (!Events.TriggerEvents.TryGet(build.WhenToken, out _))
+                    issues.Add(new Issue(Error, "Set", build.Material + " set", build.WhenToken, "the set's WHEN is not an event"));
+                if (!Stores.TryGet(build.Keyword, out _))
+                    issues.Add(new Issue(Warning, "Set", build.Material + " set", build.Keyword, "the set's currency is not a store"));
+            }
+            LastScanned["Set"] = sets;
+
+            // Affix templates (TUNE, STORECOND, OPENER, ...): rules generated from the item mod row.
+            int generated = 0;
+            var probe = new HeadItem("lint", 1, 1) { Material = "Iron" };
+            foreach (var mod in LootDataCache.Load().Modifications ?? new List<Modification>())
+                foreach (var rule in AffixTemplates.Rules(probe, mod))
+                {
+                    generated++;
+                    if (!rule.IsPassive && !Events.TriggerEvents.TryGet(rule.When, out _))
+                        issues.Add(new Issue(Error, "Item", $"template {mod.Name}", rule.Text ?? rule.When, "generated rule has no event"));
+                }
+            LastScanned["Affix template"] = generated;
+
             foreach (var (kind, owner, line, rule) in parsed)
             {
                 void Add(string sev, string msg) => issues.Add(new Issue(sev, kind.ToString(), owner, line, msg));
@@ -69,6 +95,8 @@ namespace RPGGame.Combat.Rules
                     Add(Error, "does not parse");
                     continue;
                 }
+                if (System.Text.RegularExpressions.Regex.IsMatch(line, @"->\s*(NEXT|BUFF)\s", RegexOptions.IgnoreCase))
+                    Add(Info, "older spelling: write GRANT (NEXT = GRANT ... FOR rolls k, BUFF = GRANT ... FOR fight|dungeon)");
                 if (!rule.IsPassive && !RuleCapabilities.EventReachable(kind, rule.When))
                     Add(Warning, $"a card never hears {rule.When} (it fires on its own swing)");
                 if (!RuleCapabilities.VerbAllowed(kind, rule.Verb))
@@ -124,6 +152,19 @@ namespace RPGGame.Combat.Rules
                     yield return ($"base {name}", text);
                 }
             }
+        }
+
+        /// <summary>Every parsed field of a rule, one line (RULEPARSE; equal dumps = the same rule).</summary>
+        public static string Dump(CrossWireRule? r)
+        {
+            if (r == null)
+                return "(does not parse)";
+            string conds = string.Join(",", r.Conditions.Select(c => $"{c.Subject}:{c.Key}{c.Op}{c.Value}"));
+            string per = r.Per == null ? "" : $"{r.Per.Kind}:{r.Per.Arg}/{r.Per.Div}";
+            string timing = r.Timing == null ? "" : System.Text.Json.JsonSerializer.Serialize(r.Timing);
+            return $"when={r.When} every={r.Every} once={r.Once} chance={r.Chance} if=[{conds}] verb={r.Verb} store={r.Store} "
+                   + $"amount={r.Amount} pct={r.Percent} flat={r.Flat} scope={r.Scope} turns={r.Turns} shape={r.Shape} iftag={r.IfTag} "
+                   + $"per={per} timing={timing} into={r.Into} passive={r.IsPassive}";
         }
 
         /// <summary>Plain-text report, grouped by severity.</summary>

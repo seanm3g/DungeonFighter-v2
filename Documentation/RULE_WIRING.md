@@ -1,0 +1,243 @@
+# Rule wiring
+
+How the game's synergies are wired: one rule language that cards, items, skill nodes, material sets, enemies and rooms
+all write in. This is the guide. The full keyword tables are generated from the code in
+[RULES_REFERENCE.md](RULES_REFERENCE.md) (`DF.exe RULEREF`), and `DF.exe RULELINT` checks every rule in the data.
+
+Code: `Code/Combat/CrossWires.cs` (parse, conditions, keys, item / skill firing), `Code/Combat/Rules/ActionRules.cs`
+(card rules), `Code/Combat/Rules/RuleEngine.cs` (order and chains), `Code/Combat/Rules/RuleBook.cs` (who owns what),
+`Code/Combat/Events/HeroEventHub.cs` (hub events), `Code/Combat/Rules/RuleCapabilities.cs` (what each owner can hear and
+do; the linter and reference read it).
+
+## 1. How a rule is built
+
+A rule is one line. Lines are separated by `;`.
+
+```
+EVENT[:arg]  [EVERY n] [ONCE] [CHANCE n%]  [IF cond [AND cond]...]  ->  VERB what amount  [extras]  [PER source [div]]
+\_ when ___/ \_____________ gates _______/ \______ conditions _____/     \______ effect _______/            \_ scale _/
+```
+
+Or a standing (passive) rule: `WHILE [IF cond ...] -> PASSIVE stat amount [PER source]`.
+
+Worked example (an item line):
+
+```
+ONSTATUSAPPLY:bleed EVERY 2 CHANCE 50% IF TARGET bleed>=3 AND PREV setup -> APPLY burn 1 PER RANK:z-kindle
+```
+
+| Part | Here | Meaning |
+|---|---|---|
+| Event | `ONSTATUSAPPLY:bleed` | fires each time you apply Bleed (the `:bleed` arg narrows it; without it, any status) |
+| Gate | `EVERY 2` | only every 2nd time the event fires (counted per fight) |
+| Gate | `CHANCE 50%` | then a 50% roll |
+| Condition | `IF TARGET bleed>=3` | the target has 3+ Bleed |
+| Condition | `AND PREV setup` | the swing before this one was a setup card |
+| Verb | `APPLY burn 1` | put 1 Burn on the target |
+| Scale | `PER RANK:z-kindle` | times your rank in the Kindle node (0 ranks = nothing) |
+
+Order of checks when the event fires: owner reachable → gates → conditions → PER (a PER of 0 skips the rule) → verb.
+
+**Writing it in each owner**
+
+| Owner | Where | Notes |
+|---|---|---|
+| Card | `rules` column (Actions.json, a card set's Actions.json) | A line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` is `ONCONNECT`. Fires on the card's own swing; its ONMISS / ONCRITICALMISS lines fire when you miss while it is up on the strip. Hears hub events only during its own swing. |
+| Item RULE line | `crossWire` in Modifications.json (a card set's Modifications.json adds its own) | `{n}` = the rolled value. |
+| Base modifier | `modifier` in Weapons.json / Armor.json (written by `Scripts/build-item-mods.py`) | `{lo-hi}` = the rolled value range. |
+| Affix template | `Effect` TUNE, STORECOND, COUNTSDOUBLE, OPENER, FINISHER, BLOODPRICE, LISTEN | Generated as item rules (`AffixTemplates.Rules`). |
+| Skill node | `crossWire` in SkillTrees.json | Amounts scale by rank × power (NEXTROLL and SPEND read their written number). Some nodes are coded rules (`SkillRules`). |
+| Material set | MaterialBuilds.json `whenToken` + keyword | One earn rule per set: `<when> -> ADD <keyword>` (2-piece gate checked when it fires). |
+| Enemy / room | EnemyAffixes.json, RoomAffixes.json | Built in code: `ONCONNECT [CHANCE c%] -> APPLY status n`, `ONFIGHTSTART -> ADD status n`. |
+
+## 2. Events
+
+Combat events (raised by the swing pipeline):
+
+| Group | Events |
+|---|---|
+| Hits | ONATTACK (every swing), ONCONNECT (lands), ONFIRSTHIT (first landed hit of the fight), ONKILL, ONHEALTHTHRESHOLD |
+| Dice | ONCRITICAL, ONMISS, ONCRITICALMISS, ONAFTERMISS (the hit after a miss), ONEVEN, ONODD, ONNATURALROLL:n, ONROLLVALUE:n |
+| Combo | ONCOMBO, ONCOMBOEND, ONCONSECUTIVEATTACK |
+| Defense | ONTAKEHIT |
+| Time | ONTURN, ONSLOW, ONFOCUS, ONROOMSCLEARED[:n] |
+
+Hub events (raised by stores and costs, `HeroEventHub`):
+
+| Event | Fires |
+|---|---|
+| ONSTATUSAPPLY[:status] | you put a status on the target (a hit's snapshot raises it once; a rule's own APPLY outside a hit raises it too) |
+| ONSUFFER[:status] | an enemy puts a status on you |
+| ONGAIN[:store] | a resource or currency of yours rises (harden, focus, haste, temp HP, a mint) |
+| ONCASH[:store] | you spend a store (CASH, DETONATE, SPEND, converts) |
+| ONSTOREFULL[:store] | a currency reaches its cap (also Expose at max stacks) |
+| ONSELFCOST | you pay HP, item condition or a status on yourself |
+| ONENEMYACT | the enemy is about to act |
+| ONFIGHTSTART | the fight starts |
+
+Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN or ONSUFFER (they happen off the card's swing). ONGAIN,
+ONSUFFER and the arg-only dice events are not in Listener affix pools. `ONBEAT[:n]` reads as `ONTURN EVERY n`.
+
+## 3. Gates
+
+`EVERY n` (every nth firing, per fight), `ONCE` (once a fight), `CHANCE n%`. They can be combined.
+
+## 4. Conditions
+
+| Form | Reads |
+|---|---|
+| `key op n` | a self key or store: `IF HP<50`, `IF harden>=3`, `IF MARGIN>=0`, `IF RANK:b-lvl2>=2`, `IF WIZARD>=5` |
+| `TARGET status [op n]`, `TARGET HP op n` | the target's status units (no op = any) / HP % |
+| `ACTION name` | this swing's card (underscores for spaces: `ACTION FAN_OF_KNIVES`) |
+| `TAG tag` / `CLASS class` / `WEAPON type` | the card has (or counts as having) the tag / class; your weapon |
+| `PREV tag` / `NEXT tag` | the swing before this one had the tag / the strip card after this one has it |
+| `PREFIX tag` | the enemy's spawn prefix (undead, giant, ...) |
+
+Ops: `>= <= > < =`. Conditions join with `AND`.
+
+## 5. Self keys
+
+| Key | Reads |
+|---|---|
+| `HP`, `MISSINGHP` | your HP %, missing HP % |
+| `STR`, `AGI`, `TEC`, `INT`, `PRIMARY` | your effective attributes; PRIMARY = your highest |
+| `BARBARIAN`, `WARRIOR`, `ROGUE`, `WIZARD` | class points you have spent in that class |
+| `RANK:node_id` | your effective rank in a skill node (worn RANK lines included) |
+| `ROLL`, `TOTAL`, `LASTROLL` | this natural roll, this roll with bonuses, your latest natural roll |
+| `HITAT`, `COMBOAT`, `CRITAT` | the roll you need right now to hit / combo / crit |
+| `MARGIN` | this roll's total minus the combo roll needed (negative = short) |
+| `STEP`, `SLOT`, `SLOTS`, `SLOTSLEFT`, `EXTRASLOTS` | combo step, this card's strip slot (1-based), strip length, slots after it, extra slots |
+| `LENGTH`, `EXTRAHITS` | the swing's action length, its extra hits |
+| `HITSTREAK`, `TURN` | connects in a row, your turns this fight |
+| `SPENT` | the event's amount (units spent on ONCASH, gained on ONGAIN) |
+| `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
+| `<store>` | any of your stores: harden, focus, fortify, haste, temphp, a currency (RAGE, ...), counters (loaded, salvage) |
+
+## 6. PER (scaling)
+
+| Form | Scales by |
+|---|---|
+| `PER key [div]` / `PER SELF key [div]` | a self key or store, divided by div (`PER MISSINGHP 10` = per 10% missing) |
+| `PER TARGET status` | the target's units of a status |
+| `PER WORN tag` | worn pieces with the tag |
+| `PER TAGS tag` | gear, strip and hybrid partners with the tag |
+| `PER QUALITY a|b` | item quality |
+
+## 7. Verbs
+
+**Triggered** (on an event):
+
+| Verb | Does |
+|---|---|
+| `ADD store n[%]` | adds to one of your stores (a resource, currency or counter; `%` = of the event amount) |
+| `APPLY status n` | puts a status on the target |
+| `HEAL n` / `HEAL n%` / `HEAL n HP` | heals n% of max HP / n% of the damage dealt / n flat |
+| `REFLECT n[%]` | deals damage back (% of the hit, or flat) |
+| `SPEND store n\|all` | spends a store (raises ONCASH) |
+| `GRANT stat n[%] FOR span [k] [timing]` | a bonus later. Spans: `rolls k`, `slots k`, `swing`, `fight`, `dungeon`. Stats: DAMAGE, SPEED, AMP, MULTIHIT, HIT, COMBO, CRIT, ACCURACY, STR, AGI, TEC, INT, WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE, DISADVANTAGE. Timing: `RAMP`, `DECAY`, `CHARGE`, `IFTAG tag`, `PERTAG tag`, `SLOT n\|first\|last`, `SLOTIF cond`, `DELAY n`, `EVERY n`, `PERSLOT`, `UNTILMISS`. `NEXT` and `BUFF` are older spellings (linted). |
+| `SWING stat n%` | this swing's DAMAGE / SPEED / AMP (lands before damage; items and skills on the hit whose event they hear) |
+| `NEXTROLL n` | your next natural roll is n |
+| `CRITFACE n` | crit on natural n+ this fight |
+| `STRIP op [n]` | changes the strip: repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next |
+| `RETRIGGER which` | replays a strip card after your next hit: next, opener, finisher, slot:n, tag:x |
+| `PLAY card` | swings a named card after your next hit, on the strip or not |
+| `CASH store\|FULLEST n [INTO payout]` | spends a store for a payout. Payouts: DAMAGE (default), HEAL, STR..INT, PRIMARY, any store. On a card it is % of the hit; on items and skills the damage lands on your next hit |
+| `DETONATE n` | spends the target's largest status (as CASH) |
+| `RELEASE n` | pulls every queued bonus onto the swing at +n% (items and skills: your next swing) |
+| `COUNTAS EVENT` | a combat event also counts as another (one hop; items and skills) |
+
+**Passive** (`WHILE`):
+
+| Verb | Does |
+|---|---|
+| `DAMAGE`, `ARMOR`, `SPEED`, `HIT`, `COMBO`, `CRIT`, `AMP`, `MULTIHIT`, `STR`..`INT` `n[%]` | a standing bonus while the conditions hold |
+| `TAGAS tag` | the swing counts as having the tag (conditions, PER TAGS, strip adjacency) |
+| `RANK node n` | +n effective rank in a learned node |
+| `SETCOUNT n` | the piece counts n more toward its material set |
+| `EXEMPT STREAK\|COMBO` | a miss does not end the streak / combo |
+| `DROP who n%`, `MINTBONUS who n`, `POTENCY status n%` | loot material share, +n per mint, DoT strength |
+
+TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn items and skills.
+
+## 8. How rules resolve
+
+- **Order:** the rule engine fires gains (ADD / APPLY) first, then by owner: the item that granted the swing's card, worn
+  items Weapon → Feet, material sets in MaterialBuilds.json order, skill nodes in tree order; each owner's lines in
+  written order. Cards resolve on their own swing.
+- **Chains:** an event raised while another resolves queues behind it, two generations deep; deeper ones are dropped
+  and counted ("Chain stops" in the combat log, `RuleEngine.ChainsStopped`).
+- **A hit:** card SWING lines, then item and skill SWING lines, land before damage; then the hit's events; statuses that
+  landed are published once (ONSTATUSAPPLY) from the hit's before/after snapshot.
+- **Misses:** a miss is the plain swing, never the strip card; the card that was up hears ONMISS / ONCRITICALMISS.
+- **Replays** (RETRIGGER, PLAY): wait for your next hit, queue in order (3 at most, drops logged); a replayed swing cannot
+  queue another.
+- **Crits** amplify rule amounts inside the crit (except heals and reflects read off the hit). ONCRITICAL fires once per
+  swing, not once per hit.
+- **Skill nodes** scale amounts by rank × power.
+
+## 9. Recipes (cross-system)
+
+| Link | Example |
+|---|---|
+| Class points → anything | `WHILE -> DAMAGE +1% PER WIZARD` |
+| Skill rank → item | `ONCOMBO IF RANK:b-lvl2>=2 -> ADD RAGE 2` |
+| Roll outcome → card | `ONCONNECT IF MARGIN>=5 -> RETRIGGER finisher` (a big combo roll plays the finisher) |
+| Near miss → roll | `ONMISS IF MARGIN>=-2 -> GRANT COMBO 2 FOR rolls 1` |
+| Setup → payoff (item) | `ONCONNECT IF TAG setup AND NEXT payoff -> GRANT DAMAGE 30% FOR rolls 1` |
+| Sequence (item) | `ONCONNECT IF TAG payoff AND PREV setup -> APPLY expose 1` |
+| Attribute → payout | `ONKILL -> CASH FULLEST 100 INTO PRIMARY` |
+| Defense → offense | `ONSUFFER:bleed -> ADD harden 1`, `ONGAIN:harden IF harden>=3 -> PLAY RIPOSTE` |
+| Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
+
+## 10. Tools
+
+| Tool | Does |
+|---|---|
+| `DF.exe RULELINT` | lints every card, item line, base modifier, affix template, skill node and material set: parse errors, events a card never hears, owner-only verbs on cards, PLAY of a missing card, tags no card carries, unknown skill nodes / stores, older spellings |
+| `DF.exe RULEREF [path]` | regenerates RULES_REFERENCE.md from the code |
+| `DF.exe RULEPARSE file` | prints every parsed field of each line (compare two spellings of a rule) |
+| `DF.exe CARDSNAP [--compare old.tsv]` | seeded per-card behaviour snapshot; lists cards whose behaviour changed |
+| `RuleWiringTests` | fails on a parse error in the data or a stale reference |
+
+## 11. Changes
+
+**2026-11-27 (audit: 13 gaps).** Before, class points and skill ranks could not be read, roll thresholds could not be
+read, setup → payoff sequences could not be wired on items and skills, SWING / CASH / DETONATE / RELEASE were card-only,
+a card's ONMISS never fired, gaining a resource or being statused raised nothing, rule-applied statuses did not chain,
+the first replay won and later ones vanished, and broken lines failed silently. Built:
+
+1. Keys `RANK:node`, `BARBARIAN` / `WARRIOR` / `ROGUE` / `WIZARD`.
+2. Key `PRIMARY`.
+3. Keys `HITAT`, `COMBOAT`, `CRITAT`, `MARGIN`.
+4. `GRANT ADVANTAGE | DISADVANTAGE` (it parsed already; tested and documented).
+5. Conditions `PREV tag`, `NEXT tag`.
+6. Items and skills use SWING, CASH, DETONATE, RELEASE; those verbs keep their written event, gates and conditions (a
+   card's plain ONCONNECT line is the card's verb; other such card lines fire like an item's).
+7. A miss fires the up-next card's ONMISS / ONCRITICALMISS (revived STRIP STOP and CRIT MISS HEAL).
+8. Events ONGAIN, ONSUFFER.
+9. Rule-applied statuses raise ONSTATUSAPPLY outside a hit (HEX links twice).
+10. Replays queue (3), drops logged.
+11. ONCRITICAL once per swing: documented.
+12. RULELINT.
+13. RULEREF + generated reference.
+
+**2026-11-28 (weak spots).**
+
+- Player text for the new keys, conditions and verbs (`your next hit also plays TOPPLE`, `right after a setup action`,
+  `with a payoff action next on your strip`, `when the roll makes the combo`, `per Wizard point`, `Bloodlust rank ≥ 2`).
+- One spelling per idea: GRANT is the bonus verb. The 26 NEXT / BUFF lines in the data are rewritten as GRANT (each pair
+  checked identical with RULEPARSE); the linter flags the older spellings.
+- The linter also covers material-set earn rules (18) and generated affix-template rules.
+- The sim bot prices card-level verbs on gear (a replay ≈ 0.8 of a swing, SWING / RELEASE by amount, CASH, NEXTROLL,
+  CRITFACE, STRIP small shares) and CHANCE / ONCE gates; RULE lines that play cards are priced by what they do.
+
+## 12. Open (not wiring)
+
+- Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
+  ONHEALTHTHRESHOLD, ONFOCUS and ONSLOW have no rules. Writing it is content and balance work.
+- The combat loop limits what shows up: about 60-75% of swings are on strip slot 1 and fights last about 8 hero swings, so
+  roll-margin and three-card synergies trigger rarely (see CARD_REDESIGN_2026-11-27.md §7c).
+- CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
+  so they cannot add to a hit already resolved.
+- Enemy and room rules are built in code from fixed shapes, outside the linter (they cannot be malformed).
+- Bot pricing is hand-written per verb; a generic estimate from what a rule does is not built.

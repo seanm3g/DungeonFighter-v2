@@ -123,6 +123,13 @@ namespace RPGGame.Tuning.Profiles
                             .Concat(hero.GetActionPool().Select(a => a.Name))
                             .Where(n => !string.IsNullOrEmpty(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()!;
                         fit = RulesSynergy.ReactionFit(CrossWires.RulesOf(m, item.Name), cards);
+                        var rules = CrossWires.RulesOf(m, item.Name).ToList();
+                        var strip = hero.GetComboActions();
+                        if (rules.Any(r => CardLevelVerbs.Contains(r.Verb)) && strip.Count > 0 && weaponValue > 0)
+                        {
+                            score += rules.Sum(r => TriggeredValue(r, hero, strip, weaponValue)) * fit;
+                            continue;
+                        }
                     }
                     score += AdjectiveRate(m.Effect) * (hero == null ? 1 : TierScale(m)) * fit;
                 }
@@ -295,6 +302,12 @@ namespace RPGGame.Tuning.Profiles
         /// <summary>Share of a base modifier rule's value kept when it also needs fight state (HP, step, slot, target status).</summary>
         private const double ImplicitStateShare = 0.5;
 
+        /// <summary>Weapon-value share of one replayed card (RETRIGGER / PLAY): about one extra swing, after your next hit.</summary>
+        public static double ImplicitReplayShare { get; set; } = 0.8;
+
+        private static readonly HashSet<string> CardLevelVerbs = new(StringComparer.OrdinalIgnoreCase)
+            { "RETRIGGER", "SWING", "RELEASE", "CASH", "DETONATE", "NEXTROLL", "CRITFACE", "STRIP" };
+
         /// <summary>Weapon-value share of one status / resource / mint a triggered base modifier hands out per firing.</summary>
         public static double ImplicitGrantShare { get; set; } = 0.03;
 
@@ -318,6 +331,11 @@ namespace RPGGame.Tuning.Profiles
             };
             if (rule.Every > 1)
                 rate /= rule.Every;
+            // Gates (wiring audit 2026-11-27): CHANCE scales the rate, ONCE is about one firing a fight.
+            if (rule.Chance > 0)
+                rate *= rule.Chance;
+            if (rule.Once)
+                rate = Math.Min(rate, 0.1);
             var subject = rule.Conditions.Where(c => c.Subject is "action" or "tag" or "class").ToList();
             double share = 1.0;
             if (subject.Count > 0)
@@ -333,6 +351,15 @@ namespace RPGGame.Tuning.Profiles
                     : ImplicitGrantShare,
                 "APPLY" or "ADD" => ImplicitGrantShare * Math.Max(1, rule.Amount),
                 "COUNTAS" => ImplicitGrantShare,
+                // Card-level verbs on gear (wiring audit 2026-11-27): a replay is about one more swing, SWING / RELEASE a share
+                // of this or the next swing, CASH a few stored units, roll and strip shaping a small share.
+                "RETRIGGER" => ImplicitReplayShare,
+                "SWING" => rule.Store == "SPEED" ? rule.Amount / 100.0 * ImplicitSpeedShare : rule.Amount / 100.0,
+                "RELEASE" => rule.Amount / 100.0 * 0.5,
+                "CASH" or "DETONATE" => ImplicitGrantShare * 3,
+                "NEXTROLL" => ImplicitGrantShare * 4,
+                "CRITFACE" => ImplicitGrantShare * 3,
+                "STRIP" => ImplicitGrantShare,
                 _ => 0
             };
             if (rule.Verb == "NEXT" && rule.IfTag != null)
