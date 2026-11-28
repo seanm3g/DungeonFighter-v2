@@ -203,6 +203,10 @@ namespace RPGGame
                 UIManager.WriteLine("Error loading modifications: Modifications.json not found", UIMessageType.System);
             }
 
+            // An active card set adds its own templates (reaction lines, CardSets/<id>/Modifications.json).
+            if (RPGGame.Data.CardSet.FilePath("Modifications.json") is { } setMods)
+                Modifications.AddRange(JsonLoader.LoadJsonList<Modification>(setMods) ?? new List<Modification>());
+
             string? prefixExtra = JsonLoader.FindGameDataFile("PrefixMaterialQuality.json");
             if (prefixExtra != null)
             {

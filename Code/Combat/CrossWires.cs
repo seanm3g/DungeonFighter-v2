@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -138,11 +138,11 @@ namespace RPGGame
         /// <summary>Triggered verbs. SPEND store n|all takes from a store (raising ONCASH); NEXTROLL n makes your next natural
         /// roll that face (2026-11-18).</summary>
         public static readonly string[] TriggeredVerbs =
-            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE" };
+            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
         public static readonly string[] StripOps =
             { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable" };
-        public static readonly string[] RetriggerOps = { "retrigger_next", "retrigger_opener", "retrigger_finisher", "retrigger_slot" };
+        public static readonly string[] RetriggerOps = { "retrigger_next", "retrigger_opener", "retrigger_finisher", "retrigger_slot", "retrigger_tag", "retrigger_play" };
         /// <summary>SWING: what this swing gains.</summary>
         public static readonly string[] SwingStats = { "DAMAGE", "SPEED", "AMP" };
         /// <summary>Passive verbs. ARMOR n% scales armor, ARMOR n (no %) adds flat armor. DROP who n% (a class tag or a
@@ -321,6 +321,18 @@ namespace RPGGame
                 {
                     When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
                     Verb = verb, Store = KeyOf(right[1]), Amount = n, Source = source, Text = spec.Trim()
+                };
+            }
+            if (verb == "PLAY")
+            {
+                // PLAY <card name>: swing that card after your next hit, on the strip or not (a RETRIGGER of a named card).
+                string card = string.Join(" ", right.Skip(1)).Trim();
+                if (card.Length == 0)
+                    return null;
+                return new CrossWireRule
+                {
+                    When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                    Verb = "RETRIGGER", Store = "retrigger_play:" + card.ToUpperInvariant(), Amount = 1, Source = source, Text = spec.Trim()
                 };
             }
             if (verb is "STRIP" or "RETRIGGER")
@@ -1846,6 +1858,10 @@ namespace RPGGame
                     : $"+{amount} {rule.Store}{per}",
                 "HEAL" => (rule.Flat ? $"heal {rule.Amount:0.##} HP" : rule.Percent ? $"heal {rule.Amount:0.##}% of the damage" : $"heal {rule.Amount:0.##}% max HP") + per,
                 "STRIP" => DescribeStrip(rule.Store, rule.Amount),
+                "RETRIGGER" when rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
+                    => $"play {rule.Store["retrigger_play:".Length..]}",
+                "RETRIGGER" when rule.Store.StartsWith("retrigger_tag:", StringComparison.OrdinalIgnoreCase)
+                    => $"repeat your {rule.Store["retrigger_tag:".Length..].ToLowerInvariant()} card",
                 "RETRIGGER" => rule.Store.Replace("retrigger_", "repeat your ").Replace("slot:", "slot ") + " action",
                 "CRITFACE" => $"crit on natural {rule.Amount:0}+ this fight",
                 "SWING" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% {rule.Store.ToLowerInvariant()} this swing{per}",

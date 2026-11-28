@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +20,11 @@ namespace RPGGame.Actions.Conditional
             Next,
             Opener,
             Finisher,
-            Slot
+            Slot,
+            /// <summary>The first strip card carrying a tag (<c>retrigger_tag:payoff</c>).</summary>
+            Tag,
+            /// <summary>A named card, on the strip or not (<c>retrigger_play:TOPPLE</c>, rule verb <c>PLAY card</c>).</summary>
+            Play
         }
 
         private static readonly ConcurrentDictionary<Actor, PendingRetrigger> Pending = new();
@@ -29,6 +33,8 @@ namespace RPGGame.Actions.Conditional
         {
             public RetriggerKind Kind { get; set; }
             public int Slot1Based { get; set; }
+            /// <summary>Tag for <see cref="RetriggerKind.Tag"/>, card name for <see cref="RetriggerKind.Play"/>.</summary>
+            public string? Arg { get; set; }
             /// <summary>
             /// 0-based strip index captured when <see cref="RetriggerKind.Next"/> is scheduled.
             /// Scheduling happens before the outer swing advances <c>ComboStep</c>, so this is the
@@ -74,6 +80,14 @@ namespace RPGGame.Actions.Conditional
                 if (slot <= 0)
                     return false;
             }
+            else if (id.Equals("retrigger_tag", StringComparison.OrdinalIgnoreCase) || id.Equals("retrigger_play", StringComparison.OrdinalIgnoreCase))
+            {
+                kind = id.Equals("retrigger_tag", StringComparison.OrdinalIgnoreCase) ? RetriggerKind.Tag : RetriggerKind.Play;
+                if (string.IsNullOrWhiteSpace(mechanicArg))
+                    return false;
+                if (kind == RetriggerKind.Play && ActionLoader.GetAction(mechanicArg.Trim()) == null)
+                    return false;
+            }
             else
             {
                 kind = id switch
@@ -93,13 +107,15 @@ namespace RPGGame.Actions.Conditional
                 return false;
 
             int resolved = kind == RetriggerKind.Next ? ResolveNextStripIndex(source, action) : -1;
-            Pending[source] = new PendingRetrigger { Kind = kind, Slot1Based = slot, ResolvedIndex = resolved };
+            Pending[source] = new PendingRetrigger { Kind = kind, Slot1Based = slot, ResolvedIndex = resolved, Arg = mechanicArg?.Trim() };
             string label = kind switch
             {
                 RetriggerKind.Next => "next strip slot",
                 RetriggerKind.Opener => "opener",
                 RetriggerKind.Finisher => "finisher",
                 RetriggerKind.Slot => $"slot {slot}",
+                RetriggerKind.Tag => $"{mechanicArg!.Trim().ToLowerInvariant()} card",
+                RetriggerKind.Play => mechanicArg!.Trim().ToUpperInvariant(),
                 _ => "action"
             };
             messages.Add($"{source.Name} prepares a retrigger ({label}).");
@@ -119,9 +135,30 @@ namespace RPGGame.Actions.Conditional
             if (source is not Character character)
                 return false;
 
+            if (pending.Kind == RetriggerKind.Play)
+            {
+                Pending.TryRemove(source, out _);
+                forcedAction = ActionLoader.GetAction(pending.Arg ?? "");
+                kind = pending.Kind;
+                return forcedAction != null;
+            }
+
             var combo = ActionUtilities.GetComboActions(character);
             if (combo.Count == 0)
                 return false;
+
+            if (pending.Kind == RetriggerKind.Tag)
+            {
+                // The first strip card with the tag; none on the strip = the replay is spent.
+                Pending.TryRemove(source, out _);
+                int at = combo.FindIndex(a => a?.Tags?.Any(t => string.Equals(t, pending.Arg, StringComparison.OrdinalIgnoreCase)) == true);
+                if (at < 0)
+                    return false;
+                forcedAction = combo[at];
+                kind = pending.Kind;
+                slotIndex = at;
+                return true;
+            }
 
             int idx = pending.Kind switch
             {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -135,7 +135,12 @@ namespace RPGGame.Data.ItemGeneration
                 if (path == null)
                     return new ItemModTable();
                 var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                return JsonSerializer.Deserialize<ItemModTable>(File.ReadAllText(path), options) ?? new ItemModTable();
+                var table = JsonSerializer.Deserialize<ItemModTable>(File.ReadAllText(path), options) ?? new ItemModTable();
+                // An active card set adds its own families (reaction lines, CardSets/<id>/ItemMods.json).
+                if (RPGGame.Data.CardSet.FilePath("ItemMods.json") is { } setPath
+                    && JsonSerializer.Deserialize<ItemModTable>(File.ReadAllText(setPath), options) is { } set)
+                    table.Families.AddRange(set.Families.Where(f => table.Find(f.Family) == null));
+                return table;
             }
             catch (Exception ex)
             {

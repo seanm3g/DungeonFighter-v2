@@ -82,6 +82,10 @@ namespace RPGGame.Tuning
             /// are only picked when nothing listed is available).
             /// </summary>
             public double UnlistedSkillBase { get; set; }
+            /// <summary>Strip points per worn reaction line a card feeds (its tag, status or store).</summary>
+            public double ReactionStripBonus { get; set; } = 0.3;
+            /// <summary>Share of a reaction line's gear value kept when no owned card can feed it.</summary>
+            public double ReactionUnfedShare { get; set; } = 0.2;
         }
 
         private static SynergyData? _data;
@@ -185,6 +189,8 @@ namespace RPGGame.Tuning
                     {
                         if (rule.Verb == "HEAL")
                             f["heal"] = 1;
+                        if (rule.Verb is "APPLY" or "ADD" && !string.IsNullOrEmpty(rule.Store))
+                            f["applies:" + rule.Store.ToLowerInvariant()] = 1;
                         string when = rule.When ?? "";
                         int c = when.IndexOf(':');
                         string token = TriggerEvents.TryGet(c >= 0 ? when[..c] : when, out var def, out _) ? def.Token : when;
@@ -709,6 +715,73 @@ namespace RPGGame.Tuning
                 delta += (holds ? w * rate : 0) - rate;
             }
             return delta;
+        }
+
+        // ---------------------------------------------------------------- reaction lines (card redesign §7c)
+
+        /// <summary>Strip points a card gets from each worn reaction line it feeds (synergy-bot.json reactionStripBonus).</summary>
+        public static double ReactionStripBonusPerLine => Data.ReactionStripBonus;
+
+        /// <summary>
+        /// What a reaction rule needs from the hero's cards: a card with the tag an <c>IF TAG</c> condition or a
+        /// <c>RETRIGGER tag:</c> names, and an applier of the status / store an <c>ONSTATUSAPPLY:s</c> event or an
+        /// <c>IF store&gt;=n</c> condition reads. Empty = it fires on its own (and for any rule that plays no card).
+        /// </summary>
+        public static List<Func<string, bool>> ReactionNeeds(CrossWireRule rule)
+        {
+            var needs = new List<Func<string, bool>>();
+            // Only card-playing lines (RETRIGGER / PLAY) are read; other RULE lines keep their flat gear value.
+            if (rule.Verb != "RETRIGGER")
+                return needs;
+            foreach (var c in rule.Conditions)
+            {
+                if (c.Subject == "tag")
+                    needs.Add(card => HasTag(card, c.Key));
+                else if (c.Subject == "self" && c.Op is ">=" or ">" && Stores.TryGet(c.Key, out _))
+                    needs.Add(card => Features(card).ContainsKey("applies:" + c.Key.ToLowerInvariant()));
+            }
+            if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_tag:", StringComparison.OrdinalIgnoreCase))
+            {
+                string tag = rule.Store["retrigger_tag:".Length..];
+                needs.Add(card => HasTag(card, tag));
+            }
+            int colon = rule.When.IndexOf(':');
+            if (colon > 0 && rule.When[..colon].Equals("ONSTATUSAPPLY", StringComparison.OrdinalIgnoreCase))
+            {
+                string status = rule.When[(colon + 1)..].ToLowerInvariant();
+                needs.Add(card => Features(card).ContainsKey("applies:" + status) || Features(card).ContainsKey("fx:" + status));
+            }
+            return needs;
+        }
+
+        /// <summary>1 when the cards can feed every need of the item's reaction rules, else <see cref="SynergyData.ReactionUnfedShare"/>.</summary>
+        public static double ReactionFit(IEnumerable<CrossWireRule> rules, IReadOnlyCollection<string> cards)
+        {
+            foreach (var rule in rules)
+                foreach (var need in ReactionNeeds(rule))
+                    if (!cards.Any(need))
+                        return Data.ReactionUnfedShare;
+            return 1;
+        }
+
+        /// <summary>Strip points for <paramref name="card"/> from worn reaction lines it feeds.</summary>
+        public static double ReactionStripBonus(Character hero, string card)
+        {
+            double bonus = 0;
+            foreach (var item in MaterialSetController.EnumerateEquipped(hero))
+            {
+                if (item?.Modifications == null)
+                    continue;
+                foreach (var m in item.Modifications)
+                {
+                    if (m == null || !AffixTemplates.Is(m, CrossWires.RuleEffect))
+                        continue;
+                    foreach (var rule in CrossWires.RulesOf(m, item.Name))
+                        if (ReactionNeeds(rule).Any(need => need(card)))
+                            bonus += Data.ReactionStripBonus;
+                }
+            }
+            return bonus;
         }
 
         /// <summary>Skill pick bonus for cross-wire nodes the worn sets can feed and for Persistence capstones.</summary>

@@ -117,6 +117,68 @@ ENEMY_CARDS = [
 ENEMY_KEEP = {"BAT SWARM", "RAT SWARM", "ANT SWARM"}
 
 
+# Reaction lines (doc §7c): rare item suffixes that answer a card, a roll outcome or the situation by playing a card or changing
+# the next roll. Written to the set's Modifications.json (RULE templates) and ItemMods.json (rolled families, mechanic pool);
+# both load on top of the game's files while the set is active. (family, description, rule with {n}, tags, tiers)
+# tiers: (keyword, n, item level); lower is better for ROLL faces.
+REACTIONS = [
+    ("Answering", "{n}% chance a setup's hit also plays your payoff card.",
+     "ONCONNECT CHANCE {n}% IF TAG setup -> RETRIGGER tag:payoff", ["rule", "reaction"],
+     [("That Answers", 20, 1), ("That Replies in Kind", 30, 25), ("That Has the Last Word", 40, 55)]),
+    ("Lucky", "A natural {n} or better also plays your finisher.",
+     "ONCONNECT IF ROLL>={n} -> RETRIGGER finisher", ["rule", "reaction", "crit"],
+     [("of Good Fortune", 19, 1), ("Kissed by Luck", 18, 25), ("Written in the Stars", 17, 55)]),
+    ("Stubborn", "A natural 1 makes your next roll a {n}.",
+     "ONCRITICALMISS -> NEXTROLL {n}", ["rule", "reaction"],
+     [("That Will Not Fall", 12, 1), ("That Rises Again", 15, 25), ("That Defies the Dice", 18, 55)]),
+    ("Pressing", "A combo on your opener gives the next roll +{n} combo.",
+     "ONCOMBO IF SLOT=1 -> GRANT COMBO {n} FOR rolls 1", ["rule", "reaction", "combo"],
+     [("That Presses On", 2, 1), ("That Drives Forward", 3, 25), ("That Never Relents", 4, 55)]),
+    ("Steadfast", "After a miss, your next roll gets +{n} combo.",
+     "ONMISS -> GRANT COMBO {n} FOR rolls 1", ["rule", "reaction", "combo"],
+     [("That Holds Fast", 2, 1), ("That Shakes It Off", 3, 25), ("That Cannot Be Shaken", 4, 55)]),
+    ("Culling", "{n}% chance a hit on a target under 30% HP also plays your payoff card.",
+     "ONCONNECT CHANCE {n}% IF TARGET HP<30 -> RETRIGGER tag:payoff", ["rule", "reaction", "onkill"],
+     [("That Culls the Weak", 30, 1), ("That Smells Blood", 45, 25), ("That Grants No Mercy", 60, 55)]),
+    ("Retorting", "{n}% chance, when hit below half HP, your next hit also plays your opener.",
+     "ONTAKEHIT CHANCE {n}% IF HP<50 -> RETRIGGER opener", ["rule", "reaction", "defense"],
+     [("That Strikes Back", 25, 1), ("That Repays in Kind", 35, 25), ("That Avenges Every Wound", 50, 55)]),
+    ("Brimming", "When a store fills, your next hit also plays CONVERT.",
+     "ONSTOREFULL -> PLAY CONVERT", ["rule", "reaction", "material"],
+     [("Filled to the Brim", 1, 1), ("Overflowing", 1, 25), ("Bursting at the Seams", 1, 55)]),
+    ("Toppling", "{n}% chance, when stagger lands on a target with 3+, your next hit also plays TOPPLE.",
+     "ONSTATUSAPPLY:stagger CHANCE {n}% IF TARGET stagger>=3 -> PLAY TOPPLE", ["rule", "reaction", "barbarian", "stagger"],
+     [("That Topples Towers", 25, 1), ("That Fells Giants", 35, 25), ("That Shakes the Earth", 50, 55)]),
+    ("Flensing", "{n}% chance, when bleed lands on a target with 3+, your next hit also plays FAN OF KNIVES.",
+     "ONSTATUSAPPLY:bleed CHANCE {n}% IF TARGET bleed>=3 -> PLAY FAN OF KNIVES", ["rule", "reaction", "rogue", "bleed"],
+     [("That Flenses", 25, 1), ("That Flays to the Bone", 35, 25), ("That Leaves Ribbons", 50, 55)]),
+    ("Cresting", "{n}% chance, when burn lands on a target with 3+, your next hit also plays CODA.",
+     "ONSTATUSAPPLY:burn CHANCE {n}% IF TARGET burn>=3 -> PLAY CODA", ["rule", "reaction", "wizard", "burn"],
+     [("That Crests", 25, 1), ("That Surges to the Close", 35, 25), ("That Ends in Fire", 50, 55)]),
+    ("Bulwarked", "{n}% chance a hit with 3+ harden also plays RIPOSTE.",
+     "ONCONNECT CHANCE {n}% IF harden>=3 -> PLAY RIPOSTE", ["rule", "reaction", "warrior", "harden"],
+     [("That Turns the Blade", 25, 1), ("That Answers Every Blow", 35, 25), ("That Was Never Breached", 50, 55)]),
+]
+REACTION_WEIGHT = 3.0
+
+
+def reaction_rows():
+    mods, fams = [], []
+    for family, desc, rule, tags, tiers in REACTIONS:
+        lo = min(t[1] for t in tiers)
+        hi = max(t[1] for t in tiers)
+        mods.append({"ItemRank": "Common", "prefixCategory": "ADJECTIVE", "Name": family, "Description": desc,
+                     "Effect": "RULE", "crossWire": rule, "Weight": 0.2, "DiceResult": 0,
+                     "MinValue": lo, "MaxValue": hi, "RolledValue": 0})
+        # Mechanic lines are rare (poetic) suffixes, like Vampiric: never on a plain Common.
+        fams.append({"family": family, "pool": "mechanic", "affix": "suffix", "kind": "mod", "template": family,
+                     "weight": REACTION_WEIGHT, "tags": tags, "integer": True,
+                     "tiers": [{"keyword": k, "min": n, "max": n, "level": lvl, "weight": 100 + 40 * i}
+                               for i, (k, n, lvl) in enumerate(tiers)],
+                     "suffixKind": "rare"})
+    return mods, fams
+
+
 def row(name, owner, role, tier, rules, over, desc):
     body = dict(BODY[role])
     starter = over.pop("starter", False)
@@ -201,11 +263,15 @@ def main():
 
     out_dir = os.path.join(ROOT, "GameData", "CardSets", SET_ID)
     os.makedirs(out_dir, exist_ok=True)
-    for fname, data in (("Actions.json", cards), ("ActionAliases.json", dict(sorted(aliases.items())))):
+    mods, fams = reaction_rows()
+    item_mods = {"_doc": "Card-set item mod families, added to GameData/ItemMods.json while the set is active "
+                         "(Scripts/build-card-set.py).", "families": fams}
+    for fname, data in (("Actions.json", cards), ("ActionAliases.json", dict(sorted(aliases.items()))),
+                        ("Modifications.json", mods), ("ItemMods.json", item_mods)):
         with open(os.path.join(out_dir, fname), "w", encoding="utf-8", newline=chr(10)) as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.write(chr(10))
-    print(f"{out_dir}: {len(cards)} cards ({len(CARDS)} hero), {len(aliases)} aliases")
+    print(f"{out_dir}: {len(cards)} cards ({len(CARDS)} hero), {len(aliases)} aliases, {len(fams)} reaction families")
 
 
 if __name__ == "__main__":

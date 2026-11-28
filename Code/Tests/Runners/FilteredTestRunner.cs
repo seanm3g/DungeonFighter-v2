@@ -249,6 +249,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "VerbPresets", () => RPGGame.Tests.Unit.VerbPresetsTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "HeroEventHub", () => RPGGame.Tests.Unit.HeroEventHubTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CardSet", () => RPGGame.Tests.Unit.CardSetTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "ReactionLines", () => RPGGame.Tests.Unit.ReactionLinesTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "AffixTemplates", () => RPGGame.Tests.Unit.AffixTemplatesTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CrossWires", () => RPGGame.Tests.Unit.CrossWiresTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "BotDecision", () => RPGGame.Tests.Unit.BotDecisionTests.RunAllTests()));

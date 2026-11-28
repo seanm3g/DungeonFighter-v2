@@ -432,7 +432,8 @@ namespace RPGGame.Tuning
             var scored = owned.Where(a => !picks.Contains(a, StringComparer.OrdinalIgnoreCase))
                 .Select(a => (name: a, mined: baseScore.TryGetValue(a, out double m) ? m : RulesSynergy.UnminedScore(a),
                     syn: RulesSynergy.ActionSynergy(a, sources) + RulesSynergy.VerbSynergy(hero, a)
-                         + RulesSynergy.ActionRuleBonus(hero, ActionLoader.GetAction(a))))
+                         + RulesSynergy.ActionRuleBonus(hero, ActionLoader.GetAction(a))
+                         + RulesSynergy.ReactionStripBonus(hero, a)))
                 .Select(x => (x.name, x.mined, x.syn, total: x.mined + x.syn))
                 .OrderByDescending(x => x.total)
                 .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)

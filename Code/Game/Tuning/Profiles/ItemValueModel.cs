@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Data;
@@ -110,9 +110,22 @@ namespace RPGGame.Tuning.Profiles
                 }
             }
 
+            List<string>? cards = null;
             foreach (var m in item.Modifications)
                 if (m != null && m.GetPrefixCategory() == ModificationPrefixCategory.Adjective)
-                    score += AdjectiveRate(m.Effect) * (hero == null ? 1 : TierScale(m));
+                {
+                    double fit = 1;
+                    // Reaction lines (RULE) pay only when the hero's cards can feed them (card redesign §7c).
+                    if (hero != null && AffixTemplates.Is(m, CrossWires.RuleEffect))
+                    {
+                        cards ??= hero.GetComboActions().Select(a => a.Name)
+                            .Concat(item.ActionBonuses.Select(a => a.Name))
+                            .Concat(hero.GetActionPool().Select(a => a.Name))
+                            .Where(n => !string.IsNullOrEmpty(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList()!;
+                        fit = RulesSynergy.ReactionFit(CrossWires.RulesOf(m, item.Name), cards);
+                    }
+                    score += AdjectiveRate(m.Effect) * (hero == null ? 1 : TierScale(m)) * fit;
+                }
 
             if (hero != null)
             {
