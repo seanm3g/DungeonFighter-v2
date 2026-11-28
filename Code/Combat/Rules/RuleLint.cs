@@ -47,6 +47,9 @@ namespace RPGGame.Combat.Rules
                     if (!string.IsNullOrWhiteSpace(node.CrossWire))
                         sources.Add((RuleOwnerKind.Skill, $"node {node.Id}", node.CrossWire.Replace("{n}", "1"), false));
 
+            foreach (var (owner, text) in EnemyLines())
+                sources.Add((RuleOwnerKind.Enemy, owner, text.Replace("{rank}", "1"), false));
+
             // TAGAS lines give tags too.
             var parsed = new List<(RuleOwnerKind Kind, string Owner, string Line, CrossWireRule? Rule)>();
             foreach (var (kind, owner, text, card) in sources)
@@ -99,8 +102,10 @@ namespace RPGGame.Combat.Rules
                     Add(Info, "older spelling: write GRANT (NEXT = GRANT ... FOR rolls k, BUFF = GRANT ... FOR fight|dungeon)");
                 if (!rule.IsPassive && !RuleCapabilities.EventReachable(kind, rule.When))
                     Add(Warning, $"a card never hears {rule.When} (it fires on its own swing)");
-                if (!RuleCapabilities.VerbAllowed(kind, rule.Verb))
-                    Add(Warning, $"{rule.Verb} works on worn items and skills only");
+                if (!RuleCapabilities.VerbAllowed(kind, rule.Verb, rule.IsPassive))
+                    Add(Warning, kind is RuleOwnerKind.Enemy or RuleOwnerKind.Room
+                        ? $"enemy lines use {string.Join(", ", EnemyRules.EnemyVerbs)} (no passives)"
+                        : $"{rule.Verb} works on worn items and skills only");
                 if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
                     && !cardNames.Contains(rule.Store["retrigger_play:".Length..]))
                     Add(Warning, $"PLAY names a card that is not loaded ({rule.Store["retrigger_play:".Length..]})");
@@ -114,7 +119,7 @@ namespace RPGGame.Combat.Rules
                     if (c.Subject == "self" && c.Key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal)
                         && nodes != null && !nodes.ContainsKey(c.Key[CrossWireRule.RankKeyPrefix.Length..]))
                         Add(Warning, $"no skill node '{c.Key[CrossWireRule.RankKeyPrefix.Length..]}'");
-                    if (c.Subject == "self" && !IsKnownSelfKey(c.Key))
+                    if (c.Subject == "self" && !IsKnownSelfKey(c.Key) && !c.Key.Equals("CHARGES", StringComparison.OrdinalIgnoreCase))
                         Add(Warning, $"'{c.Key}' is not a self key or store (reads 0)");
                 }
                 if (rule.Verb is "ADD" or "APPLY" or "SPEND" && !rule.CardStatus && !(kind == RuleOwnerKind.Action && ActionRules.IsCardStatus(rule.Store)) && !string.IsNullOrEmpty(rule.Store)
@@ -129,6 +134,39 @@ namespace RPGGame.Combat.Rules
 
         private static bool IsKnownSelfKey(string key) =>
             CrossWireRule.IsSelfKey(key) || key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) || Stores.TryGet(key, out _);
+
+        /// <summary>Written enemy lines: <c>rules</c> in EnemyAffixes.json / EnemyPrefixes.json, <c>enemyRules</c> in RoomAffixes.json.</summary>
+        private static IEnumerable<(string Owner, string Text)> EnemyLines()
+        {
+            foreach (var (file, field) in new[] { ("EnemyAffixes.json", "rules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") })
+            {
+                string path = GameConstants.ResolveGameDataPath(file);
+                if (!File.Exists(path))
+                    continue;
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                var found = new List<(string, string)>();
+                void Walk(JsonElement e)
+                {
+                    if (e.ValueKind == JsonValueKind.Object)
+                    {
+                        string name = e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() ?? "?" : "?";
+                        foreach (var p in e.EnumerateObject())
+                        {
+                            if (p.Name == field && p.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.Value.GetString()))
+                                found.Add(($"{file} {name}", p.Value.GetString()!));
+                            else
+                                Walk(p.Value);
+                        }
+                    }
+                    else if (e.ValueKind == JsonValueKind.Array)
+                        foreach (var x in e.EnumerateArray())
+                            Walk(x);
+                }
+                Walk(doc.RootElement);
+                foreach (var f in found)
+                    yield return f;
+            }
+        }
 
         /// <summary>Base modifier lines of every weapon and armor base ({lo-hi} values read as lo).</summary>
         private static IEnumerable<(string Owner, string Text)> BaseModifiers()

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Actions.Conditional;
@@ -159,6 +159,15 @@ namespace RPGGame
             if (attacker is Character potencyHero && potencyHero is not Enemy && target is Enemy potencyFoe
                 && combatEvent?.Type == CombatEventType.ActionHit && !combatEvent.IsMiss)
                 potencyFoe.DotPotency = CrossWires.PotencyAll(potencyHero, action, potencyFoe);
+
+            // Written enemy rules (2026-11-28): the enemy's own swing events, and hits it takes.
+            if (combatEvent != null && !ReferenceEquals(attacker, target))
+            {
+                if (attacker is Enemy swingingEnemy)
+                    RPGGame.Combat.Rules.EnemyRules.OnEvent(swingingEnemy, combatEvent, takeHit: false);
+                else if (target is Enemy hitEnemy && combatEvent.Type == CombatEventType.ActionHit && !combatEvent.IsMiss)
+                    RPGGame.Combat.Rules.EnemyRules.OnEvent(hitEnemy, combatEvent, takeHit: true);
+            }
 
             // Enemy region / dungeon affixes: the enemy's on-hit rules roll their chance on a landed hit (EnemyRules).
             if (attacker is Enemy affixEnemy && affixEnemy.Affixes.Count > 0

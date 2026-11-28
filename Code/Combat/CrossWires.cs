@@ -143,7 +143,7 @@ namespace RPGGame
         /// <summary>Triggered verbs. SPEND store n|all takes from a store (raising ONCASH); NEXTROLL n makes your next natural
         /// roll that face (2026-11-18).</summary>
         public static readonly string[] TriggeredVerbs =
-            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE" };
+            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE", "AMPLIFY", "CHARGE", "RANK" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
         public static readonly string[] StripOps =
             { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable" };
@@ -168,7 +168,12 @@ namespace RPGGame
         internal static readonly string[] SelfKeys =
             { "HP", "STEP", "SLOT", "SLOTS", "EXTRASLOTS", "SPENT", "LENGTH", "ROLL", "TOTAL", "SLOTSLEFT", "LASTROLL", "EXTRAHITS", "MISSINGHP", "DISTINCT", "TURN", "HITSTREAK", "FULLEST", "STR", "AGI", "TEC", "INT",
               // Wiring audit 2026-11-27: attributes, class investment and roll thresholds as values.
-              "PRIMARY", "BARBARIAN", "WARRIOR", "ROGUE", "WIZARD", "HITAT", "COMBOAT", "CRITAT", "MARGIN" };
+              "PRIMARY", "BARBARIAN", "WARRIOR", "ROGUE", "WIZARD", "HITAT", "COMBOAT", "CRITAT", "MARGIN",
+              // 2026-11-28: charges on the rule's own owner (an item, node, set or card), from CHARGE.
+              "CHARGES" };
+        /// <summary>AMPLIFY targets: an owner kind, a worn slot, SELF (the rule's own owner, from an event), or TAG:x (cards).</summary>
+        public static readonly string[] AmplifyTargets = { "ITEMS", "SKILLS", "SETS", "CARDS", "WEAPON", "HEAD", "BODY", "LEGS", "FEET", "SELF" };
+
         /// <summary>True for a built-in self key (HP, SLOT, STR, MARGIN, ...).</summary>
         public static bool IsSelfKey(string? key) => key != null && SelfKeys.Contains(key.ToUpperInvariant());
 
@@ -272,6 +277,42 @@ namespace RPGGame
             // MINT (retired 2026-11-23) is ADD: adding to a material store mints it (MINTBONUS, fight tally, source line).
             if (verb == "MINT")
                 verb = "ADD";
+            if (verb is "AMPLIFY" or "CHARGE")
+            {
+                // AMPLIFY who n% [FOR fight|dungeon]: rules of that owner are n% stronger (passive, or from an event for the
+                // fight / dungeon). CHARGE n [FOR ...]: +n charges on the rule's own owner (read as CHARGES). 2026-11-28.
+                int ai = verb == "AMPLIFY" ? 2 : 1;
+                if (right.Length != ai + 1 && right.Length != ai + 3)
+                    return null;
+                if (!TryAmount(right[ai], out double av, out _) || av == 0)
+                    return null;
+                string aspan = "fight";
+                if (right.Length == ai + 3)
+                {
+                    if (passive || !right[ai + 1].Equals("FOR", StringComparison.OrdinalIgnoreCase))
+                        return null;
+                    aspan = right[ai + 2].ToLowerInvariant();
+                }
+                if (aspan is not ("fight" or "dungeon") || (verb == "CHARGE" && passive))
+                    return null;
+                string who = "";
+                if (verb == "AMPLIFY")
+                {
+                    who = right[1].StartsWith("TAG:", StringComparison.OrdinalIgnoreCase)
+                        ? "TAG:" + right[1][4..].ToLowerInvariant()
+                        : right[1].ToUpperInvariant();
+                    if (!who.StartsWith("TAG:", StringComparison.Ordinal) && !AmplifyTargets.Contains(who))
+                        return null;
+                    if (who == "SELF" && passive)
+                        return null;
+                }
+                return new CrossWireRule
+                {
+                    When = passive ? "WHILE" : left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                    Verb = verb, Store = who, Amount = av, Percent = verb == "AMPLIFY", Scope = passive ? "" : aspan,
+                    Source = source, Text = spec.Trim()
+                };
+            }
             if (verb is "COUNTAS" or "EXEMPT")
             {
                 // COUNTAS <event> (triggered) / EXEMPT <rule> (passive): no amount.
@@ -300,7 +341,21 @@ namespace RPGGame
                 // RANK node_id n (+n effective rank on a learned skill node), SETCOUNT n (this piece counts n more toward its
                 // material set; item modifiers only).
                 if (!passive)
-                    return null;
+                {
+                    // RANK node n [FOR fight|dungeon] on an event (2026-11-28): a temporary rank, the fight by default.
+                    if (verb != "RANK" || right.Length is not (3 or 5)
+                        || !TryAmount(right[2], out double rn, out bool rpct) || rpct || rn < 1)
+                        return null;
+                    string rspan = right.Length == 5 && right[3].Equals("FOR", StringComparison.OrdinalIgnoreCase)
+                        ? right[4].ToLowerInvariant() : right.Length == 3 ? "fight" : "";
+                    if (rspan is not ("fight" or "dungeon"))
+                        return null;
+                    return new CrossWireRule
+                    {
+                        When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                        Verb = "RANK", Store = right[1].ToLowerInvariant(), Amount = rn, Scope = rspan, Source = source, Text = spec.Trim()
+                    };
+                }
                 string what = verb == "SETCOUNT" ? "" : right[1].ToLowerInvariant();
                 int amountIdx = verb switch { "TAGAS" => -1, "RANK" => 2, _ => 1 };
                 if (right.Length != (verb == "TAGAS" ? 2 : amountIdx + 1))
@@ -870,13 +925,184 @@ namespace RPGGame
 
         // ------------------------------------------------------------------ triggered rules
 
+        // ------------------------------------------------------------------ owners in flight (2026-11-28)
+
+        /// <summary>The owner of the rule being fired / evaluated (AMPLIFY SELF, CHARGE, CHARGES).</summary>
+        [ThreadStatic] private static RuleOwner? _firingOwner;
+        /// <summary>A card's rules set this while they fire (cards are not in the rule book).</summary>
+        [ThreadStatic] internal static string? CardOwnerKey;
+        [ThreadStatic] private static int _ampDepth;
+
+        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _fightRanks = new(), _dungeonRanks = new();
+        private static readonly ConditionalWeakTable<Character, Dictionary<string, double>> _fightAmp = new(), _dungeonAmp = new();
+        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _fightCharges = new(), _dungeonCharges = new();
+
+        private static Dictionary<string, T> Table<T>(ConditionalWeakTable<Character, Dictionary<string, T>> t, Character hero) =>
+            t.GetValue(hero, _ => new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase));
+
+        /// <summary>Stable key of a rule owner: ITEM#n (the worn piece), NODE:id, SET:name, CARD:name.</summary>
+        public static string? OwnerKey(RuleOwner? owner) => owner == null ? null : owner.Kind switch
+        {
+            RuleOwnerKind.Item => owner.Item != null ? "ITEM#" + RuntimeHelpers.GetHashCode(owner.Item) : "ITEM:" + owner.Name,
+            RuleOwnerKind.Skill => "NODE:" + (owner.Node?.Id ?? owner.Name),
+            RuleOwnerKind.Set => "SET:" + owner.Name,
+            RuleOwnerKind.Action => "CARD:" + owner.Name,
+            _ => owner.Kind + ":" + owner.Name
+        };
+
+        private static string? CurrentOwnerKey() => CardOwnerKey ?? OwnerKey(_firingOwner);
+
+        /// <summary>What an AMPLIFY can name to reach this owner.</summary>
+        private static HashSet<string> TargetsOf(Character hero, RuleOwner owner)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (OwnerKey(owner) is { } key)
+                set.Add(key);
+            switch (owner.Kind)
+            {
+                case RuleOwnerKind.Item:
+                    set.Add("ITEMS");
+                    var eq = hero.Equipment;
+                    if (owner.Item != null)
+                    {
+                        if (ReferenceEquals(owner.Item, eq.Weapon)) set.Add("WEAPON");
+                        if (ReferenceEquals(owner.Item, eq.Head)) set.Add("HEAD");
+                        if (ReferenceEquals(owner.Item, eq.Body)) set.Add("BODY");
+                        if (ReferenceEquals(owner.Item, eq.Legs)) set.Add("LEGS");
+                        if (ReferenceEquals(owner.Item, eq.Feet)) set.Add("FEET");
+                    }
+                    break;
+                case RuleOwnerKind.Skill: set.Add("SKILLS"); break;
+                case RuleOwnerKind.Set: set.Add("SETS"); break;
+                case RuleOwnerKind.Action: set.Add("CARDS"); break;
+            }
+            return set;
+        }
+
+        private static HashSet<string> TargetsOfCard(Action card)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CARDS", "CARD:" + card.Name };
+            foreach (string tag in card.Tags ?? new List<string>())
+                set.Add("TAG:" + tag.ToLowerInvariant());
+            return set;
+        }
+
+        /// <summary>Multiplier AMPLIFY lines give the rules of <paramref name="owner"/> (1 = none).</summary>
+        public static double AmplifyFor(Character hero, RuleOwner? owner) =>
+            owner == null ? 1.0 : Amplify(hero, TargetsOf(hero, owner));
+
+        /// <summary>Multiplier AMPLIFY lines give a card's own rules.</summary>
+        public static double AmplifyForCard(Character hero, Action card) => Amplify(hero, TargetsOfCard(card));
+
+        private static double Amplify(Character hero, HashSet<string> targets)
+        {
+            if (hero is Enemy || _ampDepth > 0)
+                return 1.0;
+            _ampDepth++;
+            try
+            {
+                double pct = 0;
+                Actor? target = null;
+                foreach (var e in RuleBook.For(hero))
+                {
+                    var r = e.Rule;
+                    if (r.Verb != "AMPLIFY" || !r.IsPassive || !targets.Contains(r.Store))
+                        continue;
+                    target ??= HeroEventHub.CurrentTarget(hero);
+                    if (!ConditionsHold(hero, target, r))
+                        continue;
+                    pct += r.Amount * (r.Per == null ? 1.0 : PerValue(hero, target, r.Per));
+                }
+                foreach (var table in new[] { _fightAmp, _dungeonAmp })
+                    if (table.TryGetValue(hero, out var temp))
+                        foreach (var kv in temp)
+                            if (targets.Contains(kv.Key))
+                                pct += kv.Value;
+                return Math.Max(0, 1 + pct / 100.0);
+            }
+            finally
+            {
+                _ampDepth--;
+            }
+        }
+
+        /// <summary>AMPLIFY ... FOR fight|dungeon from an event.</summary>
+        public static void AddTempAmplify(Character hero, string key, double pct, string? scope)
+        {
+            var t = Table(scope == "dungeon" ? _dungeonAmp : _fightAmp, hero);
+            t[key] = t.GetValueOrDefault(key) + pct;
+        }
+
+        /// <summary>CHARGE n from an event: charges on <paramref name="key"/> (an owner).</summary>
+        public static void AddCharges(Character hero, string key, int n, string? scope)
+        {
+            var t = Table(scope == "dungeon" ? _dungeonCharges : _fightCharges, hero);
+            t[key] = Math.Max(0, t.GetValueOrDefault(key) + n);
+        }
+
+        /// <summary>Charges on an owner (fight + dungeon).</summary>
+        public static int ChargesOf(Character hero, string? key)
+        {
+            if (key == null)
+                return 0;
+            int n = 0;
+            foreach (var table in new[] { _fightCharges, _dungeonCharges })
+                if (table.TryGetValue(hero, out var t))
+                    n += t.GetValueOrDefault(key);
+            return n;
+        }
+
+        /// <summary>RANK node n FOR fight|dungeon from an event: a temporary rank (rebuilds the rule book).</summary>
+        public static void AddTempRank(Character hero, string node, int n, string? scope)
+        {
+            if (n == 0 || string.IsNullOrWhiteSpace(node))
+                return;
+            var t = Table(scope == "dungeon" ? _dungeonRanks : _fightRanks, hero);
+            t[node] = t.GetValueOrDefault(node) + n;
+            RuleBook.Invalidate(hero);
+        }
+
+        private static int TempRank(Character hero, string node)
+        {
+            int n = 0;
+            foreach (var table in new[] { _fightRanks, _dungeonRanks })
+                if (table.TryGetValue(hero, out var t))
+                    n += t.GetValueOrDefault(node);
+            return n;
+        }
+
+        /// <summary>Dungeon end: dungeon-long ranks, amplifies and charges end.</summary>
+        public static void ClearDungeonRuleState(Character? hero)
+        {
+            if (hero == null)
+                return;
+            _dungeonRanks.Remove(hero);
+            _dungeonAmp.Remove(hero);
+            _dungeonCharges.Remove(hero);
+            RuleBook.Invalidate(hero);
+        }
+
+        private static bool FireOwned(Character hero, RuleEntry entry, int amount, CombatEvent? evt, bool takeHit = false)
+        {
+            var previous = _firingOwner;
+            _firingOwner = entry.Owner;
+            try
+            {
+                return Fire(hero, entry.Rule, amount, evt, takeHit);
+            }
+            finally
+            {
+                _firingOwner = previous;
+            }
+        }
+
         /// <summary>Hub events (ONCASH, ONBEAT, ONSTATUSAPPLY, ONSTOREFULL, ONSELFCOST, ONENEMYACT).</summary>
         public static void OnHub(Character hero, string token, string? arg, int amount)
         {
             string name = arg == null ? token : token + ":" + arg;
             var matched = RuleBook.For(hero).Where(e => !e.Rule.IsPassive && HeroEventHub.Matches(e.Rule.When, token, arg)).ToList();
             foreach (var entry in RuleEngine.InOrder(matched))
-                if (Fire(hero, entry.Rule, amount, null))
+                if (FireOwned(hero, entry, amount, null))
                     RuleEngine.Record(hero, entry, name);
         }
 
@@ -901,7 +1127,7 @@ namespace RPGGame
             string name = evt?.Type.ToString() ?? "event";
             bool setMinted = false;
             foreach (var entry in RuleEngine.InOrder(matched, takeHitOnly ? null : evt?.Action, hero))
-                if (Fire(hero, entry.Rule, evt?.Damage ?? 0, evt, takeHitOnly))
+                if (FireOwned(hero, entry, evt?.Damage ?? 0, evt, takeHitOnly))
                 {
                     RuleEngine.Record(hero, entry, name);
                     setMinted |= entry.Rule.SetBuild != null;
@@ -915,6 +1141,13 @@ namespace RPGGame
             ActionRules.ResetHistory(hero);
             if (hero == null)
                 return;
+            _fightAmp.Remove(hero);
+            _fightCharges.Remove(hero);
+            if (_fightRanks.TryGetValue(hero, out var fr) && fr.Count > 0)
+            {
+                _fightRanks.Remove(hero);
+                RuleBook.Invalidate(hero);
+            }
             _everyCounters.Remove(hero);
             _lastRolls.Remove(hero);
             Stores.ResetFightCounters(hero);
@@ -981,6 +1214,28 @@ namespace RPGGame
                 CombatTriggerContext.SetPendingReplaceRollFace(hero, (int)Math.Round(written));
                 return true;
             }
+            // 2026-11-28: ranks, amplifies and charges from events.
+            if (rule.Verb == "RANK")
+            {
+                AddTempRank(hero, rule.Store, (int)Math.Round(written), rule.Scope);
+                return true;
+            }
+            if (rule.Verb == "AMPLIFY")
+            {
+                string? key = rule.Store == "SELF" ? CurrentOwnerKey() : rule.Store;
+                if (key == null)
+                    return false;
+                AddTempAmplify(hero, key, written, rule.Scope);
+                return true;
+            }
+            if (rule.Verb == "CHARGE")
+            {
+                string? key = CurrentOwnerKey();
+                if (key == null)
+                    return false;
+                AddCharges(hero, key, (int)Math.Round(written), rule.Scope);
+                return true;
+            }
             if (rule.Verb is "STRIP" or "RETRIGGER" or "CRITFACE")
             {
                 var log = new List<string>();
@@ -1018,6 +1273,8 @@ namespace RPGGame
             // damage (HEAL n% of the hit, REFLECT).
             if (!((rule.Verb == "REFLECT" && rule.Percent) || (rule.Verb == "HEAL" && rule.Percent)))
                 amount *= CritAmplifier.For(hero);
+            // AMPLIFY lines on this rule's owner (2026-11-28).
+            amount *= AmplifyFor(hero, _firingOwner);
 
             switch (rule.Verb)
             {
@@ -1069,6 +1326,9 @@ namespace RPGGame
                         hero.DungeonCadenceBuffs.MergeAdditively(bonus);
                     else
                         hero.FightCadenceBuffs.MergeAdditively(bonus);
+                    // An attribute rising raises ONGAIN:<attribute> (2026-11-28).
+                    if (stat is "STR" or "AGI" or "TECH" or "INT" && n > 0)
+                        HeroEventHub.OnGain(hero, stat == "TECH" ? "TEC" : stat, (int)n);
                     return true;
                 }
             }
@@ -1105,6 +1365,9 @@ namespace RPGGame
             int amount = MaterialSetController.ComputeMintPerTrigger(hero, build, includeMintBonus: false);
             if (amount <= 0)
                 return false;
+            double setAmp = AmplifyFor(hero, _firingOwner);
+            if (Math.Abs(setAmp - 1) > 1e-9)
+                amount = Math.Max(1, (int)Math.Round(amount * setAmp));
             if (rule.Listener)
             {
                 double share = GameConfiguration.Instance.Combat.ListenerMintShare;
@@ -1355,6 +1618,7 @@ namespace RPGGame
             "HITAT" or "COMBOAT" or "CRITAT" => Threshold(hero, key),
             // How far this roll's total cleared (or missed) the combo threshold.
             "MARGIN" => (evt != null ? evt.RollValue : LastRoll(hero)) - Threshold(hero, "COMBOAT"),
+            "CHARGES" => ChargesOf(hero, CurrentOwnerKey()),
             _ => Stores.Get(hero, key)
         };
 
@@ -1501,6 +1765,10 @@ namespace RPGGame
                     h = h * 31 + StringComparer.Ordinal.GetHashCode(item.ImplicitRule ?? "");
                     h = h * 31 + (item.Modifications?.Count ?? 0);
                 }
+                foreach (var table in new[] { _fightRanks, _dungeonRanks })
+                    if (table.TryGetValue(hero, out var temp))
+                        foreach (var kv in temp)
+                            h += StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key) * 7919L + kv.Value * 13L;
                 var ranks = hero.Progression?.LearnedSkillRanks;
                 if (ranks != null)
                 {
@@ -1524,8 +1792,13 @@ namespace RPGGame
                 // Rank bonuses first (items only), so node rules collected below already scale by them.
                 var ranks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (var item in MaterialSetController.EnumerateEquipped(hero))
-                    foreach (var rule in ItemRules(item).Where(r => r.Verb == "RANK"))
+                    foreach (var rule in ItemRules(item).Where(r => r.Verb == "RANK" && r.IsPassive))
                         ranks[rule.Store] = ranks.GetValueOrDefault(rule.Store) + (int)Math.Round(rule.Amount);
+                // Ranks from events this fight / dungeon (RANK ... FOR fight|dungeon).
+                foreach (var table in new[] { _fightRanks, _dungeonRanks })
+                    if (table.TryGetValue(hero, out var temp))
+                        foreach (var kv in temp)
+                            ranks[kv.Key] = ranks.GetValueOrDefault(kv.Key) + kv.Value;
                 view.RankBonus = ranks;
                 // Read items and nodes directly (not the RuleBook, which is built from this view's rank bonus).
                 view.TagAliases = MaterialSetController.EnumerateEquipped(hero).SelectMany(ItemRules)
@@ -1672,10 +1945,19 @@ namespace RPGGame
             {
                 double sum = 0;
                 bool resolved = false;
-                foreach (var rule in Collect(hero, TreesHavePassive()))
+                bool nodes = TreesHavePassive();
+                foreach (var entry in Combat.Rules.RuleBook.For(hero))
                 {
+                    var rule = entry.Rule;
+                    if (entry.Owner.Kind == Combat.Rules.RuleOwnerKind.Set || rule.Coded != null
+                        || (!nodes && entry.Owner.Kind == Combat.Rules.RuleOwnerKind.Skill))
+                        continue;
                     if (!rule.IsPassive || !rule.Verb.Equals(stat, StringComparison.OrdinalIgnoreCase))
                         continue;
+                    var previousOwner = _firingOwner;
+                    _firingOwner = entry.Owner;
+                    try
+                    {
                     // ARMOR n% scales armor here; flat ARMOR n is summed by ArmorFlat.
                     if (rule.Verb == "ARMOR" && !rule.Percent)
                         continue;
@@ -1692,7 +1974,12 @@ namespace RPGGame
                     double v = rule.Amount;
                     if (rule.Per != null)
                         v *= PerValue(hero, target, rule.Per, action: action);
-                    sum += v;
+                    sum += v * AmplifyFor(hero, entry.Owner);
+                    }
+                    finally
+                    {
+                        _firingOwner = previousOwner;
+                    }
                 }
                 return sum;
             }
@@ -1875,7 +2162,12 @@ namespace RPGGame
                 bool one = named != null;
                 return $"{who} also count{(one ? "s" : "")} as {(one ? "a " : "")}{rule.Store} action{(one ? "" : "s")}";
             }
-            if (rule.Verb == "RANK")
+            if (rule.IsPassive && rule.Verb == "AMPLIFY")
+            {
+                string lead = cond.Length > 0 ? $"While{cond}: " : "";
+                return $"{lead}{AmplifyWho(rule.Store)} {(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% stronger{per}";
+            }
+            if (rule.Verb == "RANK" && rule.IsPassive)
             {
                 var node = SkillTreeService.Trees?.GetNode(rule.Store);
                 string name = string.IsNullOrWhiteSpace(node?.Name) ? rule.Store : node!.Name;
@@ -1936,6 +2228,9 @@ namespace RPGGame
                     => $"your next hit also plays your {rule.Store["retrigger_tag:".Length..].ToLowerInvariant()} card",
                 "RETRIGGER" => rule.Store.Replace("retrigger_", "repeat your ").Replace("slot:", "slot ") + " action",
                 "CRITFACE" => $"crit on natural {rule.Amount:0}+ this fight",
+                "RANK" => $"+{rule.Amount:0} rank to {(SkillTreeService.Trees?.GetNode(rule.Store)?.Name is { Length: > 0 } rn ? rn : rule.Store)} {SpanText(rule.Scope)}",
+                "AMPLIFY" => $"{AmplifyWho(rule.Store)} {(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% stronger {SpanText(rule.Scope)}",
+                "CHARGE" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0} charge{(Math.Abs(rule.Amount) == 1 ? "" : "s")} on this {SpanText(rule.Scope)}",
                 "SWING" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% {rule.Store.ToLowerInvariant()} this swing{per}",
                 "CASH" => $"cashes {(FullestStore.IsToken(rule.Store) ? "your fullest store" : rule.Store)} at {rule.Amount:0.#}%"
                           + (rule.Into == CashPayout.Damage ? "" : $" into {rule.Into}"),
@@ -2027,6 +2322,7 @@ namespace RPGGame
                     "MARGIN" => $"per {step}point your roll clears the combo roll by",
                     "HITAT" or "COMBOAT" or "CRITAT" => $"per {step}point of the roll you need to {ThresholdVerb(p.Arg)}",
                     "TURN" => $"per {step}turn this fight",
+                    "CHARGES" => $"per {step}charge on this",
                     "MISSINGHP" => $"per {step}% HP missing",
                     "STR" or "AGI" or "TEC" or "INT" => $"per {step}{p.Arg}",
                     var a when a.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) => $"per {step}rank in {NodeName(a)}",
@@ -2034,6 +2330,20 @@ namespace RPGGame
                 }
             };
         }
+
+        private static string SpanText(string? scope) => scope == "dungeon" ? "this dungeon" : "this fight";
+
+        private static string AmplifyWho(string who) => who switch
+        {
+            "ITEMS" => "your item lines are",
+            "SKILLS" => "your skill lines are",
+            "SETS" => "your material sets earn",
+            "CARDS" => "your card lines are",
+            "WEAPON" or "HEAD" or "BODY" or "LEGS" or "FEET" => $"your {who.ToLowerInvariant()} piece's lines are",
+            "SELF" => "this one's lines are",
+            var t when t.StartsWith("TAG:", StringComparison.Ordinal) => $"your {t[4..]} cards' lines are",
+            _ => $"{who} is"
+        };
 
         private static string ClassName(string key) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(key.ToLowerInvariant());
 
@@ -2086,6 +2396,7 @@ namespace RPGGame
                     "PRIMARY" => $"highest attribute{cmp}",
                     "BARBARIAN" or "WARRIOR" or "ROGUE" or "WIZARD" => $"{ClassName(c.Key)} points{cmp}",
                     "HITAT" or "COMBOAT" or "CRITAT" => $"roll needed to {ThresholdVerb(c.Key)}{cmp}",
+                    "CHARGES" => $"charges on this{cmp}",
                     "MARGIN" => c.Op switch
                     {
                         ">=" when Math.Abs(c.Value) < 1e-9 => "when the roll makes the combo",

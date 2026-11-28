@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -26,6 +26,10 @@ namespace RPGGame.Data
         /// <summary>The enemy must have none of these tags.</summary>
         [JsonPropertyName("excludesTags")]
         public List<string> ExcludesTags { get; set; } = new();
+        /// <summary>Written rule lines the prefixed enemy carries (2026-11-28).</summary>
+        [JsonPropertyName("rules")]
+        public string Rules { get; set; } = "";
+
         /// <summary>Tags the prefix adds (stored apart from the enemy's own tags until mechanics read them).</summary>
         [JsonPropertyName("tags")]
         public List<string> Tags { get; set; } = new();

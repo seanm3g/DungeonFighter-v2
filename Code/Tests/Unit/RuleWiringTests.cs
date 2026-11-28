@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -33,6 +33,11 @@ namespace RPGGame.Tests.Unit
             TestOwnerCashAndRelease();
             TestCashKeepsEvent();
             TestGrantAdvantage();
+            TestRankFromEvent();
+            TestAmplify();
+            TestChargesAndSelfAmplify();
+            TestAttributeGain();
+            TestEnemyWrittenRules();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -218,6 +223,114 @@ namespace RPGGame.Tests.Unit
             var r = CrossWireRule.Parse("ONMISS -> GRANT ADVANTAGE 1 FOR rolls 1", "t");
             Ok(r != null && r.Store == "ADVANTAGE", "GRANT ADVANTAGE parses as a roll grant");
             Ok(CrossWireRule.NextStats.Contains("ADVANTAGE") && CrossWireRule.NextStats.Contains("DISADVANTAGE"), "advantage stats are grantable");
+        }
+
+        private static void Connect(Character hero, Actor foe, Action card) =>
+            CrossWires.OnCombatEvent(hero, w => w == "ONCONNECT", false,
+                new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = card });
+
+        private static void TestRankFromEvent()
+        {
+            TestBase.SetCurrentTestName(nameof(TestRankFromEvent));
+            var hero = Hero("Ranker");
+            hero.Progression.LearnedSkillRanks["b-stun"] = 1;
+            CrossWires.ResetFight(hero);
+            Ok(CrossWireRule.Parse("ONKILL -> RANK b-stun 2 FOR dungeon", "t") is { Verb: "RANK", Scope: "dungeon", IsPassive: false }, "RANK from an event parses");
+            int r0 = CrossWires.EffectiveSkillRank(hero, "b-stun");
+            CrossWires.AddTempRank(hero, "b-stun", 2, "fight");
+            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 2, "a fight rank adds to the node");
+            CrossWires.ResetFight(hero);
+            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0, "and ends with the fight");
+            CrossWires.AddTempRank(hero, "b-stun", 1, "dungeon");
+            CrossWires.ResetFight(hero);
+            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 1, "a dungeon rank survives the fight");
+            CrossWires.ClearDungeonRuleState(hero);
+            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0, "and ends with the dungeon");
+        }
+
+        private static void TestAmplify()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAmplify));
+            var card = Card("WIRE AMP");
+            var hero = Hero("Amplifier", card);
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            CrossWires.ResetFight(hero);
+            Wear(hero, "ONCONNECT -> ADD harden 2");
+            int h0 = Stores.Get(hero, "harden");
+            Connect(hero, foe, card);
+            int plain = Stores.Get(hero, "harden") - h0;
+            Wear(hero, "WHILE -> AMPLIFY ITEMS 100%");
+            int h1 = Stores.Get(hero, "harden");
+            Connect(hero, foe, card);
+            int amped = Stores.Get(hero, "harden") - h1;
+            Ok(plain >= 2 && amped == plain * 2, $"AMPLIFY ITEMS 100% doubles item lines ({plain} -> {amped})");
+        }
+
+        private static void TestChargesAndSelfAmplify()
+        {
+            TestBase.SetCurrentTestName(nameof(TestChargesAndSelfAmplify));
+            var card = Card("WIRE CHARGE");
+            var hero = Hero("Charger", card);
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            CrossWires.ResetFight(hero);
+            Wear(hero, "ONCONNECT -> CHARGE 1; ONCONNECT IF CHARGES>=2 -> ADD focus 1");
+            int f0 = Stores.Get(hero, "focus");
+            Connect(hero, foe, card);
+            Connect(hero, foe, card);
+            int afterTwo = Stores.Get(hero, "focus");
+            Connect(hero, foe, card);
+            Ok(afterTwo == f0 && Stores.Get(hero, "focus") > f0, "a piece's charges grow during the fight and unlock its line");
+            CrossWires.ResetFight(hero);
+            var hero2 = Hero("SelfAmp", card);
+            HeroEventHub.SetTarget(hero2, foe);
+            CrossWires.ResetFight(hero2);
+            Wear(hero2, "ONCONNECT -> ADD harden 1; ONCONNECT -> AMPLIFY SELF 100%");
+            int a = Stores.Get(hero2, "harden");
+            Connect(hero2, foe, card);
+            int first = Stores.Get(hero2, "harden") - a;
+            int b = Stores.Get(hero2, "harden");
+            Connect(hero2, foe, card);
+            int second = Stores.Get(hero2, "harden") - b;
+            Ok(second > first, $"AMPLIFY SELF grows the piece's own lines during the fight ({first} -> {second})");
+        }
+
+        private static void TestAttributeGain()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAttributeGain));
+            var card = Card("WIRE STR");
+            var hero = Hero("Strong", card);
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            Wear(hero, "ONCONNECT -> GRANT STR 2 FOR fight; ONGAIN:STR -> ADD focus 1");
+            int f0 = Stores.Get(hero, "focus");
+            Connect(hero, foe, card);
+            Ok(Stores.Get(hero, "focus") > f0, "gaining STR raises ONGAIN:STR");
+        }
+
+        private static void TestEnemyWrittenRules()
+        {
+            TestBase.SetCurrentTestName(nameof(TestEnemyWrittenRules));
+            var hero = Hero("Foe Of");
+            var enemy = new Enemy("Wired Goblin", 10, 500, 10, 5, 5, 5);
+            enemy.Affixes.Add(new RPGGame.Data.EnemyAffixDef
+            {
+                Name = "Wired", Rules = "ONCONNECT -> ADD harden 1; ONTAKEHIT -> ADD fortify 1; ONSUFFER:bleed -> ADD focus 1; ONCONNECT -> CHARGE 1"
+            });
+            RuleBook.Invalidate(enemy);
+            Ok(RuleBook.For(enemy).Count == 4, $"the enemy's written lines are in its rule book ({RuleBook.For(enemy).Count})");
+            int h0 = Stores.Get(enemy, "harden");
+            EnemyRules.OnEvent(enemy, new CombatEvent(CombatEventType.ActionHit, enemy) { Target = hero, Action = Card("JAB") }, takeHit: false);
+            Ok(Stores.Get(enemy, "harden") > h0, "an enemy line fires on its own hit");
+            int f0 = Stores.Get(enemy, "fortify");
+            EnemyRules.OnEvent(enemy, new CombatEvent(CombatEventType.ActionHit, hero) { Target = enemy, Action = Card("STRIKE") }, takeHit: true);
+            Ok(Stores.Get(enemy, "fortify") > f0, "an enemy line fires when it is hit (ONTAKEHIT)");
+            int fo0 = Stores.Get(enemy, "focus");
+            HeroEventHub.OnStatusesApplied(hero, enemy, new[] { "bleed" });
+            Ok(Stores.Get(enemy, "focus") > fo0, "an enemy hears ONSUFFER when the hero statuses it");
+            Ok(!RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "GRANT", passive: false) && RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "APPLY", passive: false),
+                "the linter knows which verbs enemies use");
         }
 
         private static void TestLintClean()

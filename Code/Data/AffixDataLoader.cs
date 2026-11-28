@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -22,6 +22,8 @@ namespace RPGGame.Data
         /// <summary>Taken lever only: hero weapon types it applies to (mace / sword / dagger / wand); empty = every hit.</summary>
         [JsonPropertyName("weapons")] public List<string> Weapons { get; set; } = new();
         [JsonPropertyName("description")] public string Description { get; set; } = "";
+        /// <summary>Written rule lines the enemy carries (2026-11-28, Documentation/RULE_WIRING.md), <c>;</c>-separated.</summary>
+        [JsonPropertyName("rules")] public string Rules { get; set; } = "";
     }
 
     /// <summary>Region element family: one affix whose strength scales with the region's cycle rank (1-5).</summary>
@@ -34,6 +36,8 @@ namespace RPGGame.Data
         [JsonPropertyName("valuePerRank")] public double ValuePerRank { get; set; }
         [JsonPropertyName("chancePerRank")] public double ChancePerRank { get; set; }
         [JsonPropertyName("description")] public string Description { get; set; } = "";
+        /// <summary>Written rule lines; <c>{rank}</c> = the family's rank in this region.</summary>
+        [JsonPropertyName("rules")] public string Rules { get; set; } = "";
 
         /// <summary>The family's affix at <paramref name="rank"/> ("Rooted III").</summary>
         public EnemyAffixDef AtRank(int rank)
@@ -48,7 +52,8 @@ namespace RPGGame.Data
                 Chance = Math.Min(1.0, ChancePerRank * rank),
                 Description = Description
                     .Replace("{pct}", $"{ValuePerRank * rank * 100:0}%")
-                    .Replace("{chance}", $"{Math.Min(1.0, ChancePerRank * rank) * 100:0}%")
+                    .Replace("{chance}", $"{Math.Min(1.0, ChancePerRank * rank) * 100:0}%"),
+                Rules = Rules.Replace("{rank}", rank.ToString(System.Globalization.CultureInfo.InvariantCulture))
             };
         }
 
@@ -123,6 +128,8 @@ namespace RPGGame.Data
         [JsonPropertyName("prefixChanceMultiplier")] public double PrefixChanceMultiplier { get; set; } = 1.0;
         [JsonPropertyName("enemyStartStatus")] public string EnemyStartStatus { get; set; } = "";
         [JsonPropertyName("enemyStartStacks")] public int EnemyStartStacks { get; set; }
+        /// <summary>Written rule lines every enemy in the room carries (2026-11-28).</summary>
+        [JsonPropertyName("enemyRules")] public string EnemyRules { get; set; } = "";
         [JsonPropertyName("description")] public string Description { get; set; } = "";
     }
 

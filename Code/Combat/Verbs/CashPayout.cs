@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using RPGGame.Data;
@@ -107,6 +107,7 @@ namespace RPGGame
                 // Cadence buffs spell Technique "TECH" (a "TEC" buff is never read).
                 string buffType = code == "TEC" ? DynamicAttributeCategoryResolver.CodeTechnique : code;
                 hero.FightCadenceBuffs.MergeAdditively(new[] { new ActionAttackBonusItem { Type = buffType, Value = points } });
+                RPGGame.Combat.Events.HeroEventHub.OnGain(hero, code, points);
                 return points;
             }
             if (string.Equals(payout, "temphp", StringComparison.OrdinalIgnoreCase))

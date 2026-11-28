@@ -46,9 +46,16 @@ namespace RPGGame.Combat.Events
                 // Enemies play the same cards (the mirror, 2026-11-27): the card an enemy is swinging hears its own hub
                 // events. Enemies have no hero rule book, so nothing else does.
                 var enemyCard = Rules.ActionRules.Swinging(hero);
-                if (enemyCard != null)
-                    Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg,
-                        () => Rules.ActionRules.OnHub(hero, enemyCard, token, arg));
+                bool written = Rules.RuleBook.For(hero).Count > 0;
+                if (enemyCard != null || written)
+                    Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg, () =>
+                    {
+                        // The enemy's written lines (affixes, prefix, room; 2026-11-28), then the card it is swinging.
+                        if (written)
+                            CrossWires.OnHub(hero, token, arg, amount);
+                        if (enemyCard != null)
+                            Rules.ActionRules.OnHub(hero, enemyCard, token, arg);
+                    });
                 return;
             }
             // The card swinging when the event is raised hears it too, even when it resolves later in the queue.
@@ -129,8 +136,8 @@ namespace RPGGame.Combat.Events
         {
             if (ReferenceEquals(source, target))
                 return;
-            // A status put on a hero by someone else (wiring audit 2026-11-27).
-            if (target is Character victim && victim is not Enemy && source is Enemy)
+            // A status put on someone by the other side: ONSUFFER (heroes 2026-11-27, enemies 2026-11-28).
+            if (target is Character victim && (victim is Enemy) != (source is Enemy))
                 foreach (string status in statuses)
                     Raise(victim, "ONSUFFER", status);
             if (source is not Character hero)

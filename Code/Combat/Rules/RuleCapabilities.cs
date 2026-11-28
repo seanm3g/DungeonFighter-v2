@@ -41,7 +41,9 @@ namespace RPGGame.Combat.Rules
             ("RELEASE", "triggered", "pulls every queued buff onto the swing at +n% (items and skills: your next swing)", "all"),
             ("DAMAGE / ARMOR / SPEED / HIT / COMBO / CRIT / AMP / MULTIHIT / STR..INT", "passive", "WHILE: a standing bonus while the conditions hold", "all"),
             ("TAGAS", "passive", "the swing counts as having a tag", "items, skills"),
-            ("RANK", "passive", "+n effective rank on a learned skill node", "items, skills"),
+            ("RANK", "passive or triggered", "+n effective rank on a learned skill node: while worn (`WHILE -> RANK node n`), or from an event for the fight / dungeon (`ONKILL -> RANK node n [FOR dungeon]`)", "passive: items, skills; triggered: all"),
+            ("AMPLIFY", "passive or triggered", "the named owner's rule amounts are n% stronger: ITEMS, SKILLS, SETS, CARDS, a slot (WEAPON, HEAD, BODY, LEGS, FEET), TAG:x (cards with the tag), or SELF (from an event: the rule's own owner). From an event it lasts the fight (or `FOR dungeon`)", "all (SELF: triggered)"),
+            ("CHARGE", "triggered", "+n (or -n) charges on the rule's own owner for the fight (or `FOR dungeon`); its lines read them as CHARGES", "all"),
             ("SETCOUNT", "passive", "the piece counts n more toward its material set", "items, skills"),
             ("EXEMPT", "passive", "a miss does not end STREAK / COMBO", "items, skills"),
             ("COUNTAS", "triggered", "a combat event also counts as another (one hop)", "items, skills"),
@@ -63,6 +65,7 @@ namespace RPGGame.Combat.Rules
             ("LENGTH / EXTRAHITS", "the swing's action length / its extra hits"),
             ("HITSTREAK / TURN", "connects in a row / your turns this fight"),
             ("SPENT", "the event's amount (units spent on ONCASH, units gained on ONGAIN)"),
+            ("CHARGES", "charges on this rule's own owner (an item, node, set or card), from CHARGE"),
             ("FULLEST / DISTINCT", "units in your fullest material store / distinct worn materials"),
             ("<store>", "units of any of your stores (harden, focus, RAGE, loaded, ...)"),
         };
@@ -86,15 +89,29 @@ namespace RPGGame.Combat.Rules
             ("PER QUALITY a|b", "item quality"),
         };
 
+        /// <summary>Events an enemy's written lines never hear (hero turn and room flow).</summary>
+        public static readonly string[] EnemyUnreachableEvents = { "ONTURN", "ONENEMYACT", "ONROOMSCLEARED" };
+
         public static bool EventReachable(RuleOwnerKind owner, string when)
         {
-            if (owner != RuleOwnerKind.Action)
-                return true;
             string token = TriggerEvents.TryGet(when, out var def) ? def.Token : (when ?? "").Split(':')[0].ToUpperInvariant();
-            return !CardUnreachableEvents.Contains(token, StringComparer.OrdinalIgnoreCase);
+            return owner switch
+            {
+                RuleOwnerKind.Action => !CardUnreachableEvents.Contains(token, StringComparer.OrdinalIgnoreCase),
+                RuleOwnerKind.Enemy or RuleOwnerKind.Room => !EnemyUnreachableEvents.Contains(token, StringComparer.OrdinalIgnoreCase),
+                _ => true
+            };
         }
 
-        public static bool VerbAllowed(RuleOwnerKind owner, string verb) =>
-            owner != RuleOwnerKind.Action || !OwnerOnlyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
+        public static bool VerbAllowed(RuleOwnerKind owner, string verb, bool passive = true)
+        {
+            if (owner is RuleOwnerKind.Enemy or RuleOwnerKind.Room)
+                return !passive && EnemyRules.EnemyVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
+            if (owner != RuleOwnerKind.Action)
+                return true;
+            if (!passive && verb is "RANK")
+                return true;
+            return !OwnerOnlyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
+        }
     }
 }

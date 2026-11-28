@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using RPGGame.Combat.Events;
 
 namespace RPGGame.Combat.Rules
 {
@@ -71,6 +72,63 @@ namespace RPGGame.Combat.Rules
             return list;
         }
 
+        // ------------------------------------------------------------------ written enemy rules (2026-11-28)
+
+        /// <summary>Verbs an enemy's written lines can use (the rest read hero-side systems: grants, swing bonuses, strips).</summary>
+        public static readonly string[] EnemyVerbs = { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE" };
+
+        /// <summary>
+        /// The enemy's written rule lines: its affixes' <c>rules</c>, its prefix's, and the room affix's <c>enemyRules</c>, in
+        /// that order. They live in the enemy's rule book and fire on its swing events, on taking a hit, on hub events and
+        /// at fight start, through the same engine as hero rules.
+        /// </summary>
+        public static List<RuleEntry> Written(Enemy enemy, Environment? room)
+        {
+            var list = new List<RuleEntry>();
+            int i = 0;
+            void AddLines(string? text, RuleOwner owner)
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                    return;
+                int k = 0;
+                foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    var rule = CrossWireRule.Parse(part, owner.Name);
+                    if (rule == null)
+                    {
+                        RPGGame.DebugLogger.WriteCombatDebug("EnemyRules", $"{owner.Name}: rule '{part}' does not parse and is ignored");
+                        continue;
+                    }
+                    list.Add(new RuleEntry(rule, owner, k++));
+                }
+            }
+            foreach (var affix in enemy.Affixes)
+                AddLines(affix.Rules, new RuleOwner(RuleOwnerKind.Enemy, affix.Name ?? enemy.Name ?? "enemy", RuleBook.EnemyOrder + i++));
+            if (RPGGame.Data.EnemyPrefixLoader.Find(enemy.Prefix) is { } prefix)
+                AddLines(prefix.Rules, new RuleOwner(RuleOwnerKind.Enemy, prefix.Name, RuleBook.EnemyOrder + 50));
+            if (room?.RoomAffix is { } roomAffix)
+                AddLines(roomAffix.EnemyRules, new RuleOwner(RuleOwnerKind.Room, roomAffix.Name ?? "room", RuleBook.RoomOrder));
+            return list;
+        }
+
+        /// <summary>
+        /// A combat event for an enemy's written rules: its own swing (<paramref name="takeHit"/> false) or a hit it took.
+        /// </summary>
+        public static void OnEvent(Enemy enemy, CombatEvent evt, bool takeHit)
+        {
+            if (RuleBook.For(enemy).Count == 0)
+                return;
+            using var scope = RuleEngine.Scope();
+            var card = evt.Action ?? new Action { Name = "enemy" };
+            // The card gate reads take-hit as "a hero was hit"; for the enemy, its being hit is the event itself.
+            bool Matches(string token) =>
+                RPGGame.Combat.Events.TriggerEvents.IsTakeHit(token) == takeHit
+                && (takeHit
+                    ? evt.Type == CombatEventType.ActionHit && !evt.IsMiss && ReferenceEquals(evt.Target, enemy)
+                    : RPGGame.Actions.Conditional.ActionTriggerGate.MatchesConditionToken(token, card, evt));
+            CrossWires.OnCombatEvent(enemy, Matches, takeHit, evt);
+        }
+
         /// <summary>The enemy landed a hit on <paramref name="target"/>: its on-hit rules roll their chance and apply.</summary>
         public static bool OnHit(Enemy enemy, Actor target, List<string> messages, Random random)
         {
@@ -95,6 +153,9 @@ namespace RPGGame.Combat.Rules
         /// <summary>Fight start: the enemy's start rules and the room's put their statuses on the enemy (each stack once).</summary>
         public static void OnFightStart(Enemy enemy, Environment? room, List<string> messages)
         {
+            // Written ONFIGHTSTART lines (and anything they set off) through the hub.
+            RuleBook.Invalidate(enemy);
+            RPGGame.Combat.Events.HeroEventHub.Raise(enemy, FightStart);
             var matched = For(enemy, room).Where(e => e.Rule.When == FightStart).ToList();
             if (matched.Count == 0)
                 return;

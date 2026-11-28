@@ -438,8 +438,21 @@ namespace RPGGame.Combat.Rules
         private static bool Fire(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
         {
             // Card lines read conditions, gates and PER like item rules (2026-11-27: Lead / Close faces, ONCE, PER SELF SLOT).
-            double per = 1.0;
             // GRANT (NEXT / BUFF) goes through the item rule path, which checks conditions, gates and PER itself.
+            CrossWires.CardOwnerKey = "CARD:" + action.Name;
+            try
+            {
+                return FireCard(rule, action, evt, source, target, messages);
+            }
+            finally
+            {
+                CrossWires.CardOwnerKey = null;
+            }
+        }
+
+        private static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
+        {
+            double per = 1.0;
             if (source is Character self && rule.Verb is not ("NEXT" or "BUFF"))
             {
                 var condTarget = ReferenceEquals(target, source) ? null : target;
@@ -455,8 +468,20 @@ namespace RPGGame.Combat.Rules
                         return false;
                 }
             }
+            // 2026-11-28: AMPLIFY lines on this card scale its amounts; RANK / AMPLIFY / CHARGE from the card.
+            if (source is Character ampHero)
+                per *= CrossWires.AmplifyForCard(ampHero, action);
             switch (rule.Verb)
             {
+                case "RANK" when source is Character ranker && !rule.IsPassive:
+                    CrossWires.AddTempRank(ranker, rule.Store, (int)Math.Round(rule.Amount), rule.Scope);
+                    return true;
+                case "AMPLIFY" when source is Character amplifier && !rule.IsPassive:
+                    CrossWires.AddTempAmplify(amplifier, rule.Store == "SELF" ? "CARD:" + action.Name : rule.Store, rule.Amount, rule.Scope);
+                    return true;
+                case "CHARGE" when source is Character charger:
+                    CrossWires.AddCharges(charger, "CARD:" + action.Name, (int)Math.Round(rule.Amount), rule.Scope);
+                    return true;
                 // A card's CASH / DETONATE / RELEASE on another event or with gates fires like an item's (its plain
                 // ONCONNECT line is the card's verb, run by VerbPresets).
                 case "CASH" or "DETONATE" when !rule.IsPlainOnConnect && source is Character casher:

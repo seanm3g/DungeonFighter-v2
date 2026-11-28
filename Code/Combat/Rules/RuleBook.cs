@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -140,6 +140,9 @@ namespace RPGGame.Combat.Rules
 
         private static List<RuleEntry> Build(Character hero)
         {
+            // Enemies: their written lines only (2026-11-28); the fixed on-hit / start shapes keep their own path.
+            if (hero is Enemy enemy)
+                return EnemyRules.Written(enemy, CombatEnvironmentContext.CurrentRoom);
             var list = new List<RuleEntry>();
             foreach (var (item, slot) in SlotsInOrder(hero))
             {

@@ -48,7 +48,7 @@ Order of checks when the event fires: owner reachable → gates → conditions �
 | Affix template | `Effect` TUNE, STORECOND, COUNTSDOUBLE, OPENER, FINISHER, BLOODPRICE, LISTEN | Generated as item rules (`AffixTemplates.Rules`). |
 | Skill node | `crossWire` in SkillTrees.json | Amounts scale by rank × power (NEXTROLL and SPEND read their written number). Some nodes are coded rules (`SkillRules`). |
 | Material set | MaterialBuilds.json `whenToken` + keyword | One earn rule per set: `<when> -> ADD <keyword>` (2-piece gate checked when it fires). |
-| Enemy / room | EnemyAffixes.json, RoomAffixes.json | Built in code: `ONCONNECT [CHANCE c%] -> APPLY status n`, `ONFIGHTSTART -> ADD status n`. |
+| Enemy / room | `rules` on an affix or region family in EnemyAffixes.json (`{rank}` = the family's rank), `rules` on a prefix in EnemyPrefixes.json, `enemyRules` on a room affix in RoomAffixes.json | Written lines in the enemy's own rule book: they hear the enemy's swing events, ONTAKEHIT (it is hit), hub events (ONSTATUSAPPLY, ONSUFFER, ONGAIN, ONCASH, ...) and ONFIGHTSTART. Verbs: ADD, APPLY, HEAL, REFLECT, SPEND, NEXTROLL, CRITFACE, RETRIGGER / PLAY, CHARGE (the rest read hero-side systems). The older affix fields (`lever` onhit / start, `status`, `chance`) still build `ONCONNECT [CHANCE c%] -> APPLY status n` and `ONFIGHTSTART -> ADD status n`. |
 
 ## 2. Events
 
@@ -67,8 +67,8 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | Event | Fires |
 |---|---|
 | ONSTATUSAPPLY[:status] | you put a status on the target (a hit's snapshot raises it once; a rule's own APPLY outside a hit raises it too) |
-| ONSUFFER[:status] | an enemy puts a status on you |
-| ONGAIN[:store] | a resource or currency of yours rises (harden, focus, haste, temp HP, a mint) |
+| ONSUFFER[:status] | the other side puts a status on you (hero: an enemy statuses you; enemy: the hero statuses it) |
+| ONGAIN[:store] | a resource, currency or attribute of yours rises (harden, focus, haste, temp HP, a mint; STR / AGI / TEC / INT from GRANT ... FOR fight / dungeon and CASH INTO an attribute) |
 | ONCASH[:store] | you spend a store (CASH, DETONATE, SPEND, converts) |
 | ONSTOREFULL[:store] | a currency reaches its cap (also Expose at max stacks) |
 | ONSELFCOST | you pay HP, item condition or a status on yourself |
@@ -110,6 +110,7 @@ Ops: `>= <= > < =`. Conditions join with `AND`.
 | `LENGTH`, `EXTRAHITS` | the swing's action length, its extra hits |
 | `HITSTREAK`, `TURN` | connects in a row, your turns this fight |
 | `SPENT` | the event's amount (units spent on ONCASH, gained on ONGAIN) |
+| `CHARGES` | charges on this rule's own owner (the item, node, set or card), from CHARGE |
 | `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
 | `<store>` | any of your stores: harden, focus, fortify, haste, temphp, a currency (RAGE, ...), counters (loaded, salvage) |
 
@@ -145,12 +146,16 @@ Ops: `>= <= > < =`. Conditions join with `AND`.
 | `DETONATE n` | spends the target's largest status (as CASH) |
 | `RELEASE n` | pulls every queued bonus onto the swing at +n% (items and skills: your next swing) |
 | `COUNTAS EVENT` | a combat event also counts as another (one hop; items and skills) |
+| `RANK node n [FOR dungeon]` | a temporary rank in a learned node for the fight (or dungeon): node rules scale by it at once |
+| `AMPLIFY who n% [FOR dungeon]` | the named owner's rule amounts are n% stronger for the fight (or dungeon); `SELF` = this line's own owner, so a piece grows as things happen |
+| `CHARGE n [FOR dungeon]` | +n (or -n) charges on this line's own owner; its lines read `CHARGES` (`IF CHARGES>=3`, `PER CHARGES`) |
 
 **Passive** (`WHILE`):
 
 | Verb | Does |
 |---|---|
 | `DAMAGE`, `ARMOR`, `SPEED`, `HIT`, `COMBO`, `CRIT`, `AMP`, `MULTIHIT`, `STR`..`INT` `n[%]` | a standing bonus while the conditions hold |
+| `AMPLIFY who n%` | the named owner's rule amounts (triggered and passive) are n% stronger. Who: ITEMS, SKILLS, SETS, CARDS, WEAPON / HEAD / BODY / LEGS / FEET (that worn piece), TAG:x (cards with the tag). Not NEXTROLL, SPEND, RETRIGGER, STRIP |
 | `TAGAS tag` | the swing counts as having the tag (conditions, PER TAGS, strip adjacency) |
 | `RANK node n` | +n effective rank in a learned node |
 | `SETCOUNT n` | the piece counts n more toward its material set |
@@ -164,8 +169,9 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
 - **Order:** the rule engine fires gains (ADD / APPLY) first, then by owner: the item that granted the swing's card, worn
   items Weapon → Feet, material sets in MaterialBuilds.json order, skill nodes in tree order; each owner's lines in
   written order. Cards resolve on their own swing.
-- **Chains:** an event raised while another resolves queues behind it, two generations deep; deeper ones are dropped
-  and counted ("Chain stops" in the combat log, `RuleEngine.ChainsStopped`).
+- **Rule chains** (one rule's effect raising an event that fires another rule; not combo chains down the strip): an event
+  raised while another resolves queues behind it, two generations deep (`RuleEngine.MaxGeneration`); deeper ones are
+  dropped and counted ("Chain stops" in the combat log, `RuleEngine.ChainsStopped`).
 - **A hit:** card SWING lines, then item and skill SWING lines, land before damage; then the hit's events; statuses that
   landed are published once (ONSTATUSAPPLY) from the hit's before/after snapshot.
 - **Misses:** a miss is the plain swing, never the strip card; the card that was up hears ONMISS / ONCRITICALMISS.
@@ -173,7 +179,11 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
   queue another.
 - **Crits** amplify rule amounts inside the crit (except heals and reflects read off the hit). ONCRITICAL fires once per
   swing, not once per hit.
-- **Skill nodes** scale amounts by rank × power.
+- **Skill nodes** scale amounts by rank × power (worn RANK, and RANK from events, count).
+- **AMPLIFY** multiplies a rule's amount after PER and crit; several add up. **Charges** and event AMPLIFY / RANK end with
+  the fight (or the dungeon with `FOR dungeon`).
+- **Items change during a fight** through their own state: CHARGE counts up on the piece, AMPLIFY SELF makes its lines
+  stronger, and lines can gate on `CHARGES`. The piece's written lines and rolled values stay as they are.
 
 ## 9. Recipes (cross-system)
 
@@ -187,6 +197,11 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
 | Sequence (item) | `ONCONNECT IF TAG payoff AND PREV setup -> APPLY expose 1` |
 | Attribute → payout | `ONKILL -> CASH FULLEST 100 INTO PRIMARY` |
 | Defense → offense | `ONSUFFER:bleed -> ADD harden 1`, `ONGAIN:harden IF harden>=3 -> PLAY RIPOSTE` |
+| Cards / rolls → skills | `ONNATURALROLL:20 -> RANK w-cadence 1` (a perfect roll ranks up a node for the fight) |
+| Item boosts items | `WHILE -> AMPLIFY WEAPON 30%`, `WHILE IF HP<50 -> AMPLIFY SKILLS 25%` |
+| Item grows in a fight | `ONKILL -> CHARGE 1; ONCONNECT IF CHARGES>=3 -> PLAY TOPPLE`, `ONCRITICAL -> AMPLIFY SELF 10%` |
+| Attribute threshold | `ONGAIN:STR IF STR>=50 ONCE -> GRANT CRIT 2 FOR fight` |
+| Enemy | affix `rules`: `ONTAKEHIT EVERY 3 -> ADD harden 2; ONSUFFER:bleed -> APPLY burn 1; ONCONNECT IF HP<50 -> HEAL 5` |
 | Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
 
 ## 10. Tools
@@ -231,6 +246,16 @@ the first replay won and later ones vanished, and broken lines failed silently. 
 - The sim bot prices card-level verbs on gear (a replay ≈ 0.8 of a swing, SWING / RELEASE by amount, CASH, NEXTROLL,
   CRITFACE, STRIP small shares) and CHANCE / ONCE gates; RULE lines that play cards are priced by what they do.
 
+**2026-11-28 (remaining links).**
+
+- RANK from events (`ONKILL -> RANK node 1 [FOR dungeon]`): cards, rolls and anything else can feed skill ranks.
+- AMPLIFY: one owner boosts others' rules (items, skills, sets, cards, a slot, a card tag), passive or from an event;
+  SELF from an event, plus CHARGE / CHARGES, so items change during a fight.
+- Attributes raise ONGAIN:STR / AGI / TEC / INT when a grant or cash-in raises them.
+- Enemies (and room affixes) carry written lines in the same language and engine (above); ONSUFFER works both ways.
+- Linter / reference: new verbs and key, enemy data lines (`rules`, `enemyRules`) with the enemy verb list.
+- No data uses them yet; CARDSNAP identical on both card sets and old-set DUNGEONSIM unchanged.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
@@ -239,5 +264,6 @@ the first replay won and later ones vanished, and broken lines failed silently. 
   roll-margin and three-card synergies trigger rarely (see CARD_REDESIGN_2026-11-27.md §7c).
 - CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
   so they cannot add to a hit already resolved.
-- Enemy and room rules are built in code from fixed shapes, outside the linter (they cannot be malformed).
+- Enemy lines cannot use GRANT, SWING, CASH, RELEASE, STRIP, RANK, AMPLIFY or passives (those read hero-side systems:
+  roll grants, the strip, skill trees). Enemies do not hear ONTURN, ONENEMYACT or ONROOMSCLEARED.
 - Bot pricing is hand-written per verb; a generic estimate from what a rule does is not built.
