@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -126,8 +126,12 @@ namespace RPGGame
             return _cachedTuningConfigPath;
         }
 
+        /// <summary>Why the balance patch failed to load (the game then runs on default values), or null when it loaded.</summary>
+        public static string? LoadError { get; private set; }
+
         private void LoadFromFile()
         {
+            LoadError = null;
             try
             {
                 string configPath = ResolveTuningConfigPathForRead();
@@ -201,11 +205,13 @@ namespace RPGGame
                 }
                 else
                 {
-                    UIManager.WriteSystemLine($"Warning: balance patch not found at {ResolveTuningConfigPathForRead()}, using default values.");
+                    LoadError = $"balance patch not found at {ResolveTuningConfigPathForRead()}";
+                    UIManager.WriteSystemLine($"Warning: {LoadError}, using default values.");
                 }
             }
             catch (Exception ex)
             {
+                LoadError = ex.Message;
                 UIManager.WriteSystemLine($"Error loading tuning config: {ex.Message}");
                 UIManager.WriteSystemLine("Using default values");
             }

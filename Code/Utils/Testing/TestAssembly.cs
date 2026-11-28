@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -21,6 +21,7 @@ namespace RPGGame.Utils.Testing
         private const string RootNamespace = "RPGGame.Tests.";
         private static readonly object _lock = new object();
         private static Assembly? _assembly;
+        private static int _depth;
 
         public static string NotBuiltMessage =>
             $"{FileName} was not found next to DF.exe. Build the tests first: dotnet build Code/Tests/Tests.csproj";
@@ -52,6 +53,8 @@ namespace RPGGame.Utils.Testing
             string testSaveDir = Path.Combine(Path.GetTempPath(), "DF.Tests", "Saves");
             Directory.CreateDirectory(testSaveDir);
             CharacterFileManager.SaveDirectoryOverride = testSaveDir;
+            // Tests must not change the checkout's patch selection or patch files: snapshot them, restore after.
+            var patchSnapshot = _depth++ == 0 ? PatchFileSnapshot.Take() : null;
             try
             {
                 return method.Invoke(null, callArgs);
@@ -64,6 +67,8 @@ namespace RPGGame.Utils.Testing
             finally
             {
                 CharacterFileManager.SaveDirectoryOverride = previousSaveDir;
+                _depth--;
+                patchSnapshot?.RestoreAndReport();
             }
         }
 
@@ -84,6 +89,70 @@ namespace RPGGame.Utils.Testing
                     return null;
                 _assembly = Assembly.LoadFrom(path);
                 return _assembly;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Bytes of GameData/PatchProfile.json and every GameData/Patches/**/*.json before a test run. After the run, a file a
+    /// test changed or deleted is written back and named on stderr; a new file is only named.
+    /// </summary>
+    internal sealed class PatchFileSnapshot
+    {
+        private readonly string _root;
+        private readonly System.Collections.Generic.Dictionary<string, byte[]> _files;
+
+        private PatchFileSnapshot(string root, System.Collections.Generic.Dictionary<string, byte[]> files)
+        {
+            _root = root;
+            _files = files;
+        }
+
+        public static PatchFileSnapshot? Take()
+        {
+            try
+            {
+                string root = GameConstants.ResolveGameDataPath();
+                var files = new System.Collections.Generic.Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+                foreach (string f in Watched(root))
+                    files[f] = File.ReadAllBytes(f);
+                return new PatchFileSnapshot(root, files);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<string> Watched(string root)
+        {
+            string profile = Path.Combine(root, "PatchProfile.json");
+            if (File.Exists(profile))
+                yield return Path.GetFullPath(profile);
+            string patches = Path.Combine(root, "Patches");
+            if (Directory.Exists(patches))
+                foreach (string f in Directory.GetFiles(patches, "*.json", SearchOption.AllDirectories))
+                    yield return Path.GetFullPath(f);
+        }
+
+        public void RestoreAndReport()
+        {
+            try
+            {
+                foreach (var (path, bytes) in _files)
+                {
+                    if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+                        continue;
+                    File.WriteAllBytes(path, bytes);
+                    Console.Error.WriteLine($"Test run changed {Path.GetRelativePath(_root, path)}; restored it.");
+                }
+                foreach (string f in Watched(_root))
+                    if (!_files.ContainsKey(f))
+                        Console.Error.WriteLine($"Test run created {Path.GetRelativePath(_root, f)} (left in place).");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Could not restore patch files after tests: {ex.Message}");
             }
         }
     }

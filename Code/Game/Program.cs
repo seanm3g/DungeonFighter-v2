@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -42,7 +42,19 @@ namespace RPGGame
             // Tool runs: one line saying which code, data and patch produced the numbers below.
             if (args.Length > 0 && ShouldEnableSimulationFastPacing(args) && !args[0].StartsWith("--", StringComparison.Ordinal)
                 && args[0] != "MCP")
+            {
                 Console.WriteLine("Provenance: " + RPGGame.Tuning.RunProvenance.Describe());
+                // A tool run on default values (patch or a base of it missing) gives numbers that look real and are not.
+                _ = GameConfiguration.Instance;
+                if (GameConfiguration.LoadError != null
+                    && System.Environment.GetEnvironmentVariable("DF_ALLOW_DEFAULT_CONFIG") != "1")
+                {
+                    Console.Error.WriteLine("Stopping: the balance patch did not load, so this run would use default values. "
+                        + "Set DF_ALLOW_DEFAULT_CONFIG=1 to run on default values anyway.");
+                    System.Environment.ExitCode = 3;
+                    return;
+                }
+            }
 
             try
             {

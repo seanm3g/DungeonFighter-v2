@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -59,7 +59,13 @@ namespace RPGGame.Config
                        ?? throw new InvalidOperationException($"Balance patch is not a JSON object: {path}");
             if (!TryGet(node, BaseKey, out var b) || b is not JsonValue v || !v.TryGetValue<string>(out var baseName) || string.IsNullOrWhiteSpace(baseName))
                 return node;
-            var merged = Resolve(BasePath(path, baseName), depth + 1);
+            string basePath = BasePath(path, baseName);
+            if (!File.Exists(basePath))
+                throw new FileNotFoundException(
+                    $"Balance patch '{Path.GetFileNameWithoutExtension(path)}' builds on '{baseName}', but {basePath} is missing. "
+                    + "Patch files are gitignored, so a new worktree or clone lacks them: copy the whole base chain "
+                    + "(Scripts/sync-worktree-gamedata.py).", basePath);
+            var merged = Resolve(basePath, depth + 1);
             RemoveKey(node, BaseKey);
             Merge(merged, node);
             return merged;
