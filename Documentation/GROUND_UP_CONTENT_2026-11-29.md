@@ -587,6 +587,198 @@ KINDLE (Sigil) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
 | sigil: Fireproof (Common) | `ONSUFFER:burn EVERY 2 -> CLEANSE burn` | Every second Burn is cleansed |
 | sigil: Salamander (Rare) | `WHILE -> IMMUNE burn` | Immune to burn |
 
+## Hybrids
+
+Each hybrid joins one archetype of each parent. Its Rite door in each parent tree leads here; its tree is today's hybrid
+tree shape (tiers t0–t4, gated by the lower parent's class points: 10, 10, 15, 20, 30), seven rule nodes; two cards; one
+counter. Hybrid cards carry their hybrid tag (e.g. `duelist`) so counters and TAG lines can find them.
+
+### Warbrute (Barbarian + Warrior): Guard becomes Stagger
+
+Joins Wrath / Executioner + Bulwark.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **IRONHIDE** | 70% / 0.8 | `-> ADD harden 1; IF harden>=3 -> APPLY stagger 2` | Guard; with 3+ Guard, heavy Stagger |
+| card (payoff) | **BATTERING RAM** | 130% / 1.4 | `-> SWING DAMAGE 5% PER SELF harden; IF TARGET stagger>=3 -> APPLY stun 1` | Hits harder per Guard; stuns a well-staggered foe |
+| node | **Iron Hide** | t0 (root) | `ONGAIN:harden EVERY 2 -> APPLY stagger 1` | Every second Guard gained staggers |
+| node | **Bruising Guard** | t1 | `ONTAKEHIT IF harden>=2 -> APPLY stagger 1` | Hit while holding 2+ Guard: Stagger |
+| node | **Brace** | t1 | `WHILE IF HP<50 -> TAKEN -10%` | Below half HP take less |
+| node | **Spikes** | t2, either-or (or Concuss) | `ONTAKEHIT -> REFLECT 10%` | Thorns |
+| node | **Concuss** | t2, either-or (or Spikes) | `ONSTATUSAPPLY:stagger EVERY 4 -> APPLY stun 1` | Every fourth Stagger stuns |
+| node | **Juggernaut** | t3, rank 3 | `WHILE IF harden>=3 -> AMPLIFY SKILLS 10%` | With 3+ Guard your skill lines are stronger |
+| node | **Unbreakable** | t4 (capstone) | `ONLETHAL ONCE -> ADD harden 5 THEN IMMUNE all FOR turns 1` | Once a fight a lethal blow becomes Guard and a turn of immunity |
+| counter | **Unshakeable (Uncommon)** |  | `WHILE -> IMMUNE stun` | Immune to stun |
+
+### Ravager (Barbarian + Rogue): Stagger becomes Bleed; execute and overkill
+
+Joins Executioner + Bounty.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **RIP** | 70% / 0.8 | `-> APPLY bleed 1 PER TARGET stagger` | Bleed per Stagger on the foe |
+| card (payoff) | **CARVE** | 120% / 1.2 | `IF TARGET HP<35 -> SWING DAMAGE 60%; ONKILL -> DAMAGE 1 PER OVERKILL RANDOM` | Big hit on a foe below 35%; a kill carries its overkill |
+| node | **Tearing Blows** | t0 (root) | `ONSTATUSAPPLY:stagger -> APPLY bleed 1` | Stagger also bleeds |
+| node | **Blood in the Water** | t1 | `WHILE IF TARGET bleed>=3 -> DAMAGE 5%` | Damage vs a foe with 3+ Bleed |
+| node | **Feast** | t1 | `ONKILL -> ADD temphp 5` | A kill: a shield |
+| node | **Frenzy** | t2, either-or (or Execution) | `ONKILL -> APPLY bleed 2 ALL` | A kill bleeds the whole room |
+| node | **Execution** | t2, either-or (or Frenzy) | `ONCONNECT IF TARGET HP<10 -> DAMAGE 9999` | A hit on a foe below 10% kills it |
+| node | **Bloodlust** | t3, rank 3 | `WHILE IF TARGET MISSINGHP>=50 -> AMPLIFY SKILLS 10%` | Against a half-dead foe your skill lines are stronger |
+| node | **Massacre** | t4 (capstone) | `ONKILL ONCE -> REWRITE SKILLS EVENT FROM ONKILL INTO ONEACHHIT` | After the first kill, your kill lines fire on every hit for the fight |
+| counter | **Survivor (Uncommon)** |  | `ONHPBELOW:25 ONCE -> ADD ward 3` | At a quarter HP it wards itself |
+
+### Ragecaller (Barbarian + Wizard): pain becomes Burn; acid, pay-then-do
+
+Joins Wrath + Sigil.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **SCREAM** | 60% / 0.8 | `-> PAY 5% THEN APPLY burn 1 PER MISSINGHP 20` | Pay HP; burn per 20% HP missing |
+| card (payoff) | **IMMOLATE** | 130% / 1.3 | `-> SWING DAMAGE 5% PER TARGET burn; -> PAY 3% THEN APPLY acid 2` | Hits harder per Burn; pay HP to add acid |
+| node | **Burning Blood** | t0 (root) | `ONSELFCOST -> APPLY burn 1` | Paying a cost burns the foe |
+| node | **Fury Sparks** | t1 | `ONTAKEHIT EVERY 2 -> APPLY burn 1` | Every second hit taken burns the attacker |
+| node | **Sacrifice** | t1 | `WHILE -> MAXHP -10%; WHILE -> DAMAGE 8%` | Less max HP, more damage |
+| node | **Melt** | t2, either-or (or Cauterize) | `ONSTATUSAPPLY:burn IF HP<50 -> APPLY acid 1` | Below half HP your Burn adds acid |
+| node | **Cauterize** | t2, either-or (or Melt) | `ONTICK:burn -> HEAL 1 HP` | Burn ticks heal you |
+| node | **Pyre** | t3, rank 3 | `WHILE IF TARGET burn>=4 -> AMPLIFY SKILLS 10%` | Against a foe with 4+ Burn your skill lines are stronger |
+| node | **Phoenix** | t4 (capstone) | `ONLETHAL ONCE -> HEAL 15 THEN APPLY burn 10 ALL` | Once a fight a lethal blow heals you and burns the room |
+| counter | **Patient (Uncommon)** |  | `WHILE IF FOE HP<50 -> TAKEN -20%` | Takes much less while the hero is below half HP |
+
+### Duelist (Warrior + Rogue): the die picks Guard or Bleed; ripostes
+
+Joins Flow + Precision.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **FEINT** | 60% / 0.5 | `ONEVEN -> ADD harden 1; ONODD -> APPLY bleed 1` | An even roll guards, an odd roll bleeds |
+| card (payoff) | **RIPOSTE STRIKE** | 110% / 0.9 | `IF HITSTREAK>FOE HITSTREAK -> SWING DAMAGE 30%; ONCRITICAL -> ADD haste 1` | Hits harder while your streak beats the foe's; a crit hastes |
+| node | **Riposte** | t0 (root) | `ONDODGE -> PLAY RIPOSTE STRIKE` | A dodge plays RIPOSTE STRIKE |
+| node | **Parry Even** | t1 | `ONEVEN -> ADD harden 1` | Even rolls: Guard |
+| node | **Cut Odd** | t1 | `ONODD -> APPLY bleed 1` | Odd rolls: Bleed |
+| node | **Footwork** | t2, either-or (or Read the Foe) | `ONDODGE -> ADD haste 1` | A dodge: Haste |
+| node | **Read the Foe** | t2, either-or (or Footwork) | `WHILE IF HITSTREAK>FOE HITSTREAK -> CRIT 2` | Crit range while your streak beats the foe's |
+| node | **En Garde** | t3, rank 3 | `WHILE IF haste>=2 -> AMPLIFY SKILLS 10%` | With 2+ Haste your skill lines are stronger |
+| node | **Perfect Duel** | t4 (capstone) | `ONNATURALROLL:20 ONCE -> REWRITE SKILLS EVENT FROM ONODD INTO ONCONNECT` | After a natural 20, your odd-roll lines fire on every hit |
+| counter | **Fencing Master (Uncommon)** |  | `WHILE -> MUTE TAG:duelist` | Silences the hero's Duelist cards |
+
+### Spellblade (Warrior + Wizard): replay the Lead into wards; silence, immunity
+
+Joins Cadence / Bulwark + Weave.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **WARD ECHO** | 60% / 0.8 | `-> ADD harden 1; ONCOMBO -> RETRIGGER slot:1` | Guard; its link replays your Lead card |
+| card (payoff) | **ARCANE PARRY** | 100% / 1.0, high block | `-> ADD ward 1; ONCOMBO AFTER 1 -> APPLY burn 2` | A ward; its link burns the foe next turn |
+| node | **Runeguard** | t0 (root) | `ONCOMBO EVERY 3 -> ADD ward 1` | Every third link: a ward |
+| node | **Charged Guard** | t1 | `ONGAIN:harden -> GRANT AMP 3% FOR slots 1` | Guard gained: AMP on the next slot |
+| node | **Backlash** | t1 | `ONLOSE:ward -> APPLY burn 2` | A ward breaking burns the foe |
+| node | **Silence** | t2, either-or (or Aegis) | `ONFIRSTHIT -> MUTE ENEMY FOR turns 2` | Your first hit silences the enemy's lines for two turns |
+| node | **Aegis** | t2, either-or (or Silence) | `ONHPBELOW:40 ONCE -> IMMUNE all FOR turns 2` | Once a fight below 40% HP, immune to statuses for two turns |
+| node | **Spellguard** | t3, rank 3 | `WHILE IF ward>=1 -> AMPLIFY SKILLS 10%` | While warded your skill lines are stronger |
+| node | **Runeblade** | t4 (capstone) | `ONFIGHTSTART -> ADD ward 2 THEN MUTE ENEMY FOR turns 1` | Every fight starts warded and silences the enemy for a turn |
+| counter | **Ward Breaker (Uncommon)** |  | `ONTURN EVERY 3 -> PURGE ward all` | Every third turn strips the hero's wards |
+
+### Hexblade (Rogue + Wizard): Bleed and Burn feed each other; poison, conversion, chaos
+
+Joins Bounty + Sigil.
+
+| Kind | Name | Where / body | Line | Does |
+|---|---|---|---|---|
+| card (setup) | **HEX** | 70% / 0.8 | `-> APPLY bleed 1; ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1` | Bleed; each Bleed applied burns, each Burn bleeds (one step) |
+| card (payoff) | **CURSE** | 100% / 1.1 | `-> SWING DAMAGE 4% PER TARGET UNITS; -> SHUFFLE FOE ENEMY STORE` | Hits harder per status unit; scrambles the foe's lines |
+| node | **Twin Hex** | t0 (root) | `ONSTATUSAPPLY:bleed EVERY 2 -> APPLY burn 1` | Every second Bleed also burns |
+| node | **Venom Flame** | t1 | `ONSTATUSAPPLY:burn EVERY 2 -> APPLY poison 1` | Every second Burn also poisons |
+| node | **Feed on Rot** | t1 | `ONTICK -> GRANT DAMAGE 2% FOR rolls 1` | Each tick on the foe: the next roll hits harder |
+| node | **Pass the Curse** | t2, either-or (or Transmute) | `ONSUFFER:bleed -> PASS bleed all` | When bled, pass every Bleed you carry to the foe |
+| node | **Transmute** | t2, either-or (or Pass the Curse) | `WHILE -> CONVERT poison INTO burn` | Your poison lands as Burn |
+| node | **Malediction** | t3, rank 3 | `WHILE IF TARGET DISTINCT>=3 -> AMPLIFY SKILLS 10%` | Against a foe with 3+ statuses your skill lines are stronger |
+| node | **Chaos Hex** | t4 (capstone) | `ONFIGHTSTART -> SHUFFLE SKILLS STORE` | Every fight deals your skills' statuses out again |
+| counter | **Purifier (Uncommon)** |  | `ONSUFFER EVERY 3 -> CLEANSE all` | Every third status suffered, cleanses all |
+
+## The general pool
+
+General content reads hooks, not classes, so it accents any archetype that fills the hook (`RULE_TAXONOMY_2026-11-29.md` §3).
+Plain cards carry no lines and the best bodies: HEAVY BLOW (170% / 1.5), QUICK JAB (60% / 0.4), DOUBLE STRIKE (2 x 60% / 0.9),
+GUARDED SWING (110% / 1.0, high block).
+
+### Cards
+
+| Shape | Card | Role | Body | Tier | Lines | Does |
+|---|---|---|---|---|---|---|
+| accent | **SUNDER** | setup | 70% / 0.7 | Core | `-> APPLY expose 1` · `IF PREFIX armored -> APPLY expose 2` | Expose; more vs an armored foe (Foe) |
+| accent | **BRACE** | setup | 60% / 0.6, high block | Core | `-> ADD fortify 1` · `IF HP<50 -> ADD ward 1` | Fortify; a ward below half HP (Self) |
+| accent | **STARE DOWN** | setup | 50% / 0.6 | Common | `-> ADD focus 1` · `IF SLOTSLEFT=0 -> APPLY brittle 2` | Focus; at Close the foe turns brittle (Dice) |
+| accent | **SECOND WIND** | setup | 40% / 0.8 | Common | `-> HEAL 2 PER SELF SLOT` · `ONKILL -> HEAL 10 HP` | Heal per strip slot; a kill heals (Blood) |
+| accent | **WHETSTONE** | setup | 60% / 0.7 | Common | `ONFIRSTHIT -> GRANT WEAPONDAMAGE 1 FOR dungeon` · `ONKILL -> GRANT WEAPONDAMAGE 1 FOR dungeon` | Weapon damage for the dungeon on first hit and kills (World) |
+| accent | **PRESS ON** | sequence | 90% / 0.8 | Common | `IF STEP>=2 -> SWING DAMAGE 20%` | Hits harder deep in a chain (Strip) |
+| modify | **OPENING GAMBIT** | setup | 60% / 0.6 | Common | `-> GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff` | Your next Payoff hits harder |
+| modify | **ECHO STEP** | sequence | 40% / 0.7 | Uncommon | `ONCOMBO -> RETRIGGER next` | Its link replays the next card |
+| modify | **SWITCHBACK** | sequence | 50% / 0.8 | Uncommon | `ONCOMBO IF SLOTSLEFT=0 -> STRIP loop 1` | At Close its link loops the strip |
+| modify | **WIND UP** | setup | 60% / 0.9 | Uncommon | `ONCONNECT AFTER 1 -> GRANT DAMAGE 50% FOR rolls 1` | Next turn, your next roll hits much harder |
+| use | **CASH IN** | payoff | 100% / 1.2 | Common | `-> CASH FULLEST 100` · `ONCASH -> GRANT COMBO 1 FOR rolls 1` | Cash your fullest resource; cashing steadies the next link |
+| use | **BURST** | payoff | 100% / 1.2 | Common | `-> DETONATE 100` · `ONCASH -> APPLY expose 1` | Cash the foe's largest status; cashing exposes |
+| use | **CONVERGENCE** | payoff | 110% / 1.2 | Uncommon | `-> SWING DAMAGE 3% PER TARGET UNITS` | Hits harder per status unit on the foe |
+| use | **FINISHING BLOW** | payoff | 100% / 1.3 | Common | `IF TARGET HP<20 -> SWING DAMAGE 150%` | Huge on a foe below 20% |
+| chain | **STEADY HANDS** | setup | 50% / 0.5 | Common | `-> GRANT COMBO 2 FOR rolls 1` | Steadier next link |
+| chain | **MOMENTUM** | sequence | 60% / 0.7 | Uncommon | `-> GRANT COMBO 1 FOR rolls 3 RAMP` | Steadier next three links, ramping |
+| chain | **IRON NERVE** | setup | 50% / 0.6 | Uncommon | `-> ADD ward 1` · `ONCOMBO -> GRANT COMBO 1 FOR rolls 1` | A ward; its link steadies the next |
+| chain | **LAST LINK** | payoff | 140% / 1.3 | Rare | `IF STEP>=4 -> SWING DAMAGE 50%` · `IF STEP>=7 -> SWING DAMAGE 100%` | Much stronger 4+ links deep, again at 7+ |
+| engine | **GRIMOIRE PAGE** | setup | 40% / 1.0 | Mythic | `ONCE -> REWRITE CARDS GATE INTO NONE` | Once a fight your cards lose their limits |
+| engine | **WILD CARD** | setup | 50% / 0.8 | Rare | `ONCE -> SHUFFLE CARDS STORE` | Once a fight, your cards' statuses are dealt out again |
+
+### Rolled gear lines (any material)
+
+| Kind | Prefix | Rarity | Line | Does |
+|---|---|---|---|---|
+| chain | Steady | Common | `ONCOMBO EVERY 3 -> GRANT COMBO 1 FOR rolls 1` | Every third link steadies the next |
+| chain | Deep | Uncommon | `WHILE IF STEP>=4 -> COMBO 2` | Combo bonus 4+ links deep |
+| chain | Last Breath | Rare | `WHILE IF ward>=1 -> EXEMPT COMBO; ONMISS -> SPEND ward 1` | While warded a miss does not end the combo; each miss spends a ward |
+| chain | Unwavering | Rare | `WHILE IF fortify>=2 -> EXEMPT COMBO; ONMISS -> SPEND fortify 2` | With 2+ Fortify a miss does not end the combo; each miss spends 2 |
+| chain | of Long Reach | Legendary | `WHILE -> STRIPSLOT 1` | One more strip slot |
+| chain | Tactician's | Uncommon | `ONFIGHTSTART -> GRANT COMBO 2 FOR rolls 1` | Every fight starts with a steadier first link |
+| bridge | Vampiric | Uncommon | `ONCONNECT -> HEAL 3%` | Hits heal a share of their damage (Strike to Blood) |
+| bridge | Thorned | Common | `ONTAKEHIT -> REFLECT 10%` | Thorns (Blood to Foe) |
+| bridge | Opportunist | Common | `ONCRITICAL -> GRANT DAMAGE 20% FOR rolls 1` | A crit: the next roll hits harder (Dice to Strike) |
+| bridge | Headsman's | Uncommon | `WHILE IF TARGET HP<25 -> DAMAGE 15%` | Damage vs a foe below a quarter (Foe to Strike) |
+| bridge | Lucky | Uncommon | `ONNATURALROLL:20 -> ADD focus 2` | A natural 20: Focus (Dice to Self) |
+| bridge | Plunderer's | Rare | `ONKILL -> GRANT DAMAGE 3% FOR dungeon` | Each kill: damage for the dungeon (Foe to World) |
+| bridge | Explorer's | Uncommon | `WHILE -> FIND 5 PER CLEARED` | Magic find per room cleared (World to Loot) |
+| bridge | Warded | Common | `ONFIGHTSTART -> ADD resist 1` | Every fight starts with resist (World to Self) |
+
+### Neutral materials
+
+| Material | Tier | Line | Does |
+|---|---|---|---|
+| Stone (connect) | 1 | `ONMATERIAL EVERY 4 -> ADD harden 1` | Every fourth connect: Guard |
+| Stone | 2 | `ONMATERIAL EVERY 5 -> APPLY expose 1` | Every fifth connect exposes |
+| Stone | 3 | `ONMATERIAL EVERY 4 -> GRANT COMBO 1 FOR rolls 1` | Every fourth connect steadies the next link |
+| Unknown (turn) | 1 | `ONMATERIAL EVERY 3 -> ADD focus 1` | Every third turn: Focus |
+| Unknown | 2 | `ONMATERIAL EVERY 4 -> HEAL 3` | Every fourth turn heals |
+| Unknown | 3 | `ONMATERIAL EVERY 5 -> SHUFFLE FOE ENEMY STORE` | Every fifth turn scrambles the foe's lines |
+| Strange (first hit) | 1 | `ONMATERIAL -> APPLY expose 2` | First hit exposes heavily |
+| Strange | 2 | `ONMATERIAL -> ADD ward 1` | First hit: a ward |
+| Strange | 3 | `ONMATERIAL -> NEXTROLL 20` | First hit fixes the next roll at 20 |
+| Celestial (after a miss) | 1 | `ONMATERIAL -> ADD focus 1` | After a miss: Focus |
+| Celestial | 2 | `ONMATERIAL -> HEAL 2` | After a miss: heal a little |
+| Celestial | 3 | `ONMATERIAL -> GRANT COMBO 2 FOR rolls 1` | After a miss: a much steadier next link |
+| Wood (odd roll) | 1 | `ONMATERIAL EVERY 2 -> APPLY burn 1` | Every second odd roll burns |
+| Wood | 2 | `ONMATERIAL EVERY 3 -> ADD fortify 1` | Every third odd roll: Fortify |
+| Wood | 3 | `ONMATERIAL -> GRANT COMBO 1 FOR rolls 1` | Odd rolls steady the next link |
+| Cloth (take a hit) | 1 | `ONMATERIAL EVERY 2 -> ADD temphp 2` | Every second hit taken: a shield |
+| Cloth | 2 | `ONMATERIAL EVERY 3 -> ADD resist 1` | Every third hit taken: resist |
+| Cloth | 3 | `ONMATERIAL -> ADD haste 1` | A hit taken: Haste |
+
+### Rooms and dungeons
+
+| Where | Line | Does |
+|---|---|---|
+| Hallowed (room, hero) | `ONFIGHTSTART -> ADD ward 1` | Each fight here starts warded |
+| Bloodsoaked (room, hero) | `ONKILL -> HEAL 5` | Kills here heal |
+| Haunted (room, its enemies) | `ONTURN EVERY 3 -> APPLY rattle 1` | Every third turn the enemies rattle you |
+| Long Halls (dungeon) | `WHILE -> STRIPSLOT 1` | One more strip slot in this dungeon |
+| Deep Dark (dungeon) | `WHILE -> DAMAGE 3% PER CLEARED` | Damage per room cleared |
+| Treasure Vault (dungeon) | `WHILE -> FIND 10` | Magic find |
+
 ## Decisions for you
 
 1. **The template:** 12 class cards, 29 tree nodes (Core 7, three branches of 6, Rite 4), 5 gear lines per material, 2
@@ -600,4 +792,4 @@ KINDLE (Sigil) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
 
 ## Checked
 
-244 lines across the four classes; all pass `RULECHECK` (0 problems).
+362 lines across the four classes, the six hybrids and the general pool; all pass `RULECHECK` (0 problems).
