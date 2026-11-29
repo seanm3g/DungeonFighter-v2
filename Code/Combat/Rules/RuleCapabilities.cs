@@ -17,10 +17,10 @@ namespace RPGGame.Combat.Rules
         /// someone else's swing or outside any swing.
         /// </summary>
         public static readonly string[] CardUnreachableEvents =
-            { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE", "ONEACHHITTAKEN", "ONLETHAL", "ONFIGHTEND", "ONROOMENTER" };
+            { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE", "ONEACHHITTAKEN", "ONLETHAL", "ONFIGHTEND", "ONROOMENTER", "ONTICK", "ONTICKTAKEN" };
 
         /// <summary>Passive verbs only worn items and learned skills use (they change gear, tags, ranks or other rules).</summary>
-        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS", "IMMUNE", "CONVERT", "MUTE" };
+        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS", "IMMUNE", "CONVERT", "MUTE", "TAKEN", "MAXHP" };
 
         /// <summary>One line per verb: what it does, and who can use it.</summary>
         public static readonly IReadOnlyList<(string Verb, string Kind, string Does, string Owners)> Verbs = new[]
@@ -52,6 +52,11 @@ namespace RPGGame.Combat.Rules
             ("EXEMPT", "passive", "a miss does not end STREAK / COMBO", "items, skills"),
             ("COUNTAS", "triggered", "a combat event also counts as another (one hop)", "items, skills"),
             ("DROP / MINTBONUS / POTENCY", "passive", "loot material share / +n per mint / DoT strength", "items, skills"),
+            ("PURGE", "triggered", "`PURGE store n|all`: takes up to n of a status or resource off the target", "all"),
+            ("STEAL", "triggered", "`STEAL store n|all`: takes it off the target and adds what it took to you", "all"),
+            ("PASS", "triggered", "`PASS store n|all`: moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY)", "all"),
+            ("TAKEN", "passive", "`TAKEN -n%`: damage you take from hits and damage-over-time ticks is n% lower (+n% = more)", "items, skills, enemies, rooms"),
+            ("MAXHP", "passive", "`MAXHP n | n%`: more max HP (flat, or % of your max HP); `GRANT MAXHP n[%] FOR fight|dungeon` raises it for the span and heals what it adds", "items, skills (heroes)"),
         };
 
         /// <summary>Self keys (IF key op n, PER key): what each reads.</summary>
@@ -86,6 +91,7 @@ namespace RPGGame.Combat.Rules
             ("ACTION name / TAG tag / CLASS class / WEAPON type", "this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon"),
             ("PREV tag / NEXT tag", "the swing before this one has the tag / the strip card after this one has it"),
             ("PREFIX tag", "the enemy's spawn prefix"),
+            ("key op key / key op TARGET x", "value against value: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP`, `IF harden>TARGET bleed`, `IF TARGET bleed>=harden`"),
         };
 
         /// <summary>PER sources.</summary>

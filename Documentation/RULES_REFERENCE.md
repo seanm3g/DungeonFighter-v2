@@ -55,6 +55,8 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONLETHAL | Defense | each time a blow would drop you to 0 HP (a rule that fires keeps you at 1 HP) | no |
 | ONFIGHTEND | Time | at the end of each fight you win | no |
 | ONROOMENTER | Time | each room you enter, before its fight | no |
+| ONTICK | Hit | each time a poison, burn, acid or bleed on your foe ticks | no |
+| ONTICKTAKEN | Defense | each time a poison, burn, acid or bleed on you ticks | no |
 
 ## Verbs
 
@@ -87,6 +89,11 @@ the same chain, which runs until a rule would fire a second time in it.
 | EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
 | COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
 | DROP / MINTBONUS / POTENCY | passive | loot material share / +n per mint / DoT strength | items, skills |
+| PURGE | triggered | `PURGE store n|all`: takes up to n of a status or resource off the target | all |
+| STEAL | triggered | `STEAL store n|all`: takes it off the target and adds what it took to you | all |
+| PASS | triggered | `PASS store n|all`: moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY) | all |
+| TAKEN | passive | `TAKEN -n%`: damage you take from hits and damage-over-time ticks is n% lower (+n% = more) | items, skills, enemies, rooms |
+| MAXHP | passive | `MAXHP n | n%`: more max HP (flat, or % of your max HP); `GRANT MAXHP n[%] FOR fight|dungeon` raises it for the span and heals what it adds | items, skills (heroes) |
 
 ## Self keys
 
@@ -121,6 +128,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
 | PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
 | PREFIX tag | the enemy's spawn prefix |
+| key op key / key op TARGET x | value against value: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP`, `IF harden>TARGET bleed`, `IF TARGET bleed>=harden` |
 
 ## PER
 

@@ -464,13 +464,20 @@ namespace RPGGame.Combat.Rules
         private static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
         {
             double per = 1.0;
+            // AFTER n (2026-11-29): a line landing from the queue skips its conditions and gates (read when it fired).
+            bool landing = DelayedRules.TakeReplay(rule);
             if (source is Character self && rule.Verb is not ("NEXT" or "BUFF"))
             {
                 var condTarget = ReferenceEquals(target, source) ? null : target;
-                if (!CrossWires.ConditionsHold(self, condTarget, rule, 0, evt, action))
+                if (!landing && !CrossWires.ConditionsHold(self, condTarget, rule, 0, evt, action))
                     return false;
-                if (!CrossWires.PassesGates(self, rule))
+                if (!landing && !CrossWires.PassesGates(self, rule))
                     return false;
+                if (!landing && rule.After > 0)
+                {
+                    DelayedRules.Queue(self, rule, () => Fire(rule, action, evt, source, target, new List<string>()));
+                    return true;
+                }
                 // SWING applies its own PER.
                 if (rule.Per != null && rule.Verb != "SWING")
                 {
@@ -561,6 +568,8 @@ namespace RPGGame.Combat.Rules
                     Mutes.Add(muted, rule.Store, rule.Scope);
                     return true;
                 }
+                case "PURGE" or "STEAL" or "PASS":
+                    return CrossWires.MoveStore(source, target, rule, per);
                 case "ADD":
                     return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
             }

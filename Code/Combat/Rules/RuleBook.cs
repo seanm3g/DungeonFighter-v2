@@ -82,6 +82,8 @@ namespace RPGGame.Combat.Rules
             public IReadOnlyList<RuleEntry> Entries = Array.Empty<RuleEntry>();
             /// <summary>Some entry is a passive MUTE line (the foe's book is filtered while it holds).</summary>
             public bool HasMute;
+            /// <summary>Some entry is a passive MAXHP line (2026-11-29).</summary>
+            public bool HasMaxHp;
         }
 
         private static readonly ConditionalWeakTable<Character, Book> _books = new();
@@ -110,6 +112,13 @@ namespace RPGGame.Combat.Rules
             return _books.TryGetValue(hero, out book) && book.HasMute;
         }
 
+        /// <summary>True when <paramref name="hero"/>'s book has a passive MAXHP line (the book is current).</summary>
+        public static bool HasMaxHp(Character hero)
+        {
+            Raw(hero);
+            return _books.TryGetValue(hero, out var book) && book.HasMaxHp;
+        }
+
         /// <summary>The book with nothing muted.</summary>
         public static IReadOnlyList<RuleEntry> Raw(Character hero)
         {
@@ -122,6 +131,7 @@ namespace RPGGame.Combat.Rules
             {
                 book.Entries = Build(hero);
                 book.HasMute = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MUTE");
+                book.HasMaxHp = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MAXHP");
                 book.Signature = sig;
             }
             finally

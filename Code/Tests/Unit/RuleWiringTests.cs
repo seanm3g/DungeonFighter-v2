@@ -50,6 +50,11 @@ namespace RPGGame.Tests.Unit
             TestMute();
             TestEnemyGrants();
             TestTargetsAndFlowEvents();
+            TestMoveVerbs();
+            TestTakenAndTicks();
+            TestAfterDelay();
+            TestMaxHp();
+            TestValueConditions();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -708,6 +713,174 @@ namespace RPGGame.Tests.Unit
                 && !RuleCapabilities.EventReachable(RuleOwnerKind.Enemy, "ONFIGHTEND")
                 && RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONEACHHIT"),
                 "cards hear ONEACHHIT, not ONLETHAL; enemies do not hear ONFIGHTEND");
+        }
+
+        private static void TestMoveVerbs()
+        {
+            TestBase.SetCurrentTestName(nameof(TestMoveVerbs));
+            (Character hero, Enemy foe) Pair(string name, string rule)
+            {
+                var h = Hero(name);
+                var f = Foe("Goblin");
+                HeroEventHub.SetTarget(h, f);
+                Wear(h, rule);
+                return (h, f);
+            }
+            var (purger, p) = Pair("Purger", "ONFIGHTEND -> PURGE harden all");
+            Stores.Add(p, "harden", 3);
+            HeroEventHub.Raise(purger, "ONFIGHTEND");
+            Ok(Stores.Get(p, "harden") == 0, "PURGE harden all strips the target's harden");
+
+            var (stealer, s) = Pair("Stealer", "ONFIGHTEND -> STEAL harden 2");
+            Stores.Add(s, "harden", 3);
+            int h0 = Stores.Get(stealer, "harden");
+            HeroEventHub.Raise(stealer, "ONFIGHTEND");
+            Ok(Stores.Get(s, "harden") == 1 && Stores.Get(stealer, "harden") - h0 == 2, "STEAL harden 2 moves two from the target to you");
+
+            var (passer, v) = Pair("Passer", "ONFIGHTEND -> PASS bleed 2");
+            Stores.Add(passer, "bleed", 3);
+            int vb0 = Stores.Get(v, "bleed");
+            HeroEventHub.Raise(passer, "ONFIGHTEND");
+            Ok(Stores.Get(passer, "bleed") == 1 && Stores.Get(v, "bleed") - vb0 == 2, "PASS bleed 2 moves your bleed onto the target");
+
+            var immune = Foe("Golem", "WHILE -> IMMUNE bleed");
+            var passer2 = Hero("Passer2");
+            HeroEventHub.SetTarget(passer2, immune);
+            Wear(passer2, "ONFIGHTEND -> PASS bleed 2");
+            Stores.Add(passer2, "bleed", 2);
+            HeroEventHub.Raise(passer2, "ONFIGHTEND");
+            Ok(Stores.Get(immune, "bleed") == 0, "PASS respects IMMUNE");
+
+            var drained = Hero("Drained");
+            var leech = Foe("Leech", "ONENEMYACT -> STEAL focus 1");
+            HeroEventHub.SetTarget(leech, drained);
+            Stores.Add(drained, "focus", 2);
+            int d0 = Stores.Get(drained, "focus");
+            EnemyRules.OnFoeAct(leech);
+            Ok(Stores.Get(drained, "focus") == d0 - 1, "an enemy's STEAL focus drains the hero's focus");
+            Ok(RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "STEAL", passive: false)
+                && RuleCapabilities.VerbAllowed(RuleOwnerKind.Action, "PURGE", passive: false),
+                "enemies and cards may use STEAL / PURGE");
+            Ok(CrossWireRule.Parse("ONKILL -> PURGE harden 0") == null && CrossWireRule.Parse("ONKILL -> STEAL harden 1 PER RAGE") == null,
+                "PURGE 0, or PER on a move verb, do not parse");
+        }
+
+        private static void TestTakenAndTicks()
+        {
+            TestBase.SetCurrentTestName(nameof(TestTakenAndTicks));
+            var hero = Hero("Tough");
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            HeroEventHub.SetTarget(foe, hero);
+            Wear(hero, "WHILE -> TAKEN -25%");
+            Ok(CrossWires.ScaleTaken(hero, foe, 100) == 75, "TAKEN -25%: a 100-damage hit lands for 75");
+            Ok(TickEvents.Scale(hero, 40) == 30, "TAKEN also cuts damage-over-time ticks");
+            var shell = Foe("Shell", "WHILE IF HP<50 -> TAKEN -50%");
+            Ok(CrossWires.ScaleTaken(shell, hero, 100) == 100, "an enemy's TAKEN waits for its condition");
+            shell.CurrentHealth = shell.GetEffectiveMaxHealth() / 3;
+            Ok(CrossWires.ScaleTaken(shell, hero, 100) == 50, "an enemy's WHILE IF HP<50 -> TAKEN -50% halves hits below half HP");
+
+            var ticker = Hero("Ticker");
+            var bleeder = Foe("Goblin");
+            HeroEventHub.SetTarget(ticker, bleeder);
+            HeroEventHub.SetTarget(bleeder, ticker);
+            Wear(ticker, "ONTICK:bleed -> ADD focus 1; ONTICK IF DEALT>=10 -> ADD fortify 1");
+            int f0 = Stores.Get(ticker, "focus"), fo0 = Stores.Get(ticker, "fortify");
+            TickEvents.Ticked(bleeder, "bleed", 5);
+            TickEvents.Ticked(bleeder, "burn", 12);
+            Ok(Stores.Get(ticker, "focus") - f0 == 1, "ONTICK:bleed hears a bleed tick on your foe, not a burn");
+            Ok(Stores.Get(ticker, "fortify") - fo0 == 1, "DEALT reads the tick's damage");
+
+            var sufferer = Hero("Sufferer");
+            HeroEventHub.SetTarget(sufferer, Foe("Goblin"));
+            Wear(sufferer, "ONTICKTAKEN -> ADD harden 1");
+            int s0 = Stores.Get(sufferer, "harden");
+            TickEvents.Ticked(sufferer, "poison", 3);
+            Ok(Stores.Get(sufferer, "harden") - s0 == 1, "ONTICKTAKEN hears a tick on you");
+            Ok(!RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONTICK"), "cards do not hear ticks (off their swing)");
+        }
+
+        private static void TestAfterDelay()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAfterDelay));
+            var hero = Hero("Patient");
+            HeroEventHub.SetTarget(hero, Foe("Goblin"));
+            CrossWires.ResetFight(hero);
+            HeroEventHub.ResetFight(hero);
+            Wear(hero, "ONFIGHTEND AFTER 2 -> ADD focus 1");
+            int f0 = Stores.Get(hero, "focus");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(hero, "focus") == f0 && DelayedRules.PendingCount(hero) == 1, "AFTER 2: nothing lands at once");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok(Stores.Get(hero, "focus") == f0, "AFTER 2: not after one turn");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok(Stores.Get(hero, "focus") - f0 == 1 && DelayedRules.PendingCount(hero) == 0, "AFTER 2: lands at the start of the second turn");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            CrossWires.ResetFight(hero);
+            Ok(DelayedRules.PendingCount(hero) == 0, "a new fight drops what has not landed");
+
+            var carder = Hero("Carder");
+            HeroEventHub.SetTarget(carder, Foe("Goblin"));
+            CrossWires.ResetFight(carder);
+            HeroEventHub.ResetFight(carder);
+            var slow = Card("SLOW FUSE", "ONGAIN:harden AFTER 1 -> ADD focus 1");
+            int c0 = Stores.Get(carder, "focus");
+            using (ActionRules.BeginSwing(carder, slow))
+                Stores.Add(carder, "harden", 1);
+            Ok(Stores.Get(carder, "focus") == c0 && DelayedRules.PendingCount(carder) == 1, "a card's AFTER line waits too");
+            HeroEventHub.OnHeroTurnStart(carder);
+            Ok(Stores.Get(carder, "focus") - c0 == 1, "and lands on the holder's next turn");
+            Ok(CrossWireRule.Parse("WHILE AFTER 1 -> DAMAGE 5") == null && CrossWireRule.Parse("ONKILL AFTER 0 -> ADD focus 1") == null,
+                "AFTER on a passive line, or AFTER 0, do not parse");
+            CrossWires.ResetFight(carder);
+        }
+
+        private static void TestMaxHp()
+        {
+            TestBase.SetCurrentTestName(nameof(TestMaxHp));
+            var hero = Hero("Big");
+            int m = hero.GetEffectiveMaxHealth();
+            Wear(hero, "WHILE -> MAXHP 50");
+            Ok(hero.GetEffectiveMaxHealth() == m + 50, $"WHILE -> MAXHP 50 adds 50 max HP ({m} -> {hero.GetEffectiveMaxHealth()})");
+            Wear(hero, "WHILE -> MAXHP 10%");
+            Ok(hero.GetEffectiveMaxHealth() == m + 50 + (int)Math.Round(m * 0.1), "MAXHP 10% adds a tenth of max HP");
+            Wear(hero, "WHILE IF HP<50 -> MAXHP 20");
+            Ok(hero.GetEffectiveMaxHealth() == m + 50 + (int)Math.Round(m * 0.1), "an HP condition on MAXHP reads without looping");
+
+            var grown = Hero("Grown");
+            CrossWires.ResetFight(grown);
+            HeroEventHub.SetTarget(grown, Foe("Goblin"));
+            Wear(grown, "ONFIGHTEND -> GRANT MAXHP 30 FOR fight");
+            int g = grown.GetEffectiveMaxHealth();
+            grown.CurrentHealth = g - 40;
+            HeroEventHub.Raise(grown, "ONFIGHTEND");
+            Ok(grown.GetEffectiveMaxHealth() == g + 30 && grown.CurrentHealth == g - 10, "GRANT MAXHP 30 raises the cap and heals the 30");
+            CrossWires.ResetFight(grown);
+            Ok(grown.GetEffectiveMaxHealth() == g, "the fight's grant ends with the fight");
+            Ok(CrossWireRule.Parse("ONKILL -> GRANT MAXHP 10 FOR rolls 1") == null && CrossWireRule.Parse("ONKILL -> MAXHP 10") == null,
+                "MAXHP grants need FOR fight|dungeon; MAXHP alone is passive");
+            Ok(Foe("Giant", "WHILE -> MAXHP 50").GetEffectiveMaxHealth() == Foe("Goblin").GetEffectiveMaxHealth(),
+                "enemy max HP stays spawn data");
+        }
+
+        private static void TestValueConditions()
+        {
+            TestBase.SetCurrentTestName(nameof(TestValueConditions));
+            var hero = Hero("Compare");
+            var foe = Foe("Goblin");
+            bool Holds(string line) => CrossWires.ConditionsHold(hero, foe, CrossWireRule.Parse(line, "t")!);
+            Ok(CrossWireRule.Parse("ONCONNECT IF HP<TARGET HP -> ADD focus 1") is { } r && r.Conditions[0].RefSubject == "target"
+                && r.Conditions[0].RefKey == "HP", "IF HP<TARGET HP parses as a value-to-value condition");
+            Ok(!Holds("ONCONNECT IF HP<TARGET HP -> ADD focus 1"), "both at full HP: not lower");
+            foe.CurrentHealth = foe.GetEffectiveMaxHealth() / 2;
+            Ok(Holds("ONCONNECT IF HP>TARGET HP -> ADD focus 1"), "your HP % above the target's");
+            Stores.Add(hero, "harden", 2);
+            Stores.Add(foe, "bleed", 1);
+            Ok(Holds("ONCONNECT IF harden>TARGET bleed -> ADD focus 1"), "your harden above the target's bleed");
+            Ok(!Holds("ONCONNECT IF TARGET bleed>=harden -> ADD focus 1"), "TARGET x op key reads your store on the right");
+            Ok(Holds("ONCONNECT IF STR>=STR -> ADD focus 1") && Holds("ONCONNECT IF NOT STR>STR -> ADD focus 1"), "self keys on both sides");
+            string text = CrossWires.Describe(CrossWireRule.Parse("ONCONNECT IF HP<TARGET HP -> ADD focus 1", "t")!);
+            Ok(text.Contains("the target's HP"), $"described: {text}");
         }
 
         private static void TestLintClean()

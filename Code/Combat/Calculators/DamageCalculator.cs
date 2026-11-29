@@ -426,6 +426,9 @@ namespace RPGGame.Combat.Calculators
             // Enemy prefixes that change damage taken (Skeleton / Ghost by weapon type, Frozen brittle).
             if (target is Enemy affixTarget && affixTarget.Affixes.Count > 0)
                 totalDamage = (int)Math.Round(totalDamage * EnemyAffixRuntime.DamageTakenMultiplier(affixTarget, attacker));
+            // Passive TAKEN lines on the defender (2026-11-29): TAKEN -20% = 20% less damage taken.
+            if (target is Character takenBy && !ReferenceEquals(takenBy, attacker))
+                totalDamage = CrossWires.ScaleTaken(takenBy, attacker, totalDamage);
 
             if (_sequenceTrace != null)
                 _sequenceTrace.BeforeArmor = totalDamage;

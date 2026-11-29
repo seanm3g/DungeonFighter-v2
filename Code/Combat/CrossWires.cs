@@ -29,6 +29,11 @@ namespace RPGGame
         /// <summary>OR alternatives (2026-11-28): the clause holds when it or any alternative holds. OR binds tighter than
         /// AND: <c>IF A OR B AND C</c> = (A or B) and C.</summary>
         public List<RuleCondition>? Or { get; set; }
+        /// <summary>Value-to-value comparison (2026-11-29): the right side is another value instead of a number:
+        /// <c>self</c> (a self key or store, <c>IF STR&gt;AGI</c>, <c>IF harden&gt;=FULLEST</c>) or <c>target</c>
+        /// (<c>IF HP&lt;TARGET HP</c>, <c>IF harden&gt;TARGET bleed</c>). Null = compare with <see cref="Value"/>.</summary>
+        public string? RefSubject { get; init; }
+        public string? RefKey { get; init; }
 
         /// <summary>True for ACTION / TAG / CLASS: the condition reads the hero's swing, so it only holds when one is known.</summary>
         public bool ReadsAction => Subject is "action" or "tag" or "class" || Or?.Any(o => o.ReadsAction) == true;
@@ -112,6 +117,9 @@ namespace RPGGame
         /// <summary>APPLY ... ALL | RANDOM | LOWEST (2026-11-28): every living enemy in the room, a random one, or the one
         /// with the lowest HP %, instead of the current target.</summary>
         public string? TargetMode { get; set; }
+        /// <summary>AFTER n (2026-11-29): the effect lands n of its holder's turns after the rule fires (conditions and gates
+        /// are read when it fires; the fight's end drops what has not landed).</summary>
+        public int After { get; set; }
         /// <summary>NEXT: how many of your next rolls get the bonus (FOR n).</summary>
         public int Turns { get; init; } = 1;
         /// <summary>CASH payout (<c>DAMAGE</c>, <c>HEAL</c>, an attribute or a store id), from <c>INTO x</c>.</summary>
@@ -157,7 +165,11 @@ namespace RPGGame
         /// <summary>Triggered verbs. SPEND store n|all takes from a store (raising ONCASH); NEXTROLL n makes your next natural
         /// roll that face (2026-11-18).</summary>
         public static readonly string[] TriggeredVerbs =
-            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE", "AMPLIFY", "CHARGE", "RANK", "MUTE" };
+            { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE", "AMPLIFY", "CHARGE", "RANK", "MUTE",
+              // 2026-11-29: take a status or resource off the target (PURGE), take it for yourself (STEAL), move yours onto them (PASS).
+              "PURGE", "STEAL", "PASS" };
+        /// <summary>PURGE / STEAL / PASS: the store-moving verbs (2026-11-29).</summary>
+        public static readonly string[] MoveVerbs = { "PURGE", "STEAL", "PASS" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
         public static readonly string[] StripOps =
             { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable" };
@@ -168,7 +180,9 @@ namespace RPGGame
         /// material): that share of armor drops take that material. MINTBONUS who n: +n to each mint of that currency
         /// (a keyword, a material, or a class tag for its three materials).</summary>
         public static readonly string[] PassiveStats =
-            { "DAMAGE", "ARMOR", "SPEED", "HIT", "COMBO", "CRIT", "POTENCY", "AMP", "MULTIHIT", "STR", "AGI", "TEC", "INT", "DROP", "MINTBONUS" };
+            { "DAMAGE", "ARMOR", "SPEED", "HIT", "COMBO", "CRIT", "POTENCY", "AMP", "MULTIHIT", "STR", "AGI", "TEC", "INT", "DROP", "MINTBONUS",
+              // 2026-11-29: damage you take (TAKEN -20% = 20% less), max HP (MAXHP n = flat, n% = of your max HP).
+              "TAKEN", "MAXHP" };
         /// <summary>Passive attribute stats (folded into the effective attribute getters).</summary>
         public static readonly string[] AttributeStats = { "STR", "AGI", "TEC", "INT" };
         /// <summary>What NEXT can grant on your next roll(s).</summary>
@@ -235,7 +249,7 @@ namespace RPGGame
             var left = spec[..arrow].Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList();
             var right = spec[(arrow + 2)..].Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList();
             string oncePer = "fight";
-            int cooldown = 0, limit = 0;
+            int cooldown = 0, limit = 0, after = 0;
             string? targetMode = null;
             bool extra = false;
             for (int i = 1; i < left.Count && !left[i].Equals("IF", StringComparison.OrdinalIgnoreCase); i++)
@@ -249,11 +263,11 @@ namespace RPGGame
                     left.RemoveRange(i + 1, 2);
                     extra = true;
                 }
-                else if (w is "COOLDOWN" or "LIMIT")
+                else if (w is "COOLDOWN" or "LIMIT" or "AFTER")
                 {
                     if (i + 1 >= left.Count || !int.TryParse(left[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) || n < 1)
                         return null;
-                    if (w == "COOLDOWN") cooldown = n; else limit = n;
+                    if (w == "COOLDOWN") cooldown = n; else if (w == "LIMIT") limit = n; else after = n;
                     left.RemoveRange(i, 2);
                     i--;
                     extra = true;
@@ -274,6 +288,7 @@ namespace RPGGame
             rule.OncePer = oncePer;
             rule.Cooldown = cooldown;
             rule.Limit = limit;
+            rule.After = after;
             rule.TargetMode = targetMode;
             rule.Text = spec.Trim();
             return rule;
@@ -501,9 +516,9 @@ namespace RPGGame
             // [IFTAG tag] | STAT n, each optionally followed by PER <source> [n].
             string store = "";
             int amountAt = 1;
-            if (verb == "SPEND")
+            if (verb is "SPEND" or "PURGE" or "STEAL" or "PASS")
             {
-                // SPEND store n|all: no PER, no FOR.
+                // SPEND store n|all: no PER, no FOR. PURGE / STEAL / PASS take the same shape (2026-11-29).
                 if (right.Length != 3)
                     return null;
                 double n = SpendAllAmount;
@@ -549,6 +564,13 @@ namespace RPGGame
                     When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
                     Verb = verb, Store = colon > 0 ? head + op[colon..] : head, Amount = n, Source = source, Text = spec.Trim()
                 };
+            }
+            if (verb == "MAXHP" && passive)
+            {
+                // WHILE -> MAXHP n | n% (2026-11-29): flat max HP, or % of your max HP before rules.
+                if (right.Length != 2 || !TryAmount(right[1], out double hpv, out bool hpPct) || hpv == 0)
+                    return null;
+                return new CrossWireRule { When = "WHILE", Conditions = conds, Verb = verb, Store = verb, Amount = hpv, Percent = hpPct, Source = source, Text = spec.Trim() };
             }
             if (verb == "GRANT")
                 return ParseGrant(left[0], every, once, chance, conds, right, source, spec);
@@ -667,8 +689,8 @@ namespace RPGGame
                     return null;
             }
 
-            var firstStore = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
-            var firstTarget = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
+            var firstStore = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
+            var firstTarget = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
             return new CrossWireRule
             {
                 When = passive ? "WHILE" : left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
@@ -689,7 +711,7 @@ namespace RPGGame
             Verb = Verb, Store = Store, Amount = Amount * scale, Percent = Percent, Scope = Scope,
             PerTargetStatus = PerTargetStatus, Per = Per, Turns = Turns, Shape = Shape, IfTag = IfTag, Flat = Flat, Timing = Timing, Into = Into,
             Source = Source, Text = Text, Scale = scale,
-            OncePer = OncePer, Cooldown = Cooldown, Limit = Limit, TargetMode = TargetMode
+            OncePer = OncePer, Cooldown = Cooldown, Limit = Limit, TargetMode = TargetMode, After = After
         };
 
         /// <summary>
@@ -774,7 +796,9 @@ namespace RPGGame
                              || shape == "charge" || (span == "slots" && (shape != null || ifTag != null));
             if (!timed && (anyTiming || shape != null || ifTag != null))
                 return null;
-            if (span == "swing" ? !SwingStats.Contains(stat) : !NextStats.Contains(stat))
+            // GRANT MAXHP n[%] FOR fight|dungeon (2026-11-29): more max HP for the span (you gain the HP too).
+            if (stat == "MAXHP" ? span is not ("fight" or "dungeon") || amount <= 0 || per != null
+                : span == "swing" ? !SwingStats.Contains(stat) : !NextStats.Contains(stat))
                 return null;
 
             string verb = span switch { "swing" => "SWING", "fight" or "dungeon" => "BUFF", _ => "NEXT" };
@@ -785,8 +809,8 @@ namespace RPGGame
                     PerSlot = perSlot, UntilMiss = untilMiss
                 }
                 : null;
-            var firstStore = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
-            var firstTarget = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
+            var firstStore = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
+            var firstTarget = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
             return new CrossWireRule
             {
                 When = when, Every = every, Once = once, Chance = chance, Conditions = conds,
@@ -904,13 +928,47 @@ namespace RPGGame
                 var m = Compare.Match(body);
                 if (m.Success)
                     return new RuleCondition { Subject = "target", Key = KeyOf(m.Groups[1].Value), Op = m.Groups[2].Value, Value = Num(m.Groups[3].Value) };
+                var tr = RefCompare.Match(body);
+                if (tr.Success)
+                    return RefCondition(t, ref i, "target", tr);
                 return new RuleCondition { Subject = "target", Key = body.ToLowerInvariant() };
             }
             var c = Compare.Match(t[i]);
             if (!c.Success)
-                return null;
+            {
+                // Value-to-value (2026-11-29): IF STR>AGI, IF HP<TARGET HP, IF harden>TARGET bleed.
+                var r = RefCompare.Match(t[i]);
+                if (!r.Success)
+                    return null;
+                i++;
+                return RefCondition(t, ref i, "self", r);
+            }
             i++;
             return new RuleCondition { Subject = "self", Key = KeyOf(c.Groups[1].Value), Op = c.Groups[2].Value, Value = Num(c.Groups[3].Value) };
+        }
+
+        private static readonly Regex RefCompare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)([A-Za-z_][A-Za-z0-9_:\-]*)$", RegexOptions.Compiled);
+
+        /// <summary>The right side of a value-to-value comparison: a self key or store, or <c>TARGET x</c> (the next token).</summary>
+        private static RuleCondition? RefCondition(string[] t, ref int i, string subject, Match m)
+        {
+            string left = m.Groups[1].Value, refWord = m.Groups[3].Value;
+            string key = subject == "target" && !left.Equals("HP", StringComparison.OrdinalIgnoreCase) ? left.ToLowerInvariant() : KeyOf(left);
+            if (subject == "target" && left.Equals("HP", StringComparison.OrdinalIgnoreCase))
+                key = "HP";
+            if (refWord.Equals("TARGET", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i >= t.Length)
+                    return null;
+                string tk = t[i];
+                i++;
+                return new RuleCondition
+                {
+                    Subject = subject, Key = key, Op = m.Groups[2].Value,
+                    RefSubject = "target", RefKey = tk.Equals("HP", StringComparison.OrdinalIgnoreCase) ? "HP" : tk.ToLowerInvariant()
+                };
+            }
+            return new RuleCondition { Subject = subject, Key = key, Op = m.Groups[2].Value, RefSubject = "self", RefKey = KeyOf(refWord) };
         }
 
         /// <summary>Self keys upper-case (TECH = TEC); status ids lower-case; mints keep their spelling (RAGE).</summary>
@@ -1243,6 +1301,7 @@ namespace RPGGame
             _dungeonCharges.Remove(hero);
             _dungeonOnce.Remove(hero);
             Mutes.ResetDungeon(hero);
+            MaxHpBonus.ResetDungeon(hero);
             RuleBook.Invalidate(hero);
         }
 
@@ -1317,6 +1376,8 @@ namespace RPGGame
             _lastRolls.Remove(hero);
             Stores.ResetFightCounters(hero);
             Mutes.ResetFight(hero);
+            DelayedRules.ResetFight(hero);
+            MaxHpBonus.ResetFight(hero);
         }
 
         private static readonly ConditionalWeakTable<Character, StrongBox<int>> _lastRolls = new();
@@ -1398,10 +1459,33 @@ namespace RPGGame
             var target = takeHit ? evt?.Source ?? HeroEventHub.CurrentTarget(hero) : evt?.Target ?? HeroEventHub.CurrentTarget(hero);
             if (ReferenceEquals(target, hero))
                 target = HeroEventHub.CurrentTarget(hero);
-            if (!ConditionsHold(hero, target, rule, eventAmount, evt))
-                return false;
-            if (!PassesGates(hero, rule))
-                return false;
+            if (!DelayedRules.TakeReplay(rule))
+            {
+                if (!ConditionsHold(hero, target, rule, eventAmount, evt))
+                    return false;
+                if (!PassesGates(hero, rule))
+                    return false;
+                // AFTER n (2026-11-29): the effect lands n of the holder's turns from now.
+                if (rule.After > 0)
+                {
+                    var owner = _firingOwner;
+                    DelayedRules.Queue(hero, rule, () =>
+                    {
+                        var previous = _firingOwner;
+                        _firingOwner = owner;
+                        try
+                        {
+                            using var context = WithEvent(eventAmount, null);
+                            return Fire(hero, rule, eventAmount, evt, takeHit);
+                        }
+                        finally
+                        {
+                            _firingOwner = previous;
+                        }
+                    });
+                    return true;
+                }
+            }
 
             // SPEND and NEXTROLL read their written number (no rank scaling, PER or crit amplification).
             double written = rule.Scale > 0 ? rule.Amount / rule.Scale : rule.Amount;
@@ -1474,6 +1558,8 @@ namespace RPGGame
                     HeroEventHub.OnCash(hero, rule.Store, spent);
                 return spent > 0;
             }
+            if (rule.Verb is "PURGE" or "STEAL" or "PASS")
+                return MoveStore(hero, target, rule, AmplifyFor(hero, _firingOwner));
 
             double perFactor = rule.Per == null ? 1.0 : PerValue(hero, target, rule.Per, eventAmount, evt, evt?.Action);
             if (perFactor <= 0)
@@ -1516,6 +1602,8 @@ namespace RPGGame
                     ActionUtilities.ApplyDamage(target, dmg);
                     return true;
                 }
+                case "BUFF" when rule.Store == "MAXHP":
+                    return MaxHpBonus.Grant(hero, amount, rule.Percent, rule.Scope);
                 case "NEXT" when rule.Scope == "slots":
                     return DepositSlots(hero, rule, amount, evt);
                 case "NEXT":
@@ -1953,15 +2041,23 @@ namespace RPGGame
                     double v = c.Key == "HP"
                         ? HealthPercent(target)
                         : Stores.Get(target, c.Key.ToLowerInvariant());
-                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, c.Value);
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
                 }
                 default:
                 {
                     double v = SelfValue(hero, c.Key, eventAmount, evt, action);
-                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, c.Value);
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
                 }
             }
         }
+
+        /// <summary>The number a condition compares with: its written value, or the value it names (2026-11-29). A
+        /// <c>TARGET x</c> right side with no target reads 0.</summary>
+        private static double RightSide(Character hero, Actor? target, RuleCondition c, int eventAmount, CombatEvent? evt, Action? action) =>
+            c.RefKey == null ? c.Value
+            : c.RefSubject == "target"
+                ? target == null ? 0 : c.RefKey == "HP" ? HealthPercent(target) : Stores.Get(target, c.RefKey)
+                : SelfValue(hero, c.RefKey, eventAmount, evt, action);
 
         /// <summary>1-based strip slot of <paramref name="action"/> (else the hero's current combo slot); 0 with no strip.</summary>
         /// <summary>Strip slots after this action's (0 = the finisher; -1 with no strip).</summary>
@@ -2295,6 +2391,57 @@ namespace RPGGame
             return sum;
         }
 
+        /// <summary>Damage <paramref name="defender"/> takes after its passive TAKEN lines (2026-11-29; -n% = n% less). Read
+        /// against the attacker (TARGET conditions); never below 0.</summary>
+        public static int ScaleTaken(Character defender, Actor? attacker, int damage)
+        {
+            if (damage <= 0)
+                return damage;
+            double pct = Passive(defender, "TAKEN", attacker);
+            if (pct == 0)
+                return damage;
+            return Math.Max(0, (int)Math.Round(damage * Math.Max(0, 1 + pct / 100.0)));
+        }
+
+        [ThreadStatic] private static int _maxHpDepth;
+
+        /// <summary>
+        /// Passive MAXHP lines (2026-11-29): flat points and % of max HP, summed separately. Their conditions can read HP %,
+        /// which reads max HP: nested reads leave rule max HP out.
+        /// </summary>
+        public static (double Flat, double Pct) MaxHpPassive(Character hero)
+        {
+            if (_maxHpDepth > 0 || hero is Enemy)
+                return (0, 0);
+            _maxHpDepth++;
+            try
+            {
+                double flat = 0, pct = 0;
+                Actor? target = null;
+                bool resolved = false;
+                foreach (var entry in Combat.Rules.RuleBook.For(hero))
+                {
+                    var rule = entry.Rule;
+                    if (!rule.IsPassive || rule.Verb != "MAXHP" || rule.Conditions.Any(c => c.ReadsAction))
+                        continue;
+                    if (!resolved)
+                    {
+                        target = HeroEventHub.CurrentTarget(hero);
+                        resolved = true;
+                    }
+                    if (!ConditionsHold(hero, target, rule))
+                        continue;
+                    double v = rule.Amount * (rule.Per == null ? 1.0 : PerValue(hero, target, rule.Per)) * AmplifyFor(hero, entry.Owner);
+                    if (rule.Percent) pct += v; else flat += v;
+                }
+                return (flat, pct);
+            }
+            finally
+            {
+                _maxHpDepth--;
+            }
+        }
+
         /// <summary>Flat armor from <c>WHILE -> ARMOR n</c> rules (no %), e.g. <c>ARMOR 1 PER LASTROLL</c>.</summary>
         public static int ArmorFlat(Character? hero) =>
             hero == null ? 0 : (int)Math.Round(SumPassive(hero, "ARMOR", r => !r.Percent));
@@ -2390,6 +2537,41 @@ namespace RPGGame
         }
 
         /// <summary>Statuses rules can put on the target. DoTs add to their intensity (their handlers tick it).</summary>
+        /// <summary>
+        /// PURGE / STEAL / PASS store n|all (2026-11-29): PURGE takes up to n of a status or resource off the target, STEAL
+        /// takes it and adds what it took to you, PASS moves yours onto the target (IMMUNE / resist / CONVERT apply, and it
+        /// raises ONSTATUSAPPLY like APPLY). Losing a store raises ONLOSE / ONWEAROFF through the usual checks. Shared with cards.
+        /// </summary>
+        internal static bool MoveStore(Actor holder, Actor? target, CrossWireRule rule, double amplify = 1)
+        {
+            if (target == null || ReferenceEquals(target, holder))
+                return false;
+            string store = rule.Store.ToLowerInvariant() is var low && Stores.TryGet(low, out _) ? low : rule.Store;
+            int max = rule.Amount >= CrossWireRule.SpendAllAmount ? int.MaxValue : Math.Max(1, RoundUnits(rule.Amount * amplify));
+            switch (rule.Verb)
+            {
+                case "PURGE":
+                    return Stores.Spend(target, store, max) > 0;
+                case "STEAL":
+                {
+                    int took = Stores.Spend(target, store, max);
+                    if (took <= 0)
+                        return false;
+                    Stores.Add(holder, store, took);
+                    return true;
+                }
+                default:
+                {
+                    int gave = Stores.Spend(holder, store, max);
+                    if (gave <= 0)
+                        return false;
+                    int added = Stores.Add(target, store, gave);
+                    HeroEventHub.OnRuleApplied(holder, target, store, added);
+                    return true;
+                }
+            }
+        }
+
         private static void ApplyToTarget(Actor? target, string status, int n)
         {
             if (target == null)
@@ -2497,7 +2679,10 @@ namespace RPGGame
             string when = TriggerEvents.Label(rule.When) ?? rule.When;
             var gates = new List<string>();
             if (rule.Every > 1) gates.Add($"every {rule.Every}");
-            if (rule.Once) gates.Add("first each fight");
+            if (rule.Once) gates.Add(rule.OncePer == "fight" ? "first each fight" : $"once per {rule.OncePer}");
+            if (rule.Cooldown > 0) gates.Add($"then waits {rule.Cooldown} turn{(rule.Cooldown == 1 ? "" : "s")}");
+            if (rule.Limit > 0) gates.Add($"{rule.Limit} times a fight");
+            if (rule.After > 0) gates.Add($"lands {rule.After} turn{(rule.After == 1 ? "" : "s")} later");
             if (rule.Chance > 0 && rule.Chance < 1) gates.Add($"{rule.Chance * 100:0.#}% chance");
             string gate = gates.Count > 0 ? $" ({string.Join(", ", gates)})" : "";
             string amount = rule.Percent ? $"{rule.Amount:0.##}% of it" : $"{rule.Amount:0.##}";
@@ -2523,12 +2708,19 @@ namespace RPGGame
                 "DETONATE" => $"detonates the target's largest status at {rule.Amount:0.#}%",
                 "RELEASE" => $"every queued buff lands on this action at +{rule.Amount:0.#}%",
                 "REFLECT" => (rule.Flat ? $"deal {rule.Amount:0.##} damage back" : $"deal {rule.Amount:0.##}% of it back") + per,
+                "BUFF" when rule.Store == "MAXHP" => $"+{rule.Amount:0.##}{(rule.Percent ? "%" : "")} max HP for the {rule.Scope}",
                 "BUFF" => $"+{rule.Amount:0.##} {rule.Store.ToUpperInvariant()}{per} for the {rule.Scope}",
                 "NEXT" => DescribeNext(rule, per),
                 "NEXTROLL" => $"your next roll is a {rule.Amount / (rule.Scale > 0 ? rule.Scale : 1):0}",
                 "SPEND" => rule.Amount / (rule.Scale > 0 ? rule.Scale : 1) >= CrossWireRule.SpendAllAmount
                     ? $"spend all {rule.Store}"
                     : $"spend {rule.Amount / (rule.Scale > 0 ? rule.Scale : 1):0} {rule.Store}",
+                "PURGE" or "STEAL" or "PASS" => (rule.Verb, rule.Amount >= CrossWireRule.SpendAllAmount ? "all" : $"{rule.Amount:0}") switch
+                {
+                    ("PURGE", var n) => $"remove {n} {rule.Store} from the target",
+                    ("STEAL", var n) => $"take {n} {rule.Store} from the target for yourself",
+                    (_, var n) => $"move {n} {rule.Store} from you onto the target"
+                },
                 _ => $"{amount} {rule.Store}{per} on the target"
             };
             if (rule.Bare && rule.When == "ONCONNECT")
@@ -2554,6 +2746,8 @@ namespace RPGGame
             "AMP" => "AMP",
             "MULTIHIT" => "hits",
             "STR" or "AGI" or "TEC" or "INT" => verb,
+            "TAKEN" => "damage taken",
+            "MAXHP" => "max HP",
             _ => "to crit"
         };
 
@@ -2651,6 +2845,14 @@ namespace RPGGame
         private static string DescribeOne(RuleCondition c)
         {
             string cmp = c.Op.Length == 0 ? "" : $" {c.Op.Replace(">=", "≥").Replace("<=", "≤")} {c.Value:0.##}";
+            if (c.RefKey != null && c.Op.Length > 0)
+            {
+                // Value-to-value (2026-11-29): "your HP < the target's HP", "harden > the target's bleed".
+                string side(string subject, string key) => subject == "target"
+                    ? key == "HP" ? "the target's HP %" : $"the target's {key}"
+                    : key == "HP" ? "your HP %" : $"your {key}";
+                return $"{side(c.Subject, c.Key)} {c.Op.Replace(">=", "≥").Replace("<=", "≤")} {side(c.RefSubject ?? "self", c.RefKey)}";
+            }
             return c.Subject switch
             {
                 "prefix" => $"vs {c.Key}",

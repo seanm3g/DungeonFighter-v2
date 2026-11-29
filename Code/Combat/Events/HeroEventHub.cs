@@ -85,8 +85,8 @@ namespace RPGGame.Combat.Events
         /// <summary>Whether a hub event's amount is damage you dealt, took, or HP you healed.</summary>
         private static string? DirectionOf(string token) => token switch
         {
-            HitEvents.EachHit => "dealt",
-            HitEvents.EachHitTaken or StateEvents.HpBelow or StateEvents.Lethal => "taken",
+            HitEvents.EachHit or TickEvents.Tick => "dealt",
+            HitEvents.EachHitTaken or TickEvents.TickTaken or StateEvents.HpBelow or StateEvents.Lethal => "taken",
             StateEvents.Heal => "healed",
             _ => null
         };
@@ -120,6 +120,8 @@ namespace RPGGame.Combat.Events
         {
             var box = _fightTurns.GetOrCreateValue(hero);
             box.Value++;
+            // AFTER n lines due this turn land now (2026-11-29).
+            Rules.DelayedRules.OnTurnStart(hero);
         }
 
         /// <summary>Hero turn count this fight.</summary>

@@ -76,6 +76,7 @@ namespace RPGGame.Combat.Turn
         {
             var results = new List<string>();
             int damage = ScaleHeroDot(entity, ScaleFoeDot(entity, "bleed", CombatEffectsSimplified.ProcessBleedAfterActorTurn(entity, results)));
+            damage = Events.TickEvents.Scale(entity, damage); // passive TAKEN lines (2026-11-29)
             if (damage > 0)
             {
                 string? barId = HealthBarEntityId.ForActor(entity);
@@ -94,6 +95,7 @@ namespace RPGGame.Combat.Turn
                 if (barId != null)
                     HealthBarDeltaDamageHint.RecordAfterMitigation(barId, 0, 0, 0, damage, damage, actual);
                 ActionEventPublisher.PublishLowHealthThresholdIfCrossed(entity, lowHealthBefore);
+                Events.TickEvents.Ticked(entity, "bleed", actual);
             }
             // Simulations mute combat UI (CombatUiMuteScope); without this check bleed ticks print to stdout headless.
             if (results.Count > 0 && !RPGGame.TurnManager.DisableCombatUIOutput)
@@ -122,6 +124,8 @@ namespace RPGGame.Combat.Turn
                 ScaleFoeDot(entity, "burn", breakdown.BurnDamage),
                 ScaleFoeDot(entity, "acid", breakdown.AcidDamage));
             int damage = breakdown.PoisonDamage + ScaleHeroDot(entity, breakdown.BurnDamage + breakdown.AcidDamage);
+            int requested = damage;
+            damage = Events.TickEvents.Scale(entity, damage); // passive TAKEN lines (2026-11-29)
 
             if (damage > 0)
             {
@@ -153,6 +157,20 @@ namespace RPGGame.Combat.Turn
                         requestedTotal: damage,
                         actualHpLost: actual);
                 ActionEventPublisher.PublishLowHealthThresholdIfCrossed(entity, lowHealthBefore);
+                // ONTICK / ONTICKTAKEN per status, each with its share of the HP lost (2026-11-29).
+                if (actual > 0 && requested > 0)
+                {
+                    double share = (double)actual / requested;
+                    int burnAcid = breakdown.BurnDamage + breakdown.AcidDamage;
+                    int scaledBurnAcid = requested - breakdown.PoisonDamage;
+                    void tick(string status, double raw) => Events.TickEvents.Ticked(entity, status, (int)Math.Round(raw * share));
+                    tick("poison", breakdown.PoisonDamage);
+                    if (burnAcid > 0)
+                    {
+                        tick("burn", scaledBurnAcid * (double)breakdown.BurnDamage / burnAcid);
+                        tick("acid", scaledBurnAcid * (double)breakdown.AcidDamage / burnAcid);
+                    }
+                }
             }
             
             // Simulations mute combat UI (CombatUiMuteScope); without this check DoT ticks print to stdout headless.

@@ -260,7 +260,11 @@ namespace RPGGame
         /// <returns>Effective maximum health</returns>
         public int GetEffectiveMaxHealth()
         {
-            return MaxHealth + character.Equipment.GetEquipmentHealthBonus(character);
+            int max = MaxHealth + character.Equipment.GetEquipmentHealthBonus(character);
+            // MAXHP rules and grants (2026-11-29; heroes only).
+            if (character is not Enemy)
+                max += Combat.Rules.MaxHpBonus.For(character, max);
+            return max;
         }
 
         /// <summary>

@@ -84,13 +84,15 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONLETHAL | a blow would drop you to 0 HP: it resolves at once with you held at 1 HP; if any rule fires you stay up (1 HP plus what the rules heal), else you fall. Packs are left out |
 | ONFIGHTEND | the fight is won (after the last blow, before encounter effects are wiped) |
 | ONROOMENTER | you enter a room, before its fight |
+| ONTICK[:status] | a poison, burn, acid or bleed on your foe ticks (`DEALT` = the tick's damage) |
+| ONTICKTAKEN[:status] | one on you ticks (`TAKEN` = the tick's damage) |
 
 **Per swing and per hit.** Every combat event (ONCONNECT, ONCRITICAL, ONSTATUSAPPLY, ONTAKEHIT, ...) fires once per
 swing, however many hits the card has. ONEACHHIT / ONEACHHITTAKEN are the per-hit layer: each hit is its own chain,
 so `ONEACHHIT -> APPLY bleed 1` lands one bleed per hit. A ward charge on the target blocks a hit before it lands.
 
-Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN, ONSUFFER, ONDODGE, ONEACHHITTAKEN, ONLETHAL, ONFIGHTEND or
-ONROOMENTER (they happen off the card's swing); they do hear ONEACHHIT on their own swing.
+Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN, ONSUFFER, ONDODGE, ONEACHHITTAKEN, ONLETHAL, ONFIGHTEND,
+ONROOMENTER, ONTICK or ONTICKTAKEN (they happen off the card's swing); they do hear ONEACHHIT on their own swing.
 ONGAIN, ONSUFFER, the five state events (ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF) and the arg-only dice events
 are not in Listener affix pools. State events fire only during a fight (between fights heals and HP changes raise
 nothing); ONLOSE / ONWEAROFF are checked after each action and after DoT ticks. `ONBEAT[:n]` reads as `ONTURN EVERY n`.
@@ -98,8 +100,9 @@ nothing); ONLOSE / ONWEAROFF are checked after each action and after DoT ticks. 
 ## 3. Gates
 
 `EVERY n` (every nth firing, per fight), `ONCE` (once a fight), `ONCE PER TURN|SWING|FIGHT|DUNGEON`, `COOLDOWN n`
-(after firing, wait n of your turns), `LIMIT n` (at most n fires a fight), `CHANCE n%`. They can be combined; triggered
-lines only. Enemies count their own turns.
+(after firing, wait n of your turns), `LIMIT n` (at most n fires a fight), `CHANCE n%`, `AFTER n` (the effect lands n of your turns later, at the start of
+that turn, as its own chain; conditions and gates are read when the line fires, and a new fight drops what has not
+landed). They can be combined; triggered lines only, on every owner. Enemies count their own turns.
 
 ## 4. Conditions
 
@@ -111,6 +114,7 @@ lines only. Enemies count their own turns.
 | `TAG tag` / `CLASS class` / `WEAPON type` | the card has (or counts as having) the tag / class; your weapon |
 | `PREV tag` / `NEXT tag` | the swing before this one had the tag / the strip card after this one has it |
 | `PREFIX tag` | the enemy's spawn prefix (undead, giant, ...) |
+| `key op key`, `key op TARGET x`, `TARGET x op key` | one value against another: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP` (HP %), `IF harden>TARGET bleed`, `IF TARGET bleed>=harden` |
 
 Ops: `>= <= > < =`. Conditions join with `AND`; `NOT cond` negates one; `cond OR cond` gives alternatives, and OR binds
 tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) and HP<50).
@@ -159,6 +163,9 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `HEAL n` / `HEAL n%` / `HEAL n HP` | heals n% of max HP / n% of the damage dealt / n flat |
 | `REFLECT n[%]` | deals damage back (% of the hit, or flat) |
 | `SPEND store n\|all` | spends a store (raises ONCASH) |
+| `PURGE store n\|all` | takes up to n of a status or resource off the target |
+| `STEAL store n\|all` | takes it off the target and adds what it took to you (enemies: `STEAL focus 1` drains the hero) |
+| `PASS store n\|all` | moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY) |
 | `GRANT stat n[%] FOR span [k] [timing]` | a bonus later. Spans: `rolls k`, `slots k`, `swing`, `fight`, `dungeon`. Stats: DAMAGE, SPEED, AMP, MULTIHIT, HIT, COMBO, CRIT, ACCURACY, STR, AGI, TEC, INT, WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE, DISADVANTAGE. Timing: `RAMP`, `DECAY`, `CHARGE`, `IFTAG tag`, `PERTAG tag`, `SLOT n\|first\|last`, `SLOTIF cond`, `DELAY n`, `EVERY n`, `PERSLOT`, `UNTILMISS`. `NEXT` and `BUFF` are older spellings (linted). |
 | `SWING stat n%` | this swing's DAMAGE / SPEED / AMP (lands before damage; items and skills on the hit whose event they hear) |
 | `NEXTROLL n` | your next natural roll is n |
@@ -187,10 +194,12 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `DROP who n%`, `MINTBONUS who n`, `POTENCY status n%` | loot material share, +n per mint, DoT strength |
 | `MUTE who` | while the conditions hold (read on the line's holder), the other side's rules of that owner do nothing |
 | `IMMUNE status\|all` | that status does not land on you (no ONSUFFER) |
+| `TAKEN n%` | damage you take from hits and damage-over-time ticks: `TAKEN -20%` = 20% less |
+| `MAXHP n` / `MAXHP n%` | more max HP, flat or % of your max HP (heroes; HP above a cap that drops stays until you take damage). `GRANT MAXHP n[%] FOR fight\|dungeon` raises it for the span and heals what it adds |
 | `CONVERT from [INTO] to` | statuses of that kind you put on someone land as the other (events report what landed) |
 
-TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn items and skills; IMMUNE, CONVERT and
-passive MUTE for items, skills, enemies and rooms.
+TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn items and skills; IMMUNE, CONVERT,
+TAKEN and passive MUTE for items, skills, enemies and rooms; MAXHP for items and skills.
 
 **Prevention stores.** `ward` (each charge blocks one incoming hit) and `resist` (each charge cancels one status the
 other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:ward`.
@@ -247,6 +256,11 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 | Spread | `ONKILL -> APPLY bleed 2 ALL`, `ONCRITICAL -> APPLY expose 1 LOWEST` |
 | Enemy tempo | `ONTURN EVERY 3 -> SWING DAMAGE 50%`, `ONHPBELOW:50 ONCE -> GRANT HIT 2 FOR fight`, `ONTAKEHIT IF harden>=3 -> CASH harden 100` |
 | Flow | `ONROOMENTER -> ADD ward 1`, `ONFIGHTEND -> HEAL 5` |
+| Strip and steal | `ONCRITICAL -> PURGE harden all`, `ONKILL -> STEAL focus 2`, `ONSUFFER:bleed -> PASS bleed 1`; enemy: `ONCONNECT -> STEAL focus 1` |
+| Toughness | `WHILE IF HP<30 -> TAKEN -25%`, `WHILE -> MAXHP 10% PER DISTINCT`, `ONKILL ONCE -> GRANT MAXHP 20 FOR dungeon` |
+| Ticks | `ONTICK:bleed -> HEAL 2 HP`, `ONTICK IF DEALT>=20 -> ADD RAGE 1`, `ONTICKTAKEN:poison -> ADD harden 1` |
+| Delayed | `ONCONNECT AFTER 2 -> APPLY burn 3` (a slow fuse), `ONTAKEHIT AFTER 1 -> HEAL 5` |
+| Compare | `ONCONNECT IF HP<TARGET HP -> GRANT DAMAGE 20% FOR rolls 1` (the underdog), `WHILE IF STR>AGI -> ARMOR 10%`, `ONCONNECT IF harden>TARGET bleed -> APPLY bleed 1` |
 | Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
 
 ## 10. Tools
@@ -327,6 +341,17 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Enemies: SWING, GRANT, CASH / DETONATE (`EnemyBonuses`: next swing or the fight), MUTE, IMMUNE, CONVERT.
 - Bot prices for the new events and verbs. No data uses any of it yet.
 
+**2026-11-29 (the second gap pass).**
+
+- PURGE / STEAL / PASS store n|all on every owner (`CrossWires.MoveStore`); enemies can drain hero resources.
+- Passive TAKEN n% on hits and damage-over-time ticks (`CrossWires.ScaleTaken`, `DamageCalculator`, `StatusEffectProcessor`).
+- ONTICK / ONTICKTAKEN per status (`TickEvents`), each tick its own chain.
+- AFTER n delayed effects on every owner (`DelayedRules`, landing at the holder's turn start).
+- Passive MAXHP n|n% and GRANT MAXHP FOR fight|dungeon for heroes (`MaxHpBonus`, `CharacterHealthManager.GetEffectiveMaxHealth`).
+- Value-to-value conditions (`RuleCondition.RefSubject` / `RefKey`).
+- Describe text for ONCE PER, COOLDOWN, LIMIT and AFTER. Bot prices for the new verbs, passives, events and AFTER. No data
+  uses any of it yet: card snapshots and the L13 sim are unchanged.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
@@ -336,11 +361,11 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
   so they cannot add to a hit already resolved.
 - Enemy lines cannot use STRIP, RELEASE, RANK or AMPLIFY (enemies have no strip, queued buffs, skill tree or gear), nor
-  passives other than DAMAGE / ARMOR / SPEED / HIT / CRIT / IMMUNE / CONVERT / MUTE. Their GRANT / SWING take DAMAGE,
+  passives other than DAMAGE / ARMOR / SPEED / HIT / CRIT / IMMUNE / CONVERT / MUTE / TAKEN; MAXHP is hero-only. Their GRANT / SWING take DAMAGE,
   SPEED, HIT and CRIT only. They do not hear ONROOMSCLEARED, ONFIGHTEND or ONROOMENTER (no enemy is alive then).
   Their base HP, damage, lifesteal, extra actions and the Demon phase are still spawn data.
 - Prevention covers hits and statuses. Damage over time, environment hazards and HP costs are not hits: a ward does not
-  block them. IMMUNE / resist / CONVERT read statuses put on by the other side through a hit or a rule; statuses from
+  block them (TAKEN does cut damage-over-time ticks). IMMUNE / resist / CONVERT read statuses put on by the other side through a hit or a rule; statuses from
   environment actions are not checked.
 - APPLY ALL reaches waiting enemies in the room; whether their statuses last until their fight depends on the fight-start
   reset, which is unchanged.
@@ -348,3 +373,5 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
   COUNTAS is one hop over combat events. Attributes raise ONGAIN only from grants and cash-ins (level-ups and gear
   changes happen between fights).
 - Bot pricing is hand-written per verb; a generic estimate from what a rule does is not built.
+- AFTER reads conditions when the line fires, not when it lands; it lands on the holder's turn start, so an enemy's
+  AFTER line waits for the enemy's turns.

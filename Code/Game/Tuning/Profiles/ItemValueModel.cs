@@ -257,6 +257,10 @@ namespace RPGGame.Tuning.Profiles
                     "AMPLIFY" => amount * ImplicitAmplifyShare * weaponValue, // boosts other owners' rules (2026-11-28)
                     // Prevent / replace / silence (2026-11-28): a small flat worth while it holds.
                     "IMMUNE" or "CONVERT" or "MUTE" => ImplicitGrantShare * stateShare * weaponValue,
+                    // 2026-11-29: damage taken (-n% is worth about as much as +n% damage dealt), max HP (% of max HP, or flat
+                    // points against a ~300 HP hero).
+                    "TAKEN" => -amount * weaponValue,
+                    "MAXHP" => (rule.Percent ? amount : amount / 3.0) * weaponValue * 0.5,
                     "SPEED" => amount * share * weaponValue * ImplicitSpeedShare,
                     "POTENCY" => strip.Any(a => RulesSynergy.Features(a.Name).ContainsKey("fx:" + rule.Store.ToLowerInvariant()))
                         ? amount * weaponValue * ImplicitPotencyShare : 0,
@@ -349,6 +353,8 @@ namespace RPGGame.Tuning.Profiles
                 "ONEACHHITTAKEN" => 0.5,
                 "ONFIGHTEND" or "ONROOMENTER" => 0.05,
                 "ONLETHAL" => 0.02,
+                // 2026-11-29: damage-over-time ticks (about one a turn while a DoT is up).
+                "ONTICK" or "ONTICKTAKEN" => 0.3,
                 _ => 0.2
             };
             if (rule.Every > 1)
@@ -388,8 +394,15 @@ namespace RPGGame.Tuning.Profiles
                 "CHARGE" => ImplicitGrantShare * Math.Max(1, Math.Abs(rule.Amount)),
                 "HEAL" => ImplicitGrantShare * 2,
                 "MUTE" => ImplicitGrantShare * 2,
+                // 2026-11-29: moving stores (a STEAL both takes and gives), more max HP for the fight.
+                "PURGE" or "PASS" => ImplicitGrantShare * Math.Min(3, Math.Max(1, rule.Amount)),
+                "STEAL" => ImplicitGrantShare * 2 * Math.Min(3, Math.Max(1, rule.Amount)),
+                "BUFF" when rule.Store == "MAXHP" => (rule.Percent ? rule.Amount : rule.Amount / 3.0) / 100.0 * ImplicitLastingShare * Span(rule),
                 _ => 0
             };
+            // AFTER n: a later effect is worth a little less.
+            if (rule.After > 0)
+                per *= 0.85;
             if (rule.Verb == "NEXT" && rule.IfTag != null)
                 per *= strip.Count(a => a.Tags?.Any(t => string.Equals(t, rule.IfTag, StringComparison.OrdinalIgnoreCase)) == true) > 0 ? 1 : 0;
             return per * rate * share * state * weaponValue;

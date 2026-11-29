@@ -122,6 +122,9 @@ namespace RPGGame.Combat.Events
             new("ONLETHAL", TriggerEventFamily.Defense, "On lethal blow", "each time a blow would drop you to 0 HP (a rule that fires keeps you at 1 HP)", new[] { "ONWOULDDIE" }, emitted: false, listenable: false),
             new("ONFIGHTEND", TriggerEventFamily.Time, "On fight won", "at the end of each fight you win", new[] { "ONFIGHTWON", "ONVICTORY" }, emitted: false, listenable: false),
             new("ONROOMENTER", TriggerEventFamily.Time, "On room enter", "each room you enter, before its fight", new[] { "ONROOMENTERED" }, emitted: false, listenable: false),
+            // 2026-11-29: damage-over-time ticks (TickEvents). Not in Listener pools.
+            new("ONTICK", TriggerEventFamily.Hit, "On tick", "each time a poison, burn, acid or bleed on your foe ticks", new[] { "ONDOTTICK" }, argLabel: "On {0} tick", emitted: false, listenable: false),
+            new("ONTICKTAKEN", TriggerEventFamily.Defense, "On tick taken", "each time a poison, burn, acid or bleed on you ticks", argLabel: "On {0} tick taken", emitted: false, listenable: false),
         };
 
         private static readonly Dictionary<string, TriggerEventDef> ByToken = BuildIndex();
