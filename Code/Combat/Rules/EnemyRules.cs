@@ -77,6 +77,24 @@ namespace RPGGame.Combat.Rules
         /// <summary>Verbs an enemy's written lines can use (the rest read hero-side systems: grants, swing bonuses, strips).</summary>
         public static readonly string[] EnemyVerbs = { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE" };
 
+        /// <summary>Passive verbs an enemy's <c>WHILE</c> lines can use (2026-11-28): its damage, armor, speed and rolls.</summary>
+        public static readonly string[] EnemyPassiveVerbs = { "DAMAGE", "ARMOR", "SPEED", "HIT", "CRIT" };
+
+        /// <summary>The enemy's turn starts: its written ONTURN lines.</summary>
+        public static void OnTurnStart(Enemy enemy)
+        {
+            if (RuleBook.For(enemy).Count == 0)
+                return;
+            OnEvent(enemy, new CombatEvent(CombatEventType.TurnStarted, enemy) { Target = enemy }, takeHit: false);
+        }
+
+        /// <summary>The hero is about to act against the enemy: its written ONENEMYACT lines.</summary>
+        public static void OnFoeAct(Enemy enemy)
+        {
+            if (RuleBook.For(enemy).Count > 0)
+                RPGGame.Combat.Events.HeroEventHub.Raise(enemy, "ONENEMYACT");
+        }
+
         /// <summary>
         /// The enemy's written rule lines: its affixes' <c>rules</c>, its prefix's, and the room affix's <c>enemyRules</c>, in
         /// that order. They live in the enemy's rule book and fire on its swing events, on taking a hit, on hub events and

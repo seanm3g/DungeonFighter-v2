@@ -88,12 +88,10 @@ namespace RPGGame
             if (character.FortifyArmorBonus is int fortifyBonus && fortifyBonus > 0)
                 max += fortifyBonus;
             max += CrossWires.ArmorFlat(character); // WHILE -> ARMOR n (flat), e.g. Level 2 - Barbarian
-            if (character is not Enemy)
-            {
-                double rulePct = CrossWires.Passive(character, "ARMOR");
-                if (rulePct != 0)
-                    max = Math.Max(0, (int)Math.Round(max * (1.0 + rulePct / 100.0)));
-            }
+            // WHILE -> ARMOR n%: hero rules, and an enemy's written lines (2026-11-28).
+            double rulePct = CrossWires.Passive(character, "ARMOR");
+            if (rulePct != 0)
+                max = Math.Max(0, (int)Math.Round(max * (1.0 + rulePct / 100.0)));
             max = ExposeStatus.ApplyArmorStrip(character, max);
             if (character.AcidArmorReduction > 0)
                 max = Math.Max(0, max - character.AcidArmorReduction);
@@ -124,11 +122,10 @@ namespace RPGGame
         public List<string> TakeDamageWithNotifications(int amount)
         {
             var report = Combat.Analytics.DamageLedger.Report;
-            if (report == null)
-                return TakeDamageCore(amount);
             int before = CurrentHealth;
             var notes = TakeDamageCore(amount);
-            report(character, before - CurrentHealth, Combat.Analytics.DamageLedger.CurrentSource);
+            report?.Invoke(character, before - CurrentHealth, Combat.Analytics.DamageLedger.CurrentSource);
+            Combat.Events.StateEvents.OnHealthChanged(character, before, CurrentHealth); // ONHPBELOW / ONHEAL (2026-11-28)
             return notes;
         }
 
@@ -238,13 +235,15 @@ namespace RPGGame
         {
             if (amount <= 0)
                 return;
+            int before = CurrentHealth;
             if (character is Enemy packEnemy && packEnemy.IsPack && !RPGGame.Tuning.DeveloperSimMode.ContinuePastZeroHp)
             {
                 packEnemy.HealLivingBodies(amount);
                 _currentHealth = packEnemy.PackCurrentHealth;
-                return;
             }
-            CurrentHealth = Math.Min(GetEffectiveMaxHealth(), CurrentHealth + amount);
+            else
+                CurrentHealth = Math.Min(GetEffectiveMaxHealth(), CurrentHealth + amount);
+            Combat.Events.StateEvents.OnHealthChanged(character, before, CurrentHealth); // ONHEAL (2026-11-28)
         }
 
         /// <summary>

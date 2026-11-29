@@ -121,6 +121,7 @@ namespace RPGGame.Actions.Execution
                 IsChainBreak = isChainBreak
             };
             CombatEventBus.Instance.Publish(missEvent);
+            RPGGame.Combat.Events.StateEvents.OnMissed(source, target); // ONDODGE for the one missed (2026-11-28)
             AudioCues.QueueForPunchline(isCriticalMiss ? AudioCue.Combat_CriticalMiss : AudioCue.Combat_Miss);
             return missEvent;
         }

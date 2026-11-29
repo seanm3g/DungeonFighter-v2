@@ -254,6 +254,7 @@ namespace RPGGame.Tuning.Profiles
                 total += rule.Verb.ToUpperInvariant() switch
                 {
                     "DAMAGE" or "AMP" => amount * share * weaponValue,
+                    "AMPLIFY" => amount * ImplicitAmplifyShare * weaponValue, // boosts other owners' rules (2026-11-28)
                     "SPEED" => amount * share * weaponValue * ImplicitSpeedShare,
                     "POTENCY" => strip.Any(a => RulesSynergy.Features(a.Name).ContainsKey("fx:" + rule.Store.ToLowerInvariant()))
                         ? amount * weaponValue * ImplicitPotencyShare : 0,
@@ -302,6 +303,15 @@ namespace RPGGame.Tuning.Profiles
         /// <summary>Share of a base modifier rule's value kept when it also needs fight state (HP, step, slot, target status).</summary>
         private const double ImplicitStateShare = 0.5;
 
+        /// <summary>Share of the boosted rules' worth that AMPLIFY n% adds per 100% (about a third of a piece's value is rules).</summary>
+        public static double ImplicitAmplifyShare { get; set; } = 0.3;
+
+        /// <summary>A triggered RANK / AMPLIFY lasts the rest of the fight: about this many swings' worth per firing.</summary>
+        public static double ImplicitLastingShare { get; set; } = 3.0;
+
+        private static double Span(CrossWireRule rule) =>
+            string.Equals(rule.Scope, "dungeon", StringComparison.OrdinalIgnoreCase) ? 2.0 : 1.0;
+
         /// <summary>Weapon-value share of one replayed card (RETRIGGER / PLAY): about one extra swing, after your next hit.</summary>
         public static double ImplicitReplayShare { get; set; } = 0.8;
 
@@ -327,6 +337,11 @@ namespace RPGGame.Tuning.Profiles
                 "ONMISS" => 0.25,
                 "ONCOMBOEND" => 0.15,
                 "ONKILL" => 0.05,
+                // Hub and state events (2026-11-28): rough firings per swing.
+                "ONSTATUSAPPLY" or "ONGAIN" => 0.4,
+                "ONHEAL" or "ONDODGE" or "ONSUFFER" => 0.25,
+                "ONLOSE" or "ONWEAROFF" or "ONCASH" => 0.15,
+                "ONHPBELOW" or "ONFIGHTSTART" or "ONFIRSTHIT" => 0.05,
                 _ => 0.2
             };
             if (rule.Every > 1)
@@ -360,6 +375,11 @@ namespace RPGGame.Tuning.Profiles
                 "NEXTROLL" => ImplicitGrantShare * 4,
                 "CRITFACE" => ImplicitGrantShare * 3,
                 "STRIP" => ImplicitGrantShare,
+                // Remaining links (2026-11-28): a rank or boost that lasts the fight (dungeon: about twice), charges, a heal.
+                "RANK" => hero.Progression.GetSkillRank(rule.Store) > 0 ? rule.Amount * ImplicitRankShare * ImplicitLastingShare * Span(rule) : 0,
+                "AMPLIFY" => rule.Amount / 100.0 * ImplicitAmplifyShare * ImplicitLastingShare * Span(rule),
+                "CHARGE" => ImplicitGrantShare * Math.Max(1, Math.Abs(rule.Amount)),
+                "HEAL" => ImplicitGrantShare * 2,
                 _ => 0
             };
             if (rule.Verb == "NEXT" && rule.IfTag != null)

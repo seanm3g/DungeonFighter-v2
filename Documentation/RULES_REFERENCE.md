@@ -44,6 +44,11 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONENEMYACT | Defense | each time the enemy takes an action | no |
 | ONGAIN | Combo | each time a resource or currency of yours rises (harden, focus, haste, temp HP, a mint) | yes |
 | ONSUFFER | Defense | each time an enemy puts a status on you | no |
+| ONHPBELOW | Defense | each time your HP drops below the given percent (50 when none) | yes |
+| ONHEAL | Defense | each time you heal | yes |
+| ONDODGE | Defense | each time the other side's attack misses you | no |
+| ONLOSE | Combo | each time a status, resource or currency of yours runs out (expires or is spent to 0) | yes |
+| ONWEAROFF | Hit | each time a status on your foe runs out | yes |
 | ONFIGHTSTART | Time | at the start of each fight | no |
 
 ## Verbs

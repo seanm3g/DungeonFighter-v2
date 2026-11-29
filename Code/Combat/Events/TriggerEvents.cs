@@ -109,6 +109,12 @@ namespace RPGGame.Combat.Events
             new("ONGAIN", TriggerEventFamily.Combo, "On gain", "each time a resource or currency of yours rises (harden, focus, haste, temp HP, a mint)", argLabel: "On {0} gained", emitted: false, listenable: false),
             new("ONSUFFER", TriggerEventFamily.Defense, "On suffer", "each time an enemy puts a status on you", argLabel: "On {0} suffered", emitted: false, listenable: false),
             // Fight start (2026-11-20): enemy / room start statuses, and hero rules. Once a fight, so Listening never rolls it.
+            // State changes (2026-11-28, StateEvents): things going down or ending. Not in Listener pools (no loot change).
+            new("ONHPBELOW", TriggerEventFamily.Defense, "On HP below", "each time your HP drops below the given percent (50 when none)", new[] { "ONLOWHP" }, argLabel: "On HP below {0}%", emitted: false, listenable: false),
+            new("ONHEAL", TriggerEventFamily.Defense, "On heal", "each time you heal", new[] { "ONHEALED" }, emitted: false, listenable: false),
+            new("ONDODGE", TriggerEventFamily.Defense, "On dodge", "each time the other side's attack misses you", new[] { "ONEVADE" }, emitted: false, listenable: false),
+            new("ONLOSE", TriggerEventFamily.Combo, "On run out", "each time a status, resource or currency of yours runs out (expires or is spent to 0)", argLabel: "On {0} run out", emitted: false, listenable: false),
+            new("ONWEAROFF", TriggerEventFamily.Hit, "On wear off", "each time a status on your foe runs out", argLabel: "On {0} wears off", emitted: false, listenable: false),
             new("ONFIGHTSTART", TriggerEventFamily.Time, "On fight start", "at the start of each fight", new[] { "ONBATTLESTART" }, emitted: false, listenable: false),
         };
 

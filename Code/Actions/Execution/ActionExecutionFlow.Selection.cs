@@ -250,6 +250,9 @@ namespace RPGGame.Actions.Execution
             }
             else if (source is Enemy enemyAttacker)
             {
+                // Written enemy lines: WHILE -> HIT / CRIT ±n (2026-11-28).
+                actionBonusHit += (int)Math.Round(CrossWires.Passive(enemyAttacker, "HIT"));
+                actionBonusCrit += (int)Math.Round(CrossWires.Passive(enemyAttacker, "CRIT"));
                 // Fumble-routed ACTION cadence: consume one layer per enemy attack roll only (not on hero turns)
                 var layer = enemyAttacker.Effects.ConsumePendingActionBonusesNextHeroRoll();
                 if (layer.Count > 0)

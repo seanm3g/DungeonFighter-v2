@@ -39,6 +39,9 @@ namespace RPGGame.Tests.Unit
             TestAttributeGain();
             TestEnemyWrittenRules();
             TestLongChainRuns();
+            TestStateEvents();
+            TestRunOutAndWearOff();
+            TestEnemyPassivesAndTurns();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -357,6 +360,91 @@ namespace RPGGame.Tests.Unit
             int burn = foe.BurnIntensity + foe.PendingBurnFromHits - b0, bleed = foe.BleedIntensity + foe.PendingBleedFromHits - l0;
             Ok(burn == 1 && bleed == 1, $"a loop runs each line once, then stops ({burn} burn, {bleed} bleed)");
             Ok(!RuleEngine.Resolving, "no scope is left open");
+        }
+
+        private static void TestStateEvents()
+        {
+            TestBase.SetCurrentTestName(nameof(TestStateEvents));
+            var hero = Hero("Stater");
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            Wear(hero, "ONHPBELOW:50 -> ADD harden 1; ONHEAL -> ADD focus 1; ONDODGE -> ADD fortify 1");
+            int max = hero.GetEffectiveMaxHealth();
+            hero.CurrentHealth = max;
+            int h0 = Stores.Get(hero, "harden");
+            hero.TakeDamage((int)(max * 0.3));
+            Ok(Stores.Get(hero, "harden") == h0, "ONHPBELOW:50 stays quiet above half HP");
+            hero.TakeDamage((int)(max * 0.3));
+            int h1 = Stores.Get(hero, "harden");
+            Ok(h1 > h0, "dropping below half HP raises ONHPBELOW:50");
+            hero.TakeDamage(1);
+            Ok(Stores.Get(hero, "harden") == h1, "it fires on the crossing, not on every hit below the line");
+            int f0 = Stores.Get(hero, "focus");
+            hero.Heal(5);
+            Ok(Stores.Get(hero, "focus") > f0, "healing raises ONHEAL");
+            int fo0 = Stores.Get(hero, "fortify");
+            StateEvents.OnMissed(foe, hero);
+            Ok(Stores.Get(hero, "fortify") > fo0, "an enemy missing you raises ONDODGE");
+            int fo1 = Stores.Get(hero, "fortify");
+            StateEvents.OnMissed(hero, foe);
+            Ok(Stores.Get(hero, "fortify") == fo1, "your own miss is not your dodge");
+            foe.CurrentHealth = 0;
+            int f1 = Stores.Get(hero, "focus");
+            hero.Heal(5);
+            Ok(Stores.Get(hero, "focus") == f1, "between fights (foe dead) heals raise nothing");
+        }
+
+        private static void TestRunOutAndWearOff()
+        {
+            TestBase.SetCurrentTestName(nameof(TestRunOutAndWearOff));
+            var hero = Hero("Runner");
+            var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
+            HeroEventHub.SetTarget(hero, foe);
+            HeroEventHub.SetTarget(foe, hero);
+            Wear(hero, "ONLOSE:temphp -> ADD focus 1; ONWEAROFF:expose -> ADD fortify 1");
+            Stores.Add(hero, "temphp", 3);
+            Stores.Add(foe, "expose", 1);
+            StateEvents.CheckBoth(hero, foe);
+            int f0 = Stores.Get(hero, "focus"), fo0 = Stores.Get(hero, "fortify");
+            StateEvents.CheckBoth(hero, foe);
+            Ok(Stores.Get(hero, "focus") == f0 && Stores.Get(hero, "fortify") == fo0, "nothing runs out while stores hold");
+            Stores.SpendAll(hero, "temphp");
+            foe.ExposeStacks = null;
+            foe.ExposeTurns = 0;
+            StateEvents.CheckBoth(hero, foe);
+            Ok(Stores.Get(hero, "focus") > f0, "spending temp HP to 0 raises ONLOSE:temphp");
+            Ok(Stores.Get(hero, "fortify") > fo0, "Expose ending on the foe raises ONWEAROFF:expose for you");
+            StateEvents.ResetFight(hero);
+            StateEvents.ResetFight(foe);
+        }
+
+        private static void TestEnemyPassivesAndTurns()
+        {
+            TestBase.SetCurrentTestName(nameof(TestEnemyPassivesAndTurns));
+            var hero = Hero("Facing");
+            var plain = new Enemy("Plain Goblin", 10, 500, 10, 5, 5, 5, armor: 10);
+            var wired = new Enemy("Wired Goblin", 10, 500, 10, 5, 5, 5, armor: 10);
+            wired.Affixes.Add(new RPGGame.Data.EnemyAffixDef
+            {
+                Name = "Wired", Rules = "WHILE -> ARMOR 50%; WHILE IF HP<50 -> DAMAGE 20%; WHILE -> SPEED 25%; ONTURN -> ADD harden 1; ONENEMYACT -> ADD focus 1"
+            });
+            RuleBook.Invalidate(wired);
+            HeroEventHub.SetTarget(wired, hero);
+            Ok(wired.Health.GetEffectiveArmor() > plain.Health.GetEffectiveArmor(),
+                $"an enemy's WHILE -> ARMOR line raises its armor ({plain.Health.GetEffectiveArmor()} -> {wired.Health.GetEffectiveArmor()})");
+            Ok(CrossWires.Passive(wired, "DAMAGE") == 0, "a conditional enemy passive waits for its condition");
+            wired.CurrentHealth = wired.GetEffectiveMaxHealth() / 3;
+            Ok(Math.Abs(CrossWires.Passive(wired, "DAMAGE") - 20) < 1e-9, "below half HP the enemy's DAMAGE line holds");
+            Ok(RPGGame.Combat.Calculators.SpeedCalculator.CalculateAttackSpeed(wired) < RPGGame.Combat.Calculators.SpeedCalculator.CalculateAttackSpeed(plain), "an enemy's WHILE -> SPEED line makes it faster");
+            int h0 = Stores.Get(wired, "harden");
+            EnemyRules.OnTurnStart(wired);
+            Ok(Stores.Get(wired, "harden") > h0, "an enemy hears its own turn start (ONTURN)");
+            int f0 = Stores.Get(wired, "focus");
+            EnemyRules.OnFoeAct(wired);
+            Ok(Stores.Get(wired, "focus") > f0, "an enemy hears the hero acting (ONENEMYACT)");
+            Ok(RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "DAMAGE", passive: true)
+                && !RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "TAGAS", passive: true),
+                "the linter allows enemy DAMAGE / ARMOR / SPEED / HIT / CRIT passives only");
         }
 
         private static void TestLintClean()

@@ -399,6 +399,7 @@ namespace RPGGame
             _fightConvertStatRaw.Remove(hero);
             _fightConvertAgility.Remove(hero);
             RPGGame.Combat.Events.HeroEventHub.ResetFight(hero);
+            RPGGame.Combat.Events.StateEvents.ResetFight(hero);
             CrossWires.ResetFight(hero);
         }
 

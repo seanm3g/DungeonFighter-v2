@@ -16,7 +16,7 @@ namespace RPGGame.Combat.Rules
         /// Events a card never hears: its rules fire on its own swing (and on a miss while it is up), and these happen on
         /// someone else's swing or outside any swing.
         /// </summary>
-        public static readonly string[] CardUnreachableEvents = { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER" };
+        public static readonly string[] CardUnreachableEvents = { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE" };
 
         /// <summary>Passive verbs only worn items and learned skills use (they change gear, tags, ranks or other rules).</summary>
         public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS" };
@@ -90,7 +90,7 @@ namespace RPGGame.Combat.Rules
         };
 
         /// <summary>Events an enemy's written lines never hear (hero turn and room flow).</summary>
-        public static readonly string[] EnemyUnreachableEvents = { "ONTURN", "ONENEMYACT", "ONROOMSCLEARED" };
+        public static readonly string[] EnemyUnreachableEvents = { "ONROOMSCLEARED" };
 
         public static bool EventReachable(RuleOwnerKind owner, string when)
         {
@@ -106,7 +106,9 @@ namespace RPGGame.Combat.Rules
         public static bool VerbAllowed(RuleOwnerKind owner, string verb, bool passive = true)
         {
             if (owner is RuleOwnerKind.Enemy or RuleOwnerKind.Room)
-                return !passive && EnemyRules.EnemyVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
+                return passive
+                    ? EnemyRules.EnemyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase)
+                    : EnemyRules.EnemyVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
             if (owner != RuleOwnerKind.Action)
                 return true;
             if (!passive && verb is "RANK")

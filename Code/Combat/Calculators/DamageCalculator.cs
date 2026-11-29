@@ -414,7 +414,8 @@ namespace RPGGame.Combat.Calculators
                 totalDamage = (int)(totalDamage * tagModifier);
                 // Verb presets (CASH IN, DETONATE, RECKONING, …) read their store before the hit spends it.
                 totalDamage += VerbPresets.GetDamageBonus(attacker, target, action, totalDamage);
-                if (attacker is Character affixHero && affixHero is not Enemy)
+                // Passive DAMAGE rules: hero items / skills, and an enemy's written WHILE lines (2026-11-28).
+                if (attacker is Character affixHero)
                 {
                     double affixPct = AffixTemplates.OutgoingDamagePercent(affixHero, action, target);
                     if (affixPct != 0)

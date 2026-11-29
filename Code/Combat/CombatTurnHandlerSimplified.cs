@@ -48,6 +48,7 @@ namespace RPGGame
             }
 
             StatusEffectProcessor.ProcessBleedAfterActorResolvedTurn(player);
+            RPGGame.Combat.Events.StateEvents.CheckBoth(player, currentEnemy);
             
             // Process health regeneration for player after they act
             ProcessPlayerHealthRegeneration(player);
@@ -93,6 +94,7 @@ namespace RPGGame
 
             // Process poison and burn damage after enemy's turn (bleed is per-actor on their own turn)
             { long profT = RPGGame.Diagnostics.ToolProfiler.Start(); stateManager.ProcessDamageOverTimeEffects(player, currentEnemy); RPGGame.Diagnostics.ToolProfiler.Stop("Turn.DoT", profT); }
+            RPGGame.Combat.Events.StateEvents.CheckBoth(player, currentEnemy);
 
             return true;
         }

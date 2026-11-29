@@ -165,6 +165,14 @@ namespace RPGGame.Actions.Execution
                 { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); MaterialSetController.NotifyHeroTurnStart(heroTurn); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.TurnStart", pf); }
             if (source is Enemy && RetriggerDepth == 0)
                 RPGGame.Combat.Events.HeroEventHub.OnEnemyAct(source, target);
+            // An enemy's written lines hear its own turn (ONTURN) and the hero acting (ONENEMYACT) (2026-11-28).
+            if (RetriggerDepth == 0)
+            {
+                if (source is Enemy turnEnemy)
+                    RPGGame.Combat.Rules.EnemyRules.OnTurnStart(turnEnemy);
+                else if (source is Character && target is Enemy actedOn)
+                    RPGGame.Combat.Rules.EnemyRules.OnFoeAct(actedOn);
+            }
             if (source is Character tempDecayCharacter)
                 { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); tempDecayCharacter.UpdateTempEffects(Character.DEFAULT_ACTION_LENGTH); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.UpdateTempEffects", pf); }
             { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyPreRollBonuses(source); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.PreRoll", pf); }
@@ -292,7 +300,10 @@ namespace RPGGame.Actions.Execution
             source.ConsumeRollPenaltyAfterCombatRoll(result.SelectedAction);
             source.ConsumeConfusionAfterCombatAction(result.SelectedAction);
             if (RetriggerDepth == 0)
+            {
                 source.ConsumeOwnActionStatuses();
+                RPGGame.Combat.Events.StateEvents.CheckBoth(source, target); // ONLOSE / ONWEAROFF (2026-11-28)
+            }
 
             if (sw != null)
             {

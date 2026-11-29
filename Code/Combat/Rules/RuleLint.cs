@@ -104,7 +104,7 @@ namespace RPGGame.Combat.Rules
                     Add(Warning, $"a card never hears {rule.When} (it fires on its own swing)");
                 if (!RuleCapabilities.VerbAllowed(kind, rule.Verb, rule.IsPassive))
                     Add(Warning, kind is RuleOwnerKind.Enemy or RuleOwnerKind.Room
-                        ? $"enemy lines use {string.Join(", ", EnemyRules.EnemyVerbs)} (no passives)"
+                        ? $"enemy lines use {string.Join(", ", EnemyRules.EnemyVerbs)}; WHILE lines {string.Join(", ", EnemyRules.EnemyPassiveVerbs)}"
                         : $"{rule.Verb} works on worn items and skills only");
                 if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
                     && !cardNames.Contains(rule.Store["retrigger_play:".Length..]))

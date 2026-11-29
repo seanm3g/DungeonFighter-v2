@@ -295,6 +295,10 @@ namespace RPGGame.Combat.Calculators
 
             double enemyTempo = GameConfiguration.Instance.Combat.EnemyAttackTimeMultiplier;
             double raw = baseSeconds * agilityFactor * weaponFactor * archetype * slowFactor * (enemyTempo > 0 ? enemyTempo : 1.0);
+            // Written enemy lines: WHILE -> SPEED ±n% (+ = faster), floored at -50% (2026-11-28).
+            double ruleSpeed = Math.Max(-50, CrossWires.Passive(enemy, "SPEED"));
+            if (ruleSpeed != 0)
+                raw /= 1.0 + ruleSpeed / 100.0;
             return new SpeedBreakdown
             {
                 BaseSeconds = baseSeconds,

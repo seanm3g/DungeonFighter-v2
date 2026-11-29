@@ -1933,7 +1933,8 @@ namespace RPGGame
         /// <param name="actionOnly">Only rules with a swing condition (for callers that already counted the others).</param>
         public static double Passive(Character? hero, string stat, Actor? target = null, Action? action = null, bool actionOnly = false)
         {
-            if (hero == null || hero is Enemy)
+            // Enemies: their written WHILE lines (DAMAGE / ARMOR / SPEED / HIT / CRIT; 2026-11-28); their book holds nothing else.
+            if (hero == null || (hero is Enemy && !EnemyPassive(stat)))
                 return 0;
             // Attribute rules can read attributes (PER INT, IF STR>=…): nested reads leave rule attributes out.
             bool attribute = CrossWireRule.AttributeStats.Contains(stat.ToUpperInvariant());
@@ -2014,7 +2015,10 @@ namespace RPGGame
 
         /// <summary>Flat armor from <c>WHILE -> ARMOR n</c> rules (no %), e.g. <c>ARMOR 1 PER LASTROLL</c>.</summary>
         public static int ArmorFlat(Character? hero) =>
-            hero == null || hero is Enemy ? 0 : (int)Math.Round(SumPassive(hero, "ARMOR", r => !r.Percent));
+            hero == null ? 0 : (int)Math.Round(SumPassive(hero, "ARMOR", r => !r.Percent));
+
+        private static bool EnemyPassive(string stat) =>
+            Array.IndexOf(Combat.Rules.EnemyRules.EnemyPassiveVerbs, stat.ToUpperInvariant()) >= 0;
 
         /// <summary>
         /// DROP rules: chance (0-1) that an armor drop takes a material, keyed by class tag (one of its three materials)

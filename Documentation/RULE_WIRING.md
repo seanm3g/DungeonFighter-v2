@@ -48,7 +48,7 @@ Order of checks when the event fires: owner reachable → gates → conditions �
 | Affix template | `Effect` TUNE, STORECOND, COUNTSDOUBLE, OPENER, FINISHER, BLOODPRICE, LISTEN | Generated as item rules (`AffixTemplates.Rules`). |
 | Skill node | `crossWire` in SkillTrees.json | Amounts scale by rank × power (NEXTROLL and SPEND read their written number). Some nodes are coded rules (`SkillRules`). |
 | Material set | MaterialBuilds.json `whenToken` + keyword | One earn rule per set: `<when> -> ADD <keyword>` (2-piece gate checked when it fires). |
-| Enemy / room | `rules` on an affix or region family in EnemyAffixes.json (`{rank}` = the family's rank), `rules` on a prefix in EnemyPrefixes.json, `enemyRules` on a room affix in RoomAffixes.json | Written lines in the enemy's own rule book: they hear the enemy's swing events, ONTAKEHIT (it is hit), hub events (ONSTATUSAPPLY, ONSUFFER, ONGAIN, ONCASH, ...) and ONFIGHTSTART. Verbs: ADD, APPLY, HEAL, REFLECT, SPEND, NEXTROLL, CRITFACE, RETRIGGER / PLAY, CHARGE (the rest read hero-side systems). The older affix fields (`lever` onhit / start, `status`, `chance`) still build `ONCONNECT [CHANCE c%] -> APPLY status n` and `ONFIGHTSTART -> ADD status n`. |
+| Enemy / room | `rules` on an affix or region family in EnemyAffixes.json (`{rank}` = the family's rank), `rules` on a prefix in EnemyPrefixes.json, `enemyRules` on a room affix in RoomAffixes.json | Written lines in the enemy's own rule book: they hear the enemy's swing events, ONTAKEHIT (it is hit), hub and state events (ONSTATUSAPPLY, ONSUFFER, ONGAIN, ONCASH, ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF, ...), its own turn start (ONTURN), the hero acting (ONENEMYACT) and ONFIGHTSTART. Verbs: ADD, APPLY, HEAL, REFLECT, SPEND, NEXTROLL, CRITFACE, RETRIGGER / PLAY, CHARGE; passive `WHILE [IF ...] -> DAMAGE / ARMOR / SPEED n%` and `HIT / CRIT ±n` (the rest read hero-side systems). The older affix fields (`lever` onhit / start, `status`, `chance`) still build `ONCONNECT [CHANCE c%] -> APPLY status n` and `ONFIGHTSTART -> ADD status n`. |
 
 ## 2. Events
 
@@ -72,11 +72,18 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONCASH[:store] | you spend a store (CASH, DETONATE, SPEND, converts) |
 | ONSTOREFULL[:store] | a currency reaches its cap (also Expose at max stacks) |
 | ONSELFCOST | you pay HP, item condition or a status on yourself |
-| ONENEMYACT | the enemy is about to act |
+| ONENEMYACT | the other side is about to act (hero: the enemy acts; enemy: the hero acts) |
 | ONFIGHTSTART | the fight starts |
+| ONHPBELOW[:pct] | your HP drops below pct% (50 when none); fires on the crossing, not on every hit below the line |
+| ONHEAL | you heal (any source; the amount is `SPENT`) |
+| ONDODGE | the other side's attack misses you |
+| ONLOSE[:store] | a status, resource or currency of yours runs out (expires or is spent to 0) |
+| ONWEAROFF[:status] | a status on your foe runs out |
 
-Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN or ONSUFFER (they happen off the card's swing). ONGAIN,
-ONSUFFER and the arg-only dice events are not in Listener affix pools. `ONBEAT[:n]` reads as `ONTURN EVERY n`.
+Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN, ONSUFFER or ONDODGE (they happen off the card's swing).
+ONGAIN, ONSUFFER, the five state events (ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF) and the arg-only dice events
+are not in Listener affix pools. State events fire only during a fight (between fights heals and HP changes raise
+nothing); ONLOSE / ONWEAROFF are checked after each action and after DoT ticks. `ONBEAT[:n]` reads as `ONTURN EVERY n`.
 
 ## 3. Gates
 
@@ -203,6 +210,10 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
 | Item grows in a fight | `ONKILL -> CHARGE 1; ONCONNECT IF CHARGES>=3 -> PLAY TOPPLE`, `ONCRITICAL -> AMPLIFY SELF 10%` |
 | Attribute threshold | `ONGAIN:STR IF STR>=50 ONCE -> GRANT CRIT 2 FOR fight` |
 | Enemy | affix `rules`: `ONTAKEHIT EVERY 3 -> ADD harden 2; ONSUFFER:bleed -> APPLY burn 1; ONCONNECT IF HP<50 -> HEAL 5` |
+| Enemy enrage | `ONHPBELOW:50 ONCE -> ADD haste 2; WHILE IF HP<50 -> DAMAGE 25%; ONTURN EVERY 3 -> ADD harden 2` |
+| Low-HP hero | `ONHPBELOW:30 ONCE -> ADD temphp 20; WHILE IF HP<30 -> AMP 20%` |
+| Heal / dodge | `ONHEAL -> ADD focus 1`, `ONDODGE -> PLAY RIPOSTE`, `ONDODGE EVERY 2 -> ADD haste 1` |
+| Status ends | `ONWEAROFF:bleed -> APPLY bleed 1` (re-open a wound), `ONLOSE:harden -> ADD fortify 1` |
 | Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
 
 ## 10. Tools
@@ -261,14 +272,27 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Linter / reference: new verbs and key, enemy data lines (`rules`, `enemyRules`) with the enemy verb list.
 - No data uses them yet; CARDSNAP identical on both card sets and old-set DUNGEONSIM unchanged.
 
+**2026-11-28 (missing pieces).**
+
+- State events: ONHPBELOW[:pct], ONHEAL, ONDODGE, ONLOSE[:store], ONWEAROFF[:status] (`StateEvents`), for heroes and
+  enemies, raised only when some rule owner listens.
+- Enemies: `WHILE` lines for DAMAGE, ARMOR, SPEED, HIT, CRIT; they hear their own ONTURN and the hero acting (ONENEMYACT).
+- Bot pricing (`ItemValueModel`): triggered RANK, AMPLIFY (passive and triggered), CHARGE, HEAL, and rates for the hub
+  and state events.
+- No data uses them yet.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
-  ONHEALTHTHRESHOLD, ONFOCUS and ONSLOW have no rules. Writing it is content and balance work.
+  the state events, ONHEALTHTHRESHOLD, ONFOCUS and ONSLOW have no rules. Writing it is content and balance work.
 - The combat loop limits what shows up: about 60-75% of swings are on strip slot 1 and fights last about 8 hero swings, so
   roll-margin and three-card synergies trigger rarely (see CARD_REDESIGN_2026-11-27.md §7c).
 - CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
   so they cannot add to a hit already resolved.
-- Enemy lines cannot use GRANT, SWING, CASH, RELEASE, STRIP, RANK, AMPLIFY or passives (those read hero-side systems:
-  roll grants, the strip, skill trees). Enemies do not hear ONTURN, ONENEMYACT or ONROOMSCLEARED.
+- Enemy lines cannot use GRANT, SWING, CASH, RELEASE, STRIP, RANK, AMPLIFY or passives other than DAMAGE / ARMOR /
+  SPEED / HIT / CRIT (those read hero-side systems: roll grants, the strip, skill trees). Enemies do not hear
+  ONROOMSCLEARED. Their base HP, damage, lifesteal, extra actions and the Demon phase are still spawn data.
+- Kept on purpose: ONCRITICAL fires once per swing; RETRIGGER / PLAY queue 3 and a replay cannot queue another;
+  COUNTAS is one hop over combat events. Attributes raise ONGAIN only from grants and cash-ins (level-ups and gear
+  changes happen between fights).
 - Bot pricing is hand-written per verb; a generic estimate from what a rule does is not built.
