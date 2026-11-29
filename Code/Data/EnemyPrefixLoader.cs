@@ -93,6 +93,15 @@ namespace RPGGame.Data
                 {
                     _cache = new EnemyPrefixFile();
                 }
+                // An active card set adds its prefixes (a same-named row replaces the base one).
+                if (CardSet.Overlay<EnemyPrefixFile>(FileName, JsonOptions) is { } set)
+                {
+                    foreach (var p in set.Prefixes)
+                    {
+                        _cache.Prefixes.RemoveAll(b => string.Equals(b.Name, p.Name, StringComparison.OrdinalIgnoreCase));
+                        _cache.Prefixes.Add(p);
+                    }
+                }
                 return _cache;
             }
         }

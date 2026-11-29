@@ -59,6 +59,31 @@ namespace RPGGame.Data
             return path != null && File.Exists(path) ? path : null;
         }
 
+        /// <summary>
+        /// The active set's copy of <paramref name="fileName"/> read as <typeparamref name="T"/>, or null when no set is
+        /// active, it lacks the file or the file is unreadable. Loaders add these rows to the base file (2026-11-29:
+        /// EnemyPrefixes.json, EnemyAffixes.json dungeons, RoomAffixes.json affixes).
+        /// </summary>
+        public static T? Overlay<T>(string fileName, JsonSerializerOptions options) where T : class
+        {
+            string? path = FilePath(fileName);
+            if (path == null)
+                return null;
+            try
+            {
+                return JsonSerializer.Deserialize<T>(File.ReadAllText(path), options);
+            }
+            catch (Exception ex)
+            {
+                ErrorHandler.LogWarning($"Card set file unreadable ({path}): {ex.Message}", "CardSet");
+                return null;
+            }
+        }
+
+        /// <summary>Joins two <c>;</c>-separated rule texts.</summary>
+        public static string JoinRules(string? a, string? b) =>
+            string.IsNullOrWhiteSpace(a) ? (b ?? "") : string.IsNullOrWhiteSpace(b) ? a : $"{a.TrimEnd().TrimEnd(';')}; {b.Trim()}";
+
         /// <summary>Retired card name → card in the set (empty when no set is active).</summary>
         public static IReadOnlyDictionary<string, string> Aliases()
         {

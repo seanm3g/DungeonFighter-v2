@@ -37,12 +37,47 @@ namespace RPGGame.Tests.Unit.World
             TestPrefixEffects();
             TestHudRows();
             TestFeatureSwitches();
+            TestCardSetOverlay();
 
             Console.WriteLine($"\nEnemyRoomAffix: {_testsPassed}/{_testsRun} passed, {_testsFailed} failed.\n");
         }
 
         private static void Check(bool condition, string message) =>
             TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+        /// <summary>
+        /// A card set's EnemyPrefixes / RoomAffixes / EnemyAffixes rows join the base files (groundup-2026-11-29:
+        /// counters as prefixes, Hallowed / Bloodsoaked added, Haunted gains enemy rules, dungeon themes gain hero rules).
+        /// </summary>
+        private static void TestCardSetOverlay()
+        {
+            string? before = System.Environment.GetEnvironmentVariable("DF_CARD_SET");
+            try
+            {
+                System.Environment.SetEnvironmentVariable("DF_CARD_SET", "groundup-2026-11-29");
+                if (CardSet.FilePath(EnemyPrefixLoader.FileName) == null)
+                {
+                    Check(true, "groundup set not present: overlay check skipped");
+                    return;
+                }
+                EnemyPrefixLoader.SetForTests(null);
+                AffixDataLoader.SetForTests(null, null);
+                Check(EnemyPrefixLoader.Find("Opportunist")?.Rules.Contains("APPLY weaken") == true, "set prefix Opportunist loads with its rule");
+                Check(EnemyPrefixLoader.Find("Undead") != null, "base prefixes stay");
+                var room = AffixDataLoader.Room;
+                Check(room.Affixes.Any(a => a.Name == "Hallowed" && a.HeroRules.Contains("ward")), "set room affix Hallowed added");
+                Check(room.Affixes.Count(a => a.Name == "Haunted") == 1
+                      && room.Affixes.First(a => a.Name == "Haunted").EnemyRules.Contains("rattle"), "Haunted gains the set's enemy rules, no duplicate");
+                Check(AffixDataLoader.Enemy.DungeonFor("Labyrinth")?.HeroRules.Contains("STRIPSLOT") == true, "Labyrinth gains Long Halls");
+                Check(AffixDataLoader.Enemy.Dungeons.Count == 12, "no new dungeon themes");
+            }
+            finally
+            {
+                System.Environment.SetEnvironmentVariable("DF_CARD_SET", before);
+                EnemyPrefixLoader.SetForTests(null);
+                AffixDataLoader.SetForTests(null, null);
+            }
+        }
 
         private static void TestRegionRank()
         {

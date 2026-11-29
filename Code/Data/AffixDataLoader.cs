@@ -158,12 +158,12 @@ namespace RPGGame.Data
 
         public static EnemyAffixFile Enemy
         {
-            get { lock (CacheLock) return _enemy ??= Load<EnemyAffixFile>(EnemyFileName); }
+            get { lock (CacheLock) return _enemy ??= WithSet(Load<EnemyAffixFile>(EnemyFileName)); }
         }
 
         public static RoomAffixFile Room
         {
-            get { lock (CacheLock) return _room ??= Load<RoomAffixFile>(RoomFileName); }
+            get { lock (CacheLock) return _room ??= WithSet(Load<RoomAffixFile>(RoomFileName)); }
         }
 
         /// <summary>Replaces the cached files (tests); null clears so the next read reloads from disk.</summary>
@@ -174,6 +174,40 @@ namespace RPGGame.Data
                 _enemy = enemy;
                 _room = room;
             }
+        }
+
+        /// <summary>An active card set's EnemyAffixes.json: each dungeon row's heroRules join the base theme's.</summary>
+        private static EnemyAffixFile WithSet(EnemyAffixFile file)
+        {
+            if (CardSet.Overlay<EnemyAffixFile>(EnemyFileName, JsonOptions) is not { } set)
+                return file;
+            foreach (var d in set.Dungeons)
+            {
+                if (file.DungeonFor(d.Theme) is { } baseRow)
+                    baseRow.HeroRules = CardSet.JoinRules(baseRow.HeroRules, d.HeroRules);
+                else
+                    file.Dungeons.Add(d);
+            }
+            return file;
+        }
+
+        /// <summary>An active card set's RoomAffixes.json: new affixes are added; a same-named one adds its rule lines.</summary>
+        private static RoomAffixFile WithSet(RoomAffixFile file)
+        {
+            if (CardSet.Overlay<RoomAffixFile>(RoomFileName, JsonOptions) is not { } set)
+                return file;
+            foreach (var a in set.Affixes)
+            {
+                var baseRow = file.Affixes.FirstOrDefault(b => string.Equals(b.Name, a.Name, StringComparison.OrdinalIgnoreCase));
+                if (baseRow == null)
+                {
+                    file.Affixes.Add(a);
+                    continue;
+                }
+                baseRow.EnemyRules = CardSet.JoinRules(baseRow.EnemyRules, a.EnemyRules);
+                baseRow.HeroRules = CardSet.JoinRules(baseRow.HeroRules, a.HeroRules);
+            }
+            return file;
         }
 
         private static T Load<T>(string fileName) where T : new()

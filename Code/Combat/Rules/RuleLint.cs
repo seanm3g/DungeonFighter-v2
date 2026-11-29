@@ -155,10 +155,12 @@ namespace RPGGame.Combat.Rules
             var files = onlyField == null
                 ? new[] { ("EnemyAffixes.json", "rules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") }
                 : new[] { ("EnemyAffixes.json", onlyField), ("RoomAffixes.json", onlyField) };
-            foreach (var (file, field) in files)
+            // An active card set's copies add rows to the base files (CardSet.Overlay), so lint both.
+            var paths = files.SelectMany(f => new[] { (f.Item1, f.Item2, GameConstants.ResolveGameDataPath(f.Item1)),
+                                                      (f.Item1, f.Item2, RPGGame.Data.CardSet.FilePath(f.Item1) ?? "") });
+            foreach (var (file, field, path) in paths)
             {
-                string path = GameConstants.ResolveGameDataPath(file);
-                if (!File.Exists(path))
+                if (path.Length == 0 || !File.Exists(path))
                     continue;
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 var found = new List<(string, string)>();

@@ -329,6 +329,42 @@ def build_bot(trees):
             "sources": 0, "skillOrder": skill, "actionPriority": prio, "actionOrder": {}}
 
 
+COUNTER_RARITY = {"Common": (1.0, 1), "Uncommon": (0.8, 8), "Rare": (0.5, 15)}
+DUNGEON_LINES = {"w-dun-longhalls": ["Labyrinth", "Pyramids", "Water Temple", "Fire Temple"],
+                 "w-dun-deepdark": ["Den", "Lava Cave", "Mountains", "Mirror Pond"],
+                 "w-dun-vault": ["Desert", "Spring", "Dense Brush", "Ashen Land"]}
+
+
+def build_world():
+    """Enemy counters as spawn prefixes, room lines as room affixes, dungeon lines on dungeon themes (all added to the
+    base files by the loaders while the set is active)."""
+    prefixes = []
+    for f in ("barbarian", "warrior", "rogue", "wizard", "hybrids"):
+        for e in load(os.path.join(DRAFT, f"{f}.json")):
+            if e["category"] != "counter":
+                continue
+            m = re.match(r"(.+?) \((\w+)\)", e["name"])
+            name, rarity = m.group(1), m.group(2)
+            weight, level = COUNTER_RARITY[rarity]
+            prefixes.append({"name": name, "weight": weight, "minLevel": level, "tags": ["counter", e["archetype"]],
+                             "description": e["effect"] + ".", "rules": e["line"]})
+    rooms, dungeons = [], []
+    for e in load(os.path.join(DRAFT, "general.json")):
+        if e["category"] == "room":
+            name = e["name"].split(" (")[0]
+            row = {"name": name, "weight": 1, "description": e["effect"] + "."}
+            row["enemyRules" if e["owner"] == "room" else "heroRules"] = e["line"]
+            rooms.append(row)
+        elif e["category"] == "dungeon":
+            for theme in DUNGEON_LINES[e["id"]]:
+                dungeons.append({"theme": theme, "heroRules": e["line"]})
+    return ({"_doc": "Ground-up enemy counters, added to GameData/EnemyPrefixes.json while the set is active.",
+             "prefixes": prefixes},
+            {"_doc": "Ground-up room lines, added to GameData/RoomAffixes.json (a same-named affix adds its rules).",
+             "affixes": rooms},
+            {"_doc": "Ground-up dungeon lines: heroRules joined onto the base dungeon theme.", "dungeons": dungeons})
+
+
 def main():
     cards = build_cards()
     names = [c["action"].upper() for c in cards]
@@ -348,6 +384,7 @@ def main():
     base_mods = {m.get("Name") for m in load(os.path.join(GD, "Modifications.json"))}
     mods, fams = build_gear(base_fams, base_mods)
     trees = build_trees()
+    world = build_world()
 
     out_dir = os.path.join(GD, "CardSets", SET_ID)
     os.makedirs(out_dir, exist_ok=True)
@@ -355,13 +392,15 @@ def main():
                          "(Scripts/build-groundup-set.py).", "families": fams}
     for fname, data in (("Actions.json", cards + enemy), ("ActionAliases.json", aliases), ("SkillTrees.json", trees),
                         ("Modifications.json", mods), ("ItemMods.json", item_mods),
-                        ("rules-bot.json", build_bot(trees))):
+                        ("rules-bot.json", build_bot(trees)),
+                        ("EnemyPrefixes.json", world[0]), ("RoomAffixes.json", world[1]), ("EnemyAffixes.json", world[2])):
         with open(os.path.join(out_dir, fname), "w", encoding="utf-8", newline=chr(10)) as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
             f.write(chr(10))
     nodes = sum(len(t["nodes"]) for t in trees["trees"])
     print(f"{out_dir}: {len(cards)} hero cards + {len(enemy)} enemy, {len(aliases)} aliases, {len(trees['trees'])} trees "
-          f"({nodes} nodes), {len(fams)} gear families")
+          f"({nodes} nodes), {len(fams)} gear families, "
+          f"{len(world[0]['prefixes'])} enemy counters, {len(world[1]['affixes'])} room lines, {len(world[2]['dungeons'])} dungeon rows")
 
 
 if __name__ == "__main__":

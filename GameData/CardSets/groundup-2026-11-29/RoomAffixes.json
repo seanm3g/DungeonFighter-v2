@@ -1,0 +1,23 @@
+{
+  "_doc": "Ground-up room lines, added to GameData/RoomAffixes.json (a same-named affix adds its rules).",
+  "affixes": [
+    {
+      "name": "Hallowed",
+      "weight": 1,
+      "description": "Each fight here starts warded.",
+      "heroRules": "ONFIGHTSTART -> ADD ward 1"
+    },
+    {
+      "name": "Bloodsoaked",
+      "weight": 1,
+      "description": "Kills here heal.",
+      "heroRules": "ONKILL -> HEAL 5"
+    },
+    {
+      "name": "Haunted",
+      "weight": 1,
+      "description": "Every third turn the enemies rattle you.",
+      "enemyRules": "ONTURN EVERY 3 -> APPLY rattle 1"
+    }
+  ]
+}
