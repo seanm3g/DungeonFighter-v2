@@ -1,21 +1,26 @@
 # Rule wiring
 
-How the game's synergies are wired: one rule language that cards, items, skill nodes, material sets, enemies and rooms
-all write in. This is the guide. The full keyword tables are generated from the code in
+How the game's synergies are wired: one rule language that cards, items, skill nodes, material sets, enemies, rooms
+and dungeons all write in. This is the guide. The full keyword tables are generated from the code in
 [RULES_REFERENCE.md](RULES_REFERENCE.md) (`DF.exe RULEREF`), and `DF.exe RULELINT` checks every rule in the data.
 
 Code: `Code/Combat/CrossWires.cs` (parse, conditions, keys, item / skill firing), `Code/Combat/Rules/ActionRules.cs`
-(card rules), `Code/Combat/Rules/RuleEngine.cs` (order and chains), `Code/Combat/Rules/RuleBook.cs` (who owns what),
-`Code/Combat/Events/HeroEventHub.cs` (hub events), `Code/Combat/Rules/RuleCapabilities.cs` (what each owner can hear and
-do; the linter and reference read it).
+(card rules), `Code/Combat/Rules/EnemyRules.cs` (enemy and room lines), `Code/Combat/Rules/RuleEngine.cs` (order and
+chains), `Code/Combat/Rules/RuleBook.cs` (who owns what), `Code/Combat/Events/HeroEventHub.cs` (hub events),
+`Code/Combat/Rules/RuleCapabilities.cs` (what each owner can hear and do; the linter and reference read it),
+`Code/Combat/Rules/MaterialTrigger.cs` (ONMATERIAL and the currency switch), `Code/Combat/Rules/DungeonContext.cs`
+(the room and dungeon the hero is in).
 
 ## 1. How a rule is built
 
 A rule is one line. Lines are separated by `;`.
 
 ```
-EVENT[:arg]  [EVERY n] [ONCE] [CHANCE n%]  [IF cond [AND cond]...]  ->  VERB what amount  [extras]  [PER source [div]]
-\_ when ___/ \_____________ gates _______/ \______ conditions _____/     \______ effect _______/            \_ scale _/
+EVENT[:arg]  [EVERY n] [ONCE [PER span]] [COOLDOWN n] [LIMIT n] [AFTER n] [CHANCE n%]  [IF [NOT] cond [OR cond] [AND ...]]
+\_ when ___/ \___________________________________ gates ________________________/ \______________ conditions ________/
+
+    ->  VERB what amount  [extras]  [PER source [div]]  [ALL|RANDOM|LOWEST]  [FOR span]  [THEN VERB ...]
+        \______ effect ______/      \___ scale ___/     \___ targets ___/     \_ length _/ \_ follow-up _/
 ```
 
 Or a standing (passive) rule: `WHILE [IF cond ...] -> PASSIVE stat amount [PER source]`.
@@ -43,12 +48,30 @@ Order of checks when the event fires: owner reachable → gates → conditions �
 | Owner | Where | Notes |
 |---|---|---|
 | Card | `rules` column (Actions.json, a card set's Actions.json) | A line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` is `ONCONNECT`. Fires on the card's own swing; its ONMISS / ONCRITICALMISS lines fire when you miss while it is up on the strip. Hears hub events only during its own swing. |
-| Item RULE line | `crossWire` in Modifications.json (a card set's Modifications.json adds its own) | `{n}` = the rolled value. |
+| Item RULE line | `crossWire` in Modifications.json, rolled through an ItemMods.json family (`template` = the Modifications row) | `{n}` = the rolled value. A family's optional `materials` list limits it to items of those materials (the material is set before lines roll). |
 | Base modifier | `modifier` in Weapons.json / Armor.json (written by `Scripts/build-item-mods.py`) | `{lo-hi}` = the rolled value range. |
 | Affix template | `Effect` TUNE, STORECOND, COUNTSDOUBLE, OPENER, FINISHER, BLOODPRICE, LISTEN | Generated as item rules (`AffixTemplates.Rules`). |
-| Skill node | `crossWire` in SkillTrees.json | Amounts scale by rank × power (NEXTROLL and SPEND read their written number). Some nodes are coded rules (`SkillRules`). |
-| Material set | MaterialBuilds.json `whenToken` + keyword | One earn rule per set: `<when> -> ADD <keyword>` (2-piece gate checked when it fires). |
-| Enemy / room | `rules` on an affix or region family in EnemyAffixes.json (`{rank}` = the family's rank), `rules` on a prefix in EnemyPrefixes.json, `enemyRules` on a room affix in RoomAffixes.json | Written lines in the enemy's own rule book: they hear the enemy's swing events, ONTAKEHIT (it is hit), hub and state events (ONSTATUSAPPLY, ONSUFFER, ONGAIN, ONCASH, ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF, ...), its own turn start (ONTURN), the hero acting (ONENEMYACT) and ONFIGHTSTART. Verbs: ADD, APPLY, HEAL, REFLECT, SPEND, NEXTROLL, CRITFACE, RETRIGGER / PLAY, CHARGE; passive `WHILE [IF ...] -> DAMAGE / ARMOR / SPEED n%` and `HIT / CRIT ±n` (the rest read hero-side systems). The older affix fields (`lever` onhit / start, `status`, `chance`) still build `ONCONNECT [CHANCE c%] -> APPLY status n` and `ONFIGHTSTART -> ADD status n`. |
+| Skill node | `crossWire` in SkillTrees.json | Amounts scale by rank × power (NEXTROLL and SPEND read their written number). Some nodes are coded rules (`SkillRules`). An `Action` node (`unlockActionName`) adds a card instead of a rule. |
+| Material set | MaterialBuilds.json `whenToken` + keyword | One earn rule per set: `<when> -> ADD <keyword>` (2-piece gate checked when it fires). Only while material currencies are on (`combat.materialCurrencies`, off by default); with them off sets add no rules. |
+| Enemy | `rules` on an affix or region family in EnemyAffixes.json (`{rank}` = the family's rank), `rules` on a prefix in EnemyPrefixes.json | Written lines in the enemy's own rule book (owner kind Enemy): they hear the enemy's swing events, ONTAKEHIT (it is hit), ONEACHHITTAKEN, hub and state events (ONSTATUSAPPLY, ONSUFFER, ONGAIN, ONCASH, ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF, ...), its own turn start (ONTURN), the hero acting (ONENEMYACT), ONFIGHTSTART and ONDEATH. `EnemyRules.EnemyVerbs` / `EnemyPassiveVerbs` list what they can do (see §12). The older affix fields (`lever` onhit / start, `status`, `chance`) still build `ONCONNECT [CHANCE c%] -> APPLY status n` and `ONFIGHTSTART -> ADD status n`. |
+| Room (its enemies) | `enemyRules` on a room affix in RoomAffixes.json | Every enemy in the room carries the lines (owner kind Room), with the enemy's events and verbs. |
+| Room / dungeon (the hero) | `heroRules` on a room affix in RoomAffixes.json, or on a dungeon identity in EnemyAffixes.json `dungeons` | The hero carries the lines while in that room / dungeon (owner kinds Room and Dungeon, after skills in the hero's book). Hero events and verbs. |
+
+**Card sets.** With `DF_CARD_SET=<id>` (or GeneralSettings `cardSet`), `GameData/CardSets/<id>/` changes the content (`CardSet`):
+
+| File | Effect |
+|---|---|
+| Actions.json | replaces the card catalog |
+| ActionAliases.json | maps every retired card name to a set card (saves, starter tables, enemy kits keep resolving) |
+| SkillTrees.json | replaces the skill trees |
+| Modifications.json, ItemMods.json | add to the base item lines (an ItemMods family joins only if its name is free) |
+| EnemyPrefixes.json | adds prefixes (a same-named one replaces the base row) |
+| RoomAffixes.json | adds room affixes (a same-named one adds its `enemyRules` / `heroRules` to the base row) |
+| EnemyAffixes.json | each `dungeons` row adds its `heroRules` to the base dungeon theme |
+| rules-bot.json | the sim bot's card lists (and skill order, when given) |
+
+Sets in the repo: `redesign-2026-11-27` (37 cards, CARD_REDESIGN_2026-11-27.md) and `groundup-2026-11-29` (the archetype
+content of GROUND_UP_CONTENT_2026-11-29.md, written by `Scripts/build-groundup-set.py`).
 
 ## 2. Events
 
@@ -56,7 +79,7 @@ Combat events (raised by the swing pipeline):
 
 | Group | Events |
 |---|---|
-| Hits | ONATTACK (every swing), ONCONNECT (lands), ONFIRSTHIT (first landed hit of the fight), ONKILL, ONHEALTHTHRESHOLD |
+| Hits | ONATTACK (every swing), ONCONNECT (lands), ONFIRSTHIT (first landed hit of the fight), ONKILL, ONHEALTHTHRESHOLD (your hit pushes the foe past a health milestone) |
 | Dice | ONCRITICAL, ONMISS, ONCRITICALMISS, ONAFTERMISS (the hit after a miss), ONEVEN, ONODD, ONNATURALROLL:n, ONROLLVALUE:n |
 | Combo | ONCOMBO, ONCOMBOEND, ONCONSECUTIVEATTACK |
 | Defense | ONTAKEHIT |
@@ -152,8 +175,8 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `MUTED` | how many of your owners are muted |
 | `DEPTH`, `ROOMS`, `ROOMSLEFT`, `CLEARED`, `DLEVEL` | this room's number, rooms in the dungeon, rooms after this one, rooms cleared this dungeon, the dungeon's level (0 outside one) |
 | `CHARGES` | charges on this rule's own owner (the item, node, set or card), from CHARGE |
-| `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
-| `<store>` | any of your stores: harden, focus, fortify, haste, temphp, a currency (RAGE, ...), counters (loaded, salvage) |
+| `FULLEST`, `DISTINCT` | units in your fullest material store (with currencies off: your fullest resource), distinct materials worn |
+| `<store>` | any of your stores: harden, focus, fortify, haste, temphp, ward, resist, counters (loaded, salvage), a currency (RAGE, ...) while currencies are on |
 
 ## 6. PER (scaling)
 
@@ -171,7 +194,7 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 
 | Verb | Does |
 |---|---|
-| `ADD store n[%]` | adds to one of your stores (a resource, currency or counter; `%` = of the event amount) |
+| `ADD store n[%]` | adds to one of your stores (a resource, counter, or a currency while currencies are on; `%` = of the event amount) |
 | `APPLY status n [ALL\|RANDOM\|LOWEST]` | puts a status on the target; ALL = every living enemy in the room (the one you fight and those waiting), RANDOM = one of them, LOWEST = the lowest HP % |
 | `MUTE who [FOR dungeon\|turns n]` | the other side's rules of that owner do nothing for the fight (or dungeon). Who: ITEMS, SKILLS, SETS, CARDS, WEAPON..FEET, ENEMY (an enemy's own lines and affixes), ROOM, ALL, TAG:x |
 | `HEAL n` / `HEAL n%` / `HEAL n HP` | heals n% of max HP / n% of the damage dealt / n flat |
@@ -231,8 +254,11 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 ## 8. How rules resolve
 
 - **Order:** the rule engine fires gains (ADD / APPLY) first, then by owner: the item that granted the swing's card, worn
-  items Weapon → Feet, material sets in MaterialBuilds.json order, skill nodes in tree order; each owner's lines in
-  written order. Cards resolve on their own swing.
+  items Weapon → Feet, material sets in MaterialBuilds.json order (currencies on only), skill nodes in tree order (coded
+  rules after the node's written ones), then the room's and the dungeon's hero lines; each owner's lines in written
+  order. Cards resolve on their own swing. An enemy's book: its affix lines, its prefix's, then the room's `enemyRules`.
+- **ONMATERIAL** is bound when the book is built: a worn piece's line takes its material's event, a skill node's takes
+  its branch's material event (ONCONNECT when there is none).
 - **Rule chains** (one rule's effect raising an event that fires another rule; not combo chains down the strip): an event
   raised while another resolves queues behind it in the same chain. A chain runs as long as each link is a different
   rule; a rule that already fired in the chain is skipped ("Chain stops: X already fired in this chain" in the combat
@@ -295,13 +321,15 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 
 | Tool | Does |
 |---|---|
-| `DF.exe RULELINT` | lints every card, item line, base modifier, affix template, skill node and material set: parse errors, events a card never hears, owner-only verbs on cards, PLAY of a missing card, tags no card carries, unknown skill nodes / stores, older spellings |
-| `DF.exe RULEREF [path]` | regenerates RULES_REFERENCE.md from the code |
+| `DF.exe RULELINT` | lints every card, item line, base modifier, affix template, skill node, material set, enemy line (affixes, prefixes, room `enemyRules`) and hero line from rooms and dungeons (`heroRules`), the active card set's copies included: parse errors, events an owner never hears, verbs an owner cannot use, PLAY of a missing card, tags no card carries, unknown skill nodes / stores, older spellings, currency reads while currencies are off. Run with `DF_CARD_SET` to lint a set |
+| `DF.exe RULECHECK file.json` | checks a content draft (corpus format: `owner` + `line` per entry): every line parses and suits its owner. Used on `Documentation/groundup/*.json` |
+| `DF.exe RULEREF [path]` | regenerates RULES_REFERENCE.md, RULE_GRID.md and RULE_CORPUS.md from the code |
 | `DF.exe RULEPARSE file` | prints every parsed field of each line (compare two spellings of a rule) |
 | `DF.exe CARDSNAP [--compare old.tsv]` | seeded per-card behaviour snapshot; lists cards whose behaviour changed |
 | `RuleWiringTests` | fails on a parse error in the data or a stale reference |
-| `RULE_GRID.md` (`RuleGrid`) | every event / verb / modifier against every owner; every "no" cell needs a decision (by design or gap), else the test fails. Written by RULEREF |
-| `rule-corpus.json` → `RULE_CORPUS.md` (`RuleCorpus`) | 185 genre effects with their rule lines and verdicts (ok / approx / gap); every line must parse and suit its owner. Add effects there; closing a gap flips it to ok. Review: RULE_GAP_REVIEW_2026-11-29.md |
+| `RULE_GRID.md` (`RuleGrid`) | every event / verb / modifier against every owner (835 cells, 18 gaps); every "no" cell needs a decision (by design or gap), else the test fails. Probes check a modifier really took effect. A Systems table lists what reads, changes and raises events for each system |
+| `rule-corpus.json` → `RULE_CORPUS.md` (`RuleCorpus`) | 207 genre effects with their rule lines and verdicts (165 ok / 30 approx / 12 gap); every line must parse and suit its owner. Add effects there; closing a gap flips it to ok. Review: RULE_GAP_REVIEW_2026-11-29.md |
+| RULE_TAXONOMY_2026-11-29.md | the rule parts sorted into categories, by class and by how common they should be |
 
 ## 11. Changes
 
@@ -416,10 +444,21 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - With currencies off, FULLEST is your fullest resource (CASH IN cashes harden, focus, ...); TUNE amplifies its piece, LISTEN
   makes its event count as the piece's trigger, STORECOND reads the trigger's tally.
 
+**2026-11-29 (ground-up content in game data).**
+
+- The archetype content (12 archetypes, 3 per class, each a material branch with a heartbeat event; hybrids; general cards,
+  gear lines, counters, rooms and dungeons) is the `groundup-2026-11-29` card set: 84 hero cards, 10 trees (186 nodes), 92
+  gear-line families, 30 enemy counters as prefixes, 3 room lines, 3 dungeon lines on 12 themes.
+- Card sets can carry SkillTrees.json, EnemyPrefixes.json, RoomAffixes.json and EnemyAffixes.json (table in §1); item-line
+  families take a `materials` filter.
+- RULELINT reads the set's enemy / room / dungeon files too. With the set: 0 errors, 0 warnings. Not balanced (L13 clear
+  27-55% by class against ~50% on the base set).
+
 ## 12. Open (not wiring)
 
-- Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
-  the state events, ONHEALTHTHRESHOLD, ONFOCUS and ONSLOW have no rules. Writing it is content and balance work.
+- The base content uses little of the language. The `groundup-2026-11-29` set uses most of it (ONMATERIAL, the state
+  events, tallies, FOE reads, MUTE, THEN, rooms and dungeons), but it is not balanced and the base-content tests do not
+  apply to it (they check base card and node names).
 - The combat loop limits what shows up: about 60-75% of swings are on strip slot 1 and fights last about 8 hero swings, so
   roll-margin and three-card synergies trigger rarely (see CARD_REDESIGN_2026-11-27.md §7c).
 - CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
