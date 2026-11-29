@@ -79,7 +79,7 @@ namespace RPGGame.Combat.Rules
         /// (<see cref="EnemyBonuses"/>); CASH / DETONATE pay into its next swing; MUTE silences the hero's rules. STRIP,
         /// RELEASE, RANK and AMPLIFY stay hero-side (enemies have no strip, queued buffs, skill tree or gear rules).</remarks>
         public static readonly string[] EnemyVerbs =
-            { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE", "SWING", "NEXT", "BUFF", "GRANT", "CASH", "DETONATE", "MUTE", "PURGE", "STEAL", "PASS" };
+            { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE", "SWING", "NEXT", "BUFF", "GRANT", "CASH", "DETONATE", "MUTE", "PURGE", "STEAL", "PASS", "PLAY" };
 
         /// <summary>Passive verbs an enemy's <c>WHILE</c> lines can use (2026-11-28): its damage, armor, speed and rolls,
         /// statuses it shrugs off (IMMUNE) or turns (CONVERT), and the hero's rules it silences (MUTE).</summary>

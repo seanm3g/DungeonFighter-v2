@@ -192,6 +192,12 @@ namespace RPGGame
                 {
                     executionMode = "RULEREF";
                     Console.WriteLine("Wrote " + RPGGame.Combat.Rules.RuleReference.Write(args.Length > 1 ? args[1] : null));
+                    if (args.Length <= 1)
+                    {
+                        Console.WriteLine("Wrote " + RPGGame.Combat.Rules.RuleGrid.Write());
+                        if (RPGGame.Combat.Rules.RuleCorpus.WriteReport() is { } corpus)
+                            Console.WriteLine("Wrote " + corpus);
+                    }
                     return;
                 }
 

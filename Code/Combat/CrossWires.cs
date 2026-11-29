@@ -565,13 +565,6 @@ namespace RPGGame
                     Verb = verb, Store = colon > 0 ? head + op[colon..] : head, Amount = n, Source = source, Text = spec.Trim()
                 };
             }
-            if (verb == "MAXHP" && passive)
-            {
-                // WHILE -> MAXHP n | n% (2026-11-29): flat max HP, or % of your max HP before rules.
-                if (right.Length != 2 || !TryAmount(right[1], out double hpv, out bool hpPct) || hpv == 0)
-                    return null;
-                return new CrossWireRule { When = "WHILE", Conditions = conds, Verb = verb, Store = verb, Amount = hpv, Percent = hpPct, Source = source, Text = spec.Trim() };
-            }
             if (verb == "GRANT")
                 return ParseGrant(left[0], every, once, chance, conds, right, source, spec);
             if (verb is "CASH" or "DETONATE" or "RELEASE")

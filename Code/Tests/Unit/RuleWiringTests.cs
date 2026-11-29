@@ -55,6 +55,8 @@ namespace RPGGame.Tests.Unit
             TestAfterDelay();
             TestMaxHp();
             TestValueConditions();
+            TestGridDecided();
+            TestCorpus();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -881,6 +883,42 @@ namespace RPGGame.Tests.Unit
             Ok(Holds("ONCONNECT IF STR>=STR -> ADD focus 1") && Holds("ONCONNECT IF NOT STR>STR -> ADD focus 1"), "self keys on both sides");
             string text = CrossWires.Describe(CrossWireRule.Parse("ONCONNECT IF HP<TARGET HP -> ADD focus 1", "t")!);
             Ok(text.Contains("the target's HP"), $"described: {text}");
+        }
+
+        private static void TestGridDecided()
+        {
+            TestBase.SetCurrentTestName(nameof(TestGridDecided));
+            var broken = RuleGrid.BrokenSamples().ToList();
+            Ok(broken.Count == 0, $"every grid sample parses ({string.Join(", ", broken)})");
+            var undecided = RuleGrid.Undecided().ToList();
+            Ok(undecided.Count == 0, $"every \"no\" cell of the rule grid is decided in RuleGrid.Decisions ({undecided.Count}: {string.Join(", ", undecided.Take(8).Select(c => c.Key))})");
+            var stale = RuleGrid.Decisions.Keys.Where(k => RuleGrid.Cells().All(c => c.Yes || !c.Key.Equals(k, StringComparison.OrdinalIgnoreCase))).ToList();
+            Ok(stale.Count == 0, $"no decision is left for a cell that is now yes or gone ({string.Join(", ", stale.Take(8))})");
+            string? path = RuleGrid.DefaultPath();
+            if (path != null && File.Exists(path))
+                Ok(File.ReadAllText(path).Replace("\r\n", "\n") == RuleGrid.Generate(), "Documentation/RULE_GRID.md is current (run DF.exe RULEREF)");
+        }
+
+        private static void TestCorpus()
+        {
+            TestBase.SetCurrentTestName(nameof(TestCorpus));
+            var entries = RuleCorpus.Load();
+            if (entries.Count == 0)
+            {
+                Ok(true, "no Documentation/rule-corpus.json next to GameData (skipped)");
+                return;
+            }
+            var problems = entries.SelectMany(RuleCorpus.Problems).ToList();
+            Ok(problems.Count == 0, $"every corpus line parses and its owner can use it ({problems.Count}: {string.Join(" | ", problems.Take(5))})");
+            Ok(RuleCorpus.Problems(new RuleCorpus.Entry { Id = "probe", Owner = "card", Line = "ONTAKEHIT -> ADD harden 1", Verdict = "ok" }).Any()
+                && RuleCorpus.Problems(new RuleCorpus.Entry { Id = "probe", Owner = "enemy", Line = "ONKILL -> STRIP repeat", Verdict = "ok" }).Any()
+                && RuleCorpus.Problems(new RuleCorpus.Entry { Id = "probe", Owner = "item", Line = "ONKILL -> NOPE 1", Verdict = "ok" }).Any(),
+                "the corpus check catches an unreachable event, a forbidden verb and a line that does not parse");
+            var dupes = entries.GroupBy(e => e.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Ok(dupes.Count == 0, $"corpus ids are unique ({string.Join(", ", dupes)})");
+            string? report = RuleCorpus.DefaultPath(RuleCorpus.ReportName);
+            if (report != null && File.Exists(report))
+                Ok(File.ReadAllText(report).Replace("\r\n", "\n") == RuleCorpus.Report(entries), "Documentation/RULE_CORPUS.md is current (run DF.exe RULEREF)");
         }
 
         private static void TestLintClean()

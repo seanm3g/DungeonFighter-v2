@@ -272,6 +272,8 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 | `DF.exe RULEPARSE file` | prints every parsed field of each line (compare two spellings of a rule) |
 | `DF.exe CARDSNAP [--compare old.tsv]` | seeded per-card behaviour snapshot; lists cards whose behaviour changed |
 | `RuleWiringTests` | fails on a parse error in the data or a stale reference |
+| `RULE_GRID.md` (`RuleGrid`) | every event / verb / modifier against every owner; every "no" cell needs a decision (by design or gap), else the test fails. Written by RULEREF |
+| `rule-corpus.json` → `RULE_CORPUS.md` (`RuleCorpus`) | 185 genre effects with their rule lines and verdicts (ok / approx / gap); every line must parse and suit its owner. Add effects there; closing a gap flips it to ok. Review: RULE_GAP_REVIEW_2026-11-29.md |
 
 ## 11. Changes
 
