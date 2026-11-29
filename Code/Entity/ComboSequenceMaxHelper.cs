@@ -26,6 +26,9 @@ namespace RPGGame
             gearSlots -= Math.Max(0, Math.Min(gearSlots, weaponTypeSlots));
             int classSlots = character?.Progression?.GetClassUpgradeActionSlotBonus() ?? 0;
             int labSlots = character?.ActionLabActionSlotBonus ?? 0;
+            // Passive STRIPSLOT n rules (2026-11-29): extra strip slots from skills and gear lines, past the level cap like item slots.
+            if (character != null && character is not Enemy)
+                gearSlots += Math.Max(0, (int)Math.Round(CrossWires.Passive(character, "STRIPSLOT")));
             int earned = baseMax + Math.Max(0, classSlots) + Math.Max(0, weaponTypeSlots);
             // lootSystem.comboSlotCapByLevel: base / class / weapon-type slots only count up to what the hero's level allows; item slots bypass it.
             int levelCap = character != null && character is not Enemy ? loot?.GetComboSlotCapForLevel(character.Level) ?? 0 : 0;

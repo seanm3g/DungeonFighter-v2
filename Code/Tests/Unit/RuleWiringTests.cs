@@ -1032,6 +1032,13 @@ namespace RPGGame.Tests.Unit
             int mf = hero.GetMagicFind();
             Wear(hero, "WHILE -> FIND 15");
             Ok(hero.GetMagicFind() - mf == 15, "WHILE -> FIND 15 adds magic find");
+            var longStrip = Hero("Weaver");
+            int slots0 = ComboSequenceMaxHelper.GetEffectiveMax(longStrip);
+            Wear(longStrip, "WHILE -> STRIPSLOT 1");
+            int slots1 = ComboSequenceMaxHelper.GetEffectiveMax(longStrip);
+            Ok(slots1 == slots0 + 1 || slots0 >= (GameConfiguration.Instance.LootSystem?.ComboSequenceAbsoluteMax ?? 8),
+                $"WHILE -> STRIPSLOT 1 adds a strip slot past the level cap ({slots0} -> {slots1})");
+
             Ok(CrossWireRule.Parse("WHILE -> LOOTLEVEL 2") != null && CrossWireRule.Parse("ONKILL -> LOOTLEVEL 2") == null,
                 "LOOTLEVEL is a passive");
             Ok(CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse("ONCONNECT IF MAXHP>=1 AND ARMOR>=0 -> ADD focus 1", "t")!),

@@ -191,7 +191,9 @@ namespace RPGGame
               // 2026-11-29: damage you take (TAKEN -20% = 20% less), max HP (MAXHP n = flat, n% = of your max HP).
               "TAKEN", "MAXHP",
               // 2026-11-29: loot (magic find, item level of drops).
-              "FIND", "LOOTLEVEL" };
+              "FIND", "LOOTLEVEL",
+              // 2026-11-29: strip slots past the level cap (longer chains).
+              "STRIPSLOT" };
         /// <summary>Passive attribute stats (folded into the effective attribute getters).</summary>
         public static readonly string[] AttributeStats = { "STR", "AGI", "TEC", "INT" };
         /// <summary>What NEXT can grant on your next roll(s).</summary>

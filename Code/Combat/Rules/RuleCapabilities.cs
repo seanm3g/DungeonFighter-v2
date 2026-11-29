@@ -20,7 +20,7 @@ namespace RPGGame.Combat.Rules
             { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE", "ONEACHHITTAKEN", "ONLETHAL", "ONFIGHTEND", "ONROOMENTER", "ONTICK", "ONTICKTAKEN", "ONDUNGEONSTART", "ONDUNGEONCLEAR", "ONLEVELUP", "ONDEATH" };
 
         /// <summary>Passive verbs only worn items and learned skills use (they change gear, tags, ranks or other rules).</summary>
-        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS", "IMMUNE", "CONVERT", "MUTE", "TAKEN", "MAXHP", "FIND", "LOOTLEVEL" };
+        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS", "IMMUNE", "CONVERT", "MUTE", "TAKEN", "MAXHP", "FIND", "LOOTLEVEL", "STRIPSLOT" };
 
         /// <summary>One line per verb: what it does, and who can use it.</summary>
         public static readonly IReadOnlyList<(string Verb, string Kind, string Does, string Owners)> Verbs = new[]
@@ -61,6 +61,7 @@ namespace RPGGame.Combat.Rules
             ("SHUFFLE", "triggered", "`SHUFFLE [FOE] who EVENT|STORE|AMOUNT [FOR dungeon]`: that part is dealt out again at random among the owner's lines", "all"),
             ("NEXTROOM", "triggered", "`NEXTROOM AFFIX name` (the next room takes that room affix) / `NEXTROOM ENEMIES -n` (it loses up to n enemies, one stays)", "all"),
             ("SKIPROOM", "triggered", "`SKIPROOM [n]`: pass by the next n rooms (never the last); no fight, no loot from them", "all"),
+            ("STRIPSLOT", "passive", "`STRIPSLOT n`: n more strip slots, past the level cap like item slots (the absolute maximum still holds)", "items, skills"),
             ("FIND / LOOTLEVEL", "passive", "magic find +n / loot level of drops +n", "items, skills"),
             ("PURGE", "triggered", "`PURGE store n|all`: takes up to n of a status or resource off the target", "all"),
             ("STEAL", "triggered", "`STEAL store n|all`: takes it off the target and adds what it took to you", "all"),
