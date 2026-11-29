@@ -1311,6 +1311,13 @@ namespace RPGGame.Tests.Unit
                 Ok(Stores.Get(counter, "focus") == f0, "COUNT:ONFIGHTEND is 1 on the first firing");
                 HeroEventHub.Raise(counter, "ONFIGHTEND");
                 Ok(Stores.Get(counter, "focus") > f0, "and 2 on the second");
+                // A card that reads a count gets its events counted even when no gear or skill reads one.
+                var plain = Hero("Plain Counter", Card("RETALIATE", "-> SWING DAMAGE 2% PER COUNT:ONCRITICALMISS"));
+                var pfoe = Foe("Goblin");
+                HeroEventHub.SetTarget(plain, pfoe);
+                CrossWires.ResetFight(plain);
+                MaterialSetController.TryMintFromEvent(plain, new CombatEvent(CombatEventType.ActionMiss, plain) { Target = pfoe, IsCriticalMiss = true, Action = Card("JAB") });
+                Ok(Tallies.Get(plain, "COUNT:ONCRITICALMISS") >= 1, $"a card's COUNT key is tallied without gear reading it ({Tallies.Get(plain, "COUNT:ONCRITICALMISS")})");
                 Ok(CrossWireRule.Parse("ONKILL IF COUNT:ON_TAKE_HIT>=3 -> ADD focus 1")?.Conditions[0].Key == "COUNT:ONTAKEHIT",
                     "COUNT:event names its event canonically");
 

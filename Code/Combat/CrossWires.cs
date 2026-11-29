@@ -233,6 +233,8 @@ namespace RPGGame
         public const string RankKeyPrefix = "RANK:";
         /// <summary>Self key prefix for an event tally: <c>COUNT:ONTAKEHIT</c> = times that event fired for you this fight (2026-11-29).</summary>
         public const string CountKeyPrefix = "COUNT:";
+        /// <summary>Events some parsed line reads a COUNT of (cards included): combat events are tallied for these.</summary>
+        internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> CountedEvents = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
         private static readonly Regex Compare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
@@ -1209,9 +1211,13 @@ namespace RPGGame
             // RANK:node_id keeps the node id's spelling.
             if (up.StartsWith(RankKeyPrefix, StringComparison.Ordinal) && raw.Length > RankKeyPrefix.Length)
                 return RankKeyPrefix + raw[RankKeyPrefix.Length..];
-            // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT).
+            // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT), and marks it counted.
             if (up.StartsWith(CountKeyPrefix, StringComparison.Ordinal) && raw.Length > CountKeyPrefix.Length)
-                return CountKeyPrefix + (TriggerEvents.TryGet(raw[CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CountKeyPrefix.Length..]);
+            {
+                string counted = TriggerEvents.TryGet(raw[CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CountKeyPrefix.Length..];
+                CountedEvents.TryAdd(counted, 0);
+                return CountKeyPrefix + counted;
+            }
             return SelfKeys.Contains(up) ? up : raw;
         }
 
@@ -1574,11 +1580,11 @@ namespace RPGGame
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero)
                 && evt.Type is CombatEventType.ActionHit or CombatEventType.ActionMiss or CombatEventType.ActionCritical)
                 _lastRolls.GetOrCreateValue(hero).Value = Math.Max(0, evt.NaturalRollValue);
-            // COUNT:event tallies (2026-11-29): only for books that read one.
-            if (RuleBook.HasCount(hero))
-                foreach (var def in TriggerEvents.All)
-                    if (def.Emitted && whenMatches(def.Token))
-                        Tallies.Count(hero, CrossWireRule.CountKeyPrefix + def.Token);
+            // COUNT:event tallies (2026-11-29): the events some parsed line counts (gear, skills or cards).
+            if (!CrossWireRule.CountedEvents.IsEmpty)
+                foreach (string token in CrossWireRule.CountedEvents.Keys)
+                    if (TriggerEvents.TryGet(token, out var cdef) && cdef.Emitted && whenMatches(token))
+                        Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
             // Fight tallies (2026-11-29).
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero))
             {
@@ -1614,6 +1620,9 @@ namespace RPGGame
             ActionRules.ResetHistory(hero);
             if (hero == null)
                 return;
+            // The strip's card rules parse now, so the events they COUNT are tallied from the first beat.
+            foreach (var card in ActionUtilities.GetComboActions(hero))
+                _ = ActionRules.For(card);
             _fightAmp.Remove(hero);
             _fightCharges.Remove(hero);
             if (_fightRanks.TryGetValue(hero, out var fr) && fr.Count > 0)
