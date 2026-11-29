@@ -87,6 +87,7 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONTICK[:status] | a poison, burn, acid or bleed on your foe ticks (`DEALT` = the tick's damage) |
 | ONTICKTAKEN[:status] | one on you ticks (`TAKEN` = the tick's damage) |
 | ONDUNGEONSTART / ONDUNGEONCLEAR | you enter a dungeon (before its first room) / clear it (before its rewards) |
+| ONDEATH | you die (after any ONLETHAL rule fails to save you); its rules resolve, and nothing they do keeps you alive. Enemies too |
 | ONLEVELUP | you gain a level (the amount is the new level; happens after a dungeon's rewards) |
 
 **Per swing and per hit.** Every combat event (ONCONNECT, ONCRITICAL, ONSTATUSAPPLY, ONTAKEHIT, ...) fires once per
@@ -112,6 +113,7 @@ landed). They can be combined; triggered lines only, on every owner. Enemies cou
 |---|---|
 | `key op n` | a self key or store: `IF HP<50`, `IF harden>=3`, `IF MARGIN>=0`, `IF RANK:b-lvl2>=2`, `IF WIZARD>=5` |
 | `TARGET status [op n]`, `TARGET HP op n` | the target's status units (no op = any) / HP % |
+| `TARGET DISTINCT`, `TARGET UNITS`, `TARGET MISSINGHP`, `TARGET MAXHP`, `TARGET MUTED` | statuses the target has, its status units summed, its missing HP %, max HP, muted owners; also `PER TARGET x` |
 | `ACTION name` | this swing's card (underscores for spaces: `ACTION FAN_OF_KNIVES`) |
 | `TAG tag` / `CLASS class` / `WEAPON type` | the card has (or counts as having) the tag / class; your weapon |
 | `PREV tag` / `NEXT tag` | the swing before this one had the tag / the strip card after this one has it |
@@ -142,6 +144,10 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `DEALT`, `TAKEN` | damage you dealt / took in this event (0 when the event is the other kind) |
 | `HIT` | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
 | `LEVEL`, `MAXHP`, `ARMOR`, `FIND` | your level, max HP, armor, gear magic find |
+| `HITS`, `CRITS`, `MISSES`, `HITSTAKEN`, `DEALTSUM`, `TAKENSUM` | this fight's tallies: hits you landed, crits, misses, hits taken, damage your hits dealt, damage hits dealt you |
+| `KILLS` | kills this dungeon |
+| `OVERKILL`, `OVERHEAL`, `OVERFLOW` | the resolving event's leftover: damage past what a kill needed, heal past max HP, units of a mint past the full line |
+| `MUTED` | how many of your owners are muted |
 | `DEPTH`, `ROOMS`, `ROOMSLEFT`, `CLEARED`, `DLEVEL` | this room's number, rooms in the dungeon, rooms after this one, rooms cleared this dungeon, the dungeon's level (0 outside one) |
 | `CHARGES` | charges on this rule's own owner (the item, node, set or card), from CHARGE |
 | `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
@@ -165,10 +171,15 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 |---|---|
 | `ADD store n[%]` | adds to one of your stores (a resource, currency or counter; `%` = of the event amount) |
 | `APPLY status n [ALL\|RANDOM\|LOWEST]` | puts a status on the target; ALL = every living enemy in the room (the one you fight and those waiting), RANDOM = one of them, LOWEST = the lowest HP % |
-| `MUTE who [FOR dungeon]` | the other side's rules of that owner do nothing for the fight (or dungeon). Who: ITEMS, SKILLS, SETS, CARDS, WEAPON..FEET, ENEMY (an enemy's own lines and affixes), ROOM, ALL, TAG:x |
+| `MUTE who [FOR dungeon\|turns n]` | the other side's rules of that owner do nothing for the fight (or dungeon). Who: ITEMS, SKILLS, SETS, CARDS, WEAPON..FEET, ENEMY (an enemy's own lines and affixes), ROOM, ALL, TAG:x |
 | `HEAL n` / `HEAL n%` / `HEAL n HP` | heals n% of max HP / n% of the damage dealt / n flat |
 | `REFLECT n[%]` | deals damage back (% of the hit, or flat) |
 | `SPEND store n\|all` | spends a store (raises ONCASH) |
+| `CLEANSE status\|all [n\|all]` | takes statuses off yourself (no ONCASH). Stun, slow, weaken, acid and mark can be spent, purged, stolen, passed and cleansed since 2026-11-29 |
+| `DAMAGE n` / `DAMAGE n%` `[PER ...] [ALL\|RANDOM\|LOWEST]` | damage to the target (n% = of the event's amount), past armor like REFLECT. `WHILE -> DAMAGE n%` stays the passive bonus |
+| `PAY n` / `PAY n%` | lose n HP (n% of max HP), never the last; raises ONSELFCOST |
+| `IMMUNE status\|all FOR turns n` | immune to it for n of your turns |
+| `A THEN B` | B lands only when A took effect: `-> PAY 5 THEN APPLY bleed 2`, `IF RAGE>=3 -> SPEND RAGE 3 THEN PLAY TOPPLE`. B has no gates or conditions of its own; a delayed A carries B along |
 | `PURGE store n\|all` | takes up to n of a status or resource off the target |
 | `STEAL store n\|all` | takes it off the target and adds what it took to you (enemies: `STEAL focus 1` drains the hero) |
 | `REWRITE [FOE] who PART [FROM x] INTO y [FOR dungeon]` | one part of every matching line of that owner changes for the fight: EVENT, STORE, VERB (ADD / APPLY / SPEND / PURGE / STEAL / PASS), TARGET (ALL / RANDOM / LOWEST / NONE), SPAN, AMOUNT (`INTO 150%`), IF and GATE (`INTO NONE`). Without FOE your own lines; with FOE the other side's |
@@ -176,7 +187,7 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `NEXTROOM AFFIX name` / `NEXTROOM ENEMIES -n` | the next room takes that room affix (hazards and rules; its enemies are already rolled) / loses up to n enemies (one stays) |
 | `SKIPROOM [n]` | pass by the next n rooms (never the last): no fight, no loot from them |
 | `PASS store n\|all` | moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY) |
-| `GRANT stat n[%] FOR span [k] [timing]` | a bonus later. Spans: `rolls k`, `slots k`, `swing`, `fight`, `dungeon`. Stats: DAMAGE, SPEED, AMP, MULTIHIT, HIT, COMBO, CRIT, ACCURACY, STR, AGI, TEC, INT, WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE, DISADVANTAGE. Timing: `RAMP`, `DECAY`, `CHARGE`, `IFTAG tag`, `PERTAG tag`, `SLOT n\|first\|last`, `SLOTIF cond`, `DELAY n`, `EVERY n`, `PERSLOT`, `UNTILMISS`. `NEXT` and `BUFF` are older spellings (linted). |
+| `GRANT stat n[%] FOR span [k] [timing]` | a bonus later. Spans: `rolls k`, `slots k`, `swing`, `turns k` (taken back after k of your turns), `fight`, `dungeon`. Stats: DAMAGE, SPEED, AMP, MULTIHIT, HIT, COMBO, CRIT, ACCURACY, STR, AGI, TEC, INT, WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE, DISADVANTAGE. Timing: `RAMP`, `DECAY`, `CHARGE`, `IFTAG tag`, `PERTAG tag`, `SLOT n\|first\|last`, `SLOTIF cond`, `DELAY n`, `EVERY n`, `PERSLOT`, `UNTILMISS`. `NEXT` and `BUFF` are older spellings (linted). |
 | `SWING stat n%` | this swing's DAMAGE / SPEED / AMP (lands before damage; items and skills on the hit whose event they hear) |
 | `NEXTROLL n` | your next natural roll is n |
 | `CRITFACE n` | crit on natural n+ this fight |
@@ -263,6 +274,7 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 | Cheat death | `ONLETHAL ONCE -> HEAL 25` (once a fight), `ONLETHAL ONCE PER DUNGEON -> ADD ward 1` |
 | Prevent | `ONFIGHTSTART -> ADD ward 1`, `ONHPBELOW:30 ONCE -> ADD resist 2`, `WHILE -> IMMUNE stun`, `WHILE -> CONVERT bleed INTO poison` |
 | Silence | enemy: `WHILE IF HP<50 -> MUTE HEAD`, `ONTURN EVERY 3 -> MUTE CARDS`; hero: `ONFIRSTHIT -> MUTE ENEMY` |
+| Group A (2026-11-29) | `ONSUFFER:stun -> CLEANSE stun`, `ONSUFFER:stun -> IMMUNE stun FOR turns 2`, `ONCRITICAL -> GRANT DAMAGE 25% FOR turns 2`, `WHILE -> DAMAGE 5% PER TARGET DISTINCT`, `WHILE -> DAMAGE 1% PER TARGET MISSINGHP`, `WHILE IF KILLS>=5 -> DAMAGE 20%`, `ONCONNECT CHANCE 20% -> DAMAGE 15`, `ONKILL -> DAMAGE 1 PER OVERKILL RANDOM`, `ONFIGHTSTART -> PAY 5% THEN ADD ward 1`, enemy `ONDEATH -> APPLY poison 5` |
 | Rate limits | `ONCONNECT ONCE PER TURN -> ADD focus 1`, `ONCRITICAL COOLDOWN 2 -> PLAY TOPPLE`, `ONKILL LIMIT 3 -> GRANT STR 1 FOR dungeon` |
 | Spread | `ONKILL -> APPLY bleed 2 ALL`, `ONCRITICAL -> APPLY expose 1 LOWEST` |
 | Enemy tempo | `ONTURN EVERY 3 -> SWING DAMAGE 50%`, `ONHPBELOW:50 ONCE -> GRANT HIT 2 FOR fight`, `ONTAKEHIT IF harden>=3 -> CASH harden 100` |
@@ -378,6 +390,16 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Keys LEVEL, MAXHP, ARMOR, FIND; passives FIND and LOOTLEVEL.
 - RULE_GRID.md has a Systems table (read / change / event per system) and a Dungeon owner column.
 
+**2026-11-29 (group A).**
+
+- Spend paths for stun, slow, weaken, acid and mark; CLEANSE.
+- FOR turns n on GRANT, MUTE and a triggered IMMUNE (`DelayedRules.QueueAction` takes them back).
+- Target keys DISTINCT / UNITS / MISSINGHP / MAXHP / MUTED; self key MUTED.
+- Fight and dungeon tallies and the event's leftovers (`Tallies`).
+- Triggered DAMAGE with target words (also on PURGE / STEAL / PASS); PAY; THEN.
+- ONDEATH. A CASH / DETONATE / RELEASE rule line now takes one store word and one number: extra words (a PER) used to be
+  read as the store.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
@@ -405,3 +427,4 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
   rules alone. NEXTROOM AFFIX changes a room's hazards and rules, not the enemies already rolled for it.
 - Level-ups land after a dungeon's rewards, and the next dungeon's start clears dungeon-long grants, so an ONLEVELUP grant
   does not reach the next dungeon (nothing outlives a dungeon yet).
+- OVERFLOW reads material mints past the full line; other stores have no cap. A CASH / DETONATE / RELEASE line takes no PER.

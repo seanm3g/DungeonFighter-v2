@@ -86,7 +86,7 @@ namespace RPGGame.Combat.Events
         private static string? DirectionOf(string token) => token switch
         {
             HitEvents.EachHit or TickEvents.Tick => "dealt",
-            HitEvents.EachHitTaken or TickEvents.TickTaken or StateEvents.HpBelow or StateEvents.Lethal => "taken",
+            HitEvents.EachHitTaken or TickEvents.TickTaken or StateEvents.HpBelow or StateEvents.Lethal or StateEvents.Death => "taken",
             StateEvents.Heal => "healed",
             _ => null
         };
@@ -204,6 +204,9 @@ namespace RPGGame.Combat.Events
         public static void OnMintChanged(Character hero, string keyword, int before, int after)
         {
             int full = GameConfiguration.Instance.Combat.MintStoreFullThreshold;
+            // OVERFLOW (2026-11-29): units of this mint past the full line.
+            if (full > 0 && after > full)
+                Rules.Tallies.LastOverflow = after - Math.Max(before, full);
             if (full > 0 && before < full && after >= full)
                 Raise(hero, "ONSTOREFULL", keyword);
         }

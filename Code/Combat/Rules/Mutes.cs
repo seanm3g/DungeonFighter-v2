@@ -29,6 +29,13 @@ namespace RPGGame.Combat.Rules
             table.GetValue(victim, _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(who);
         }
 
+        /// <summary>Lifts a fight mute of <paramref name="who"/> (MUTE ... FOR turns n ending).</summary>
+        public static void Remove(Character victim, string who)
+        {
+            if (_fight.TryGetValue(victim, out var set))
+                set.Remove(who);
+        }
+
         public static void ResetFight(Character? c)
         {
             if (c != null)

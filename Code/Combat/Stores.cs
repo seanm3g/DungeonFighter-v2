@@ -246,6 +246,15 @@ namespace RPGGame
                 {
                     a.QueueAcidFromHit(n);
                     return n;
+                },
+                // Spend paths for acid, weaken, slow, stun and mark (2026-11-29): PURGE / STEAL / PASS / CLEANSE / CASH reach them.
+                spend: (a, max) =>
+                {
+                    int fromNow = Math.Min(max, a.AcidIntensity);
+                    a.AcidIntensity -= fromNow;
+                    int fromPending = Math.Min(max - fromNow, a.PendingAcidFromHits);
+                    a.PendingAcidFromHits -= fromPending;
+                    return fromNow + fromPending;
                 });
 
             yield return new StoreDef("weaken", "Weaken", StoreKind.Status, StoreScope.Turn,
@@ -254,7 +263,12 @@ namespace RPGGame
                 {
                     a.ApplyWeaken(Math.Max(a.IsWeakened ? a.WeakenTurns : 0, Math.Max(n, DefaultStatusTurns)));
                     return n;
-                });
+                },
+                spend: (a, max) => SpendTurns(a.IsWeakened ? a.WeakenTurns : 0, max, left =>
+                {
+                    a.WeakenTurns = left;
+                    a.IsWeakened = left > 0;
+                }));
 
             yield return new StoreDef("slow", "Slow", StoreKind.Status, StoreScope.Turn,
                 read: a => a is Character c ? c.Effects.SlowTurns : 0,
@@ -268,7 +282,13 @@ namespace RPGGame
                     int turns = freeze.Duration > 0 ? (int)freeze.Duration : DefaultStatusTurns;
                     c.ApplySlow(reduction, Math.Max(turns, n));
                     return n;
-                });
+                },
+                spend: (a, max) => a is not Character c ? 0 : SpendTurns(c.Effects.SlowTurns, max, left =>
+                {
+                    c.Effects.SlowTurns = left;
+                    if (left <= 0)
+                        c.Effects.SlowMultiplier = 1.0;
+                }));
 
             yield return new StoreDef("stun", "Stun", StoreKind.Status, StoreScope.Turn,
                 read: a => a.IsStunned ? a.StunTurnsRemaining : 0,
@@ -277,7 +297,12 @@ namespace RPGGame
                     a.IsStunned = true;
                     a.StunTurnsRemaining = Math.Max(a.StunTurnsRemaining, n);
                     return n;
-                });
+                },
+                spend: (a, max) => SpendTurns(a.IsStunned ? a.StunTurnsRemaining : 0, max, left =>
+                {
+                    a.StunTurnsRemaining = left;
+                    a.IsStunned = left > 0;
+                }));
 
             yield return new StoreDef("brittle", "Brittle", StoreKind.Status, StoreScope.Turn,
                 read: TempoStatuses.Brittle,
@@ -301,7 +326,22 @@ namespace RPGGame
                     a.IsMarked = true;
                     a.MarkTurns = Math.Max(a.MarkTurns, n);
                     return n;
-                });
+                },
+                spend: (a, max) => SpendTurns(a.IsMarked ? Math.Max(1, a.MarkTurns) : 0, max, left =>
+                {
+                    a.MarkTurns = left;
+                    a.IsMarked = left > 0;
+                }));
+        }
+
+        /// <summary>Spends up to <paramref name="max"/> of a turn-counted status; <paramref name="set"/> gets the turns left.</summary>
+        private static int SpendTurns(int have, int max, System.Action<int> set)
+        {
+            int n = Math.Min(max, have);
+            if (n <= 0)
+                return 0;
+            set(have - n);
+            return n;
         }
 
         // ------------------------------------------------------------------ hero resources

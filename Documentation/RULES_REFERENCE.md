@@ -59,6 +59,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONTICKTAKEN | Defense | each time a poison, burn, acid or bleed on you ticks | no |
 | ONDUNGEONSTART | Time | when you enter a dungeon, before its first room | no |
 | ONDUNGEONCLEAR | Time | when you clear a dungeon, before its rewards | no |
+| ONDEATH | Defense | when you die (after cheat-death rules fail; a rule here never saves you) | no |
 | ONLEVELUP | Time | each level you gain (the amount is the new level) | no |
 
 ## Verbs
@@ -92,6 +93,11 @@ the same chain, which runs until a rule would fire a second time in it.
 | EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
 | COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
 | DROP / MINTBONUS / POTENCY | passive | loot material share / +n per mint / DoT strength | items, skills |
+| DAMAGE | triggered | `DAMAGE n | n% [PER ...] [ALL|RANDOM|LOWEST]`: damage to the target (n% = of the event's amount), past armor | all |
+| PAY | triggered | `PAY n | n%`: lose n HP (n% of max HP), never the last; raises ONSELFCOST. `-> PAY 5 THEN ...` pays first | all |
+| CLEANSE | triggered | `CLEANSE status|all [n|all]`: takes statuses off yourself (no ONCASH) | all |
+| IMMUNE (triggered) | triggered | `IMMUNE status|all FOR turns n`: immune for n of your turns | all |
+| THEN | clause | `-> A THEN B`: B lands only when A took effect (pay-then-do); B has no gates or conditions of its own | all |
 | REWRITE | triggered | `REWRITE [FOE] who PART [FROM x] INTO y [FOR dungeon]`: one part of every matching line of that owner changes for the fight. PART: EVENT, STORE, VERB (ADD / APPLY / SPEND / PURGE / STEAL / PASS), TARGET, SPAN, AMOUNT (n% multiplies), IF / GATE (INTO NONE drops them). FOE = the other side's lines | all |
 | SHUFFLE | triggered | `SHUFFLE [FOE] who EVENT|STORE|AMOUNT [FOR dungeon]`: that part is dealt out again at random among the owner's lines | all |
 | NEXTROOM | triggered | `NEXTROOM AFFIX name` (the next room takes that room affix) / `NEXTROOM ENEMIES -n` (it loses up to n enemies, one stays) | all |
@@ -123,6 +129,10 @@ the same chain, which runs until a rule would fire a second time in it.
 | DEALT / TAKEN | damage you dealt / took in this event (0 when it is the other kind) |
 | HIT | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
 | LEVEL | your level |
+| HITS / CRITS / MISSES / HITSTAKEN / DEALTSUM / TAKENSUM | this fight's tallies: hits you landed, crits, misses, hits taken, damage dealt and taken by hits |
+| KILLS | kills this dungeon |
+| OVERKILL / OVERHEAL / OVERFLOW | the resolving event's leftover: damage past a kill, heal past max HP, units past a store's cap |
+| MUTED | how many of your owners are muted |
 | MAXHP / ARMOR / FIND | your max HP / your armor / your gear's magic find |
 | DEPTH / ROOMS / ROOMSLEFT / CLEARED / DLEVEL | this room's number in the dungeon / rooms in it / rooms after this one / rooms cleared this dungeon / the dungeon's level (0 outside a dungeon) |
 | CHARGES | charges on this rule's own owner (an item, node, set or card), from CHARGE |
@@ -136,6 +146,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | key op n | a self key or store (`IF HP<50`, `IF RANK:b-lvl2>=2`, `IF MARGIN>=0`) |
 | NOT cond / cond OR cond | negation / alternatives; OR binds tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50`) |
 | TARGET status [op n] / TARGET HP op n | the target's status units / HP % |
+| TARGET DISTINCT / UNITS / MISSINGHP / MAXHP / MUTED | statuses the target has / its status units summed / its missing HP % / max HP / muted owners (also in PER TARGET x) |
 | ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
 | PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
 | PREFIX tag | the enemy's spawn prefix |

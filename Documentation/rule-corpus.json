@@ -13,10 +13,8 @@
   "category": "offense",
   "effect": "On hit, 20% chance to deal a burst of extra flat damage (lightning-style proc)",
   "owner": "item",
-  "line": "ONCONNECT CHANCE 20% -> REFLECT 15",
-  "verdict": "approx",
-  "note": "REFLECT n (flat) on ONCONNECT deals n straight to the target after the hit (ApplyDamage): a separate instance that skips armor and damage modifiers; there is no plain 'deal n damage' verb and the verb name reads as retaliation",
-  "needs": "direct damage verb (DAMAGE n / execute), with spread targets"
+  "line": "ONCONNECT CHANCE 20% -> DAMAGE 15",
+  "verdict": "ok"
  },
  {
   "id": "off-03",
@@ -50,20 +48,17 @@
   "category": "offense",
   "effect": "Execute: a hit on a target below 10% HP kills it outright",
   "owner": "card",
-  "line": "ONCONNECT IF TARGET HP<10 -> REFLECT 99999",
-  "verdict": "approx",
-  "note": "no execute / KILL verb; a huge flat REFLECT kills in practice but is an ordinary damage instance landing after the hit, not a kill flag",
-  "needs": "direct damage verb (DAMAGE n / execute), with spread targets"
+  "line": "ONCONNECT IF TARGET HP<10 -> DAMAGE 99999",
+  "verdict": "ok",
+  "note": "A huge DAMAGE; an ONLETHAL line on the target can still save it."
  },
  {
   "id": "off-07",
   "category": "offense",
   "effect": "Damage grows with the target's missing HP (+1% per 1% missing)",
   "owner": "item",
-  "line": "WHILE IF TARGET HP<75 -> DAMAGE 10%; WHILE IF TARGET HP<50 -> DAMAGE 10%; WHILE IF TARGET HP<25 -> DAMAGE 10%",
-  "verdict": "approx",
-  "note": "stepped in 25% bands; PER cannot read the target's HP % (PER TARGET reads status/store units only), so no continuous PER TARGET MISSINGHP",
-  "needs": "target-side keys: distinct statuses, total units, HP % in PER, muted"
+  "line": "WHILE -> DAMAGE 1% PER TARGET MISSINGHP",
+  "verdict": "ok"
  },
  {
   "id": "off-08",
@@ -198,10 +193,8 @@
   "category": "offense",
   "effect": "+5% damage per distinct harmful status on the target",
   "owner": "item",
-  "line": "WHILE IF TARGET bleed -> DAMAGE 5%; WHILE IF TARGET burn -> DAMAGE 5%; WHILE IF TARGET poison -> DAMAGE 5%; WHILE IF TARGET acid -> DAMAGE 5%; WHILE IF TARGET expose -> DAMAGE 5%",
-  "verdict": "approx",
-  "note": "one line per status enumerated by hand; no target-side distinct-status count (DISTINCT reads worn materials), so statuses not listed are missed",
-  "needs": "target-side keys: distinct statuses, total units, HP % in PER, muted"
+  "line": "WHILE -> DAMAGE 5% PER TARGET DISTINCT",
+  "verdict": "ok"
  },
  {
   "id": "off-23",
@@ -227,10 +220,8 @@
   "category": "offense",
   "effect": "Overkill: damage beyond what kills a foe carries into the next enemy",
   "owner": "skill",
-  "line": "ONKILL -> APPLY bleed 3 RANDOM",
-  "verdict": "gap",
-  "note": "no OVERKILL key (excess damage) and no verb that deals damage to another enemy; the line only spreads a status to a random enemy in the room",
-  "needs": "direct damage verb (DAMAGE n / execute), with spread targets"
+  "line": "ONKILL -> DAMAGE 1 PER OVERKILL RANDOM",
+  "verdict": "ok"
  },
  {
   "id": "off-26",
@@ -273,10 +264,10 @@
   "category": "offense",
   "effect": "Splash: each hit deals 30% of its damage to every other enemy",
   "owner": "item",
-  "line": "ONCONNECT -> APPLY burn 1 ALL",
-  "verdict": "gap",
-  "note": "APPLY ALL / RANDOM / LOWEST spread statuses only; no damage verb takes a spread target (e.g. REFLECT 30% ALL)",
-  "needs": "direct damage verb (DAMAGE n / execute), with spread targets"
+  "line": "ONCONNECT -> DAMAGE 30% ALL",
+  "verdict": "approx",
+  "note": "ALL includes the enemy you hit, so it takes 30% more as well; there is no 'the others' target word.",
+  "needs": "spread target OTHERS, and the slain enemy's statuses"
  },
  {
   "id": "off-31",
@@ -300,10 +291,9 @@
   "category": "offense",
   "effect": "Blood price: pay 5% of your HP on each attack for +40% damage",
   "owner": "card",
-  "line": "ONATTACK -> SWING DAMAGE 40%",
-  "verdict": "gap",
-  "note": "no rule verb that damages yourself / pays HP (only the card cost column and the coded BLOODPRICE affix do); the line gives the damage without the cost",
-  "needs": "HP-cost verb (PAY n HP) and atomic pay-then-do"
+  "line": "ONATTACK -> SWING DAMAGE 40% THEN PAY 5%",
+  "verdict": "ok",
+  "note": "The bonus lands first and the HP is paid after it (at 1 HP nothing is paid)."
  },
  {
   "id": "off-34",
@@ -319,10 +309,8 @@
   "category": "offense",
   "effect": "A crit grants +25% damage for 2 turns",
   "owner": "item",
-  "line": "ONCRITICAL -> GRANT DAMAGE 25% FOR rolls 2",
-  "verdict": "approx",
-  "note": "spans rolls, not turns: a miss consumes a roll and off-turn time is not counted; there is no FOR turns n span",
-  "needs": "turn span for grants, MUTE and IMMUNE (FOR turns n)"
+  "line": "ONCRITICAL -> GRANT DAMAGE 25% FOR turns 2",
+  "verdict": "ok"
  },
  {
   "id": "off-36",
@@ -577,20 +565,16 @@
   "category": "defense",
   "effect": "Cleanse: every third turn, remove all poison from yourself",
   "owner": "skill",
-  "line": "ONTURN EVERY 3 -> SPEND poison all",
-  "verdict": "approx",
-  "note": "SPEND on your own status works but raises ONCASH as if a resource were cashed; only stores with a spend path (poison, bleed, burn, brittle, stagger, rattle) can be cleansed this way. Missing: a self-cleanse verb.",
-  "needs": "self-cleanse verb (no ONCASH) and spend paths for stun / slow / weaken / acid / mark"
+  "line": "ONTURN EVERY 3 -> CLEANSE poison",
+  "verdict": "ok"
  },
  {
   "id": "def-19",
   "category": "defense",
   "effect": "Cleanse hard debuffs: when stunned or weakened, shake it off at once",
   "owner": "skill",
-  "line": null,
-  "verdict": "gap",
-  "note": "No self-cleanse verb: SPEND is the only self-removal and stun / weaken / slow / acid / mark have no spend path in Stores (SPEND stun all parses but does nothing); no 'all debuffs' selector.",
-  "needs": "self-cleanse verb (no ONCASH) and spend paths for stun / slow / weaken / acid / mark"
+  "line": "ONSUFFER:stun -> CLEANSE stun; ONSUFFER:weaken -> CLEANSE weaken",
+  "verdict": "ok"
  },
  {
   "id": "def-20",
@@ -615,10 +599,8 @@
   "category": "defense",
   "effect": "Timed immunity: after being stunned, immune to stun for 2 turns",
   "owner": "skill",
-  "line": "ONSUFFER:stun -> CHARGE 1; ONSUFFER:stun AFTER 2 -> CHARGE -1; WHILE IF CHARGES>=1 -> IMMUNE stun",
-  "verdict": "approx",
-  "note": "Three-line CHARGE/AFTER workaround; the window closes at the start of your 2nd turn later and the owner's charges are shared with its other lines. Missing: a timed span on a passive (IMMUNE ... FOR n turns / GRANT IMMUNE).",
-  "needs": "turn span for grants, MUTE and IMMUNE (FOR turns n)"
+  "line": "ONSUFFER:stun -> IMMUNE stun FOR turns 2",
+  "verdict": "ok"
  },
  {
   "id": "def-23",
@@ -680,9 +662,9 @@
   "category": "defense",
   "effect": "Overheal becomes shield: healing past full HP turns into temporary HP",
   "owner": "item",
-  "line": "ONHEAL IF HP>=100 -> ADD temphp 5",
+  "line": "ONHEAL IF OVERHEAL>=1 -> ADD temphp 1 PER OVERHEAL 10",
   "verdict": "approx",
-  "note": "No overflow amount: gives a fixed 5% max-HP shield when a heal leaves you at full, not the amount overhealed. Missing: an overheal key on ONHEAL.",
+  "note": "temphp units are % of max HP, so the shield is 1% of max HP per 10 HP overhealed rather than the exact overheal.",
   "needs": "event amount keys: overkill, overheal, overflow over a cap"
  },
  {
@@ -745,10 +727,9 @@
   "category": "defense",
   "effect": "At fight end, heal for 10% of all damage you dealt this fight",
   "owner": "item",
-  "line": "ONCONNECT -> ADD loaded 10%; ONFIGHTEND -> HEAL 1 HP PER loaded",
-  "verdict": "approx",
-  "note": "Uses the shared fight counter 'loaded' as a tally, so it collides with anything else that adds, reads or spends loaded; rounds per swing; DoT damage is not counted. CHARGE takes no PER ('ONCONNECT -> CHARGE 1 PER DEALT 10' does not parse). Missing: a fight-total damage-dealt key, or PER / % on CHARGE (a private owner counter).",
-  "needs": "fight / dungeon tally keys (KILLS, CRITS, HITSTAKEN, DEALT total)"
+  "line": "ONFIGHTEND -> HEAL 1 HP PER DEALTSUM 10",
+  "verdict": "ok",
+  "note": "Counts damage your hits dealt (damage over time is not a hit)."
  },
  {
   "id": "def-37",
@@ -782,10 +763,8 @@
   "category": "defense",
   "effect": "Blood shield: pay 5% of your HP at fight start to gain a guard",
   "owner": "item",
-  "line": null,
-  "verdict": "gap",
-  "note": "No self-damage / HP-cost verb in rule lines; HP costs exist only as a card's cost column (HP n) and the coded BLOODPRICE affix. Missing: a PAY / LOSE HP verb that raises ONSELFCOST.",
-  "needs": "HP-cost verb (PAY n HP) and atomic pay-then-do"
+  "line": "ONFIGHTSTART -> PAY 5% THEN ADD ward 1",
+  "verdict": "ok"
  },
  {
   "id": "def-41",
@@ -1024,20 +1003,17 @@
   "category": "status",
   "effect": "Critical hits silence the enemy for 2 turns",
   "owner": "item",
-  "line": "ONCRITICAL -> MUTE ENEMY",
-  "verdict": "approx",
-  "note": "MUTE lasts the fight (or dungeon), no turn duration; it silences the enemy's rule lines and affixes, not its actions. Missing 'MUTE who FOR turns n'.",
-  "needs": "turn span for grants, MUTE and IMMUNE (FOR turns n)"
+  "line": "ONCRITICAL -> MUTE ENEMY FOR turns 2",
+  "verdict": "ok",
+  "note": "Silences the enemy's rule lines and affixes, not its actions."
  },
  {
   "id": "sta-22",
   "category": "status",
   "effect": "Deal more damage to silenced enemies",
   "owner": "item",
-  "line": null,
-  "verdict": "gap",
-  "note": "No condition reads whether the target is muted (e.g. 'IF TARGET MUTED').",
-  "needs": "target-side keys: distinct statuses, total units, HP % in PER, muted"
+  "line": "WHILE IF TARGET MUTED -> DAMAGE 15%",
+  "verdict": "ok"
  },
  {
   "id": "sta-23",
@@ -1063,20 +1039,17 @@
   "category": "status",
   "effect": "5% more damage per distinct status on the target",
   "owner": "item",
-  "line": "WHILE IF TARGET bleed -> DAMAGE 5%; WHILE IF TARGET burn -> DAMAGE 5%; WHILE IF TARGET poison -> DAMAGE 5%; WHILE IF TARGET acid -> DAMAGE 5%; WHILE IF TARGET stun -> DAMAGE 5%; WHILE IF TARGET slow -> DAMAGE 5%; WHILE IF TARGET weaken -> DAMAGE 5%; WHILE IF TARGET expose -> DAMAGE 5%; WHILE IF TARGET brittle -> DAMAGE 5%; WHILE IF TARGET stagger -> DAMAGE 5%; WHILE IF TARGET rattle -> DAMAGE 5%; WHILE IF TARGET mark -> DAMAGE 5%",
-  "verdict": "approx",
-  "note": "Only by enumerating one line per status (12 lines). Missing a key for the count of distinct statuses on the target (e.g. PER TARGET DISTINCT).",
-  "needs": "target-side keys: distinct statuses, total units, HP % in PER, muted"
+  "line": "WHILE -> DAMAGE 5% PER TARGET DISTINCT",
+  "verdict": "ok"
  },
  {
   "id": "sta-26",
   "category": "status",
   "effect": "This hit gains 2% damage per stack of any status on the target",
   "owner": "card",
-  "line": "ONCONNECT -> SWING DAMAGE 2% PER TARGET bleed; ONCONNECT -> SWING DAMAGE 2% PER TARGET burn; ONCONNECT -> SWING DAMAGE 2% PER TARGET poison; ONCONNECT -> SWING DAMAGE 2% PER TARGET expose",
-  "verdict": "approx",
-  "note": "Enumerated per status; units differ (poison unit = 0.25% max HP, stun / slow / weaken / mark = turns). Missing a total-status-units key on the target.",
-  "needs": "target-side keys: distinct statuses, total units, HP % in PER, muted"
+  "line": "ONCONNECT -> SWING DAMAGE 2% PER TARGET UNITS",
+  "verdict": "ok",
+  "note": "Units differ by status (poison 0.25% max HP, stun / slow / weaken / mark in turns)."
  },
  {
   "id": "sta-27",
@@ -1140,10 +1113,10 @@
   "category": "status",
   "effect": "Marked enemies take 40% more damage from the hit that consumes the mark",
   "owner": "item",
-  "line": "ONCONNECT IF TARGET mark -> SWING DAMAGE 40%",
+  "line": "ONCONNECT IF TARGET mark -> SWING DAMAGE 40% THEN PURGE mark all",
   "verdict": "approx",
-  "note": "Mark's own forced crit and consumption are engine behaviour; mark has no spend in Stores, so a rule cannot consume it (PURGE mark does nothing), and whether the mark is still readable on the consuming hit depends on engine order.",
-  "needs": "self-cleanse verb (no ONCASH) and spend paths for stun / slow / weaken / acid / mark"
+  "note": "The mark is taken before the hit lands, so its own forced crit is lost.",
+  "needs": "CASH payout timing for items (lands now)"
  },
  {
   "id": "sta-34",
@@ -1213,20 +1186,16 @@
   "category": "status",
   "effect": "The enemy shakes off its bleed every 3 turns",
   "owner": "enemy",
-  "line": "ONTURN EVERY 3 -> SPEND bleed all",
-  "verdict": "approx",
-  "note": "SPEND removes its own store but also raises ONCASH; there is no cleanse verb, and stun / slow / weaken / acid / mark have no spend, so they cannot be cleansed at all.",
-  "needs": "self-cleanse verb (no ONCASH) and spend paths for stun / slow / weaken / acid / mark"
+  "line": "ONTURN EVERY 3 -> CLEANSE bleed",
+  "verdict": "ok"
  },
  {
   "id": "sta-42",
   "category": "status",
   "effect": "Killing an enemy cleanses your damage-over-time effects",
   "owner": "item",
-  "line": "ONKILL -> SPEND poison all; ONKILL -> SPEND bleed all; ONKILL -> SPEND burn all",
-  "verdict": "approx",
-  "note": "Enumerated; SPEND raises ONCASH (a cleanse should not); acid has no spend so it cannot be cleansed; no self-cleanse verb (PURGE targets the foe).",
-  "needs": "self-cleanse verb (no ONCASH) and spend paths for stun / slow / weaken / acid / mark"
+  "line": "ONKILL -> CLEANSE poison; ONKILL -> CLEANSE bleed; ONKILL -> CLEANSE burn",
+  "verdict": "ok"
  },
  {
   "id": "sta-43",
@@ -1242,10 +1211,8 @@
   "category": "status",
   "effect": "When the enemy dies, it bursts and poisons the hero",
   "owner": "enemy",
-  "line": null,
-  "verdict": "gap",
-  "note": "Enemies do hear ONLETHAL, but any rule that fires there keeps the owner at 1 HP, so an on-death effect also saves it. Missing an on-death event that does not save the owner.",
-  "needs": "an on-death event that does not save the owner"
+  "line": "ONDEATH -> APPLY poison 5",
+  "verdict": "ok"
  },
  {
   "id": "sta-45",
@@ -1430,20 +1397,16 @@
   "category": "tempo",
   "effect": "Spend 3 Rage: play a bonus card",
   "owner": "item",
-  "line": "ONCONNECT IF RAGE>=3 -> SPEND RAGE 3; ONCASH:RAGE IF SPENT>=3 -> PLAY TOPPLE",
-  "verdict": "approx",
-  "note": "Two lines chained through ONCASH: the second also fires on any other spend of 3+ Rage (another owner's cash-in), so cost and effect are not bound. Missing: one verb per line; no atomic 'pay then do' clause (e.g. PAY store n THEN verb).",
-  "needs": "HP-cost verb (PAY n HP) and atomic pay-then-do"
+  "line": "ONCONNECT IF RAGE>=3 -> SPEND RAGE 3 THEN PLAY TOPPLE",
+  "verdict": "ok"
  },
  {
   "id": "tem-20",
   "category": "tempo",
   "effect": "When Rage hits its cap, the overflow turns into haste",
   "owner": "item",
-  "line": "ONSTOREFULL:RAGE -> CASH RAGE 100 INTO haste",
-  "verdict": "approx",
-  "note": "Cashes the whole store into haste at the payout rate rather than converting only the excess over the cap. Missing: an overflow amount key (units over the cap).",
-  "needs": "event amount keys: overkill, overheal, overflow over a cap"
+  "line": "ONSTOREFULL:RAGE -> ADD haste 1 PER OVERFLOW",
+  "verdict": "ok"
  },
  {
   "id": "tem-21",
@@ -1602,30 +1565,24 @@
   "category": "tempo",
   "effect": "After 5 kills this dungeon, +20% damage",
   "owner": "item",
-  "line": "ONKILL -> CHARGE 1 FOR dungeon; WHILE IF CHARGES>=5 -> DAMAGE 20%",
-  "verdict": "approx",
-  "note": "Repurposes the piece's charges as a kill counter (one counter per piece). Missing: fight / dungeon tally keys (KILLS, CRITS, HITSTAKEN, MISSES).",
-  "needs": "fight / dungeon tally keys (KILLS, CRITS, HITSTAKEN, DEALT total)"
+  "line": "WHILE IF KILLS>=5 -> DAMAGE 20%",
+  "verdict": "ok"
  },
  {
   "id": "tem-38",
   "category": "tempo",
   "effect": "After your 3rd crit this fight, play a bonus card once",
   "owner": "item",
-  "line": "ONCRITICAL -> CHARGE 1; ONCONNECT ONCE IF CHARGES>=3 -> PLAY TOPPLE",
-  "verdict": "approx",
-  "note": "Charges as a crit tally; the piece cannot keep a second counter. Missing: fight tally keys (CRITS).",
-  "needs": "fight / dungeon tally keys (KILLS, CRITS, HITSTAKEN, DEALT total)"
+  "line": "ONCRITICAL ONCE IF CRITS>=3 -> PLAY TOPPLE",
+  "verdict": "ok"
  },
  {
   "id": "tem-39",
   "category": "tempo",
   "effect": "Armor grows with every hit you take this fight",
   "owner": "item",
-  "line": "ONTAKEHIT -> CHARGE 1; WHILE -> ARMOR 2% PER CHARGES",
-  "verdict": "approx",
-  "note": "Charges as a hits-taken tally. Missing: fight tally keys (HITSTAKEN).",
-  "needs": "fight / dungeon tally keys (KILLS, CRITS, HITSTAKEN, DEALT total)"
+  "line": "WHILE -> ARMOR 2% PER HITSTAKEN",
+  "verdict": "ok"
  },
  {
   "id": "tem-40",
@@ -1670,10 +1627,8 @@
   "category": "tempo",
   "effect": "Enemy silences your weapon every third turn",
   "owner": "enemy",
-  "line": "ONTURN EVERY 3 -> MUTE WEAPON",
-  "verdict": "approx",
-  "note": "Triggered MUTE lasts the fight (or dungeon). Missing: a duration span for MUTE (FOR turns n), so 'silenced for 2 turns' cannot be written.",
-  "needs": "turn span for grants, MUTE and IMMUNE (FOR turns n)"
+  "line": "ONTURN EVERY 3 -> MUTE WEAPON FOR turns 1",
+  "verdict": "ok"
  },
  {
   "id": "tem-45",

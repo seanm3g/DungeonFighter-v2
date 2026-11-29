@@ -27,6 +27,7 @@ namespace RPGGame.Combat.Events
         public const string Lose = "ONLOSE";
         public const string WearOff = "ONWEAROFF";
         public const string Lethal = "ONLETHAL";
+        public const string Death = "ONDEATH";
 
         /// <summary>Default ONHPBELOW threshold when the line names none.</summary>
         public const int DefaultHpPercent = 50;
@@ -84,14 +85,22 @@ namespace RPGGame.Combat.Events
         /// </summary>
         public static void OnLethal(Character c, int before)
         {
-            if ((c is Enemy pack && pack.IsPack) || RPGGame.Tuning.DeveloperSimMode.ContinuePastZeroHp
-                || !InFight(c) || !Listens(c, Lethal))
+            if ((c is Enemy pack && pack.IsPack) || RPGGame.Tuning.DeveloperSimMode.ContinuePastZeroHp || !InFight(c))
                 return;
-            c.CurrentHealth = 1;
-            long fired = RuleEngine.FireCount;
-            HeroEventHub.Raise(c, Lethal, null, before, isolated: true);
-            if (RuleEngine.FireCount == fired && c.CurrentHealth <= 1)
+            if (Listens(c, Lethal))
+            {
+                c.CurrentHealth = 1;
+                long fired = RuleEngine.FireCount;
+                HeroEventHub.Raise(c, Lethal, null, before, isolated: true);
+                if (RuleEngine.FireCount == fired && c.CurrentHealth <= 1)
+                    c.CurrentHealth = 0;
+            }
+            // ONDEATH (2026-11-29): the owner died; its rules resolve, and nothing they do keeps it alive.
+            if (c.CurrentHealth <= 0 && Listens(c, Death))
+            {
+                HeroEventHub.Raise(c, Death, null, before, isolated: true);
                 c.CurrentHealth = 0;
+            }
         }
 
         /// <summary>An attack by <paramref name="source"/> missed <paramref name="target"/>: ONDODGE for the target.</summary>

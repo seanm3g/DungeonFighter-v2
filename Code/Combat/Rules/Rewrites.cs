@@ -228,7 +228,7 @@ namespace RPGGame.Combat.Rules
                 PerTargetStatus = r.PerTargetStatus, Per = r.Per, Turns = r.Turns, Shape = r.Shape, IfTag = r.IfTag, Flat = r.Flat,
                 Timing = r.Timing, Into = r.Into, Source = r.Source, Text = r.Text, Scale = r.Scale, Listener = r.Listener,
                 CardStatus = r.CardStatus, OncePer = r.OncePer, Cooldown = r.Cooldown, Limit = r.Limit, TargetMode = r.TargetMode,
-                After = r.After, Bare = r.Bare
+                After = r.After, Bare = r.Bare, Then = r.Then
             };
             return c;
         }

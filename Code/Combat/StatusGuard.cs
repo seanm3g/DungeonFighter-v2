@@ -47,8 +47,32 @@ namespace RPGGame.Combat
         }
 
         /// <summary>True when <paramref name="target"/> cancels <paramref name="status"/> (IMMUNE, or spends a resist charge).</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Character, Dictionary<string, int>> _timed = new();
+
+        /// <summary>IMMUNE status FOR turns n from an event (2026-11-29): lifted after n of the holder's turns.</summary>
+        public static void GrantImmune(Character holder, string status, int turns)
+        {
+            var t = _timed.GetOrCreateValue(holder);
+            t[status] = t.GetValueOrDefault(status) + 1;
+            DelayedRules.QueueAction(holder, turns, () =>
+            {
+                if (_timed.TryGetValue(holder, out var left) && left.TryGetValue(status, out int n))
+                {
+                    if (n <= 1) left.Remove(status); else left[status] = n - 1;
+                }
+            });
+        }
+
+        public static void ResetFight(Character? holder)
+        {
+            if (holder != null)
+                _timed.Remove(holder);
+        }
+
         public static bool Blocks(Actor source, Actor target, string status)
         {
+            if (target is Character timed && _timed.TryGetValue(timed, out var immune) && (immune.ContainsKey(status) || immune.ContainsKey("all")))
+                return true;
             if (target is Character t)
                 foreach (var e in RuleBook.For(t))
                     if (e.Rule.IsPassive && e.Rule.Verb == "IMMUNE" && (e.Rule.Store == "all" || e.Rule.Store == status)

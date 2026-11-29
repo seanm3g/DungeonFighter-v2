@@ -16,16 +16,28 @@ namespace RPGGame.Combat.Rules
         private sealed class Pending
         {
             public int DueTurn;
-            public CrossWireRule Rule = null!;
+            public CrossWireRule? Rule;
             public Func<bool> Land = null!;
         }
 
         private static readonly ConditionalWeakTable<Character, List<Pending>> _pending = new();
         [ThreadStatic] private static CrossWireRule? _replay;
 
+        /// <summary>Set when a line was just queued instead of landing (THEN waits for the landing).</summary>
+        [ThreadStatic] public static bool JustQueued;
+
+        /// <summary>Runs <paramref name="act"/> at the start of the holder's turn <paramref name="turns"/> from now (FOR turns n
+        /// endings: a grant taken back, a mute or immunity lifted). Dropped with the fight.</summary>
+        public static void QueueAction(Character holder, int turns, System.Action act)
+        {
+            var list = _pending.GetOrCreateValue(holder);
+            list.Add(new Pending { DueTurn = HeroEventHub.FightTurns(holder) + Math.Max(1, turns), Rule = null, Land = () => { act(); return true; } });
+        }
+
         /// <summary>Queues <paramref name="land"/> for <paramref name="rule"/>.After turns from now.</summary>
         public static void Queue(Character holder, CrossWireRule rule, Func<bool> land)
         {
+            JustQueued = true;
             var list = _pending.GetOrCreateValue(holder);
             list.Add(new Pending { DueTurn = HeroEventHub.FightTurns(holder) + Math.Max(1, rule.After), Rule = rule, Land = land });
         }
@@ -54,6 +66,11 @@ namespace RPGGame.Combat.Rules
             {
                 if (holder.CurrentHealth <= 0)
                     return;
+                if (p.Rule == null)
+                {
+                    p.Land();
+                    continue;
+                }
                 RuleEngine.RaiseIsolated(holder, "AFTER", () =>
                 {
                     var saved = _replay;

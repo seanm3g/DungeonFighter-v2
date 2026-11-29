@@ -37,6 +37,7 @@ namespace RPGGame.Combat.Rules
             ("AMPLIFY", "AMPLIFY ITEMS 10%"), ("CHARGE", "CHARGE 1"), ("RANK", "RANK b-lvl2 1"), ("MUTE", "MUTE ITEMS"),
             ("REWRITE", "REWRITE ITEMS STORE FROM bleed INTO burn"), ("SHUFFLE", "SHUFFLE ITEMS EVENT"),
             ("NEXTROOM", "NEXTROOM ENEMIES -1"), ("SKIPROOM", "SKIPROOM 1"),
+            ("DAMAGE", "DAMAGE 10"), ("PAY", "PAY 5"), ("CLEANSE", "CLEANSE stun"), ("IMMUNE", "IMMUNE stun FOR turns 2"),
         };
 
         /// <summary>One sample per passive verb.</summary>
@@ -51,9 +52,25 @@ namespace RPGGame.Combat.Rules
         };
 
         /// <summary>Modifier probes: suffixes added to a sample (triggered; passive lines get the first, PER).</summary>
+        /// <summary>A probe counts only when the parsed line really carries the modifier (a parser that swallows extra words
+        /// must not read as yes). A sample that already carries it (IMMUNE ... FOR turns) counts too.</summary>
+        private static bool Carries(CrossWireRule? r, string modifier) => r != null && modifier switch
+        {
+            "PER" => r.Per != null,
+            "ALL target" => r.TargetMode == "all",
+            "FOR dungeon" => r.Scope == "dungeon",
+            "FOR turns" => r.Scope == "turns",
+            "THEN" => r.Then != null,
+            _ => true
+        };
+
+        private static bool Probe(string head, string sample, string name, string suffix) =>
+            Carries(CrossWireRule.Parse(head + sample + suffix, "grid"), name) || Carries(CrossWireRule.Parse(head + sample, "grid"), name);
+
         public static readonly IReadOnlyList<(string Name, string Suffix)> Modifiers = new[]
         {
-            ("PER", " PER RAGE"), ("ALL target", " ALL"), ("FOR dungeon", " FOR dungeon"),
+            ("PER", " PER RAGE"), ("ALL target", " ALL"), ("FOR dungeon", " FOR dungeon"), ("FOR turns", " FOR turns 2"),
+            ("THEN", " THEN ADD focus 1"),
         };
 
         /// <summary>
@@ -90,6 +107,56 @@ namespace RPGGame.Combat.Rules
         /// </summary>
         public static readonly Dictionary<string, string> Decisions = new(StringComparer.OrdinalIgnoreCase)
         {
+            ["ONDEATH|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
+            ["ADD|FOR turns|triggered"] = "by design: each store has its own span (fight counters, dungeon currencies)",
+            ["APPLY|FOR turns|triggered"] = "gap: a status keeps its own duration; no line sets or extends how long it lasts",
+            ["HEAL|FOR turns|triggered"] = "by design: it happens at once",
+            ["REFLECT|FOR turns|triggered"] = "by design: it happens at once",
+            ["SPEND|FOR turns|triggered"] = "by design: it happens at once",
+            ["PURGE|FOR turns|triggered"] = "by design: it happens at once",
+            ["STEAL|FOR turns|triggered"] = "by design: it happens at once",
+            ["PASS|FOR turns|triggered"] = "by design: it happens at once",
+            ["NEXTROLL|FOR turns|triggered"] = "by design: it happens at once",
+            ["STRIP|FOR turns|triggered"] = "by design: it happens at once",
+            ["RETRIGGER|FOR turns|triggered"] = "by design: it happens at once",
+            ["NEXTROOM|FOR turns|triggered"] = "by design: it happens at once",
+            ["SKIPROOM|FOR turns|triggered"] = "by design: it happens at once",
+            ["DAMAGE|FOR turns|triggered"] = "by design: it happens at once",
+            ["PAY|FOR turns|triggered"] = "by design: it happens at once",
+            ["CLEANSE|FOR turns|triggered"] = "by design: it happens at once",
+            ["PLAY|FOR turns|triggered"] = "by design: it happens at once",
+            ["CASH|FOR turns|triggered"] = "by design: it happens at once",
+            ["DETONATE|FOR turns|triggered"] = "by design: it happens at once",
+            ["RELEASE|FOR turns|triggered"] = "by design: it happens at once",
+            ["SWING|FOR turns|triggered"] = "by design: SWING is this swing; GRANT ... FOR turns n covers later turns",
+            ["CRITFACE|FOR turns|triggered"] = "by design: CRITFACE lasts the fight; GRANT CRIT n FOR turns k covers a short window",
+            ["AMPLIFY|FOR turns|triggered"] = "gap: these last the fight or dungeon; no n-turn window",
+            ["RANK|FOR turns|triggered"] = "gap: these last the fight or dungeon; no n-turn window",
+            ["REWRITE|FOR turns|triggered"] = "gap: these last the fight or dungeon; no n-turn window",
+            ["SHUFFLE|FOR turns|triggered"] = "gap: these last the fight or dungeon; no n-turn window",
+            ["CHARGE|FOR turns|triggered"] = "by design: charges are a count on the owner, not a timed bonus",
+            ["PLAY|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["CASH|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["DETONATE|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["RELEASE|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["PAY|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["CLEANSE|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["IMMUNE|PER|triggered"] = "by design: it reads its written amount (CASH / DETONATE scale with the store they spend)",
+            ["PLAY|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["CASH|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["DETONATE|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["RELEASE|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["PAY|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["CLEANSE|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["IMMUNE|ALL target|triggered"] = "by design: it acts on your own side or your next swing",
+            ["PLAY|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["CASH|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["DETONATE|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["RELEASE|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["DAMAGE|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["PAY|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["CLEANSE|FOR dungeon|triggered"] = "by design: it happens at once",
+            ["IMMUNE|FOR dungeon|triggered"] = "by design: a lasting immunity is a passive line (WHILE -> IMMUNE x)",
             ["sys|Max HP|event"] = "gap: nothing fires when your max HP changes",
             ["sys|Class points|change"] = "by design: level, XP and class points come from fights and level-ups, not rules",
             ["sys|Level and XP|change"] = "by design: level, XP and class points come from fights and level-ups, not rules",
@@ -206,11 +273,8 @@ namespace RPGGame.Combat.Rules
             ["SWING|ALL target|triggered"] = "by design: SWING is this swing; GRANT covers later spans",
             ["SWING|FOR dungeon|triggered"] = "by design: SWING is this swing; GRANT covers later spans",
             ["CRITFACE|FOR dungeon|triggered"] = "by design: CRITFACE lasts the fight; GRANT CRIT n FOR dungeon covers longer",
-            ["REFLECT|ALL target|triggered"] = "gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip",
-            ["PURGE|ALL target|triggered"] = "gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip",
-            ["STEAL|ALL target|triggered"] = "gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip",
-            ["PASS|ALL target|triggered"] = "gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip",
-            ["SPEND|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
+            ["REFLECT|ALL target|triggered"] = "by design: REFLECT answers the attacker; DAMAGE n ALL is area damage",
+                                                ["SPEND|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
             ["NEXTROLL|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
             ["CRITFACE|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
             ["STRIP|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
@@ -266,11 +330,11 @@ namespace RPGGame.Combat.Rules
                     yield return new Cell($"{verb}|{OwnerName(o)}|passive", verb + " (passive)", OwnerName(o), RuleCapabilities.VerbAllowed(o, verb, passive: true));
             foreach (var (verb, sample) in Triggered)
                 foreach (var (name, suffix) in Modifiers)
-                    yield return new Cell($"{verb}|{name}|triggered", verb + " (triggered)", name, CrossWireRule.Parse("ONCONNECT -> " + sample + suffix, "grid") != null);
+                    yield return new Cell($"{verb}|{name}|triggered", verb + " (triggered)", name, Probe("ONCONNECT -> ", sample, name, suffix));
             // Passive lines take PER only (a target word or span means nothing on a standing line).
             foreach (var (verb, sample) in Passive)
                 foreach (var (name, suffix) in Modifiers.Take(1))
-                    yield return new Cell($"{verb}|{name}|passive", verb + " (passive)", name, CrossWireRule.Parse("WHILE -> " + sample + suffix, "grid") != null);
+                    yield return new Cell($"{verb}|{name}|passive", verb + " (passive)", name, Probe("WHILE -> ", sample, name, suffix));
         }
 
         /// <summary>The samples themselves must parse (a broken sample would read as a column of "no").</summary>

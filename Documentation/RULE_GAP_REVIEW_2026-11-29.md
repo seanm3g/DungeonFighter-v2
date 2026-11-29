@@ -20,14 +20,16 @@ iteration loop from here on.
 - Rooms and dungeons as systems: read, own lines, change ahead. Keys, conditions, ONDUNGEONSTART / ONDUNGEONCLEAR / ONLEVELUP,
   `heroRules` on room affixes and dungeon identities, NEXTROOM / SKIPROOM. Built.
 - Also built on the way: LEVEL / MAXHP / ARMOR / FIND keys, FIND / LOOTLEVEL passives.
-- Corpus after this pass: 207 effects, 140 ok, 48 approx, 19 gap (`RULE_CORPUS.md` has the live list). The rows below are the
+- Group A: built (cleanse and spend paths, FOR turns n, target keys, tallies, DAMAGE with targets, PAY and THEN, ONDEATH,
+  overkill / overheal / overflow). Corpus after group A: 207 effects, 165 ok, 30 approx, 12 gap.
+- Corpus after the systems pass: 207 effects, 140 ok, 48 approx, 19 gap (`RULE_CORPUS.md` has the live list). The rows below are the
   first review; groups A to C still stand except where marked built.
 
 ## The missing pieces, grouped
 
 Below, each piece lists the corpus effects that need it. The recommendation column is mine; the decision is yours.
 
-### A. Holes in what exists (recommend: build)
+### A. Holes in what exists (built 2026-11-29)
 
 | Piece | Effects | Why |
 |---|---|---|

@@ -4,7 +4,7 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-720 cells: 571 yes, 149 no (17 gaps, 0 undecided).
+822 cells: 626 yes, 196 no (18 gaps, 0 undecided).
 
 A rule reads one system (or hears its event) and changes another, so a system can affect every system that
 is changeable once it is readable or raises an event.
@@ -79,6 +79,7 @@ is changeable once it is readable or raises an event.
 | ONTICKTAKEN | no | yes | yes | yes | yes | yes |
 | ONDUNGEONSTART | no | yes | yes | no | no | yes |
 | ONDUNGEONCLEAR | no | yes | yes | no | no | yes |
+| ONDEATH | no | yes | yes | yes | yes | yes |
 | ONLEVELUP | no | yes | yes | no | no | yes |
 
 ## Verbs by owner
@@ -111,6 +112,10 @@ is changeable once it is readable or raises an event.
 | SHUFFLE (triggered) | yes | yes | yes | yes | yes | yes |
 | NEXTROOM (triggered) | yes | yes | yes | yes | yes | yes |
 | SKIPROOM (triggered) | yes | yes | yes | no | no | yes |
+| DAMAGE (triggered) | yes | yes | yes | yes | yes | yes |
+| PAY (triggered) | yes | yes | yes | yes | yes | yes |
+| CLEANSE (triggered) | yes | yes | yes | yes | yes | yes |
+| IMMUNE (triggered) | yes | yes | yes | yes | yes | yes |
 | DAMAGE (passive) | yes | yes | yes | yes | yes | yes |
 | ARMOR (passive) | yes | yes | yes | yes | yes | yes |
 | SPEED (passive) | yes | yes | yes | yes | yes | yes |
@@ -138,58 +143,62 @@ is changeable once it is readable or raises an event.
 
 ## Verbs by modifier
 
-| | PER | ALL target | FOR dungeon |
-|---|---|---|---|
-| ADD (triggered) | yes | no | no |
-| APPLY (triggered) | yes | yes | gap |
-| HEAL (triggered) | yes | no | no |
-| REFLECT (triggered) | yes | gap | no |
-| SPEND (triggered) | no | no | no |
-| PURGE (triggered) | no | gap | no |
-| STEAL (triggered) | no | gap | no |
-| PASS (triggered) | no | gap | no |
-| GRANT (triggered) | yes | no | yes |
-| SWING (triggered) | yes | no | no |
-| NEXTROLL (triggered) | no | no | no |
-| CRITFACE (triggered) | no | no | no |
-| STRIP (triggered) | no | no | no |
-| RETRIGGER (triggered) | no | no | no |
-| PLAY (triggered) | yes | yes | yes |
-| CASH (triggered) | yes | yes | yes |
-| DETONATE (triggered) | yes | yes | yes |
-| RELEASE (triggered) | yes | yes | yes |
-| AMPLIFY (triggered) | gap | no | yes |
-| CHARGE (triggered) | gap | no | yes |
-| RANK (triggered) | no | no | yes |
-| MUTE (triggered) | no | no | yes |
-| REWRITE (triggered) | no | no | yes |
-| SHUFFLE (triggered) | no | no | yes |
-| NEXTROOM (triggered) | no | no | no |
-| SKIPROOM (triggered) | no | no | no |
-| DAMAGE (passive) | yes |  |  |
-| ARMOR (passive) | yes |  |  |
-| SPEED (passive) | yes |  |  |
-| HIT (passive) | yes |  |  |
-| COMBO (passive) | yes |  |  |
-| CRIT (passive) | yes |  |  |
-| AMP (passive) | yes |  |  |
-| MULTIHIT (passive) | yes |  |  |
-| STR (passive) | yes |  |  |
-| TAKEN (passive) | yes |  |  |
-| MAXHP (passive) | yes |  |  |
-| POTENCY (passive) | yes |  |  |
-| DROP (passive) | yes |  |  |
-| MINTBONUS (passive) | yes |  |  |
-| AMPLIFY (passive) | gap |  |  |
-| TAGAS (passive) | no |  |  |
-| RANK (passive) | no |  |  |
-| SETCOUNT (passive) | no |  |  |
-| EXEMPT (passive) | no |  |  |
-| MUTE (passive) | no |  |  |
-| IMMUNE (passive) | no |  |  |
-| CONVERT (passive) | no |  |  |
-| FIND (passive) | yes |  |  |
-| LOOTLEVEL (passive) | yes |  |  |
+| | PER | ALL target | FOR dungeon | FOR turns | THEN |
+|---|---|---|---|---|---|
+| ADD (triggered) | yes | no | no | no | yes |
+| APPLY (triggered) | yes | yes | gap | gap | yes |
+| HEAL (triggered) | yes | no | no | no | yes |
+| REFLECT (triggered) | yes | no | no | no | yes |
+| SPEND (triggered) | no | no | no | no | yes |
+| PURGE (triggered) | no | yes | no | no | yes |
+| STEAL (triggered) | no | yes | no | no | yes |
+| PASS (triggered) | no | yes | no | no | yes |
+| GRANT (triggered) | yes | no | yes | yes | yes |
+| SWING (triggered) | yes | no | no | no | yes |
+| NEXTROLL (triggered) | no | no | no | no | yes |
+| CRITFACE (triggered) | no | no | no | no | yes |
+| STRIP (triggered) | no | no | no | no | yes |
+| RETRIGGER (triggered) | no | no | no | no | yes |
+| PLAY (triggered) | no | no | no | no | yes |
+| CASH (triggered) | no | no | no | no | yes |
+| DETONATE (triggered) | no | no | no | no | yes |
+| RELEASE (triggered) | no | no | no | no | yes |
+| AMPLIFY (triggered) | gap | no | yes | gap | yes |
+| CHARGE (triggered) | gap | no | yes | no | yes |
+| RANK (triggered) | no | no | yes | gap | yes |
+| MUTE (triggered) | no | no | yes | yes | yes |
+| REWRITE (triggered) | no | no | yes | gap | yes |
+| SHUFFLE (triggered) | no | no | yes | gap | yes |
+| NEXTROOM (triggered) | no | no | no | no | yes |
+| SKIPROOM (triggered) | no | no | no | no | yes |
+| DAMAGE (triggered) | yes | yes | no | no | yes |
+| PAY (triggered) | no | no | no | no | yes |
+| CLEANSE (triggered) | no | no | no | no | yes |
+| IMMUNE (triggered) | no | no | no | yes | yes |
+| DAMAGE (passive) | yes |  |  |  |  |
+| ARMOR (passive) | yes |  |  |  |  |
+| SPEED (passive) | yes |  |  |  |  |
+| HIT (passive) | yes |  |  |  |  |
+| COMBO (passive) | yes |  |  |  |  |
+| CRIT (passive) | yes |  |  |  |  |
+| AMP (passive) | yes |  |  |  |  |
+| MULTIHIT (passive) | yes |  |  |  |  |
+| STR (passive) | yes |  |  |  |  |
+| TAKEN (passive) | yes |  |  |  |  |
+| MAXHP (passive) | yes |  |  |  |  |
+| POTENCY (passive) | yes |  |  |  |  |
+| DROP (passive) | yes |  |  |  |  |
+| MINTBONUS (passive) | yes |  |  |  |  |
+| AMPLIFY (passive) | gap |  |  |  |  |
+| TAGAS (passive) | no |  |  |  |  |
+| RANK (passive) | no |  |  |  |  |
+| SETCOUNT (passive) | no |  |  |  |  |
+| EXEMPT (passive) | no |  |  |  |  |
+| MUTE (passive) | no |  |  |  |  |
+| IMMUNE (passive) | no |  |  |  |  |
+| CONVERT (passive) | no |  |  |  |  |
+| FIND (passive) | yes |  |  |  |  |
+| LOOTLEVEL (passive) | yes |  |  |  |  |
 
 ## Decisions
 
@@ -227,6 +236,7 @@ is changeable once it is readable or raises an event.
 | ONDUNGEONCLEAR / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONDUNGEONCLEAR / Enemy | by design: no enemy is alive then |
 | ONDUNGEONCLEAR / Room | by design: no enemy is alive then |
+| ONDEATH / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONLEVELUP / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONLEVELUP / Enemy | by design: no enemy is alive then |
 | ONLEVELUP / Room | by design: no enemy is alive then |
@@ -286,56 +296,102 @@ is changeable once it is readable or raises an event.
 | LOOTLEVEL (passive) / Room | by design: loot is the hero's |
 | ADD (triggered) / ALL target | by design: ADD is on yourself; APPLY ... ALL puts things on others |
 | ADD (triggered) / FOR dungeon | by design: each store has its own span (fight counters, dungeon currencies) |
+| ADD (triggered) / FOR turns | by design: each store has its own span (fight counters, dungeon currencies) |
 | APPLY (triggered) / FOR dungeon | gap: a status keeps its own duration; no line sets or extends how long it lasts |
+| APPLY (triggered) / FOR turns | gap: a status keeps its own duration; no line sets or extends how long it lasts |
 | HEAL (triggered) / ALL target | by design: the hero has no allies |
 | HEAL (triggered) / FOR dungeon | by design: it happens at once |
-| REFLECT (triggered) / ALL target | gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip |
+| HEAL (triggered) / FOR turns | by design: it happens at once |
+| REFLECT (triggered) / ALL target | by design: REFLECT answers the attacker; DAMAGE n ALL is area damage |
 | REFLECT (triggered) / FOR dungeon | by design: it happens at once |
+| REFLECT (triggered) / FOR turns | by design: it happens at once |
 | SPEND (triggered) / PER | by design: moves read their written amount (`all` for everything) |
 | SPEND (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | SPEND (triggered) / FOR dungeon | by design: it happens at once |
+| SPEND (triggered) / FOR turns | by design: it happens at once |
 | PURGE (triggered) / PER | by design: moves read their written amount (`all` for everything) |
-| PURGE (triggered) / ALL target | gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip |
 | PURGE (triggered) / FOR dungeon | by design: it happens at once |
+| PURGE (triggered) / FOR turns | by design: it happens at once |
 | STEAL (triggered) / PER | by design: moves read their written amount (`all` for everything) |
-| STEAL (triggered) / ALL target | gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip |
 | STEAL (triggered) / FOR dungeon | by design: it happens at once |
+| STEAL (triggered) / FOR turns | by design: it happens at once |
 | PASS (triggered) / PER | by design: moves read their written amount (`all` for everything) |
-| PASS (triggered) / ALL target | gap: target words (ALL / RANDOM / LOWEST) work on APPLY only; no area damage or area strip |
 | PASS (triggered) / FOR dungeon | by design: it happens at once |
+| PASS (triggered) / FOR turns | by design: it happens at once |
 | GRANT (triggered) / ALL target | by design: the hero has no allies |
 | SWING (triggered) / ALL target | by design: SWING is this swing; GRANT covers later spans |
 | SWING (triggered) / FOR dungeon | by design: SWING is this swing; GRANT covers later spans |
+| SWING (triggered) / FOR turns | by design: SWING is this swing; GRANT ... FOR turns n covers later turns |
 | NEXTROLL (triggered) / PER | by design: not an amount |
 | NEXTROLL (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | NEXTROLL (triggered) / FOR dungeon | by design: it happens at once |
+| NEXTROLL (triggered) / FOR turns | by design: it happens at once |
 | CRITFACE (triggered) / PER | by design: not an amount |
 | CRITFACE (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | CRITFACE (triggered) / FOR dungeon | by design: CRITFACE lasts the fight; GRANT CRIT n FOR dungeon covers longer |
+| CRITFACE (triggered) / FOR turns | by design: CRITFACE lasts the fight; GRANT CRIT n FOR turns k covers a short window |
 | STRIP (triggered) / PER | by design: not an amount |
 | STRIP (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | STRIP (triggered) / FOR dungeon | by design: it happens at once |
+| STRIP (triggered) / FOR turns | by design: it happens at once |
 | RETRIGGER (triggered) / PER | by design: not an amount |
 | RETRIGGER (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | RETRIGGER (triggered) / FOR dungeon | by design: it happens at once |
+| RETRIGGER (triggered) / FOR turns | by design: it happens at once |
+| PLAY (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| PLAY (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| PLAY (triggered) / FOR dungeon | by design: it happens at once |
+| PLAY (triggered) / FOR turns | by design: it happens at once |
+| CASH (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| CASH (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| CASH (triggered) / FOR dungeon | by design: it happens at once |
+| CASH (triggered) / FOR turns | by design: it happens at once |
+| DETONATE (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| DETONATE (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| DETONATE (triggered) / FOR dungeon | by design: it happens at once |
+| DETONATE (triggered) / FOR turns | by design: it happens at once |
+| RELEASE (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| RELEASE (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| RELEASE (triggered) / FOR dungeon | by design: it happens at once |
+| RELEASE (triggered) / FOR turns | by design: it happens at once |
 | AMPLIFY (triggered) / PER | gap: AMPLIFY / CHARGE take no PER (a boost that scales with a count) |
 | AMPLIFY (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
+| AMPLIFY (triggered) / FOR turns | gap: these last the fight or dungeon; no n-turn window |
 | CHARGE (triggered) / PER | gap: AMPLIFY / CHARGE take no PER (a boost that scales with a count) |
 | CHARGE (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
+| CHARGE (triggered) / FOR turns | by design: charges are a count on the owner, not a timed bonus |
 | RANK (triggered) / PER | by design: not an amount |
 | RANK (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
+| RANK (triggered) / FOR turns | gap: these last the fight or dungeon; no n-turn window |
 | MUTE (triggered) / PER | by design: not an amount |
 | MUTE (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | REWRITE (triggered) / PER | by design: not an amount |
 | REWRITE (triggered) / ALL target | by design: the owner word picks whose lines (FOE for the other side) |
+| REWRITE (triggered) / FOR turns | gap: these last the fight or dungeon; no n-turn window |
 | SHUFFLE (triggered) / PER | by design: not an amount |
 | SHUFFLE (triggered) / ALL target | by design: the owner word picks whose lines (FOE for the other side) |
+| SHUFFLE (triggered) / FOR turns | gap: these last the fight or dungeon; no n-turn window |
 | NEXTROOM (triggered) / PER | by design: not an amount |
 | NEXTROOM (triggered) / ALL target | by design: it acts on the dungeon, not a target |
 | NEXTROOM (triggered) / FOR dungeon | by design: it changes the next room once |
+| NEXTROOM (triggered) / FOR turns | by design: it happens at once |
 | SKIPROOM (triggered) / PER | by design: not an amount |
 | SKIPROOM (triggered) / ALL target | by design: it acts on the dungeon, not a target |
 | SKIPROOM (triggered) / FOR dungeon | by design: it changes the next room once |
+| SKIPROOM (triggered) / FOR turns | by design: it happens at once |
+| DAMAGE (triggered) / FOR dungeon | by design: it happens at once |
+| DAMAGE (triggered) / FOR turns | by design: it happens at once |
+| PAY (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| PAY (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| PAY (triggered) / FOR dungeon | by design: it happens at once |
+| PAY (triggered) / FOR turns | by design: it happens at once |
+| CLEANSE (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| CLEANSE (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| CLEANSE (triggered) / FOR dungeon | by design: it happens at once |
+| CLEANSE (triggered) / FOR turns | by design: it happens at once |
+| IMMUNE (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
+| IMMUNE (triggered) / ALL target | by design: it acts on your own side or your next swing |
+| IMMUNE (triggered) / FOR dungeon | by design: a lasting immunity is a passive line (WHILE -> IMMUNE x) |
 | AMPLIFY (passive) / PER | gap: AMPLIFY / CHARGE take no PER (a boost that scales with a count) |
 | TAGAS (passive) / PER | by design: not an amount |
 | RANK (passive) / PER | by design: not an amount |

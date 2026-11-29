@@ -358,6 +358,7 @@ namespace RPGGame.Tuning.Profiles
                 // 2026-11-29: damage-over-time ticks (about one a turn while a DoT is up).
                 "ONTICK" or "ONTICKTAKEN" => 0.3,
                 "ONDUNGEONSTART" or "ONDUNGEONCLEAR" or "ONLEVELUP" => 0.01,
+                "ONDEATH" => 0.02,
                 _ => 0.2
             };
             if (rule.Every > 1)
@@ -401,6 +402,9 @@ namespace RPGGame.Tuning.Profiles
                 "PURGE" or "PASS" => ImplicitGrantShare * Math.Min(3, Math.Max(1, rule.Amount)),
                 "STEAL" => ImplicitGrantShare * 2 * Math.Min(3, Math.Max(1, rule.Amount)),
                 // 2026-11-29: rewriting rules is worth about a lasting boost; dungeon verbs a little.
+                "DAMAGE" => rule.Percent ? rule.Amount / 100.0 : ImplicitGrantShare * Math.Max(1, rule.Amount / 5.0),
+                "PAY" => -ImplicitGrantShare,
+                "CLEANSE" or "IMMUNE" => ImplicitGrantShare * 2,
                 "REWRITE" or "SHUFFLE" => ImplicitAmplifyShare * 0.3 * ImplicitLastingShare * Span(rule),
                 "NEXTROOM" or "SKIPROOM" => ImplicitGrantShare,
                 "BUFF" when rule.Store == "MAXHP" => (rule.Percent ? rule.Amount : rule.Amount / 3.0) / 100.0 * ImplicitLastingShare * Span(rule),

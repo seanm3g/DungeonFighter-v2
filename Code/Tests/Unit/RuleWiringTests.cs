@@ -62,6 +62,11 @@ namespace RPGGame.Tests.Unit
             TestLootPassives();
             TestRewrite();
             TestShuffle();
+            TestCleanseAndSpendPaths();
+            TestTurnSpans();
+            TestTargetKeysAndTallies();
+            TestDamagePayThen();
+            TestOnDeath();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -1116,6 +1121,154 @@ namespace RPGGame.Tests.Unit
             Ok(Stores.Get(hero, "fortify") > fo0 && Stores.Get(hero, "focus") == f0, "after the swap the ONFIGHTEND line adds fortify");
             CrossWires.ResetFight(hero);
             Ok(!Rewrites.Any(hero), "a new fight drops the shuffle");
+        }
+
+        private static (Character Hero, Enemy Foe) Facing(string name, string rule = "")
+        {
+            var hero = Hero(name);
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            HeroEventHub.SetTarget(foe, hero);
+            CrossWires.ResetFight(hero);
+            HeroEventHub.ResetFight(hero);
+            if (rule.Length > 0)
+                Wear(hero, rule);
+            return (hero, foe);
+        }
+
+        private static void TestCleanseAndSpendPaths()
+        {
+            TestBase.SetCurrentTestName(nameof(TestCleanseAndSpendPaths));
+            var (hero, foe) = Facing("Cleanser", "ONFIGHTEND -> CLEANSE stun; ONCASH -> ADD focus 1");
+            Stores.Add(hero, "stun", 2);
+            int f0 = Stores.Get(hero, "focus");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(hero, "stun") == 0 && !hero.IsStunned, "CLEANSE stun takes the stun off you");
+            Ok(Stores.Get(hero, "focus") == f0, "CLEANSE does not raise ONCASH");
+            foreach (string status in new[] { "weaken", "slow", "acid", "mark" })
+            {
+                Stores.Add(foe, status, 3);
+                int spent = Stores.Spend(foe, status, 99);
+                Ok(spent > 0 && Stores.Get(foe, status) == 0, $"{status} can be spent now (spent {spent})");
+            }
+            var (h2, f2) = Facing("Washer", "ONFIGHTEND -> CLEANSE all");
+            Stores.Add(h2, "bleed", 2);
+            Stores.Add(h2, "weaken", 2);
+            HeroEventHub.Raise(h2, "ONFIGHTEND");
+            Ok(Stores.Get(h2, "bleed") == 0 && Stores.Get(h2, "weaken") == 0, "CLEANSE all clears every status on you");
+            Ok(CrossWireRule.Parse("ONKILL -> CLEANSE harden") == null, "CLEANSE takes statuses only");
+        }
+
+        private static void TestTurnSpans()
+        {
+            TestBase.SetCurrentTestName(nameof(TestTurnSpans));
+            var (hero, foe) = Facing("Brief", "ONFIGHTEND -> GRANT STR 3 FOR turns 2");
+            int s0 = (int)hero.GetEffectiveStrength();
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok((int)hero.GetEffectiveStrength() - s0 == 3, "GRANT STR 3 FOR turns 2 lands now");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok((int)hero.GetEffectiveStrength() - s0 == 3, "and holds after one turn");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok((int)hero.GetEffectiveStrength() == s0, "and is taken back at the start of the second turn");
+
+            var muted = Hero("Hushed");
+            Wear(muted, "WHILE -> DAMAGE 10");
+            var harpy = Foe("Harpy", "ONTURN ONCE -> MUTE ITEMS FOR turns 1");
+            HeroEventHub.SetTarget(muted, harpy);
+            HeroEventHub.SetTarget(harpy, muted);
+            EnemyRules.OnTurnStart(harpy);
+            Ok(CrossWires.Passive(muted, "DAMAGE") == 0, "an enemy's MUTE ITEMS FOR turns 1 silences gear");
+            EnemyRules.OnTurnStart(harpy);
+            Ok(Math.Abs(CrossWires.Passive(muted, "DAMAGE") - 10) < 1e-9, "and lifts at the enemy's next turn");
+
+            var (warded, f3) = Facing("Steady", "ONFIGHTEND -> IMMUNE stun FOR turns 1");
+            HeroEventHub.Raise(warded, "ONFIGHTEND");
+            Ok(StatusGuard.Blocks(f3, warded, "stun"), "IMMUNE stun FOR turns 1 blocks a stun");
+            HeroEventHub.OnHeroTurnStart(warded);
+            Ok(!StatusGuard.Blocks(f3, warded, "stun"), "and wears off after a turn");
+            Ok(CrossWireRule.Parse("ONKILL -> IMMUNE stun") == null && CrossWireRule.Parse("ONKILL -> GRANT MAXHP 5 FOR turns 2") == null,
+                "a triggered IMMUNE needs FOR turns n; MAXHP has no turn span");
+            CrossWires.ResetFight(warded);
+        }
+
+        private static void TestTargetKeysAndTallies()
+        {
+            TestBase.SetCurrentTestName(nameof(TestTargetKeysAndTallies));
+            var (hero, foe) = Facing("Reader");
+            Stores.Add(foe, "bleed", 2);
+            Stores.Add(foe, "burn", 1);
+            bool Holds(string line) => CrossWires.ConditionsHold(hero, foe, CrossWireRule.Parse(line, "t")!);
+            Ok(Holds("ONCONNECT IF TARGET DISTINCT=2 -> ADD focus 1"), "TARGET DISTINCT counts the target's statuses");
+            Ok(Holds("ONCONNECT IF TARGET UNITS>=3 -> ADD focus 1"), "TARGET UNITS sums them");
+            foe.CurrentHealth = foe.GetEffectiveMaxHealth() / 4;
+            var per = CrossWireRule.Parse("WHILE -> DAMAGE 1% PER TARGET MISSINGHP 10", "t")!;
+            Ok(Math.Abs(CrossWires.PerValue(hero, foe, per.Per!) - 7) < 1e-9, $"PER TARGET MISSINGHP reads the target's missing HP % ({CrossWires.PerValue(hero, foe, per.Per!)})");
+            Ok(!Holds("ONCONNECT IF TARGET MUTED -> ADD focus 1"), "TARGET MUTED reads 0 on an unmuted foe");
+            Mutes.Add(foe, "ENEMY", "fight");
+            Ok(Holds("ONCONNECT IF TARGET MUTED -> ADD focus 1"), "and holds once something mutes it");
+            CrossWires.ResetFight(foe);
+
+            HitEvents.Landed(hero, foe, 0, 10);
+            HitEvents.Landed(hero, foe, 1, 15);
+            Ok(Holds("ONCONNECT IF HITS=2 AND DEALTSUM=25 -> ADD focus 1"), "HITS and DEALTSUM count this fight's hits");
+            Ok(CrossWires.ConditionsHold(foe, hero, CrossWireRule.Parse("ONCONNECT IF HITSTAKEN=2 AND TAKENSUM=25 -> ADD focus 1", "t")!),
+                "HITSTAKEN and TAKENSUM count the hits taken");
+            CrossWires.ResetFight(hero);
+            Ok(!Holds("ONCONNECT IF HITS>=1 -> ADD focus 1"), "a new fight resets the tallies");
+            var victim = Foe("Victim");
+            HeroEventHub.SetTarget(victim, hero);
+            victim.TakeDamage(victim.GetEffectiveMaxHealth() + 15);
+            Ok(Holds("ONCONNECT IF KILLS>=1 -> ADD focus 1"), "KILLS counts the foe that fell");
+            Ok(Holds("ONCONNECT IF OVERKILL=15 -> ADD focus 1"), $"OVERKILL reads the damage past the kill ({Tallies.LastOverkill})");
+            hero.CurrentHealth = hero.GetEffectiveMaxHealth() - 5;
+            hero.Heal(20);
+            Ok(Holds("ONCONNECT IF OVERHEAL=15 -> ADD focus 1"), $"OVERHEAL reads the heal past max HP ({Tallies.LastOverheal})");
+            CrossWires.ClearDungeonRuleState(hero);
+        }
+
+        private static void TestDamagePayThen()
+        {
+            TestBase.SetCurrentTestName(nameof(TestDamagePayThen));
+            var (hero, foe) = Facing("Striker", "ONFIGHTEND -> DAMAGE 25");
+            int hp0 = foe.CurrentHealth;
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(hp0 - foe.CurrentHealth == 25, $"DAMAGE 25 deals 25 ({hp0} -> {foe.CurrentHealth})");
+            Ok(CrossWireRule.Parse("ONKILL -> DAMAGE 10 ALL")?.TargetMode == "all", "DAMAGE takes a target word");
+            Ok(CrossWireRule.Parse("WHILE -> DAMAGE 5%")?.IsPassive == true, "WHILE -> DAMAGE stays the passive bonus");
+
+            var (payer, f2) = Facing("Payer", "ONFIGHTEND -> PAY 10 THEN ADD harden 2");
+            payer.CurrentHealth = payer.GetEffectiveMaxHealth();
+            int p0 = payer.CurrentHealth, h0 = Stores.Get(payer, "harden");
+            HeroEventHub.Raise(payer, "ONFIGHTEND");
+            Ok(p0 - payer.CurrentHealth == 10 && Stores.Get(payer, "harden") - h0 == 2, "PAY 10 THEN ADD harden 2: pays, then gains");
+            payer.CurrentHealth = 1;
+            int h1 = Stores.Get(payer, "harden");
+            HeroEventHub.Raise(payer, "ONFIGHTEND");
+            Ok(payer.CurrentHealth == 1 && Stores.Get(payer, "harden") == h1, "at 1 HP the cost cannot be paid, so THEN does not land");
+
+            var (saver, f3) = Facing("Saver", "ONFIGHTEND IF focus>=2 -> SPEND focus 2 THEN ADD fortify 1");
+            Stores.Add(saver, "focus", 2);
+            int fo0 = Stores.Get(saver, "fortify");
+            HeroEventHub.Raise(saver, "ONFIGHTEND");
+            Ok(Stores.Get(saver, "focus") == 0 && Stores.Get(saver, "fortify") - fo0 == 1, "SPEND ... THEN: the spend pays for the effect");
+            Ok(CrossWireRule.Parse("ONKILL -> PAY 5 THEN") == null && CrossWireRule.Parse("ONKILL -> THEN ADD focus 1") == null,
+                "a THEN with nothing on one side does not parse");
+            Ok(CrossWireRule.Parse("ONKILL -> CASH FULLEST 50 PER RAGE") == null, "CASH no longer reads a stray word as its store");
+        }
+
+        private static void TestOnDeath()
+        {
+            TestBase.SetCurrentTestName(nameof(TestOnDeath));
+            var hero = Hero("Bystander");
+            hero.CurrentHealth = hero.GetEffectiveMaxHealth();
+            var bomber = Foe("Bomber", "ONDEATH -> DAMAGE 30; ONDEATH -> HEAL 50");
+            HeroEventHub.SetTarget(bomber, hero);
+            HeroEventHub.SetTarget(hero, bomber);
+            int hp0 = hero.CurrentHealth;
+            bomber.TakeDamage(bomber.GetEffectiveMaxHealth() * 3);
+            Ok(hp0 - hero.CurrentHealth == 30, "an enemy's ONDEATH line resolves when it dies");
+            Ok(!bomber.IsAlive, "and a heal there does not keep it alive");
+            Ok(!RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONDEATH"), "cards do not hear ONDEATH");
         }
 
         private static void TestLintClean()

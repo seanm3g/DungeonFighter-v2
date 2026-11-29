@@ -128,6 +128,7 @@ namespace RPGGame.Combat.Events
             // 2026-11-29: dungeon flow and progression (DungeonContext, LevelUpManager); outside fights. Not in Listener pools.
             new("ONDUNGEONSTART", TriggerEventFamily.Time, "On dungeon start", "when you enter a dungeon, before its first room", new[] { "ONDUNGEONENTER" }, emitted: false, listenable: false),
             new("ONDUNGEONCLEAR", TriggerEventFamily.Time, "On dungeon clear", "when you clear a dungeon, before its rewards", new[] { "ONDUNGEONCLEARED" }, emitted: false, listenable: false),
+            new("ONDEATH", TriggerEventFamily.Defense, "On death", "when you die (after cheat-death rules fail; a rule here never saves you)", new[] { "ONDIE" }, emitted: false, listenable: false),
             new("ONLEVELUP", TriggerEventFamily.Time, "On level up", "each level you gain (the amount is the new level)", emitted: false, listenable: false),
         };
 

@@ -126,7 +126,14 @@ namespace RPGGame
             var notes = TakeDamageCore(amount);
             // ONLETHAL (2026-11-28): a blow that would kill resolves its cheat-death rules first.
             if (before > 0 && CurrentHealth <= 0)
+            {
+                // OVERKILL (2026-11-29): damage past the HP the blow needed.
+                Combat.Rules.Tallies.LastOverkill = Math.Max(0, amount - before);
                 Combat.Events.StateEvents.OnLethal(character, before);
+                // KILLS: the foe facing this one counts the kill.
+                if (CurrentHealth <= 0 && Combat.Events.HeroEventHub.CurrentTarget(character) is Character killer && !ReferenceEquals(killer, character))
+                    Combat.Rules.Tallies.Count(killer, "KILLS");
+            }
             report?.Invoke(character, before - CurrentHealth, Combat.Analytics.DamageLedger.CurrentSource);
             Combat.Events.StateEvents.OnHealthChanged(character, before, CurrentHealth); // ONHPBELOW / ONHEAL (2026-11-28)
             return notes;
@@ -246,6 +253,8 @@ namespace RPGGame
             }
             else
                 CurrentHealth = Math.Min(GetEffectiveMaxHealth(), CurrentHealth + amount);
+            // OVERHEAL (2026-11-29): the part of the heal past max HP.
+            Combat.Rules.Tallies.LastOverheal = Math.Max(0, amount - (CurrentHealth - before));
             Combat.Events.StateEvents.OnHealthChanged(character, before, CurrentHealth); // ONHEAL (2026-11-28)
         }
 

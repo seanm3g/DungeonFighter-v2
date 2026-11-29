@@ -453,7 +453,15 @@ namespace RPGGame.Combat.Rules
             CrossWires.CardOwnerKey = "CARD:" + action.Name;
             try
             {
-                return FireCard(rule, action, evt, source, target, messages);
+                bool saved = DelayedRules.JustQueued;
+                DelayedRules.JustQueued = false;
+                bool ok = FireCard(rule, action, evt, source, target, messages);
+                bool queued = DelayedRules.JustQueued;
+                DelayedRules.JustQueued = saved;
+                // THEN (2026-11-29): the second effect lands when the first took effect.
+                if (ok && !queued && rule.Then != null)
+                    FireCard(rule.Then, action, evt, source, target, messages);
+                return ok;
             }
             finally
             {
@@ -565,9 +573,18 @@ namespace RPGGame.Combat.Rules
                 {
                     if (ReferenceEquals(source, target) || target is not Character muted)
                         return false;
-                    Mutes.Add(muted, rule.Store, rule.Scope);
+                    CrossWires.ApplyMute(source, muted, rule);
                     return true;
                 }
+                // 2026-11-29: DAMAGE (n, or n% of the hit), PAY, CLEANSE, IMMUNE FOR turns.
+                case "DAMAGE" when !rule.IsPassive:
+                {
+                    int dmg = rule.Percent ? (int)Math.Floor(Math.Max(0, evt?.Damage ?? 0) * rule.Amount * per / 100.0 + 1e-9)
+                        : (int)Math.Round(rule.Amount * per);
+                    return CrossWires.DealDamage(source, target, rule, dmg);
+                }
+                case "PAY" or "CLEANSE" or "IMMUNE" when !rule.IsPassive:
+                    return CrossWires.FireSelfVerb(source, rule, per);
                 case "PURGE" or "STEAL" or "PASS":
                     return CrossWires.MoveStore(source, target, rule, per);
                 case "REWRITE" or "SHUFFLE" or "NEXTROOM" or "SKIPROOM":

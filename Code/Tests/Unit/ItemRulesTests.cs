@@ -62,7 +62,7 @@ namespace RPGGame.Tests.Unit
             var per = CrossWireRule.Parse("WHILE -> DAMAGE +3% PER TARGET bleed");
             TestBase.AssertTrue(per != null && per.PerTargetStatus == "bleed", "PER TARGET", ref _run, ref _passed, ref _failed);
             TestBase.AssertNull(CrossWireRule.Parse("WHILE -> HEAL 5%"), "HEAL is not passive", ref _run, ref _passed, ref _failed);
-            TestBase.AssertNull(CrossWireRule.Parse("ONCONNECT -> DAMAGE +5%"), "DAMAGE needs WHILE", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(CrossWireRule.Parse("ONCONNECT -> DAMAGE +5%") is { IsPassive: false, Verb: "DAMAGE", Percent: true }, "a triggered DAMAGE line is damage from the event (2026-11-29)", ref _run, ref _passed, ref _failed);
             var flatReflect = CrossWireRule.Parse("ONTAKEHIT -> REFLECT 10");
             TestBase.AssertTrue(flatReflect != null && flatReflect.Flat && !flatReflect.Percent, "REFLECT n is a flat return", ref _run, ref _passed, ref _failed);
             var pctReflect = CrossWireRule.Parse("ONTAKEHIT -> REFLECT 10%");

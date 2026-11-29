@@ -45,6 +45,7 @@ namespace RPGGame.Combat.Events
         {
             if (damage <= 0 || !OtherSide(source, target))
                 return;
+            RPGGame.Combat.Rules.Tallies.Hit(source, target, damage);
             bool deal = source is Character s && StateEvents.Listens(s, EachHit);
             bool take = target is Character t && StateEvents.Listens(t, EachHitTaken);
             if (!deal && !take)
