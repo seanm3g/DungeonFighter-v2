@@ -19,7 +19,9 @@ namespace RPGGame.Combat.Rules
     {
         public const string FileName = "RULE_GRID.md";
 
-        public static readonly RuleOwnerKind[] Owners = { RuleOwnerKind.Action, RuleOwnerKind.Item, RuleOwnerKind.Skill, RuleOwnerKind.Enemy, RuleOwnerKind.Room };
+        /// <summary>Owner columns. Room = a room's lines on its enemies (enemyRules); Dungeon = room and dungeon lines on the hero
+        /// (heroRules), which take hero capabilities.</summary>
+        public static readonly RuleOwnerKind[] Owners = { RuleOwnerKind.Action, RuleOwnerKind.Item, RuleOwnerKind.Skill, RuleOwnerKind.Enemy, RuleOwnerKind.Room, RuleOwnerKind.Dungeon };
 
         public static string OwnerName(RuleOwnerKind o) => o == RuleOwnerKind.Action ? "Card" : o.ToString();
 
@@ -33,6 +35,8 @@ namespace RPGGame.Combat.Rules
             ("CRITFACE", "CRITFACE 18"), ("STRIP", "STRIP repeat"), ("RETRIGGER", "RETRIGGER next"), ("PLAY", "PLAY JAB"),
             ("CASH", "CASH FULLEST 50"), ("DETONATE", "DETONATE 100"), ("RELEASE", "RELEASE 10"),
             ("AMPLIFY", "AMPLIFY ITEMS 10%"), ("CHARGE", "CHARGE 1"), ("RANK", "RANK b-lvl2 1"), ("MUTE", "MUTE ITEMS"),
+            ("REWRITE", "REWRITE ITEMS STORE FROM bleed INTO burn"), ("SHUFFLE", "SHUFFLE ITEMS EVENT"),
+            ("NEXTROOM", "NEXTROOM ENEMIES -1"), ("SKIPROOM", "SKIPROOM 1"),
         };
 
         /// <summary>One sample per passive verb.</summary>
@@ -43,6 +47,7 @@ namespace RPGGame.Combat.Rules
             ("MAXHP", "MAXHP 10"), ("POTENCY", "POTENCY bleed 10%"), ("DROP", "DROP warrior 10%"), ("MINTBONUS", "MINTBONUS RAGE 1"),
             ("AMPLIFY", "AMPLIFY ITEMS 10%"), ("TAGAS", "TAGAS setup"), ("RANK", "RANK b-lvl2 1"), ("SETCOUNT", "SETCOUNT 1"),
             ("EXEMPT", "EXEMPT STREAK"), ("MUTE", "MUTE ITEMS"), ("IMMUNE", "IMMUNE stun"), ("CONVERT", "CONVERT bleed INTO burn"),
+            ("FIND", "FIND 5"), ("LOOTLEVEL", "LOOTLEVEL 1"),
         };
 
         /// <summary>Modifier probes: suffixes added to a sample (triggered; passive lines get the first, PER).</summary>
@@ -52,11 +57,74 @@ namespace RPGGame.Combat.Rules
         };
 
         /// <summary>
+        /// Systems against the three ways a rule touches them (2026-11-29): a rule can <c>read</c> it (a key, condition or
+        /// PER), <c>change</c> it (a verb), or hear an <c>event</c> from it. A line reads from one system and changes another,
+        /// so two systems can affect each other when one is readable (or raises events) and the other changeable. Each cell's
+        /// sample line must parse; null = no way, which needs a decision.
+        /// </summary>
+        public static readonly IReadOnlyList<(string System, string? Read, string? Change, string? Event)> Systems = new (string, string?, string?, string?)[]
+        {
+            ("Statuses", "ONCONNECT IF TARGET bleed>=1 -> ADD focus 1", "ONCONNECT -> APPLY bleed 1", "ONSTATUSAPPLY:bleed -> ADD focus 1"),
+            ("Resources and currencies", "ONCONNECT IF harden>=1 -> ADD focus 1", "ONCONNECT -> ADD harden 1", "ONGAIN:harden -> ADD focus 1"),
+            ("HP", "ONCONNECT IF HP<50 -> ADD focus 1", "ONCONNECT -> HEAL 5", "ONHPBELOW:50 -> ADD focus 1"),
+            ("Max HP", "ONCONNECT IF MAXHP>=100 -> ADD focus 1", "WHILE -> MAXHP 10", null),
+            ("Damage and armor", "ONCONNECT IF ARMOR>=5 -> ADD focus 1", "WHILE -> ARMOR 5%", "ONTAKEHIT -> ADD focus 1"),
+            ("Rolls", "ONCONNECT IF ROLL>=15 -> ADD focus 1", "ONCONNECT -> NEXTROLL 20", "ONNATURALROLL:20 -> ADD focus 1"),
+            ("Strip and cards", "ONCONNECT IF SLOT=1 -> ADD focus 1", "ONCONNECT -> STRIP repeat", "ONCOMBO -> ADD focus 1"),
+            ("Attributes", "ONCONNECT IF STR>=10 -> ADD focus 1", "ONCONNECT -> GRANT STR 1 FOR fight", "ONGAIN:STR -> ADD focus 1"),
+            ("Class points", "ONCONNECT IF WARRIOR>=1 -> ADD focus 1", null, null),
+            ("Skill tree", "ONCONNECT IF RANK:b-lvl2>=1 -> ADD focus 1", "ONCONNECT -> RANK b-lvl2 1", null),
+            ("Gear", "WHILE -> DAMAGE 1% PER WORN iron", "ONCONNECT -> REWRITE ITEMS STORE FROM bleed INTO burn", null),
+            ("Material sets", "WHILE -> DAMAGE 1% PER WORN iron", "WHILE -> SETCOUNT 1", "ONSTOREFULL:RAGE -> ADD focus 1"),
+            ("Other rules", "ONCONNECT IF CHARGES>=1 -> ADD focus 1", "ONCONNECT -> REWRITE ITEMS EVENT INTO ONCOMBO", null),
+            ("Enemy", "ONCONNECT IF FOE STEP>=1 -> ADD focus 1", "ONCONNECT -> REWRITE FOE ENEMY GATE INTO NONE", "ONENEMYACT -> ADD focus 1"),
+            ("Room", "ONCONNECT IF ROOM flooded -> ADD focus 1", "ONKILL -> NEXTROOM ENEMIES -1", "ONROOMENTER -> ADD focus 1"),
+            ("Dungeon", "ONCONNECT IF DEPTH>=2 -> ADD focus 1", "ONKILL -> SKIPROOM 1", "ONDUNGEONSTART -> ADD focus 1"),
+            ("Loot", "ONCONNECT IF FIND>=10 -> ADD focus 1", "WHILE -> FIND 5", null),
+            ("Level and XP", "ONCONNECT IF LEVEL>=10 -> ADD focus 1", null, "ONLEVELUP -> ADD focus 1"),
+        };
+
+        /// <summary>
         /// Decisions for the "no" cells, keyed <c>event|Owner</c>, <c>verb|Owner|triggered|passive</c> or
         /// <c>verb|modifier|triggered|passive</c>. Each says <c>by design: why</c> or <c>gap: what is missing</c>.
         /// </summary>
         public static readonly Dictionary<string, string> Decisions = new(StringComparer.OrdinalIgnoreCase)
         {
+            ["sys|Max HP|event"] = "gap: nothing fires when your max HP changes",
+            ["sys|Class points|change"] = "by design: level, XP and class points come from fights and level-ups, not rules",
+            ["sys|Level and XP|change"] = "by design: level, XP and class points come from fights and level-ups, not rules",
+            ["sys|Class points|event"] = "by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments",
+            ["sys|Skill tree|event"] = "by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments",
+            ["sys|Gear|event"] = "by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments",
+            ["sys|Other rules|event"] = "gap: no event when another rule fires (\"each time one of your item lines fires\")",
+            ["sys|Loot|event"] = "gap: no event when loot drops (loot rolls after the dungeon)",
+            ["ONDUNGEONSTART|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
+            ["ONDUNGEONSTART|Enemy"] = "by design: no enemy is alive then",
+            ["ONDUNGEONSTART|Room"] = "by design: no enemy is alive then",
+            ["ONDUNGEONCLEAR|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
+            ["ONDUNGEONCLEAR|Enemy"] = "by design: no enemy is alive then",
+            ["ONDUNGEONCLEAR|Room"] = "by design: no enemy is alive then",
+            ["ONLEVELUP|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
+            ["ONLEVELUP|Enemy"] = "by design: no enemy is alive then",
+            ["ONLEVELUP|Room"] = "by design: no enemy is alive then",
+            ["SKIPROOM|Enemy|triggered"] = "by design: the path through the dungeon is the hero's",
+            ["SKIPROOM|Room|triggered"] = "by design: the path through the dungeon is the hero's",
+            ["FIND|Card|passive"] = "by design: a card is only up during its own swing; standing effects belong on items and skills",
+            ["FIND|Enemy|passive"] = "by design: loot is the hero's",
+            ["FIND|Room|passive"] = "by design: loot is the hero's",
+            ["LOOTLEVEL|Card|passive"] = "by design: a card is only up during its own swing; standing effects belong on items and skills",
+            ["LOOTLEVEL|Enemy|passive"] = "by design: loot is the hero's",
+            ["LOOTLEVEL|Room|passive"] = "by design: loot is the hero's",
+            ["REWRITE|PER|triggered"] = "by design: not an amount",
+            ["SHUFFLE|PER|triggered"] = "by design: not an amount",
+            ["NEXTROOM|PER|triggered"] = "by design: not an amount",
+            ["SKIPROOM|PER|triggered"] = "by design: not an amount",
+            ["REWRITE|ALL target|triggered"] = "by design: the owner word picks whose lines (FOE for the other side)",
+            ["SHUFFLE|ALL target|triggered"] = "by design: the owner word picks whose lines (FOE for the other side)",
+            ["NEXTROOM|ALL target|triggered"] = "by design: it acts on the dungeon, not a target",
+            ["SKIPROOM|ALL target|triggered"] = "by design: it acts on the dungeon, not a target",
+            ["NEXTROOM|FOR dungeon|triggered"] = "by design: it changes the next room once",
+            ["SKIPROOM|FOR dungeon|triggered"] = "by design: it changes the next room once",
             ["ONTAKEHIT|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
             ["ONTURN|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
             ["ONENEMYACT|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
@@ -178,9 +246,15 @@ namespace RPGGame.Combat.Rules
             public string? Decision => Yes ? null : Decisions.TryGetValue(Key, out var d) ? d : null;
         }
 
-        /// <summary>Every cell of the three grids.</summary>
+        /// <summary>Every cell of the four grids.</summary>
         public static IEnumerable<Cell> Cells()
         {
+            foreach (var (system, read, change, evt) in Systems)
+            {
+                yield return new Cell($"sys|{system}|read", system, "read", read != null && CrossWireRule.Parse(read, "grid") != null);
+                yield return new Cell($"sys|{system}|change", system, "change", change != null && CrossWireRule.Parse(change, "grid") != null);
+                yield return new Cell($"sys|{system}|event", system, "event", evt != null && CrossWireRule.Parse(evt, "grid") != null);
+            }
             foreach (var e in TriggerEvents.All)
                 foreach (var o in Owners)
                     yield return new Cell($"{e.Token}|{OwnerName(o)}", e.Token, OwnerName(o), RuleCapabilities.EventReachable(o, e.Token));
@@ -202,7 +276,9 @@ namespace RPGGame.Combat.Rules
         /// <summary>The samples themselves must parse (a broken sample would read as a column of "no").</summary>
         public static IEnumerable<string> BrokenSamples() =>
             Triggered.Where(t => CrossWireRule.Parse("ONCONNECT -> " + t.Sample, "grid") == null).Select(t => t.Verb + " (triggered)")
-                .Concat(Passive.Where(p => CrossWireRule.Parse("WHILE -> " + p.Sample, "grid") == null).Select(p => p.Verb + " (passive)"));
+                .Concat(Passive.Where(p => CrossWireRule.Parse("WHILE -> " + p.Sample, "grid") == null).Select(p => p.Verb + " (passive)"))
+                .Concat(Systems.SelectMany(x => new[] { x.Read, x.Change, x.Event }.Where(l => l != null && CrossWireRule.Parse(l, "grid") == null)
+                    .Select(l => x.System + ": " + l)));
 
         public static IEnumerable<Cell> Undecided() => Cells().Where(c => !c.Yes && c.Decision == null);
 
@@ -227,9 +303,13 @@ namespace RPGGame.Combat.Rules
             int no = cells.Count(c => !c.Yes);
             sb.AppendLine($"{cells.Count} cells: {cells.Count - no} yes, {no} no ({cells.Count(c => c.Decision?.StartsWith("gap", StringComparison.OrdinalIgnoreCase) == true)} gaps, {cells.Count(c => !c.Yes && c.Decision == null)} undecided).");
             sb.AppendLine();
+            sb.AppendLine("A rule reads one system (or hears its event) and changes another, so a system can affect every system that");
+            sb.AppendLine("is changeable once it is readable or raises an event.");
+            sb.AppendLine();
+            Table(sb, "Systems", cells.Where(c => c.Key.StartsWith("sys|", StringComparison.Ordinal)).ToList());
             Table(sb, "Events by owner", cells.Where(c => c.Key.Split('|').Length == 2).ToList());
-            Table(sb, "Verbs by owner", cells.Where(c => c.Key.Split('|').Length == 3 && Owners.Any(o => OwnerName(o) == c.Column)).ToList());
-            Table(sb, "Verbs by modifier", cells.Where(c => c.Key.Split('|').Length == 3 && Modifiers.Any(m => m.Name == c.Column)).ToList());
+            Table(sb, "Verbs by owner", cells.Where(c => !c.Key.StartsWith("sys|", StringComparison.Ordinal) && c.Key.Split('|').Length == 3 && Owners.Any(o => OwnerName(o) == c.Column)).ToList());
+            Table(sb, "Verbs by modifier", cells.Where(c => !c.Key.StartsWith("sys|", StringComparison.Ordinal) && c.Key.Split('|').Length == 3 && Modifiers.Any(m => m.Name == c.Column)).ToList());
             sb.AppendLine("## Decisions");
             sb.AppendLine();
             sb.AppendLine("| Cell | Decision |");

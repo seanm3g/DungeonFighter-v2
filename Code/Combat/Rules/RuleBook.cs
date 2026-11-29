@@ -13,7 +13,9 @@ namespace RPGGame.Combat.Rules
         Set,
         Skill,
         Enemy,
-        Room
+        Room,
+        /// <summary>A dungeon identity's hero lines (2026-11-29).</summary>
+        Dungeon
     }
 
     /// <summary>A rule's owner: kind, display name and its place in the D6.12 owner order (lower resolves first).</summary>
@@ -73,7 +75,7 @@ namespace RPGGame.Combat.Rules
     public static class RuleBook
     {
         /// <summary>Owner order bases: action card &lt; items &lt; sets &lt; skills &lt; enemy &lt; room.</summary>
-        public const int ActionOrder = 0, ItemOrder = 100, SetOrder = 500, SkillOrder = 1000, EnemyOrder = 100_000, RoomOrder = 200_000;
+        public const int ActionOrder = 0, ItemOrder = 100, SetOrder = 500, SkillOrder = 1000, EnemyOrder = 100_000, RoomOrder = 200_000, DungeonOrder = 300_000;
 
         private sealed class Book
         {
@@ -102,7 +104,7 @@ namespace RPGGame.Combat.Rules
         }
 
         /// <summary>The hero's active rules, sorted by owner order then written order.</summary>
-        public static IReadOnlyList<RuleEntry> For(Character hero) => Mutes.Filter(hero, Raw(hero));
+        public static IReadOnlyList<RuleEntry> For(Character hero) => Rewrites.Apply(hero, Mutes.Filter(hero, Raw(hero)));
 
         /// <summary>True when <paramref name="hero"/>'s book has a passive MUTE line (cached; built on first ask).</summary>
         public static bool HasPassiveMute(Character hero)
@@ -151,11 +153,33 @@ namespace RPGGame.Combat.Rules
             _treeOrder = null;
         }
 
+        /// <summary>Written lines (<c>;</c>-separated) as entries of one owner; lines that do not parse are logged and left out.</summary>
+        private static void AddWritten(List<RuleEntry> list, string text, RuleOwner owner)
+        {
+            int k = 0;
+            foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var rule = CrossWireRule.Parse(part, owner.Name);
+                if (rule == null)
+                {
+                    RPGGame.DebugLogger.WriteCombatDebug("RuleBook", $"{owner.Name}: rule '{part}' does not parse and is ignored");
+                    continue;
+                }
+                list.Add(new RuleEntry(rule, owner, k++));
+            }
+        }
+
         private static long Signature(Character hero)
         {
             unchecked
             {
                 long h = CrossWires.ModifierSignatureOf(hero);
+                // The room's and dungeon's hero lines join the book (2026-11-29).
+                if (hero is not Enemy)
+                {
+                    h = h * 31 + RuntimeHelpers.GetHashCode(CombatEnvironmentContext.CurrentRoom?.RoomAffix ?? (object)"");
+                    h = h * 31 + RuntimeHelpers.GetHashCode(DungeonContext.Current ?? (object)"");
+                }
                 h = h * 31 + RuntimeHelpers.GetHashCode(SkillTreeService.Trees);
                 h = h * 31 + RuntimeHelpers.GetHashCode(RPGGame.Data.MaterialBuildsLoader.GetAll());
                 return h;
@@ -211,6 +235,11 @@ namespace RPGGame.Combat.Rules
                 var owner = new RuleOwner(RuleOwnerKind.Skill, node.Name ?? node.Id, SkillOrder + TreePosition(node), node: node);
                 list.Add(new RuleEntry(rule, owner, 100));
             }
+            // The room's and the dungeon's hero lines while the hero is there (2026-11-29).
+            if (CombatEnvironmentContext.CurrentRoom?.RoomAffix is { } roomAffix && !string.IsNullOrWhiteSpace(roomAffix.HeroRules))
+                AddWritten(list, roomAffix.HeroRules, new RuleOwner(RuleOwnerKind.Room, roomAffix.Name ?? "room", RoomOrder));
+            if (DungeonContext.Identity is { } identity && !string.IsNullOrWhiteSpace(identity.HeroRules))
+                AddWritten(list, identity.HeroRules, new RuleOwner(RuleOwnerKind.Dungeon, identity.Theme ?? "dungeon", DungeonOrder));
             // Stable: owner order, then written order.
             return list.OrderBy(e => e.Owner.Order).ThenBy(e => e.Index).ToList();
         }

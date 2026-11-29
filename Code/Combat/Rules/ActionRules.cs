@@ -274,7 +274,7 @@ namespace RPGGame.Combat.Rules
         public static bool Dispatch(Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
             bool swingOnly = false)
         {
-            var rules = For(action);
+            var rules = Rewrites.ApplyCard(source, action, For(action));
             if (rules.Count == 0 || !ActionTriggerGate.PassesNonOutcomeFilters(action, evt) || Mutes.IsCardMuted(source, action))
                 return false;
             var owner = new RuleOwner(RuleOwnerKind.Action, action.Name ?? "action", RuleBook.ActionOrder);
@@ -419,7 +419,7 @@ namespace RPGGame.Combat.Rules
         /// </summary>
         public static bool OnHub(Character hero, Action card, string token, string? arg)
         {
-            var rules = For(card);
+            var rules = Rewrites.ApplyCard(hero, card, For(card));
             if (rules.Count == 0 || Mutes.IsCardMuted(hero, card))
                 return false;
             var target = HeroEventHub.CurrentTarget(hero) ?? (Actor)hero;
@@ -570,6 +570,8 @@ namespace RPGGame.Combat.Rules
                 }
                 case "PURGE" or "STEAL" or "PASS":
                     return CrossWires.MoveStore(source, target, rule, per);
+                case "REWRITE" or "SHUFFLE" or "NEXTROOM" or "SKIPROOM":
+                    return CrossWires.FireMeta(source, target, rule);
                 case "ADD":
                     return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
             }

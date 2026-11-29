@@ -312,7 +312,8 @@ namespace RPGGame
         public int GetEquipmentDamageBonus() => _character.Equipment.GetEquipmentDamageBonus(_character);
         public int GetEquipmentHealthBonus() => _character.Equipment.GetEquipmentHealthBonus(_character);
         public int GetEquipmentRollBonus() => _character.Equipment.GetEquipmentRollBonus(_character);
-        public int GetMagicFind() => _character.Equipment.GetMagicFind(_character);
+        /// <summary>Gear magic find plus passive FIND n rules (2026-11-29).</summary>
+        public int GetMagicFind() => _character.Equipment.GetMagicFind(_character) + (int)Math.Round(CrossWires.Passive(_character, "FIND"));
         public double GetEquipmentAttackSpeedBonus() => _character.Equipment.GetEquipmentAttackSpeedBonus(_character);
         public int GetEquipmentHealthRegenBonus() => _character.Equipment.GetEquipmentHealthRegenBonus(_character);
         public int GetTotalArmor() => _character.Equipment.GetTotalArmor(_character);

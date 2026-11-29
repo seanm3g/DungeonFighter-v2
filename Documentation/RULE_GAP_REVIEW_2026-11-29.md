@@ -12,6 +12,17 @@ The rule language is now checked two ways, both in `RuleWiringTests`:
 A gap is closed by adding the grammar and flipping the entry to ok. New effects are added to the JSON; that is the
 iteration loop from here on.
 
+## Decisions so far (2026-11-29)
+
+- Rules affecting rules and structure: yes. A rule can change a part of another rule's sentence (REWRITE) or deal one part out
+  at random (SHUFFLE), on its own side or the other's. Built.
+- Enemies reading the hero: yes. FOE keys on both sides. Built.
+- Rooms and dungeons as systems: read, own lines, change ahead. Keys, conditions, ONDUNGEONSTART / ONDUNGEONCLEAR / ONLEVELUP,
+  `heroRules` on room affixes and dungeon identities, NEXTROOM / SKIPROOM. Built.
+- Also built on the way: LEVEL / MAXHP / ARMOR / FIND keys, FIND / LOOTLEVEL passives.
+- Corpus after this pass: 207 effects, 140 ok, 48 approx, 19 gap (`RULE_CORPUS.md` has the live list). The rows below are the
+  first review; groups A to C still stand except where marked built.
+
 ## The missing pieces, grouped
 
 Below, each piece lists the corpus effects that need it. The recommendation column is mine; the decision is yours.
@@ -37,7 +48,7 @@ Below, each piece lists the corpus effects that need it. The recommendation colu
 | Flat TAKEN, and conditions on the incoming hit (its size, a crit) | def-05, def-08, def-41 |
 | Spread target OTHERS; the slain enemy's statuses as a source | sta-04, sta-05 |
 | Class words for PURGE / STEAL (all buffs, a random buff) | sta-27, sta-28 |
-| Hero evasion passive; armor pierce passive; ARMOR self key | def-24, off-18, off-32 |
+| Hero evasion passive; armor pierce passive; ARMOR self key **(built)** | def-24, off-18, off-32 |
 | REROLL this roll; roll floor / ceiling passive | tem-12, tem-15 |
 | RETRIGGER this card; STRIP exhaust (remove this card); SWING MULTIHIT | tem-09, tem-11, off-10 |
 | Status-specific resist; tick crit / per-tick scaling; unamplified status multiply | sta-24, sta-45, sta-10 |
@@ -47,15 +58,15 @@ Below, each piece lists the corpus effects that need it. The recommendation colu
 
 | Piece | Effects |
 |---|---|
-| Out-of-fight events (level-up, dungeon start, dungeon clear) | tem-30, tem-31, tem-32 |
+| Out-of-fight events (level-up, dungeon start, dungeon clear) **(built)**; persistence still open | tem-30, tem-31, tem-32 |
 | Gold / loot verbs (quantity, rarity, item level) | tem-27, tem-29 |
 | Persistence past the dungeon (stores, charges, grants) | tem-21, tem-25 |
 | Immediate extra action / turn order | off-24, def-02, tem-01 |
 | On-demand card use (pressing a card instead of the strip order) | def-34 |
-| Rule-on-rule: fire twice, COPY another owner's lines | tem-34, tem-35 |
+| Rule-on-rule: fire twice, COPY another owner's lines (REWRITE / SHUFFLE built) | tem-34, tem-35 |
 | Choose exactly one of several effects | tem-36 |
 | Enemy phases that swap the action kit; telegraphing queued enemy effects in the UI | tem-41, tem-42 |
-| Enemy lines reading the hero's state; a dungeon depth key for enemies | tem-46, tem-50 |
+| Enemy lines reading the hero's state; a dungeon depth key for enemies **(built)** | tem-46, tem-50 |
 
 ## Also found
 

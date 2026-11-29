@@ -72,6 +72,8 @@ namespace RPGGame.Data
         [JsonPropertyName("signature")] public List<string> Signature { get; set; } = new();
         [JsonPropertyName("demon")] public string Demon { get; set; } = "";
         [JsonPropertyName("affix")] public EnemyAffixDef? Affix { get; set; }
+        /// <summary>Written rule lines the hero carries while in this dungeon (owner Dungeon; 2026-11-29).</summary>
+        [JsonPropertyName("heroRules")] public string HeroRules { get; set; } = "";
     }
 
     public sealed class EnemyWanderConfig
@@ -130,6 +132,8 @@ namespace RPGGame.Data
         [JsonPropertyName("enemyStartStacks")] public int EnemyStartStacks { get; set; }
         /// <summary>Written rule lines every enemy in the room carries (2026-11-28).</summary>
         [JsonPropertyName("enemyRules")] public string EnemyRules { get; set; } = "";
+        /// <summary>Written rule lines the hero carries while in this room (owner Room; 2026-11-29).</summary>
+        [JsonPropertyName("heroRules")] public string HeroRules { get; set; } = "";
         [JsonPropertyName("description")] public string Description { get; set; } = "";
     }
 

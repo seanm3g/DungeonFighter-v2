@@ -57,6 +57,11 @@ namespace RPGGame.Tests.Unit
             TestValueConditions();
             TestGridDecided();
             TestCorpus();
+            TestFoeKeys();
+            TestRoomAndDungeon();
+            TestLootPassives();
+            TestRewrite();
+            TestShuffle();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -919,6 +924,198 @@ namespace RPGGame.Tests.Unit
             string? report = RuleCorpus.DefaultPath(RuleCorpus.ReportName);
             if (report != null && File.Exists(report))
                 Ok(File.ReadAllText(report).Replace("\r\n", "\n") == RuleCorpus.Report(entries), "Documentation/RULE_CORPUS.md is current (run DF.exe RULEREF)");
+        }
+
+        private static void TestFoeKeys()
+        {
+            TestBase.SetCurrentTestName(nameof(TestFoeKeys));
+            var hero = Hero("Watcher");
+            var foe = Foe("Goblin", "ONTURN IF FOE HITSTREAK>=2 -> ADD harden 1");
+            HeroEventHub.SetTarget(hero, foe);
+            HeroEventHub.SetTarget(foe, hero);
+            var r = CrossWireRule.Parse("ONCONNECT IF FOE STEP>=1 -> ADD focus 1");
+            Ok(r != null && r.Conditions[0].Subject == "foe", "IF FOE STEP>=1 parses as a foe condition");
+            Ok(CrossWireRule.Parse("ONCONNECT IF HITSTREAK>FOE HITSTREAK -> ADD focus 1")?.Conditions[0].RefSubject == "foe",
+                "a foe value on the right side parses");
+            Ok(CrossWireRule.Parse("WHILE -> DAMAGE 1% PER FOE TURN")?.Per?.Kind == "foe", "PER FOE key parses");
+            hero.Effects.MaterialConsecutiveConnects = 3;
+            int h0 = Stores.Get(foe, "harden");
+            EnemyRules.OnTurnStart(foe);
+            Ok(Stores.Get(foe, "harden") > h0, "an enemy line reads the hero's hit streak through FOE");
+            hero.Effects.MaterialConsecutiveConnects = 0;
+            int h1 = Stores.Get(foe, "harden");
+            EnemyRules.OnTurnStart(foe);
+            Ok(Stores.Get(foe, "harden") == h1, "and waits while the hero's streak is short");
+        }
+
+        private static void TestRoomAndDungeon()
+        {
+            TestBase.SetCurrentTestName(nameof(TestRoomAndDungeon));
+            var dungeon = new Dungeon("Test Halls", 5, 6, "Forest", generationSeed: 7);
+            dungeon.Generate();
+            var hero = Hero("Delver");
+            Wear(hero, "ONDUNGEONSTART -> GRANT STR 2 FOR dungeon; ONDUNGEONCLEAR -> GRANT AGI 1 FOR dungeon");
+            int str0 = (int)hero.GetEffectiveStrength();
+            DungeonContext.Begin(dungeon, hero);
+            Ok((int)hero.GetEffectiveStrength() - str0 == 2, "ONDUNGEONSTART fires when the dungeon begins");
+            DungeonContext.EnterRoom(2, dungeon.Rooms.Count);
+            bool Holds(string line) => CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse(line, "t")!);
+            Ok(Holds("ONCONNECT IF DEPTH=2 -> ADD focus 1") && Holds($"ONCONNECT IF ROOMS={dungeon.Rooms.Count} -> ADD focus 1")
+                && Holds("ONCONNECT IF DLEVEL=5 -> ADD focus 1"), "DEPTH, ROOMS and DLEVEL read the dungeon");
+            Ok(Holds("ONCONNECT IF DUNGEON forest -> ADD focus 1") && !Holds("ONCONNECT IF DUNGEON lava -> ADD focus 1"),
+                "DUNGEON x reads the dungeon's theme");
+            DungeonContext.RoomCleared();
+            Ok(Holds("ONCONNECT IF CLEARED=1 -> ADD focus 1"), "CLEARED counts rooms cleared");
+            Ok(Holds("ONCONNECT IF LEVEL>=1 -> ADD focus 1"), "LEVEL reads your level");
+
+            var next = DungeonContext.NextRoom();
+            if (next != null)
+            {
+                var affix = RPGGame.Data.AffixDataLoader.Room.Affixes.FirstOrDefault();
+                if (affix != null)
+                {
+                    var nr = CrossWireRule.Parse($"ONKILL -> NEXTROOM AFFIX {affix.Name.Replace(' ', '_')}", "t")!;
+                    Ok(CrossWires.FireMeta(hero, null, nr) && ReferenceEquals(next.RoomAffix, affix), "NEXTROOM AFFIX sets the next room's affix");
+                }
+                int before = next.GetEnemies().Count;
+                var less = CrossWireRule.Parse("ONKILL -> NEXTROOM ENEMIES -9", "t")!;
+                CrossWires.FireMeta(hero, null, less);
+                Ok(next.GetEnemies().Count == Math.Min(before, 1), $"NEXTROOM ENEMIES -n removes enemies, one stays ({before} -> {next.GetEnemies().Count})");
+                Ok(CrossWires.FireMeta(hero, null, CrossWireRule.Parse("ONKILL -> SKIPROOM 2", "t")!) && DungeonContext.TakeSkips() == 2,
+                    "SKIPROOM queues rooms to pass by");
+            }
+            else
+                Ok(true, "one-room dungeon: next-room verbs skipped");
+
+            int agi0 = (int)hero.GetEffectiveAgility();
+            DungeonContext.Clear(hero);
+            Ok((int)hero.GetEffectiveAgility() - agi0 == 1 && DungeonContext.Current == null, "ONDUNGEONCLEAR fires, then the context ends");
+            Ok(CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse("ONCONNECT IF DEPTH=0 -> ADD focus 1", "t")!), "outside a dungeon the keys read 0");
+
+            // A dungeon identity's hero lines join the hero's rule book while the hero is there.
+            var identity = RPGGame.Data.AffixDataLoader.Enemy.Dungeons.FirstOrDefault();
+            if (identity != null)
+            {
+                string saved = identity.HeroRules;
+                identity.HeroRules = "WHILE -> DAMAGE 7";
+                try
+                {
+                    var themed = new Dungeon("Themed", 3, 3, identity.Theme, generationSeed: 3);
+                    themed.Generate();
+                    var visitor = Hero("Visitor");
+                    double outside = CrossWires.Passive(visitor, "DAMAGE");
+                    DungeonContext.Begin(themed, visitor);
+                    Ok(Math.Abs(CrossWires.Passive(visitor, "DAMAGE") - outside - 7) < 1e-9, "a dungeon's heroRules hold while the hero is in it");
+                    DungeonContext.End();
+                    RuleBook.Invalidate(visitor);
+                    Ok(Math.Abs(CrossWires.Passive(visitor, "DAMAGE") - outside) < 1e-9, "and stop when the dungeon ends");
+                }
+                finally
+                {
+                    identity.HeroRules = saved;
+                    DungeonContext.End();
+                }
+            }
+            CrossWires.ClearDungeonRuleState(hero);
+        }
+
+        private static void TestLootPassives()
+        {
+            TestBase.SetCurrentTestName(nameof(TestLootPassives));
+            var hero = Hero("Finder");
+            int mf = hero.GetMagicFind();
+            Wear(hero, "WHILE -> FIND 15");
+            Ok(hero.GetMagicFind() - mf == 15, "WHILE -> FIND 15 adds magic find");
+            Ok(CrossWireRule.Parse("WHILE -> LOOTLEVEL 2") != null && CrossWireRule.Parse("ONKILL -> LOOTLEVEL 2") == null,
+                "LOOTLEVEL is a passive");
+            Ok(CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse("ONCONNECT IF MAXHP>=1 AND ARMOR>=0 -> ADD focus 1", "t")!),
+                "MAXHP and ARMOR read as keys");
+        }
+
+        private static void TestRewrite()
+        {
+            TestBase.SetCurrentTestName(nameof(TestRewrite));
+            var hero = Hero("Scribe");
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            HeroEventHub.SetTarget(foe, hero);
+            CrossWires.ResetFight(hero);
+            Wear(hero, "ONFIGHTEND -> APPLY bleed 2");
+            Ok(CrossWireRule.Parse("ONKILL -> REWRITE ITEMS STORE FROM bleed INTO burn") is { } rw && rw.Into == "STORE|bleed|burn",
+                "REWRITE parses its part, from and to");
+            Ok(CrossWireRule.Parse("ONKILL -> REWRITE ITEMS COLOR INTO red") == null && CrossWireRule.Parse("ONKILL -> REWRITE ITEMS EVENT INTO ONNOPE") == null
+                && CrossWireRule.Parse("WHILE -> REWRITE ITEMS IF INTO NONE") == null, "unknown parts, bad values and passive REWRITE do not parse");
+
+            CrossWires.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS STORE FROM bleed INTO burn", "t")!);
+            int b0 = Stores.Get(foe, "bleed"), u0 = Stores.Get(foe, "burn");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(foe, "bleed") == b0 && Stores.Get(foe, "burn") > u0, "REWRITE STORE: the item's bleed line applies burn");
+
+            CrossWires.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS EVENT FROM ONFIGHTEND INTO ONROOMENTER", "t")!);
+            int u1 = Stores.Get(foe, "burn");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(foe, "burn") == u1, "REWRITE EVENT: the line no longer hears its old event");
+            HeroEventHub.Raise(hero, "ONROOMENTER");
+            Ok(Stores.Get(foe, "burn") > u1, "and hears the new one");
+            CrossWires.ResetFight(hero);
+            int b2 = Stores.Get(foe, "bleed");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(foe, "bleed") > b2, "a new fight drops fight-long rewrites");
+
+            var gated = Hero("Gated");
+            HeroEventHub.SetTarget(gated, foe);
+            CrossWires.ResetFight(gated);
+            Wear(gated, "ONFIGHTEND IF HP<10 -> ADD focus 1; ONROOMENTER ONCE -> ADD fortify 1");
+            CrossWires.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS IF INTO NONE", "t")!);
+            CrossWires.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS GATE INTO NONE", "t")!);
+            int f0 = Stores.Get(gated, "focus"), fo0 = Stores.Get(gated, "fortify");
+            HeroEventHub.Raise(gated, "ONFIGHTEND");
+            HeroEventHub.Raise(gated, "ONROOMENTER");
+            HeroEventHub.Raise(gated, "ONROOMENTER");
+            Ok(Stores.Get(gated, "focus") > f0, "REWRITE IF INTO NONE drops the line's conditions");
+            Ok(Stores.Get(gated, "fortify") - fo0 >= 2, "REWRITE GATE INTO NONE drops ONCE");
+
+            // FOE: the hero rewrites an enemy's written line; an enemy rewrites the hero's card.
+            var brute = Foe("Brute", "ONTURN -> ADD harden 1");
+            var scribe = Hero("Scribe2");
+            HeroEventHub.SetTarget(scribe, brute);
+            HeroEventHub.SetTarget(brute, scribe);
+            CrossWires.FireMeta(scribe, brute, CrossWireRule.Parse("ONKILL -> REWRITE FOE ENEMY STORE FROM harden INTO fortify", "t")!);
+            int bh = Stores.Get(brute, "harden"), bf = Stores.Get(brute, "fortify");
+            EnemyRules.OnTurnStart(brute);
+            Ok(Stores.Get(brute, "harden") == bh && Stores.Get(brute, "fortify") > bf, "REWRITE FOE ENEMY changes the enemy's own line");
+
+            var card = Card("FOCUSER", "ONGAIN:harden -> ADD focus 1");
+            var carder = Hero("Carder2");
+            HeroEventHub.SetTarget(carder, brute);
+            CrossWires.FireMeta(brute, carder, CrossWireRule.Parse("ONKILL -> REWRITE FOE CARDS STORE FROM focus INTO fortify", "t")!);
+            int cf = Stores.Get(carder, "focus"), cfo = Stores.Get(carder, "fortify");
+            using (ActionRules.BeginSwing(carder, card))
+                Stores.Add(carder, "harden", 1);
+            Ok(Stores.Get(carder, "focus") == cf && Stores.Get(carder, "fortify") > cfo, "an enemy's REWRITE FOE CARDS changes the hero's card line");
+            CrossWires.ResetFight(carder);
+        }
+
+        private static void TestShuffle()
+        {
+            TestBase.SetCurrentTestName(nameof(TestShuffle));
+            var hero = Hero("Shuffled");
+            CrossWires.ResetFight(hero);
+            Wear(hero, "ONFIGHTEND -> ADD focus 1; ONROOMENTER -> ADD fortify 1");
+            Ok(CrossWireRule.Parse("ONKILL -> SHUFFLE ITEMS EVENT") != null && CrossWireRule.Parse("ONKILL -> SHUFFLE ITEMS VERB") == null,
+                "SHUFFLE takes EVENT, STORE or AMOUNT");
+            bool moved = false;
+            for (int i = 0; i < 20 && !moved; i++)
+            {
+                CrossWires.ResetFight(hero);
+                moved = Rewrites.Shuffle(hero, "ITEMS", "STORE", "fight");
+            }
+            Ok(moved, "SHUFFLE STORE deals the stores out again (two lines: a swap)");
+            int f0 = Stores.Get(hero, "focus"), fo0 = Stores.Get(hero, "fortify");
+            HeroEventHub.Raise(hero, "ONFIGHTEND");
+            Ok(Stores.Get(hero, "fortify") > fo0 && Stores.Get(hero, "focus") == f0, "after the swap the ONFIGHTEND line adds fortify");
+            CrossWires.ResetFight(hero);
+            Ok(!Rewrites.Any(hero), "a new fight drops the shuffle");
         }
 
         private static void TestLintClean()

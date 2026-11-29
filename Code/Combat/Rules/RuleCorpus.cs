@@ -52,6 +52,7 @@ namespace RPGGame.Combat.Rules
             "skill" => RuleOwnerKind.Skill,
             "enemy" => RuleOwnerKind.Enemy,
             "room" => RuleOwnerKind.Room,
+            "dungeon" => RuleOwnerKind.Dungeon,
             _ => RuleOwnerKind.Item
         };
 

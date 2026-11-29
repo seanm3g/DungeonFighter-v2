@@ -86,6 +86,8 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONROOMENTER | you enter a room, before its fight |
 | ONTICK[:status] | a poison, burn, acid or bleed on your foe ticks (`DEALT` = the tick's damage) |
 | ONTICKTAKEN[:status] | one on you ticks (`TAKEN` = the tick's damage) |
+| ONDUNGEONSTART / ONDUNGEONCLEAR | you enter a dungeon (before its first room) / clear it (before its rewards) |
+| ONLEVELUP | you gain a level (the amount is the new level; happens after a dungeon's rewards) |
 
 **Per swing and per hit.** Every combat event (ONCONNECT, ONCRITICAL, ONSTATUSAPPLY, ONTAKEHIT, ...) fires once per
 swing, however many hits the card has. ONEACHHIT / ONEACHHITTAKEN are the per-hit layer: each hit is its own chain,
@@ -114,6 +116,8 @@ landed). They can be combined; triggered lines only, on every owner. Enemies cou
 | `TAG tag` / `CLASS class` / `WEAPON type` | the card has (or counts as having) the tag / class; your weapon |
 | `PREV tag` / `NEXT tag` | the swing before this one had the tag / the strip card after this one has it |
 | `PREFIX tag` | the enemy's spawn prefix (undead, giant, ...) |
+| `FOE key op n`, `key op FOE key`, `PER FOE key` | the other side's own values: an enemy line reads the hero's (`IF FOE HITSTREAK>=3`), the hero's read the foe's |
+| `ROOM x`, `DUNGEON x`, `REGION x` | the room you are in (its affix, theme, type or a terrain tag), the dungeon (theme or name), its region |
 | `key op key`, `key op TARGET x`, `TARGET x op key` | one value against another: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP` (HP %), `IF harden>TARGET bleed`, `IF TARGET bleed>=harden` |
 
 Ops: `>= <= > < =`. Conditions join with `AND`; `NOT cond` negates one; `cond OR cond` gives alternatives, and OR binds
@@ -137,6 +141,8 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `AMOUNT`, `AMOUNTPCT` | the event's amount (damage dealt or taken, HP healed, units spent or gained) / as % of your max HP |
 | `DEALT`, `TAKEN` | damage you dealt / took in this event (0 when the event is the other kind) |
 | `HIT` | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
+| `LEVEL`, `MAXHP`, `ARMOR`, `FIND` | your level, max HP, armor, gear magic find |
+| `DEPTH`, `ROOMS`, `ROOMSLEFT`, `CLEARED`, `DLEVEL` | this room's number, rooms in the dungeon, rooms after this one, rooms cleared this dungeon, the dungeon's level (0 outside one) |
 | `CHARGES` | charges on this rule's own owner (the item, node, set or card), from CHARGE |
 | `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
 | `<store>` | any of your stores: harden, focus, fortify, haste, temphp, a currency (RAGE, ...), counters (loaded, salvage) |
@@ -165,6 +171,10 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `SPEND store n\|all` | spends a store (raises ONCASH) |
 | `PURGE store n\|all` | takes up to n of a status or resource off the target |
 | `STEAL store n\|all` | takes it off the target and adds what it took to you (enemies: `STEAL focus 1` drains the hero) |
+| `REWRITE [FOE] who PART [FROM x] INTO y [FOR dungeon]` | one part of every matching line of that owner changes for the fight: EVENT, STORE, VERB (ADD / APPLY / SPEND / PURGE / STEAL / PASS), TARGET (ALL / RANDOM / LOWEST / NONE), SPAN, AMOUNT (`INTO 150%`), IF and GATE (`INTO NONE`). Without FOE your own lines; with FOE the other side's |
+| `SHUFFLE [FOE] who EVENT\|STORE\|AMOUNT` | deals that part out again at random among the owner's lines |
+| `NEXTROOM AFFIX name` / `NEXTROOM ENEMIES -n` | the next room takes that room affix (hazards and rules; its enemies are already rolled) / loses up to n enemies (one stays) |
+| `SKIPROOM [n]` | pass by the next n rooms (never the last): no fight, no loot from them |
 | `PASS store n\|all` | moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY) |
 | `GRANT stat n[%] FOR span [k] [timing]` | a bonus later. Spans: `rolls k`, `slots k`, `swing`, `fight`, `dungeon`. Stats: DAMAGE, SPEED, AMP, MULTIHIT, HIT, COMBO, CRIT, ACCURACY, STR, AGI, TEC, INT, WEAPONDAMAGE, WEAPONSPEED, ADVANTAGE, DISADVANTAGE. Timing: `RAMP`, `DECAY`, `CHARGE`, `IFTAG tag`, `PERTAG tag`, `SLOT n\|first\|last`, `SLOTIF cond`, `DELAY n`, `EVERY n`, `PERSLOT`, `UNTILMISS`. `NEXT` and `BUFF` are older spellings (linted). |
 | `SWING stat n%` | this swing's DAMAGE / SPEED / AMP (lands before damage; items and skills on the hit whose event they hear) |
@@ -194,6 +204,7 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `DROP who n%`, `MINTBONUS who n`, `POTENCY status n%` | loot material share, +n per mint, DoT strength |
 | `MUTE who` | while the conditions hold (read on the line's holder), the other side's rules of that owner do nothing |
 | `IMMUNE status\|all` | that status does not land on you (no ONSUFFER) |
+| `FIND n`, `LOOTLEVEL n` | magic find, loot level of drops |
 | `TAKEN n%` | damage you take from hits and damage-over-time ticks: `TAKEN -20%` = 20% less |
 | `MAXHP n` / `MAXHP n%` | more max HP, flat or % of your max HP (heroes; HP above a cap that drops stays until you take damage). `GRANT MAXHP n[%] FOR fight\|dungeon` raises it for the span and heals what it adds |
 | `CONVERT from [INTO] to` | statuses of that kind you put on someone land as the other (events report what landed) |
@@ -260,6 +271,9 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 | Toughness | `WHILE IF HP<30 -> TAKEN -25%`, `WHILE -> MAXHP 10% PER DISTINCT`, `ONKILL ONCE -> GRANT MAXHP 20 FOR dungeon` |
 | Ticks | `ONTICK:bleed -> HEAL 2 HP`, `ONTICK IF DEALT>=20 -> ADD RAGE 1`, `ONTICKTAKEN:poison -> ADD harden 1` |
 | Delayed | `ONCONNECT AFTER 2 -> APPLY burn 3` (a slow fuse), `ONTAKEHIT AFTER 1 -> HEAL 5` |
+| Rewrite | card: `-> REWRITE ITEMS STORE FROM bleed INTO burn`; `ONCRITICAL ONCE -> REWRITE ITEMS EVENT FROM ONCRITICAL INTO ONCONNECT`; enemy: `ONCONNECT ONCE -> SHUFFLE FOE ITEMS EVENT`, `ONHPBELOW:50 ONCE -> REWRITE ENEMY GATE INTO NONE` |
+| Rooms and dungeons | `WHILE -> DAMAGE 5% PER CLEARED`, `WHILE IF ROOM flooded -> FIND 20`, `ONKILL ONCE -> NEXTROOM ENEMIES -1`, `ONFIGHTEND IF HP>=90 -> SKIPROOM`, `ONDUNGEONSTART -> GRANT DAMAGE 10% FOR dungeon`; dungeon heroRules: `ONFIGHTSTART -> ADD ward 1` |
+| Foe reads | enemy: `ONTAKEHIT IF FOE HITSTREAK>=3 -> REFLECT 30%`, `ONTURN IF FOE FULLEST>=5 -> ADD harden 2` |
 | Compare | `ONCONNECT IF HP<TARGET HP -> GRANT DAMAGE 20% FOR rolls 1` (the underdog), `WHILE IF STR>AGI -> ARMOR 10%`, `ONCONNECT IF harden>TARGET bleed -> APPLY bleed 1` |
 | Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
 
@@ -354,6 +368,16 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Describe text for ONCE PER, COOLDOWN, LIMIT and AFTER. Bot prices for the new verbs, passives, events and AFTER. No data
   uses any of it yet: card snapshots and the L13 sim are unchanged.
 
+**2026-11-29 (systems pass).**
+
+- REWRITE / SHUFFLE: rules change parts of other rules, on both sides (`Rewrites`, applied in `RuleBook.For` and to card rules).
+- FOE keys: each side reads the other's own values.
+- Rooms and dungeons: keys, ROOM / DUNGEON / REGION conditions, ONDUNGEONSTART / ONDUNGEONCLEAR / ONLEVELUP, `heroRules` on room
+  affixes and dungeon identities (owners Room and Dungeon in the hero's book), NEXTROOM / SKIPROOM (`DungeonContext`, set by
+  `DungeonOrchestrator`).
+- Keys LEVEL, MAXHP, ARMOR, FIND; passives FIND and LOOTLEVEL.
+- RULE_GRID.md has a Systems table (read / change / event per system) and a Dungeon owner column.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
@@ -377,3 +401,7 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Bot pricing is hand-written per verb; a generic estimate from what a rule does is not built.
 - AFTER reads conditions when the line fires, not when it lands; it lands on the holder's turn start, so an enemy's
   AFTER line waits for the enemy's turns.
+- REWRITE / SHUFFLE are triggered only (no standing rewrite while a condition holds) and leave coded skill rules and set earn
+  rules alone. NEXTROOM AFFIX changes a room's hazards and rules, not the enemies already rolled for it.
+- Level-ups land after a dungeon's rewards, and the next dungeon's start clears dungeon-long grants, so an ONLEVELUP grant
+  does not reach the next dungeon (nothing outlives a dungeon yet).

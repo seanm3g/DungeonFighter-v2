@@ -101,7 +101,9 @@ namespace RPGGame.Data.ItemGeneration
                 // 1. Item level = loot level (+ roll-up).
                 int hero = Math.Max(1, _req.HeroLevel);
                 int dungeon = Math.Max(1, _req.DungeonLevel);
-                int lootLevel = Math.Clamp(_req.ItemLevel ?? dungeon - (hero - dungeon), 1, 100);
+                // Passive LOOTLEVEL n rules (2026-11-29) raise the loot level of rolled drops.
+                int ruleLevels = _req.ItemLevel == null && _req.Hero != null ? (int)Math.Round(CrossWires.Passive(_req.Hero, "LOOTLEVEL")) : 0;
+                int lootLevel = Math.Clamp(_req.ItemLevel ?? dungeon - (hero - dungeon) + ruleLevels, 1, 100);
                 _spec.LootLevel = lootLevel;
                 _ilvl = lootLevel;
                 if (_req.AllowRollUps && _req.ItemLevel == null)

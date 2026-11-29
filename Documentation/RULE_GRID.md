@@ -4,102 +4,137 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-513 cells: 399 yes, 114 no (14 gaps, 0 undecided).
+720 cells: 571 yes, 149 no (17 gaps, 0 undecided).
+
+A rule reads one system (or hears its event) and changes another, so a system can affect every system that
+is changeable once it is readable or raises an event.
+
+## Systems
+
+| | read | change | event |
+|---|---|---|---|
+| Statuses | yes | yes | yes |
+| Resources and currencies | yes | yes | yes |
+| HP | yes | yes | yes |
+| Max HP | yes | yes | gap |
+| Damage and armor | yes | yes | yes |
+| Rolls | yes | yes | yes |
+| Strip and cards | yes | yes | yes |
+| Attributes | yes | yes | yes |
+| Class points | yes | no | no |
+| Skill tree | yes | yes | no |
+| Gear | yes | yes | no |
+| Material sets | yes | yes | yes |
+| Other rules | yes | yes | gap |
+| Enemy | yes | yes | yes |
+| Room | yes | yes | yes |
+| Dungeon | yes | yes | yes |
+| Loot | yes | yes | gap |
+| Level and XP | yes | no | yes |
 
 ## Events by owner
 
-| | Card | Item | Skill | Enemy | Room |
-|---|---|---|---|---|---|
-| ONCONNECT | yes | yes | yes | yes | yes |
-| ONATTACK | yes | yes | yes | yes | yes |
-| ONFIRSTHIT | yes | yes | yes | yes | yes |
-| ONKILL | yes | yes | yes | yes | yes |
-| ONHEALTHTHRESHOLD | yes | yes | yes | yes | yes |
-| ONCRITICAL | yes | yes | yes | yes | yes |
-| ONMISS | yes | yes | yes | yes | yes |
-| ONCRITICALMISS | yes | yes | yes | yes | yes |
-| ONAFTERMISS | yes | yes | yes | yes | yes |
-| ONEVEN | yes | yes | yes | yes | yes |
-| ONODD | yes | yes | yes | yes | yes |
-| ONNATURALROLL | yes | yes | yes | yes | yes |
-| ONROLLVALUE | yes | yes | yes | yes | yes |
-| ONFOCUS | yes | yes | yes | yes | yes |
-| ONTAKEHIT | no | yes | yes | yes | yes |
-| ONCOMBO | yes | yes | yes | yes | yes |
-| ONCOMBOEND | yes | yes | yes | yes | yes |
-| ONCONSECUTIVEATTACK | yes | yes | yes | yes | yes |
-| ONTURN | no | yes | yes | yes | yes |
-| ONSLOW | yes | yes | yes | yes | yes |
-| ONROOMSCLEARED | yes | yes | yes | no | no |
-| ONSTATUSAPPLY | yes | yes | yes | yes | yes |
-| ONCASH | yes | yes | yes | yes | yes |
-| ONSTOREFULL | yes | yes | yes | yes | yes |
-| ONSELFCOST | yes | yes | yes | yes | yes |
-| ONENEMYACT | no | yes | yes | yes | yes |
-| ONGAIN | yes | yes | yes | yes | yes |
-| ONSUFFER | no | yes | yes | yes | yes |
-| ONHPBELOW | yes | yes | yes | yes | yes |
-| ONHEAL | yes | yes | yes | yes | yes |
-| ONDODGE | no | yes | yes | yes | yes |
-| ONLOSE | yes | yes | yes | yes | yes |
-| ONWEAROFF | yes | yes | yes | yes | yes |
-| ONFIGHTSTART | no | yes | yes | yes | yes |
-| ONEACHHIT | yes | yes | yes | yes | yes |
-| ONEACHHITTAKEN | no | yes | yes | yes | yes |
-| ONLETHAL | no | yes | yes | yes | yes |
-| ONFIGHTEND | no | yes | yes | no | no |
-| ONROOMENTER | no | yes | yes | no | no |
-| ONTICK | no | yes | yes | yes | yes |
-| ONTICKTAKEN | no | yes | yes | yes | yes |
+| | Card | Item | Skill | Enemy | Room | Dungeon |
+|---|---|---|---|---|---|---|
+| ONCONNECT | yes | yes | yes | yes | yes | yes |
+| ONATTACK | yes | yes | yes | yes | yes | yes |
+| ONFIRSTHIT | yes | yes | yes | yes | yes | yes |
+| ONKILL | yes | yes | yes | yes | yes | yes |
+| ONHEALTHTHRESHOLD | yes | yes | yes | yes | yes | yes |
+| ONCRITICAL | yes | yes | yes | yes | yes | yes |
+| ONMISS | yes | yes | yes | yes | yes | yes |
+| ONCRITICALMISS | yes | yes | yes | yes | yes | yes |
+| ONAFTERMISS | yes | yes | yes | yes | yes | yes |
+| ONEVEN | yes | yes | yes | yes | yes | yes |
+| ONODD | yes | yes | yes | yes | yes | yes |
+| ONNATURALROLL | yes | yes | yes | yes | yes | yes |
+| ONROLLVALUE | yes | yes | yes | yes | yes | yes |
+| ONFOCUS | yes | yes | yes | yes | yes | yes |
+| ONTAKEHIT | no | yes | yes | yes | yes | yes |
+| ONCOMBO | yes | yes | yes | yes | yes | yes |
+| ONCOMBOEND | yes | yes | yes | yes | yes | yes |
+| ONCONSECUTIVEATTACK | yes | yes | yes | yes | yes | yes |
+| ONTURN | no | yes | yes | yes | yes | yes |
+| ONSLOW | yes | yes | yes | yes | yes | yes |
+| ONROOMSCLEARED | yes | yes | yes | no | no | yes |
+| ONSTATUSAPPLY | yes | yes | yes | yes | yes | yes |
+| ONCASH | yes | yes | yes | yes | yes | yes |
+| ONSTOREFULL | yes | yes | yes | yes | yes | yes |
+| ONSELFCOST | yes | yes | yes | yes | yes | yes |
+| ONENEMYACT | no | yes | yes | yes | yes | yes |
+| ONGAIN | yes | yes | yes | yes | yes | yes |
+| ONSUFFER | no | yes | yes | yes | yes | yes |
+| ONHPBELOW | yes | yes | yes | yes | yes | yes |
+| ONHEAL | yes | yes | yes | yes | yes | yes |
+| ONDODGE | no | yes | yes | yes | yes | yes |
+| ONLOSE | yes | yes | yes | yes | yes | yes |
+| ONWEAROFF | yes | yes | yes | yes | yes | yes |
+| ONFIGHTSTART | no | yes | yes | yes | yes | yes |
+| ONEACHHIT | yes | yes | yes | yes | yes | yes |
+| ONEACHHITTAKEN | no | yes | yes | yes | yes | yes |
+| ONLETHAL | no | yes | yes | yes | yes | yes |
+| ONFIGHTEND | no | yes | yes | no | no | yes |
+| ONROOMENTER | no | yes | yes | no | no | yes |
+| ONTICK | no | yes | yes | yes | yes | yes |
+| ONTICKTAKEN | no | yes | yes | yes | yes | yes |
+| ONDUNGEONSTART | no | yes | yes | no | no | yes |
+| ONDUNGEONCLEAR | no | yes | yes | no | no | yes |
+| ONLEVELUP | no | yes | yes | no | no | yes |
 
 ## Verbs by owner
 
-| | Card | Item | Skill | Enemy | Room |
-|---|---|---|---|---|---|
-| ADD (triggered) | yes | yes | yes | yes | yes |
-| APPLY (triggered) | yes | yes | yes | yes | yes |
-| HEAL (triggered) | yes | yes | yes | yes | yes |
-| REFLECT (triggered) | yes | yes | yes | yes | yes |
-| SPEND (triggered) | yes | yes | yes | yes | yes |
-| PURGE (triggered) | yes | yes | yes | yes | yes |
-| STEAL (triggered) | yes | yes | yes | yes | yes |
-| PASS (triggered) | yes | yes | yes | yes | yes |
-| GRANT (triggered) | yes | yes | yes | yes | yes |
-| SWING (triggered) | yes | yes | yes | yes | yes |
-| NEXTROLL (triggered) | yes | yes | yes | yes | yes |
-| CRITFACE (triggered) | yes | yes | yes | yes | yes |
-| STRIP (triggered) | yes | yes | yes | no | no |
-| RETRIGGER (triggered) | yes | yes | yes | yes | yes |
-| PLAY (triggered) | yes | yes | yes | yes | yes |
-| CASH (triggered) | yes | yes | yes | yes | yes |
-| DETONATE (triggered) | yes | yes | yes | yes | yes |
-| RELEASE (triggered) | yes | yes | yes | no | no |
-| AMPLIFY (triggered) | yes | yes | yes | no | no |
-| CHARGE (triggered) | yes | yes | yes | yes | yes |
-| RANK (triggered) | yes | yes | yes | no | no |
-| MUTE (triggered) | yes | yes | yes | yes | yes |
-| DAMAGE (passive) | yes | yes | yes | yes | yes |
-| ARMOR (passive) | yes | yes | yes | yes | yes |
-| SPEED (passive) | yes | yes | yes | yes | yes |
-| HIT (passive) | yes | yes | yes | yes | yes |
-| COMBO (passive) | yes | yes | yes | gap | gap |
-| CRIT (passive) | yes | yes | yes | yes | yes |
-| AMP (passive) | yes | yes | yes | no | no |
-| MULTIHIT (passive) | yes | yes | yes | gap | gap |
-| STR (passive) | yes | yes | yes | no | no |
-| TAKEN (passive) | no | yes | yes | yes | yes |
-| MAXHP (passive) | no | yes | yes | no | no |
-| POTENCY (passive) | no | yes | yes | gap | gap |
-| DROP (passive) | no | yes | yes | no | no |
-| MINTBONUS (passive) | no | yes | yes | no | no |
-| AMPLIFY (passive) | yes | yes | yes | no | no |
-| TAGAS (passive) | no | yes | yes | no | no |
-| RANK (passive) | no | yes | yes | no | no |
-| SETCOUNT (passive) | no | yes | yes | no | no |
-| EXEMPT (passive) | no | yes | yes | no | no |
-| MUTE (passive) | no | yes | yes | yes | yes |
-| IMMUNE (passive) | no | yes | yes | yes | yes |
-| CONVERT (passive) | no | yes | yes | yes | yes |
+| | Card | Item | Skill | Enemy | Room | Dungeon |
+|---|---|---|---|---|---|---|
+| ADD (triggered) | yes | yes | yes | yes | yes | yes |
+| APPLY (triggered) | yes | yes | yes | yes | yes | yes |
+| HEAL (triggered) | yes | yes | yes | yes | yes | yes |
+| REFLECT (triggered) | yes | yes | yes | yes | yes | yes |
+| SPEND (triggered) | yes | yes | yes | yes | yes | yes |
+| PURGE (triggered) | yes | yes | yes | yes | yes | yes |
+| STEAL (triggered) | yes | yes | yes | yes | yes | yes |
+| PASS (triggered) | yes | yes | yes | yes | yes | yes |
+| GRANT (triggered) | yes | yes | yes | yes | yes | yes |
+| SWING (triggered) | yes | yes | yes | yes | yes | yes |
+| NEXTROLL (triggered) | yes | yes | yes | yes | yes | yes |
+| CRITFACE (triggered) | yes | yes | yes | yes | yes | yes |
+| STRIP (triggered) | yes | yes | yes | no | no | yes |
+| RETRIGGER (triggered) | yes | yes | yes | yes | yes | yes |
+| PLAY (triggered) | yes | yes | yes | yes | yes | yes |
+| CASH (triggered) | yes | yes | yes | yes | yes | yes |
+| DETONATE (triggered) | yes | yes | yes | yes | yes | yes |
+| RELEASE (triggered) | yes | yes | yes | no | no | yes |
+| AMPLIFY (triggered) | yes | yes | yes | no | no | yes |
+| CHARGE (triggered) | yes | yes | yes | yes | yes | yes |
+| RANK (triggered) | yes | yes | yes | no | no | yes |
+| MUTE (triggered) | yes | yes | yes | yes | yes | yes |
+| REWRITE (triggered) | yes | yes | yes | yes | yes | yes |
+| SHUFFLE (triggered) | yes | yes | yes | yes | yes | yes |
+| NEXTROOM (triggered) | yes | yes | yes | yes | yes | yes |
+| SKIPROOM (triggered) | yes | yes | yes | no | no | yes |
+| DAMAGE (passive) | yes | yes | yes | yes | yes | yes |
+| ARMOR (passive) | yes | yes | yes | yes | yes | yes |
+| SPEED (passive) | yes | yes | yes | yes | yes | yes |
+| HIT (passive) | yes | yes | yes | yes | yes | yes |
+| COMBO (passive) | yes | yes | yes | gap | gap | yes |
+| CRIT (passive) | yes | yes | yes | yes | yes | yes |
+| AMP (passive) | yes | yes | yes | no | no | yes |
+| MULTIHIT (passive) | yes | yes | yes | gap | gap | yes |
+| STR (passive) | yes | yes | yes | no | no | yes |
+| TAKEN (passive) | no | yes | yes | yes | yes | yes |
+| MAXHP (passive) | no | yes | yes | no | no | yes |
+| POTENCY (passive) | no | yes | yes | gap | gap | yes |
+| DROP (passive) | no | yes | yes | no | no | yes |
+| MINTBONUS (passive) | no | yes | yes | no | no | yes |
+| AMPLIFY (passive) | yes | yes | yes | no | no | yes |
+| TAGAS (passive) | no | yes | yes | no | no | yes |
+| RANK (passive) | no | yes | yes | no | no | yes |
+| SETCOUNT (passive) | no | yes | yes | no | no | yes |
+| EXEMPT (passive) | no | yes | yes | no | no | yes |
+| MUTE (passive) | no | yes | yes | yes | yes | yes |
+| IMMUNE (passive) | no | yes | yes | yes | yes | yes |
+| CONVERT (passive) | no | yes | yes | yes | yes | yes |
+| FIND (passive) | no | yes | yes | no | no | yes |
+| LOOTLEVEL (passive) | no | yes | yes | no | no | yes |
 
 ## Verbs by modifier
 
@@ -127,6 +162,10 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | CHARGE (triggered) | gap | no | yes |
 | RANK (triggered) | no | no | yes |
 | MUTE (triggered) | no | no | yes |
+| REWRITE (triggered) | no | no | yes |
+| SHUFFLE (triggered) | no | no | yes |
+| NEXTROOM (triggered) | no | no | no |
+| SKIPROOM (triggered) | no | no | no |
 | DAMAGE (passive) | yes |  |  |
 | ARMOR (passive) | yes |  |  |
 | SPEED (passive) | yes |  |  |
@@ -149,11 +188,21 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | MUTE (passive) | no |  |  |
 | IMMUNE (passive) | no |  |  |
 | CONVERT (passive) | no |  |  |
+| FIND (passive) | yes |  |  |
+| LOOTLEVEL (passive) | yes |  |  |
 
 ## Decisions
 
 | Cell | Decision |
 |---|---|
+| Max HP / event | gap: nothing fires when your max HP changes |
+| Class points / change | by design: level, XP and class points come from fights and level-ups, not rules |
+| Class points / event | by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments |
+| Skill tree / event | by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments |
+| Gear / event | by design: they change between fights; ONLEVELUP and ONDUNGEONSTART cover those moments |
+| Other rules / event | gap: no event when another rule fires ("each time one of your item lines fires") |
+| Loot / event | gap: no event when loot drops (loot rolls after the dungeon) |
+| Level and XP / change | by design: level, XP and class points come from fights and level-ups, not rules |
 | ONTAKEHIT / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONTURN / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONROOMSCLEARED / Enemy | by design: no enemy is alive then |
@@ -172,6 +221,15 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | ONROOMENTER / Room | by design: no enemy is alive then |
 | ONTICK / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONTICKTAKEN / Card | by design: it happens off the card's swing; write it on an item or skill |
+| ONDUNGEONSTART / Card | by design: it happens off the card's swing; write it on an item or skill |
+| ONDUNGEONSTART / Enemy | by design: no enemy is alive then |
+| ONDUNGEONSTART / Room | by design: no enemy is alive then |
+| ONDUNGEONCLEAR / Card | by design: it happens off the card's swing; write it on an item or skill |
+| ONDUNGEONCLEAR / Enemy | by design: no enemy is alive then |
+| ONDUNGEONCLEAR / Room | by design: no enemy is alive then |
+| ONLEVELUP / Card | by design: it happens off the card's swing; write it on an item or skill |
+| ONLEVELUP / Enemy | by design: no enemy is alive then |
+| ONLEVELUP / Room | by design: no enemy is alive then |
 | STRIP (triggered) / Enemy | by design: enemies have no strip to reorder |
 | STRIP (triggered) / Room | by design: enemies have no strip to reorder |
 | RELEASE (triggered) / Enemy | by design: enemies have no queued grants to pull |
@@ -180,6 +238,8 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | AMPLIFY (triggered) / Room | by design: an enemy has a few lines, write the stronger number instead |
 | RANK (triggered) / Enemy | by design: enemies have no skill tree |
 | RANK (triggered) / Room | by design: enemies have no skill tree |
+| SKIPROOM (triggered) / Enemy | by design: the path through the dungeon is the hero's |
+| SKIPROOM (triggered) / Room | by design: the path through the dungeon is the hero's |
 | COMBO (passive) / Enemy | gap: no rule bonus to an enemy's combo roll (HIT / CRIT only) |
 | COMBO (passive) / Room | gap: no rule bonus to an enemy's combo roll (HIT / CRIT only) |
 | AMP (passive) / Enemy | by design: AMP is the hero's strip amplifier; enemies use DAMAGE n% |
@@ -218,6 +278,12 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | MUTE (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
 | IMMUNE (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
 | CONVERT (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
+| FIND (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
+| FIND (passive) / Enemy | by design: loot is the hero's |
+| FIND (passive) / Room | by design: loot is the hero's |
+| LOOTLEVEL (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
+| LOOTLEVEL (passive) / Enemy | by design: loot is the hero's |
+| LOOTLEVEL (passive) / Room | by design: loot is the hero's |
 | ADD (triggered) / ALL target | by design: ADD is on yourself; APPLY ... ALL puts things on others |
 | ADD (triggered) / FOR dungeon | by design: each store has its own span (fight counters, dungeon currencies) |
 | APPLY (triggered) / FOR dungeon | gap: a status keeps its own duration; no line sets or extends how long it lasts |
@@ -260,6 +326,16 @@ an undecided cell, so a new event, verb or modifier has to be decided for every 
 | RANK (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
 | MUTE (triggered) / PER | by design: not an amount |
 | MUTE (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
+| REWRITE (triggered) / PER | by design: not an amount |
+| REWRITE (triggered) / ALL target | by design: the owner word picks whose lines (FOE for the other side) |
+| SHUFFLE (triggered) / PER | by design: not an amount |
+| SHUFFLE (triggered) / ALL target | by design: the owner word picks whose lines (FOE for the other side) |
+| NEXTROOM (triggered) / PER | by design: not an amount |
+| NEXTROOM (triggered) / ALL target | by design: it acts on the dungeon, not a target |
+| NEXTROOM (triggered) / FOR dungeon | by design: it changes the next room once |
+| SKIPROOM (triggered) / PER | by design: not an amount |
+| SKIPROOM (triggered) / ALL target | by design: it acts on the dungeon, not a target |
+| SKIPROOM (triggered) / FOR dungeon | by design: it changes the next room once |
 | AMPLIFY (passive) / PER | gap: AMPLIFY / CHARGE take no PER (a boost that scales with a count) |
 | TAGAS (passive) / PER | by design: not an amount |
 | RANK (passive) / PER | by design: not an amount |

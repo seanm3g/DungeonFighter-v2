@@ -292,10 +292,8 @@
   "category": "offense",
   "effect": "Convert defense to offense: +2% damage per point of armor",
   "owner": "item",
-  "line": "WHILE IF fortify>=1 -> DAMAGE 2% PER fortify",
-  "verdict": "gap",
-  "note": "no ARMOR self key to read your armor value; the line scales off the Fortify resource instead",
-  "needs": "ARMOR self key"
+  "line": "WHILE -> DAMAGE 2% PER ARMOR",
+  "verdict": "ok"
  },
  {
   "id": "off-33",
@@ -1527,40 +1525,38 @@
   "category": "tempo",
   "effect": "Better loot: higher rarity or more items from fights",
   "owner": "item",
-  "line": null,
-  "verdict": "gap",
-  "note": "DROP covers material share only. Missing: loot quantity / rarity / item-level verbs (e.g. LOOT RARITY +n, LOOT COUNT +n).",
-  "needs": "gold / loot verbs"
+  "line": "WHILE -> FIND 20; WHILE -> LOOTLEVEL 2",
+  "verdict": "approx",
+  "note": "Magic find raises rarity and item-level roll-ups, LOOTLEVEL the loot level; nothing changes how many items drop.",
+  "needs": "loot count verb"
  },
  {
   "id": "tem-30",
   "category": "tempo",
   "effect": "On level up, heal fully and gain a temporary buff",
   "owner": "skill",
-  "line": null,
-  "verdict": "gap",
-  "note": "Level-ups happen between fights and raise nothing (state events fire in fights only). Missing: an ONLEVELUP event (out-of-fight events).",
-  "needs": "out-of-fight events (ONLEVELUP, ONDUNGEONSTART, ONDUNGEONCLEAR)"
+  "line": "ONLEVELUP -> GRANT DAMAGE 10% FOR dungeon",
+  "verdict": "approx",
+  "note": "Level-ups happen after a dungeon's rewards, and the next dungeon's start clears dungeon-long grants, so the buff is lost.",
+  "needs": "store persistence and permanent spans past the dungeon"
  },
  {
   "id": "tem-31",
   "category": "tempo",
   "effect": "At the start of each dungeon, +10% damage for that dungeon",
   "owner": "item",
-  "line": "ONROOMENTER ONCE PER DUNGEON -> GRANT DAMAGE 10% FOR dungeon",
-  "verdict": "approx",
-  "note": "The first room enter stands in for dungeon start; same in play, but there is no named event. Missing: ONDUNGEONSTART.",
-  "needs": "out-of-fight events (ONLEVELUP, ONDUNGEONSTART, ONDUNGEONCLEAR)"
+  "line": "ONDUNGEONSTART -> GRANT DAMAGE 10% FOR dungeon",
+  "verdict": "ok"
  },
  {
   "id": "tem-32",
   "category": "tempo",
   "effect": "Clearing a whole dungeon gives a bonus reward",
   "owner": "item",
-  "line": null,
-  "verdict": "gap",
-  "note": "ONROOMSCLEARED:n counts rooms but there is no 'dungeon cleared' event, and nothing granted outlives the dungeon. Missing: ONDUNGEONCLEAR plus a reward / span that persists past the dungeon.",
-  "needs": "out-of-fight events (ONLEVELUP, ONDUNGEONSTART, ONDUNGEONCLEAR)"
+  "line": "ONDUNGEONCLEAR -> GRANT STR 2 FOR dungeon",
+  "verdict": "approx",
+  "note": "ONDUNGEONCLEAR fires, but nothing it grants outlives the dungeon.",
+  "needs": "store persistence and permanent spans past the dungeon"
  },
  {
   "id": "tem-33",
@@ -1693,10 +1689,8 @@
   "category": "tempo",
   "effect": "Enemy punishes long combos: hits back when you chain hits",
   "owner": "enemy",
-  "line": "ONTAKEHIT EVERY 3 -> REFLECT 30%",
-  "verdict": "approx",
-  "note": "Counts every 3rd hit taken, not the hero's combo length; enemy keys read the enemy's own state. Missing: opponent-side keys for enemy lines (e.g. FOE STEP, FOE HITSTREAK).",
-  "needs": "opponent-side keys for enemy lines, dungeon depth key"
+  "line": "ONTAKEHIT IF FOE HITSTREAK>=3 -> REFLECT 30%",
+  "verdict": "ok"
  },
  {
   "id": "tem-47",
@@ -1729,10 +1723,184 @@
   "id": "tem-50",
   "category": "tempo",
   "effect": "Dungeon escalation: enemies get stronger with each room you clear",
+  "owner": "enemy",
+  "line": "WHILE -> DAMAGE 5% PER CLEARED",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-01",
+  "category": "meta",
+  "effect": "Your bleed lines apply burn for the rest of the fight",
+  "owner": "card",
+  "line": "-> REWRITE ITEMS STORE FROM bleed INTO burn",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-02",
+  "category": "meta",
+  "effect": "On a crit, your crit lines start firing on every landed hit",
+  "owner": "item",
+  "line": "ONCRITICAL ONCE -> REWRITE ITEMS EVENT FROM ONCRITICAL INTO ONCONNECT",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-03",
+  "category": "meta",
+  "effect": "Chaos: scramble which statuses the foe's lines use",
+  "owner": "card",
+  "line": "-> SHUFFLE FOE ENEMY STORE",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-04",
+  "category": "meta",
+  "effect": "The enemy scrambles your gear's triggers the first time it hits you",
+  "owner": "enemy",
+  "line": "ONCONNECT ONCE -> SHUFFLE FOE ITEMS EVENT",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-05",
+  "category": "meta",
+  "effect": "After a kill, your item status lines spread to every enemy",
+  "owner": "skill",
+  "line": "ONKILL ONCE -> REWRITE ITEMS TARGET INTO ALL",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-06",
+  "category": "meta",
+  "effect": "At low HP your skill lines drop their conditions",
+  "owner": "item",
+  "line": "ONHPBELOW:30 ONCE -> REWRITE SKILLS IF INTO NONE",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-07",
+  "category": "meta",
+  "effect": "Enraged, the enemy's own lines lose their once-a-fight limits",
+  "owner": "enemy",
+  "line": "ONHPBELOW:50 ONCE -> REWRITE ENEMY GATE INTO NONE",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-08",
+  "category": "meta",
+  "effect": "After your first kill, your item amounts are 150% for the dungeon",
+  "owner": "item",
+  "line": "ONKILL ONCE PER DUNGEON -> REWRITE ITEMS AMOUNT INTO 150% FOR dungeon",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-09",
+  "category": "meta",
+  "effect": "This card's bleed becomes poison after a crit",
+  "owner": "card",
+  "line": "ONCRITICAL -> REWRITE CARDS STORE FROM bleed INTO poison",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-10",
+  "category": "meta",
+  "effect": "Rewrite the foe: its harden lines give stagger instead",
+  "owner": "item",
+  "line": "ONFIRSTHIT -> REWRITE FOE ENEMY STORE FROM harden INTO stagger",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-11",
+  "category": "meta",
+  "effect": "This dungeon: +5% damage per room cleared",
+  "owner": "dungeon",
+  "line": "WHILE -> DAMAGE 5% PER CLEARED",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-12",
+  "category": "meta",
+  "effect": "This dungeon: start each fight with a ward",
+  "owner": "dungeon",
+  "line": "ONFIGHTSTART -> ADD ward 1",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-13",
+  "category": "meta",
+  "effect": "This room: its enemies hit harder the deeper you are",
   "owner": "room",
-  "line": null,
-  "verdict": "gap",
-  "note": "Enemy / room lines do not hear ONROOMSCLEARED and have no depth key. Missing: a dungeon depth / rooms-cleared key readable on enemy and room lines (e.g. PER DEPTH).",
-  "needs": "opponent-side keys for enemy lines, dungeon depth key"
+  "line": "WHILE -> DAMAGE 3% PER DEPTH",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-14",
+  "category": "meta",
+  "effect": "After a kill, the next room has one fewer enemy",
+  "owner": "item",
+  "line": "ONKILL ONCE -> NEXTROOM ENEMIES -1",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-15",
+  "category": "meta",
+  "effect": "Scout: after a near-flawless fight, skip the next room",
+  "owner": "skill",
+  "line": "ONFIGHTEND IF HP>=90 -> SKIPROOM",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-16",
+  "category": "meta",
+  "effect": "Dying curse: at low HP the enemy makes the next room Volatile",
+  "owner": "enemy",
+  "line": "ONHPBELOW:20 ONCE -> NEXTROOM AFFIX Volatile",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-17",
+  "category": "meta",
+  "effect": "+20 magic find in a flooded room",
+  "owner": "item",
+  "line": "WHILE IF ROOM flooded -> FIND 20",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-18",
+  "category": "meta",
+  "effect": "Deeper is richer: +1 loot level per 3 rooms cleared",
+  "owner": "item",
+  "line": "WHILE -> LOOTLEVEL 1 PER CLEARED 3",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-19",
+  "category": "meta",
+  "effect": "Late-dungeon power: +10% damage in the last two rooms",
+  "owner": "item",
+  "line": "WHILE IF ROOMSLEFT<=1 -> DAMAGE 10%",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-20",
+  "category": "meta",
+  "effect": "The enemy hardens when you are about to cash in a full store",
+  "owner": "enemy",
+  "line": "ONTURN IF FOE FULLEST>=5 -> ADD harden 2",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-21",
+  "category": "meta",
+  "effect": "Underdog: +15% damage while the foe's HP % is above yours",
+  "owner": "item",
+  "line": "WHILE IF HP<TARGET HP -> DAMAGE 15%",
+  "verdict": "ok"
+ },
+ {
+  "id": "met-22",
+  "category": "meta",
+  "effect": "Veteran: +1% damage per level",
+  "owner": "skill",
+  "line": "WHILE -> DAMAGE 1% PER LEVEL",
+  "verdict": "ok"
  }
 ]

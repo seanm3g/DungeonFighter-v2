@@ -129,6 +129,8 @@ namespace RPGGame
             }
             displayManager.StartDungeon(stateManager.CurrentDungeon, stateManager.CurrentPlayer);
             stateManager.CurrentPlayer.SessionStats.BeginDungeonRun();
+            // Rooms and dungeons in the rule language (2026-11-29): keys, ONDUNGEONSTART, the dungeon's hero lines.
+            RPGGame.Combat.Rules.DungeonContext.Begin(stateManager.CurrentDungeon, stateManager.CurrentPlayer);
 
             RPGGame.Combat.Narrative.VictoryLimerickService.Instance.ClearPrefetch();
             RPGGame.Combat.Narrative.VictoryLimerickService.Instance.SetFinaleRoomPrefetchAllowed(false);
@@ -165,13 +167,21 @@ namespace RPGGame
                     // RoomProcessor.ProcessRoom paints once on arrival.
                     await DungeonTraversalNavigator.WalkToNextContentAsync(traversal);
 
+                    RPGGame.Combat.Rules.DungeonContext.EnterRoom(roomNumber, totalRooms);
                     if (!await roomProcessor.ProcessRoom(room, roomNumber, totalRooms, isFirstRoom))
                     {
                         // Player death: EnemyEncounterHandler already transitions to Death and raises onPlayerDeath.
+                        RPGGame.Combat.Rules.DungeonContext.End();
                         return;
                     }
+                    RPGGame.Combat.Rules.DungeonContext.RoomCleared();
 
                     traversal.NextContentIndex++;
+                    // SKIPROOM n (2026-11-29): pass by the next n rooms, never the last one.
+                    int skips = RPGGame.Combat.Rules.DungeonContext.TakeSkips();
+                    if (skips > 0)
+                        traversal.NextContentIndex = Math.Max(traversal.NextContentIndex,
+                            Math.Min(traversal.NextContentIndex + skips, traversal.ContentPositions.Count - 1));
                     isFirstRoom = false;
                     
                     // Offer exit choice after every room (except the last room)
@@ -214,6 +224,7 @@ namespace RPGGame
                                     await SimulationPacing.DelayForCombatSpeedAsync(2000);
                                 }
                                 
+                                RPGGame.Combat.Rules.DungeonContext.End();
                                 string? exitingDungeonName = stateManager.CurrentDungeon?.Name;
                                 bool returnToTrainingOffer = stateManager.CurrentPlayer != null &&
                                     stateManager.CurrentPlayer.PendingPreWeaponTrainingGround &&
@@ -243,7 +254,8 @@ namespace RPGGame
                     }
                 }
                 
-                // Dungeon completed successfully
+                // Dungeon completed successfully: ONDUNGEONCLEAR (2026-11-29), then rewards.
+                RPGGame.Combat.Rules.DungeonContext.Clear(stateManager.CurrentPlayer);
                 var (xpGained, lootReceived, levelUpInfos, itemsFoundDuringRun, skipDungeonCompletionScreen) = await rewardManager.CompleteDungeon();
 
                 // RewardManager already full-heals on a normal clear; ensure cleanup + heal after

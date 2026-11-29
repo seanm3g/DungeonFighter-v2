@@ -49,6 +49,9 @@ namespace RPGGame.Combat.Rules
 
             foreach (var (owner, text) in EnemyLines())
                 sources.Add((RuleOwnerKind.Enemy, owner, text.Replace("{rank}", "1"), false));
+            // The hero's lines from rooms and dungeons (heroRules, 2026-11-29): hero capabilities, owner kind Dungeon.
+            foreach (var (owner, text) in EnemyLines("heroRules"))
+                sources.Add((RuleOwnerKind.Dungeon, owner, text, false));
 
             // TAGAS lines give tags too.
             var parsed = new List<(RuleOwnerKind Kind, string Owner, string Line, CrossWireRule? Rule)>();
@@ -136,9 +139,12 @@ namespace RPGGame.Combat.Rules
             CrossWireRule.IsSelfKey(key) || key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) || Stores.TryGet(key, out _);
 
         /// <summary>Written enemy lines: <c>rules</c> in EnemyAffixes.json / EnemyPrefixes.json, <c>enemyRules</c> in RoomAffixes.json.</summary>
-        private static IEnumerable<(string Owner, string Text)> EnemyLines()
+        private static IEnumerable<(string Owner, string Text)> EnemyLines(string? onlyField = null)
         {
-            foreach (var (file, field) in new[] { ("EnemyAffixes.json", "rules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") })
+            var files = onlyField == null
+                ? new[] { ("EnemyAffixes.json", "rules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") }
+                : new[] { ("EnemyAffixes.json", onlyField), ("RoomAffixes.json", onlyField) };
+            foreach (var (file, field) in files)
             {
                 string path = GameConstants.ResolveGameDataPath(file);
                 if (!File.Exists(path))

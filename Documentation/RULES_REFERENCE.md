@@ -57,6 +57,9 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONROOMENTER | Time | each room you enter, before its fight | no |
 | ONTICK | Hit | each time a poison, burn, acid or bleed on your foe ticks | no |
 | ONTICKTAKEN | Defense | each time a poison, burn, acid or bleed on you ticks | no |
+| ONDUNGEONSTART | Time | when you enter a dungeon, before its first room | no |
+| ONDUNGEONCLEAR | Time | when you clear a dungeon, before its rewards | no |
+| ONLEVELUP | Time | each level you gain (the amount is the new level) | no |
 
 ## Verbs
 
@@ -89,6 +92,11 @@ the same chain, which runs until a rule would fire a second time in it.
 | EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
 | COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
 | DROP / MINTBONUS / POTENCY | passive | loot material share / +n per mint / DoT strength | items, skills |
+| REWRITE | triggered | `REWRITE [FOE] who PART [FROM x] INTO y [FOR dungeon]`: one part of every matching line of that owner changes for the fight. PART: EVENT, STORE, VERB (ADD / APPLY / SPEND / PURGE / STEAL / PASS), TARGET, SPAN, AMOUNT (n% multiplies), IF / GATE (INTO NONE drops them). FOE = the other side's lines | all |
+| SHUFFLE | triggered | `SHUFFLE [FOE] who EVENT|STORE|AMOUNT [FOR dungeon]`: that part is dealt out again at random among the owner's lines | all |
+| NEXTROOM | triggered | `NEXTROOM AFFIX name` (the next room takes that room affix) / `NEXTROOM ENEMIES -n` (it loses up to n enemies, one stays) | all |
+| SKIPROOM | triggered | `SKIPROOM [n]`: pass by the next n rooms (never the last); no fight, no loot from them | all |
+| FIND / LOOTLEVEL | passive | magic find +n / loot level of drops +n | items, skills |
 | PURGE | triggered | `PURGE store n|all`: takes up to n of a status or resource off the target | all |
 | STEAL | triggered | `STEAL store n|all`: takes it off the target and adds what it took to you | all |
 | PASS | triggered | `PASS store n|all`: moves yours onto the target (IMMUNE / resist / CONVERT apply; raises ONSTATUSAPPLY) | all |
@@ -114,6 +122,9 @@ the same chain, which runs until a rule would fire a second time in it.
 | AMOUNT / AMOUNTPCT | the event's amount (damage dealt or taken, HP healed, units) / as % of your max HP |
 | DEALT / TAKEN | damage you dealt / took in this event (0 when it is the other kind) |
 | HIT | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
+| LEVEL | your level |
+| MAXHP / ARMOR / FIND | your max HP / your armor / your gear's magic find |
+| DEPTH / ROOMS / ROOMSLEFT / CLEARED / DLEVEL | this room's number in the dungeon / rooms in it / rooms after this one / rooms cleared this dungeon / the dungeon's level (0 outside a dungeon) |
 | CHARGES | charges on this rule's own owner (an item, node, set or card), from CHARGE |
 | FULLEST / DISTINCT | units in your fullest material store / distinct worn materials |
 | <store> | units of any of your stores (harden, focus, RAGE, loaded, ...) |
@@ -128,6 +139,8 @@ the same chain, which runs until a rule would fire a second time in it.
 | ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
 | PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
 | PREFIX tag | the enemy's spawn prefix |
+| FOE key op n / FOE key op key | the other side's own values (`IF FOE STEP>=3`, `IF HITSTREAK>FOE HITSTREAK`); `PER FOE key` |
+| ROOM x / DUNGEON x / REGION x | the room you are in (its affix, theme, type or a terrain tag), the dungeon (theme or name), its region |
 | key op key / key op TARGET x | value against value: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP`, `IF harden>TARGET bleed`, `IF TARGET bleed>=harden` |
 
 ## PER

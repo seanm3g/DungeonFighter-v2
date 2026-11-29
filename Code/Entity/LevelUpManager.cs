@@ -89,6 +89,9 @@ namespace RPGGame
             DamageCalculator.InvalidateCache(_character);
             
             _character.RefreshSystemUnlocks();
+            // ONLEVELUP (2026-11-29): the hero's rules for a level gained (amount = the new level).
+            if (_character is not Enemy)
+                RPGGame.Combat.Events.HeroEventHub.Raise(_character, "ONLEVELUP", null, newLevel);
             return levelUpInfo;
         }
 

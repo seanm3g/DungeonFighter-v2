@@ -167,7 +167,9 @@ namespace RPGGame
         public static readonly string[] TriggeredVerbs =
             { "ADD", "APPLY", "HEAL", "REFLECT", "BUFF", "NEXT", "SPEND", "NEXTROLL", "STRIP", "RETRIGGER", "PLAY", "CRITFACE", "SWING", "GRANT", "CASH", "DETONATE", "RELEASE", "AMPLIFY", "CHARGE", "RANK", "MUTE",
               // 2026-11-29: take a status or resource off the target (PURGE), take it for yourself (STEAL), move yours onto them (PASS).
-              "PURGE", "STEAL", "PASS" };
+              "PURGE", "STEAL", "PASS",
+              // 2026-11-29: what comes next in the dungeon; rewriting rules.
+              "NEXTROOM", "SKIPROOM", "REWRITE", "SHUFFLE" };
         /// <summary>PURGE / STEAL / PASS: the store-moving verbs (2026-11-29).</summary>
         public static readonly string[] MoveVerbs = { "PURGE", "STEAL", "PASS" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
@@ -182,7 +184,9 @@ namespace RPGGame
         public static readonly string[] PassiveStats =
             { "DAMAGE", "ARMOR", "SPEED", "HIT", "COMBO", "CRIT", "POTENCY", "AMP", "MULTIHIT", "STR", "AGI", "TEC", "INT", "DROP", "MINTBONUS",
               // 2026-11-29: damage you take (TAKEN -20% = 20% less), max HP (MAXHP n = flat, n% = of your max HP).
-              "TAKEN", "MAXHP" };
+              "TAKEN", "MAXHP",
+              // 2026-11-29: loot (magic find, item level of drops).
+              "FIND", "LOOTLEVEL" };
         /// <summary>Passive attribute stats (folded into the effective attribute getters).</summary>
         public static readonly string[] AttributeStats = { "STR", "AGI", "TEC", "INT" };
         /// <summary>What NEXT can grant on your next roll(s).</summary>
@@ -200,10 +204,14 @@ namespace RPGGame
               // 2026-11-28: charges on the rule's own owner (an item, node, set or card), from CHARGE.
               "CHARGES",
               // 2026-11-28: the event's amount (damage dealt / taken, HP healed, units), its share of max HP, and the hit number.
-              "AMOUNT", "DEALT", "TAKEN", "AMOUNTPCT", "HIT" };
+              "AMOUNT", "DEALT", "TAKEN", "AMOUNTPCT", "HIT",
+              // 2026-11-29: your level; the dungeon (this room's number, rooms in it, rooms left, rooms cleared, its level).
+              "LEVEL", "DEPTH", "ROOMS", "ROOMSLEFT", "CLEARED", "DLEVEL",
+              // 2026-11-29: your max HP, your armor, your gear's magic find.
+              "MAXHP", "ARMOR", "FIND" };
         /// <summary>MUTE targets (2026-11-28): owner kinds, worn slots, the enemy's own lines (ENEMY), the room's (ROOM), ALL,
         /// or TAG:x (cards with the tag).</summary>
-        public static readonly string[] MuteTargets = { "ITEMS", "SKILLS", "SETS", "CARDS", "WEAPON", "HEAD", "BODY", "LEGS", "FEET", "ENEMY", "ROOM", "ALL" };
+        public static readonly string[] MuteTargets = { "ITEMS", "SKILLS", "SETS", "CARDS", "WEAPON", "HEAD", "BODY", "LEGS", "FEET", "ENEMY", "ROOM", "DUNGEON", "ALL" };
         /// <summary>APPLY target words (2026-11-28).</summary>
         public static readonly string[] TargetModes = { "ALL", "RANDOM", "LOWEST" };
         /// <summary>AMPLIFY targets: an owner kind, a worn slot, SELF (the rule's own owner, from an event), or TAG:x (cards).</summary>
@@ -303,7 +311,8 @@ namespace RPGGame
                 return null;
             var left = spec[..arrow].Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             var right = spec[(arrow + 2)..].Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (left.Length == 0 || right.Length < 2)
+            // SKIPROOM is the one verb that stands alone (2026-11-29).
+            if (left.Length == 0 || (right.Length < 2 && !(right.Length == 1 && right[0].Equals("SKIPROOM", StringComparison.OrdinalIgnoreCase))))
                 return null;
             // WHILEEQUIPPED / ONEQUIP (retired 2026-11-23) read as WHILE: every rule lives on something you hold.
             if (left[0].ToUpperInvariant() is "WHILEEQUIPPED" or "ONEQUIP")
@@ -475,6 +484,110 @@ namespace RPGGame
                 if (from == to || !IsStatus(from) || !IsStatus(to))
                     return null;
                 return new CrossWireRule { When = "WHILE", Conditions = conds, Verb = verb, Store = from, Into = to, Amount = 1, Source = source, Text = spec.Trim() };
+            }
+            if (verb is "REWRITE" or "SHUFFLE")
+            {
+                // 2026-11-29: REWRITE [FOE] who PART [FROM x] INTO y [FOR fight|dungeon] / SHUFFLE [FOE] who PART [FOR ...].
+                if (passive)
+                    return null;
+                var w = right.Skip(1).ToList();
+                string rspan = "fight";
+                if (w.Count >= 2 && w[^2].Equals("FOR", StringComparison.OrdinalIgnoreCase))
+                {
+                    rspan = w[^1].ToLowerInvariant();
+                    w.RemoveRange(w.Count - 2, 2);
+                }
+                if (rspan is not ("fight" or "dungeon"))
+                    return null;
+                bool foe = w.Count > 0 && w[0].Equals("FOE", StringComparison.OrdinalIgnoreCase);
+                if (foe)
+                    w.RemoveAt(0);
+                if (w.Count < 2)
+                    return null;
+                string who = w[0].StartsWith("TAG:", StringComparison.OrdinalIgnoreCase) ? "TAG:" + w[0][4..].ToLowerInvariant() : w[0].ToUpperInvariant();
+                if (!who.StartsWith("TAG:", StringComparison.Ordinal) && !MuteTargets.Contains(who))
+                    return null;
+                string part = w[1].ToUpperInvariant();
+                string spec2;
+                if (verb == "SHUFFLE")
+                {
+                    if (w.Count != 2 || !Rewrites.ShuffleParts.Contains(part))
+                        return null;
+                    spec2 = part;
+                }
+                else
+                {
+                    if (!Rewrites.Parts.Contains(part))
+                        return null;
+                    string? fromWord = null;
+                    int k2 = 2;
+                    if (k2 + 1 < w.Count && w[k2].Equals("FROM", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fromWord = w[k2 + 1];
+                        k2 += 2;
+                    }
+                    if (k2 + 2 != w.Count || !w[k2].Equals("INTO", StringComparison.OrdinalIgnoreCase))
+                        return null;
+                    string to = w[k2 + 1];
+                    bool okTo = part switch
+                    {
+                        "EVENT" => TriggerEvents.IsEvent(to) && (fromWord == null || TriggerEvents.IsEvent(fromWord)),
+                        "STORE" => Stores.TryGet(to.ToLowerInvariant(), out _) || Stores.TryGet(to, out _),
+                        "VERB" => Rewrites.StoreVerbs.Contains(to.ToUpperInvariant()),
+                        "TARGET" => TargetModes.Contains(to.ToUpperInvariant()) || to.Equals("NONE", StringComparison.OrdinalIgnoreCase),
+                        "SPAN" => to.ToLowerInvariant() is "fight" or "dungeon",
+                        "AMOUNT" => TryAmount(to, out double av2, out _) && av2 > 0,
+                        _ => to.Equals("NONE", StringComparison.OrdinalIgnoreCase)
+                    };
+                    if (!okTo)
+                        return null;
+                    string norm(string x) => part switch
+                    {
+                        "EVENT" or "VERB" => x.ToUpperInvariant(),
+                        "TARGET" or "SPAN" or "IF" or "GATE" => x.ToLowerInvariant(),
+                        "STORE" => Stores.TryGet(x.ToLowerInvariant(), out _) ? x.ToLowerInvariant() : x,
+                        _ => x
+                    };
+                    spec2 = part + "|" + (fromWord == null ? "*" : norm(fromWord)) + "|" + norm(to);
+                }
+                return new CrossWireRule
+                {
+                    When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                    Verb = verb, Store = (foe ? "FOE:" : "") + who, Into = spec2, Amount = 1, Scope = rspan, Source = source, Text = spec.Trim()
+                };
+            }
+            if (verb is "NEXTROOM" or "SKIPROOM")
+            {
+                // 2026-11-29: NEXTROOM AFFIX name | NEXTROOM ENEMIES -n | SKIPROOM [n].
+                if (passive)
+                    return null;
+                string store2 = "";
+                double n2 = 1;
+                if (verb == "SKIPROOM")
+                {
+                    if (right.Length > 2 || (right.Length == 2 && (!TryAmount(right[1], out n2, out bool sp) || sp || n2 < 1)))
+                        return null;
+                }
+                else
+                {
+                    if (right.Length != 3)
+                        return null;
+                    string what2 = right[1].ToUpperInvariant();
+                    if (what2 == "AFFIX")
+                        store2 = "affix:" + right[2];
+                    else if (what2 == "ENEMIES" && TryAmount(right[2], out double en, out bool ep) && !ep && en < 0)
+                    {
+                        store2 = "enemies";
+                        n2 = -en;
+                    }
+                    else
+                        return null;
+                }
+                return new CrossWireRule
+                {
+                    When = left[0], Every = every, Once = once, Chance = chance, Conditions = conds,
+                    Verb = verb, Store = store2, Amount = n2, Source = source, Text = spec.Trim()
+                };
             }
             if (verb is "TAGAS" or "RANK" or "SETCOUNT")
             {
@@ -825,7 +938,7 @@ namespace RPGGame
                 return null;
             string head = t[k].ToUpperInvariant();
             string kind, arg;
-            if (head is "TARGET" or "SELF" or "STAT" or "WORN" or "TAGS" or "QUALITY")
+            if (head is "TARGET" or "SELF" or "STAT" or "WORN" or "TAGS" or "QUALITY" or "FOE")
             {
                 if (k + 1 >= t.Length)
                     return null;
@@ -839,7 +952,7 @@ namespace RPGGame
                         return null;
                     kind = "self";
                 }
-                else if (kind == "self")
+                else if (kind is "self" or "foe")
                     arg = KeyOf(arg);
                 else if (kind != "quality")
                     arg = arg.ToLowerInvariant();
@@ -911,6 +1024,26 @@ namespace RPGGame
                 // Action names are written with underscores for spaces (one token).
                 return new RuleCondition { Subject = subject, Key = subject == "action" ? body.Replace('_', ' ') : body.ToLowerInvariant() };
             }
+            if (head is "ROOM" or "DUNGEON" or "REGION" && i + 1 < t.Length)
+            {
+                // The room / dungeon / region you are in (2026-11-29).
+                string body = t[i + 1];
+                i += 2;
+                return new RuleCondition { Subject = head.ToLowerInvariant(), Key = body.ToLowerInvariant() };
+            }
+            if (head == "FOE" && i + 1 < t.Length)
+            {
+                // FOE key op n / FOE key op key: the other side's own values (2026-11-29).
+                string body = t[i + 1];
+                i += 2;
+                var fm = Compare.Match(body);
+                if (fm.Success)
+                    return new RuleCondition { Subject = "foe", Key = KeyOf(fm.Groups[1].Value), Op = fm.Groups[2].Value, Value = Num(fm.Groups[3].Value) };
+                var fr = RefCompare.Match(body);
+                if (fr.Success)
+                    return RefCondition(t, ref i, "foe", fr);
+                return new RuleCondition { Subject = "foe", Key = KeyOf(body) };
+            }
             if (head is "TARGET" or "PREFIX" && i + 1 < t.Length)
             {
                 string subject = head.ToLowerInvariant();
@@ -949,6 +1082,14 @@ namespace RPGGame
             string key = subject == "target" && !left.Equals("HP", StringComparison.OrdinalIgnoreCase) ? left.ToLowerInvariant() : KeyOf(left);
             if (subject == "target" && left.Equals("HP", StringComparison.OrdinalIgnoreCase))
                 key = "HP";
+            if (refWord.Equals("FOE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (i >= t.Length)
+                    return null;
+                string fk = t[i];
+                i++;
+                return new RuleCondition { Subject = subject, Key = key, Op = m.Groups[2].Value, RefSubject = "foe", RefKey = KeyOf(fk) };
+            }
             if (refWord.Equals("TARGET", StringComparison.OrdinalIgnoreCase))
             {
                 if (i >= t.Length)
@@ -1188,6 +1329,7 @@ namespace RPGGame
                 case RuleOwnerKind.Action: set.Add("CARDS"); break;
                 case RuleOwnerKind.Enemy: set.Add("ENEMY"); break;
                 case RuleOwnerKind.Room: set.Add("ROOM"); break;
+                case RuleOwnerKind.Dungeon: set.Add("DUNGEON"); break;
             }
             return set;
         }
@@ -1295,6 +1437,7 @@ namespace RPGGame
             _dungeonOnce.Remove(hero);
             Mutes.ResetDungeon(hero);
             MaxHpBonus.ResetDungeon(hero);
+            Rewrites.ResetDungeon(hero);
             RuleBook.Invalidate(hero);
         }
 
@@ -1371,6 +1514,7 @@ namespace RPGGame
             Mutes.ResetFight(hero);
             DelayedRules.ResetFight(hero);
             MaxHpBonus.ResetFight(hero);
+            Rewrites.ResetFight(hero);
         }
 
         private static readonly ConditionalWeakTable<Character, StrongBox<int>> _lastRolls = new();
@@ -1553,6 +1697,8 @@ namespace RPGGame
             }
             if (rule.Verb is "PURGE" or "STEAL" or "PASS")
                 return MoveStore(hero, target, rule, AmplifyFor(hero, _firingOwner));
+            if (rule.Verb is "REWRITE" or "SHUFFLE" or "NEXTROOM" or "SKIPROOM")
+                return FireMeta(hero, target, rule);
 
             double perFactor = rule.Per == null ? 1.0 : PerValue(hero, target, rule.Per, eventAmount, evt, evt?.Action);
             if (perFactor <= 0)
@@ -1803,6 +1949,7 @@ namespace RPGGame
                     ? ClassTags.Count(hero, per.Arg)
                     : ActionUtilities.GetComboActions(hero).Count(a => HasTag(hero, a, per.Arg)),
                 "quality" => QualityCount(hero, per.Arg.Split('|', StringSplitOptions.RemoveEmptyEntries)),
+                "foe" => target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, per.Arg, 0, null, null) : 0,
                 _ => SelfValue(hero, per.Arg, eventAmount, evt, action)
             };
             if (raw <= 0)
@@ -1938,6 +2085,11 @@ namespace RPGGame
             "TAKEN" => Taken(hero, eventAmount, evt),
             "AMOUNTPCT" => hero.GetEffectiveMaxHealth() > 0 ? EventAmount(eventAmount, evt) * 100.0 / hero.GetEffectiveMaxHealth() : 0,
             "HIT" => _ctx?.Hit ?? 0,
+            "LEVEL" => hero.Level,
+            "MAXHP" => hero.GetEffectiveMaxHealth(),
+            "ARMOR" => hero.GetTotalArmor(),
+            "FIND" => hero.Equipment.GetMagicFind(hero),
+            "DEPTH" or "ROOMS" or "ROOMSLEFT" or "CLEARED" or "DLEVEL" => DungeonContext.Key(key),
             "HP" => HealthPercent(hero),
             "MISSINGHP" => ItemTriggerMagnitude.MissingHealthPercent(hero),
             // On ComboEnded the hero's step is already 0: read the step the chain reached.
@@ -2027,6 +2179,17 @@ namespace RPGGame
                         && string.Equals(w.WeaponType.ToString(), c.Key, StringComparison.OrdinalIgnoreCase);
                 case "prefix":
                     return target is Enemy e && e.PrefixTags.Any(t => string.Equals(t, c.Key, StringComparison.OrdinalIgnoreCase));
+                case "room":
+                    return DungeonContext.RoomIs(c.Key);
+                case "dungeon":
+                    return DungeonContext.DungeonIs(c.Key);
+                case "region":
+                    return DungeonContext.RegionIs(c.Key);
+                case "foe":
+                {
+                    double v = target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, c.Key, 0, null, null) : 0;
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
+                }
                 case "target":
                 {
                     if (target == null)
@@ -2048,6 +2211,8 @@ namespace RPGGame
         /// <c>TARGET x</c> right side with no target reads 0.</summary>
         private static double RightSide(Character hero, Actor? target, RuleCondition c, int eventAmount, CombatEvent? evt, Action? action) =>
             c.RefKey == null ? c.Value
+            : c.RefSubject == "foe"
+                ? target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, c.RefKey, 0, null, null) : 0
             : c.RefSubject == "target"
                 ? target == null ? 0 : c.RefKey == "HP" ? HealthPercent(target) : Stores.Get(target, c.RefKey)
                 : SelfValue(hero, c.RefKey, eventAmount, evt, action);
@@ -2565,6 +2730,30 @@ namespace RPGGame
             }
         }
 
+        /// <summary>REWRITE / SHUFFLE (rules on rules) and NEXTROOM / SKIPROOM (the dungeon ahead), 2026-11-29. Shared with cards.</summary>
+        internal static bool FireMeta(Actor holder, Actor? target, CrossWireRule rule)
+        {
+            switch (rule.Verb)
+            {
+                case "NEXTROOM":
+                    return rule.Store == "enemies"
+                        ? DungeonContext.RemoveNextRoomEnemies((int)Math.Round(rule.Amount))
+                        : DungeonContext.SetNextRoomAffix(rule.Store["affix:".Length..]);
+                case "SKIPROOM":
+                    return DungeonContext.Skip((int)Math.Round(rule.Amount));
+            }
+            bool foe = rule.Store.StartsWith("FOE:", StringComparison.Ordinal);
+            string who = foe ? rule.Store[4..] : rule.Store;
+            var victim = foe ? target as Character : holder as Character;
+            if (victim == null || (foe && ReferenceEquals(victim, holder)))
+                return false;
+            if (rule.Verb == "SHUFFLE")
+                return Rewrites.Shuffle(victim, who, rule.Into, rule.Scope);
+            var parts = rule.Into.Split('|');
+            Rewrites.Add(victim, new Rewrites.Op(who, parts[0], parts[1] == "*" ? null : parts[1], parts[2], null), rule.Scope);
+            return true;
+        }
+
         private static void ApplyToTarget(Actor? target, string status, int n)
         {
             if (target == null)
@@ -2701,6 +2890,11 @@ namespace RPGGame
                 "DETONATE" => $"detonates the target's largest status at {rule.Amount:0.#}%",
                 "RELEASE" => $"every queued buff lands on this action at +{rule.Amount:0.#}%",
                 "REFLECT" => (rule.Flat ? $"deal {rule.Amount:0.##} damage back" : $"deal {rule.Amount:0.##}% of it back") + per,
+                "REWRITE" => DescribeRewrite(rule),
+                "SHUFFLE" => $"shuffles the {rule.Into.ToLowerInvariant()} of {RewriteWho(rule.Store)} {SpanText(rule.Scope)}",
+                "NEXTROOM" => rule.Store == "enemies" ? $"the next room has {rule.Amount:0} fewer enem{(rule.Amount == 1 ? "y" : "ies")}"
+                    : $"the next room becomes {rule.Store["affix:".Length..].Replace('_', ' ')}",
+                "SKIPROOM" => rule.Amount <= 1 ? "skip the next room" : $"skip the next {rule.Amount:0} rooms",
                 "BUFF" when rule.Store == "MAXHP" => $"+{rule.Amount:0.##}{(rule.Percent ? "%" : "")} max HP for the {rule.Scope}",
                 "BUFF" => $"+{rule.Amount:0.##} {rule.Store.ToUpperInvariant()}{per} for the {rule.Scope}",
                 "NEXT" => DescribeNext(rule, per),
@@ -2724,6 +2918,33 @@ namespace RPGGame
                 return line.Length == 0 ? line : char.ToUpperInvariant(line[0]) + line[1..];
             }
             return $"{when}{gate}{cond}: {what}";
+        }
+
+        private static string RewriteWho(string store)
+        {
+            bool foe = store.StartsWith("FOE:", StringComparison.Ordinal);
+            string who = (foe ? store[4..] : store) switch
+            {
+                "ALL" => "lines",
+                var t when t.StartsWith("TAG:", StringComparison.Ordinal) => $"{t[4..]} card lines",
+                var w => w.ToLowerInvariant() + " lines"
+            };
+            return (foe ? "the foe's " : "your ") + who;
+        }
+
+        private static string DescribeRewrite(CrossWireRule rule)
+        {
+            var p = rule.Into.Split('|');
+            string part = p[0].ToLowerInvariant(), from = p[1], to = p[2];
+            string whoText = RewriteWho(rule.Store);
+            string span = SpanText(rule.Scope);
+            return p[0] switch
+            {
+                "IF" => $"{whoText} drop their conditions {span}",
+                "GATE" => $"{whoText} drop their gates {span}",
+                "AMOUNT" => $"{whoText} amounts become {to} {span}",
+                _ => from == "*" ? $"{whoText} {part} becomes {to} {span}" : $"{whoText} {part} {from} becomes {to} {span}"
+            };
         }
 
         private static bool IsSlotCondition(RuleCondition c) =>
@@ -2775,6 +2996,7 @@ namespace RPGGame
             return p.Kind switch
             {
                 "target" => $"per {step}{p.Arg} on the target",
+                "foe" => $"per {step}of the foe's {p.Arg}",
                 "worn" => $"per {(p.Div > 1 ? step : "")}{p.Arg} piece worn",
                 "tags" => $"per {(p.Div > 1 ? step : "")}{p.Arg} action in your strip",
                 "quality" => $"per {p.Arg.Replace('|', '/').Replace('_', ' ')} piece worn",
@@ -2841,7 +3063,7 @@ namespace RPGGame
             if (c.RefKey != null && c.Op.Length > 0)
             {
                 // Value-to-value (2026-11-29): "your HP < the target's HP", "harden > the target's bleed".
-                string side(string subject, string key) => subject == "target"
+                string side(string subject, string key) => subject == "foe" ? $"the foe's {key}" : subject == "target"
                     ? key == "HP" ? "the target's HP %" : $"the target's {key}"
                     : key == "HP" ? "your HP %" : $"your {key}";
                 return $"{side(c.Subject, c.Key)} {c.Op.Replace(">=", "≥").Replace("<=", "≤")} {side(c.RefSubject ?? "self", c.RefKey)}";
@@ -2849,6 +3071,10 @@ namespace RPGGame
             return c.Subject switch
             {
                 "prefix" => $"vs {c.Key}",
+                "room" => $"in a {c.Key} room",
+                "dungeon" => $"in {c.Key}",
+                "region" => $"in the {c.Key} region",
+                "foe" => c.Op.Length == 0 ? $"the foe has {c.Key}" : $"the foe's {c.Key}{cmp}",
                 "action" => $"with {c.Key}",
                 "tag" => $"with {c.Key} actions",
                 "class" => $"with {CultureInfo.InvariantCulture.TextInfo.ToTitleCase(c.Key)} actions",

@@ -40,7 +40,7 @@ namespace RPGGame.Combat.Events
                 if (!e.Rule.IsPassive && IsToken(e.Rule.When, token))
                     yield return e.Rule.When;
             if (ActionRules.Swinging(c) is { } card)
-                foreach (var r in ActionRules.For(card))
+                foreach (var r in Rewrites.ApplyCard(c, card, ActionRules.For(card)))
                     if (IsToken(r.When, token))
                         yield return r.When;
         }
