@@ -169,7 +169,11 @@ namespace RPGGame.Actions.Execution
             if (RetriggerDepth == 0)
             {
                 if (source is Enemy turnEnemy)
+                {
                     RPGGame.Combat.Rules.EnemyRules.OnTurnStart(turnEnemy);
+                    // Its next-swing grants (SWING, GRANT FOR rolls, CASH payouts) apply to this swing (2026-11-28).
+                    RPGGame.Combat.Rules.EnemyBonuses.BeginSwing(turnEnemy);
+                }
                 else if (source is Character && target is Enemy actedOn)
                     RPGGame.Combat.Rules.EnemyRules.OnFoeAct(actedOn);
             }
@@ -303,6 +307,8 @@ namespace RPGGame.Actions.Execution
             {
                 source.ConsumeOwnActionStatuses();
                 RPGGame.Combat.Events.StateEvents.CheckBoth(source, target); // ONLOSE / ONWEAROFF (2026-11-28)
+                if (source is Enemy swungEnemy)
+                    RPGGame.Combat.Rules.EnemyBonuses.EndSwing(swungEnemy);
             }
 
             if (sw != null)

@@ -111,6 +111,12 @@ namespace RPGGame.Actions.Execution
                     RPGGame.Diagnostics.ToolProfiler.Stop("Hit.CalculateDamage", pfDmg);
                     result.DamageTrace = DamageCalculator.TakeSequenceTrace();
                     hitEvent.Damage = result.Damage; // rules (HEAL n%, REFLECT) read the hit's damage
+                    // A ward charge on the target blocks the hit (2026-11-28).
+                    if (result.Damage > 0 && selected.Target != TargetType.Self)
+                    {
+                        result.Damage = RPGGame.Combat.Events.HitEvents.Ward(source, target, result.Damage);
+                        hitEvent.Damage = result.Damage;
+                    }
                     if (result.Damage > 0)
                     {
                         int targetLivingBefore = target is Enemy livingTarget ? livingTarget.LivingBodyCount : 0;
@@ -130,6 +136,9 @@ namespace RPGGame.Actions.Execution
                             PackCombat.AccountAfterDamage(result, source, sourceLivingBefore, sourceHpBefore, replaceDamage: true);
                         else
                             PackCombat.AccountAfterDamage(result, target, targetLivingBefore, targetHpBefore, replaceDamage: true);
+                        // The per-hit layer (2026-11-28): a one-hit swing is hit 1.
+                        if (selected.Target != TargetType.Self)
+                            RPGGame.Combat.Events.HitEvents.Landed(source, target, 0, result.Damage);
 
                         // The hero took a successful hit from another actor: take-hit WHENs (Bone RAGE, ONTAKEHIT rules).
                         if (result.Damage > 0

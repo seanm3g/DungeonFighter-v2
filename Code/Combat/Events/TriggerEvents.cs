@@ -116,6 +116,12 @@ namespace RPGGame.Combat.Events
             new("ONLOSE", TriggerEventFamily.Combo, "On run out", "each time a status, resource or currency of yours runs out (expires or is spent to 0)", argLabel: "On {0} run out", emitted: false, listenable: false),
             new("ONWEAROFF", TriggerEventFamily.Hit, "On wear off", "each time a status on your foe runs out", argLabel: "On {0} wears off", emitted: false, listenable: false),
             new("ONFIGHTSTART", TriggerEventFamily.Time, "On fight start", "at the start of each fight", new[] { "ONBATTLESTART" }, emitted: false, listenable: false),
+            // 2026-11-28: the per-hit layer (HitEvents), would-die, and fight / room flow. Not in Listener pools.
+            new("ONEACHHIT", TriggerEventFamily.Hit, "On each hit", "each hit of your swing that deals damage (a 3-hit card fires it 3 times)", new[] { "ONPERHIT" }, emitted: false, listenable: false),
+            new("ONEACHHITTAKEN", TriggerEventFamily.Defense, "On each hit taken", "each hit you take (every hit of a multi-hit swing)", emitted: false, listenable: false),
+            new("ONLETHAL", TriggerEventFamily.Defense, "On lethal blow", "each time a blow would drop you to 0 HP (a rule that fires keeps you at 1 HP)", new[] { "ONWOULDDIE" }, emitted: false, listenable: false),
+            new("ONFIGHTEND", TriggerEventFamily.Time, "On fight won", "at the end of each fight you win", new[] { "ONFIGHTWON", "ONVICTORY" }, emitted: false, listenable: false),
+            new("ONROOMENTER", TriggerEventFamily.Time, "On room enter", "each room you enter, before its fight", new[] { "ONROOMENTERED" }, emitted: false, listenable: false),
         };
 
         private static readonly Dictionary<string, TriggerEventDef> ByToken = BuildIndex();

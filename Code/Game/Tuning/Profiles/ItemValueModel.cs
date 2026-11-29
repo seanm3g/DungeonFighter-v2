@@ -255,6 +255,8 @@ namespace RPGGame.Tuning.Profiles
                 {
                     "DAMAGE" or "AMP" => amount * share * weaponValue,
                     "AMPLIFY" => amount * ImplicitAmplifyShare * weaponValue, // boosts other owners' rules (2026-11-28)
+                    // Prevent / replace / silence (2026-11-28): a small flat worth while it holds.
+                    "IMMUNE" or "CONVERT" or "MUTE" => ImplicitGrantShare * stateShare * weaponValue,
                     "SPEED" => amount * share * weaponValue * ImplicitSpeedShare,
                     "POTENCY" => strip.Any(a => RulesSynergy.Features(a.Name).ContainsKey("fx:" + rule.Store.ToLowerInvariant()))
                         ? amount * weaponValue * ImplicitPotencyShare : 0,
@@ -342,6 +344,11 @@ namespace RPGGame.Tuning.Profiles
                 "ONHEAL" or "ONDODGE" or "ONSUFFER" => 0.25,
                 "ONLOSE" or "ONWEAROFF" or "ONCASH" => 0.15,
                 "ONHPBELOW" or "ONFIGHTSTART" or "ONFIRSTHIT" => 0.05,
+                // 2026-11-28: per hit (a multi-hit card fires it several times), would-die and room flow.
+                "ONEACHHIT" => 1.5,
+                "ONEACHHITTAKEN" => 0.5,
+                "ONFIGHTEND" or "ONROOMENTER" => 0.05,
+                "ONLETHAL" => 0.02,
                 _ => 0.2
             };
             if (rule.Every > 1)
@@ -380,6 +387,7 @@ namespace RPGGame.Tuning.Profiles
                 "AMPLIFY" => rule.Amount / 100.0 * ImplicitAmplifyShare * ImplicitLastingShare * Span(rule),
                 "CHARGE" => ImplicitGrantShare * Math.Max(1, Math.Abs(rule.Amount)),
                 "HEAL" => ImplicitGrantShare * 2,
+                "MUTE" => ImplicitGrantShare * 2,
                 _ => 0
             };
             if (rule.Verb == "NEXT" && rule.IfTag != null)

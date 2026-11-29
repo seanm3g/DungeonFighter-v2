@@ -429,6 +429,9 @@ namespace RPGGame
             using var roomScope = CombatEnvironmentContext.BeginScope(room);
             room.ResetForNewFight();
             // Enemy affixes that start the fight on (Bulwark / Molten Shell, Garrisoned rooms).
+            // Both sides face each other from the first beat (state events, ONLETHAL and MUTE read the foe; 2026-11-28).
+            RPGGame.Combat.Events.HeroEventHub.SetTarget(currentEnemy, player);
+            RPGGame.Combat.Events.HeroEventHub.SetTarget(player, currentEnemy);
             CombatEffectsSimplified.ApplyEnemyStartAffixes(currentEnemy, room);
             RPGGame.Combat.Events.HeroEventHub.Raise(player, RPGGame.Combat.Rules.EnemyRules.FightStart);
 
@@ -451,6 +454,9 @@ namespace RPGGame
                     break;
                 }
                 
+                // ONFIGHTEND (2026-11-28): the hero's rules for a fight won, before encounter effects are wiped.
+                if (player.IsAlive && !currentEnemy.IsAlive)
+                    RPGGame.Combat.Events.HeroEventHub.Raise(player, "ONFIGHTEND");
                 // A kill gets its moment on the board before the fight hands back to the log.
                 if (player.IsAlive && !currentEnemy.IsAlive && !CombatUiMuteScope.IsMuted)
                     await CombatTurnAnnouncement.AnnounceDefeatAsync(currentEnemy);

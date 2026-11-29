@@ -124,6 +124,9 @@ namespace RPGGame
             var report = Combat.Analytics.DamageLedger.Report;
             int before = CurrentHealth;
             var notes = TakeDamageCore(amount);
+            // ONLETHAL (2026-11-28): a blow that would kill resolves its cheat-death rules first.
+            if (before > 0 && CurrentHealth <= 0)
+                Combat.Events.StateEvents.OnLethal(character, before);
             report?.Invoke(character, before - CurrentHealth, Combat.Analytics.DamageLedger.CurrentSource);
             Combat.Events.StateEvents.OnHealthChanged(character, before, CurrentHealth); // ONHPBELOW / ONHEAL (2026-11-28)
             return notes;

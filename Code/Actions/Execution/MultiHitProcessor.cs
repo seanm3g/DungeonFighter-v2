@@ -68,6 +68,13 @@ namespace RPGGame.Actions.Execution
 
                 if (hitDamage <= 0)
                     continue;
+                // A ward charge on the target blocks the hit (2026-11-28).
+                if (action.Target != TargetType.Self)
+                {
+                    hitDamage = RPGGame.Combat.Events.HitEvents.Ward(source, target, hitDamage);
+                    if (hitDamage <= 0)
+                        continue;
+                }
 
                 // Handle SelfAndTarget - apply damage to both self and enemy
                 if (action.Target == TargetType.SelfAndTarget)
@@ -104,6 +111,9 @@ namespace RPGGame.Actions.Execution
                 }
                 
                 totalDamage += hitDamage;
+                // The per-hit layer (2026-11-28): ONEACHHIT / ONEACHHITTAKEN with this hit's number and damage.
+                if (action.Target != TargetType.Self)
+                    RPGGame.Combat.Events.HitEvents.Landed(source, target, hit, hitDamage);
             }
 
             // Minimum damage applies to the whole swing, not to each tick (a fully mitigated swing still deals 0).
@@ -180,6 +190,12 @@ namespace RPGGame.Actions.Execution
                     : 0;
                 if (hitDamage <= 0)
                     continue;
+                if (action.Target != TargetType.Self)
+                {
+                    hitDamage = RPGGame.Combat.Events.HitEvents.Ward(source, target, hitDamage);
+                    if (hitDamage <= 0)
+                        continue;
+                }
                 if (action.Target == TargetType.Self)
                     rawSelf += hitDamage;
                 else if (action.Target == TargetType.SelfAndTarget)
@@ -213,6 +229,8 @@ namespace RPGGame.Actions.Execution
                 : ApplyRawOnce(target, rawTarget);
             int appliedSelf = ApplyRawOnce(source, rawSelf);
             int totalDamage = action.Target == TargetType.Self ? appliedSelf : appliedTarget;
+            for (int h = 0; h < targetHits.Count; h++)
+                RPGGame.Combat.Events.HitEvents.Landed(source, target, h, targetHits[h]);
 
             int critEval = CombatCalculator.GetCritThresholdEvaluationRoll(totalRoll, rollBonus, source.RollPenalty);
             bool isCriticalHit = critEval >= RPGGame.Actions.RollModification.RollModificationManager.GetThresholdManager().GetCriticalHitThreshold(source);

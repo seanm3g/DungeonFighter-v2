@@ -361,7 +361,13 @@ namespace RPGGame
         // ------------------------------------------------------------------ fight counters
 
         /// <summary>Plain fight-scoped tallies a skill's rules keep (Snake Eyes' Loaded). Cleared at fight start.</summary>
-        private static readonly (string Id, string Label)[] FightCounterIds = { ("loaded", "Loaded") };
+        private static readonly (string Id, string Label)[] FightCounterIds =
+        {
+            ("loaded", "Loaded"),
+            // 2026-11-28: prevention charges. Ward: each blocks one incoming hit (HitEvents); resist: each cancels one
+            // status the other side puts on you (StatusGuard).
+            ("ward", "Ward"), ("resist", "Resist")
+        };
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor, Dictionary<string, int>> _counters = new();
 

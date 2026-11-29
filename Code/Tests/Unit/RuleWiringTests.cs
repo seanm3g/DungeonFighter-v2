@@ -42,6 +42,14 @@ namespace RPGGame.Tests.Unit
             TestStateEvents();
             TestRunOutAndWearOff();
             TestEnemyPassivesAndTurns();
+            TestOrNotConditions();
+            TestRateLimits();
+            TestEachHitLayer();
+            TestWardAndLethal();
+            TestStatusGuards();
+            TestMute();
+            TestEnemyGrants();
+            TestTargetsAndFlowEvents();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -333,7 +341,7 @@ namespace RPGGame.Tests.Unit
             int fo0 = Stores.Get(enemy, "focus");
             HeroEventHub.OnStatusesApplied(hero, enemy, new[] { "bleed" });
             Ok(Stores.Get(enemy, "focus") > fo0, "an enemy hears ONSUFFER when the hero statuses it");
-            Ok(!RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "GRANT", passive: false) && RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "APPLY", passive: false),
+            Ok(!RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "STRIP", passive: false) && RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "APPLY", passive: false),
                 "the linter knows which verbs enemies use");
         }
 
@@ -445,6 +453,261 @@ namespace RPGGame.Tests.Unit
             Ok(RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "DAMAGE", passive: true)
                 && !RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "TAGAS", passive: true),
                 "the linter allows enemy DAMAGE / ARMOR / SPEED / HIT / CRIT passives only");
+        }
+
+        private static Enemy Foe(string name, string rules = "")
+        {
+            var foe = new Enemy(name, 10, 500, 10, 5, 5, 5);
+            if (rules.Length > 0)
+                foe.Affixes.Add(new RPGGame.Data.EnemyAffixDef { Name = name + " lines", Rules = rules });
+            RuleBook.Invalidate(foe);
+            return foe;
+        }
+
+        private static void TestOrNotConditions()
+        {
+            TestBase.SetCurrentTestName(nameof(TestOrNotConditions));
+            var hero = Hero("Logic");
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            Wear(hero, "WHILE IF NOT TARGET expose -> DAMAGE 10; WHILE IF TARGET bleed OR TARGET burn -> DAMAGE 5");
+            Ok(Math.Abs(CrossWires.Passive(hero, "DAMAGE", foe) - 10) < 1e-9, "NOT TARGET expose holds on a clean target, the OR clause does not");
+            Stores.Add(foe, "burn", 1);
+            Ok(Math.Abs(CrossWires.Passive(hero, "DAMAGE", foe) - 15) < 1e-9, "TARGET bleed OR TARGET burn holds on burn alone");
+            Stores.Add(foe, "expose", 1);
+            Ok(Math.Abs(CrossWires.Passive(hero, "DAMAGE", foe) - 5) < 1e-9, "NOT TARGET expose fails once the target is exposed");
+            var r = CrossWireRule.Parse("ONCONNECT IF NOT HP<50 OR TARGET bleed AND STEP>=2 -> ADD focus 1");
+            Ok(r != null && r.Conditions.Count == 2 && r.Conditions[0].Not && r.Conditions[0].Or?.Count == 1,
+                "OR binds tighter than AND: (NOT HP<50 OR TARGET bleed) AND STEP>=2");
+            Ok(CrossWireRule.Parse("ONCONNECT IF HP<50 OR -> ADD focus 1") == null, "a dangling OR does not parse");
+        }
+
+        private static void TestRateLimits()
+        {
+            TestBase.SetCurrentTestName(nameof(TestRateLimits));
+            var hero = Hero("Limiter");
+            CrossWires.ResetFight(hero);
+            HeroEventHub.ResetFight(hero);
+            var perTurn = CrossWireRule.Parse("ONKILL ONCE PER TURN -> ADD harden 1", "t")!;
+            Ok(perTurn.Once && perTurn.OncePer == "turn" && perTurn.Text.Contains("PER TURN"), "ONCE PER TURN parses (text kept whole)");
+            Ok(CrossWires.PassesGates(hero, perTurn) && !CrossWires.PassesGates(hero, perTurn), "ONCE PER TURN: the second match in a turn is held");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok(CrossWires.PassesGates(hero, perTurn), "ONCE PER TURN: a new turn frees it");
+
+            var cd = CrossWireRule.Parse("ONKILL COOLDOWN 2 -> ADD harden 1", "t")!;
+            Ok(CrossWires.PassesGates(hero, cd), "COOLDOWN 2 fires the first time");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok(!CrossWires.PassesGates(hero, cd), "COOLDOWN 2 waits a turn later");
+            HeroEventHub.OnHeroTurnStart(hero);
+            Ok(CrossWires.PassesGates(hero, cd), "COOLDOWN 2 fires again two turns later");
+
+            var lim = CrossWireRule.Parse("ONKILL LIMIT 2 -> ADD harden 1", "t")!;
+            Ok(CrossWires.PassesGates(hero, lim) && CrossWires.PassesGates(hero, lim) && !CrossWires.PassesGates(hero, lim),
+                "LIMIT 2 fires twice a fight");
+            CrossWires.ResetFight(hero);
+            Ok(CrossWires.PassesGates(hero, lim), "LIMIT resets with the fight");
+
+            var swing = CrossWireRule.Parse("ONKILL ONCE PER SWING -> ADD harden 1", "t")!;
+            var card = Card("JAB");
+            using (ActionRules.BeginSwing(hero, card))
+                Ok(CrossWires.PassesGates(hero, swing) && !CrossWires.PassesGates(hero, swing), "ONCE PER SWING holds within a swing");
+            using (ActionRules.BeginSwing(hero, card))
+                Ok(CrossWires.PassesGates(hero, swing), "ONCE PER SWING frees on the next swing");
+
+            var dungeon = CrossWireRule.Parse("ONKILL ONCE PER DUNGEON -> ADD harden 1", "t")!;
+            Ok(CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON fires once");
+            CrossWires.ResetFight(hero);
+            Ok(!CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON survives a new fight");
+            CrossWires.ClearDungeonRuleState(hero);
+            Ok(CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON frees at dungeon end");
+            Ok(CrossWireRule.Parse("WHILE COOLDOWN 2 -> DAMAGE 5") == null && CrossWireRule.Parse("ONKILL LIMIT 0 -> ADD harden 1") == null,
+                "gates on a passive line, or LIMIT 0, do not parse");
+            CrossWires.ResetFight(hero);
+        }
+
+        private static void TestEachHitLayer()
+        {
+            TestBase.SetCurrentTestName(nameof(TestEachHitLayer));
+            var hero = Hero("Flurry");
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            Wear(hero, "ONEACHHIT -> ADD focus 1; ONEACHHIT IF HIT=2 -> ADD fortify 1; ONEACHHIT IF DEALT>=50 -> ADD harden 1");
+            int f0 = Stores.Get(hero, "focus"), fo0 = Stores.Get(hero, "fortify"), h0 = Stores.Get(hero, "harden");
+            for (int i = 0; i < 3; i++)
+                HitEvents.Landed(hero, foe, i, 10);
+            Ok(Stores.Get(hero, "focus") - f0 == 3, "a 3-hit swing raises ONEACHHIT 3 times (each hit its own chain)");
+            Ok(Stores.Get(hero, "fortify") - fo0 == 1, "IF HIT=2 fires on the second hit only");
+            Ok(Stores.Get(hero, "harden") == h0, "IF DEALT>=50 waits for a big hit");
+            HitEvents.Landed(hero, foe, 0, 60);
+            Ok(Stores.Get(hero, "harden") > h0, "DEALT reads the hit's damage");
+
+            var cardHero = Hero("Carded");
+            var cardFoe = Foe("Goblin");
+            HeroEventHub.SetTarget(cardHero, cardFoe);
+            var flurry = Card("FLURRY", "ONEACHHIT -> APPLY bleed 1");
+            int b0 = Stores.Get(cardFoe, "bleed");
+            using (ActionRules.BeginSwing(cardHero, flurry))
+            {
+                HitEvents.Landed(cardHero, cardFoe, 0, 5);
+                HitEvents.Landed(cardHero, cardFoe, 1, 5);
+            }
+            Ok(Stores.Get(cardFoe, "bleed") - b0 == 2, "a card's ONEACHHIT line applies on every hit of its swing");
+
+            var taker = Hero("Taker");
+            var hitter = Foe("Ogre");
+            HeroEventHub.SetTarget(taker, hitter);
+            Wear(taker, "ONEACHHITTAKEN IF TAKEN>=5 -> ADD harden 1");
+            int t0 = Stores.Get(taker, "harden");
+            HitEvents.Landed(hitter, taker, 0, 6);
+            HitEvents.Landed(hitter, taker, 1, 6);
+            Ok(Stores.Get(taker, "harden") - t0 == 2, "ONEACHHITTAKEN fires per hit taken, TAKEN reads it");
+        }
+
+        private static void TestWardAndLethal()
+        {
+            TestBase.SetCurrentTestName(nameof(TestWardAndLethal));
+            var hero = Hero("Warded");
+            var foe = Foe("Goblin");
+            HeroEventHub.SetTarget(hero, foe);
+            Stores.Add(hero, HitEvents.WardStore, 1);
+            Ok(HitEvents.Ward(foe, hero, 30) == 0, "a ward charge blocks a hit");
+            Ok(HitEvents.Ward(foe, hero, 30) == 30, "and is spent");
+            Ok(HitEvents.Ward(hero, hero, 30) == 30, "your own damage ignores your ward");
+
+            var saved = Hero("Saved");
+            var killer = Foe("Ogre");
+            HeroEventHub.SetTarget(saved, killer);
+            HeroEventHub.SetTarget(killer, saved);
+            CrossWires.ResetFight(saved);
+            Wear(saved, "ONLETHAL ONCE -> HEAL 20");
+            saved.CurrentHealth = saved.GetEffectiveMaxHealth();
+            saved.TakeDamage(saved.GetEffectiveMaxHealth() * 5);
+            Ok(saved.IsAlive && saved.CurrentHealth > 1, $"ONLETHAL cheats death and its heal lands ({saved.CurrentHealth} HP)");
+            saved.TakeDamage(saved.GetEffectiveMaxHealth() * 5);
+            Ok(!saved.IsAlive, "ONCE: the second lethal blow kills");
+
+            var plain = Hero("Plain");
+            HeroEventHub.SetTarget(plain, Foe("Goblin"));
+            plain.TakeDamage(plain.GetEffectiveMaxHealth() * 5);
+            Ok(!plain.IsAlive, "with no ONLETHAL line a lethal blow kills");
+
+            var boss = Foe("Lich", "ONLETHAL ONCE -> ADD harden 2");
+            var slayer = Hero("Slayer");
+            HeroEventHub.SetTarget(boss, slayer);
+            boss.TakeDamage(boss.GetEffectiveMaxHealth() * 5);
+            Ok(boss.IsAlive && boss.CurrentHealth == 1, "an enemy's ONLETHAL line keeps it at 1 HP");
+            CrossWires.ResetFight(saved);
+        }
+
+        private static void TestStatusGuards()
+        {
+            TestBase.SetCurrentTestName(nameof(TestStatusGuards));
+            var hero = Hero("Applier");
+            var immune = Foe("Golem", "WHILE -> IMMUNE bleed");
+            Stores.Add(immune, "bleed", 2);
+            HeroEventHub.OnRuleApplied(hero, immune, "bleed", 2);
+            Ok(Stores.Get(immune, "bleed") == 0, "IMMUNE bleed: a rule's bleed does not land");
+
+            var resister = Hero("Resister");
+            var foe = Foe("Goblin");
+            Stores.Add(resister, StatusGuard.ResistStore, 1);
+            Stores.Add(resister, "expose", 1);
+            HeroEventHub.OnRuleApplied(foe, resister, "expose", 1);
+            Ok(Stores.Get(resister, "expose") == 0 && Stores.Get(resister, StatusGuard.ResistStore) == 0,
+                "a resist charge cancels one status and is spent");
+
+            var converter = Hero("Converter");
+            Wear(converter, "WHILE -> CONVERT bleed INTO burn");
+            var victim = Foe("Goblin");
+            Stores.Add(victim, "bleed", 2);
+            HeroEventHub.OnRuleApplied(converter, victim, "bleed", 2);
+            Ok(Stores.Get(victim, "bleed") == 0 && Stores.Get(victim, "burn") > 0, "CONVERT bleed INTO burn (a rule's apply)");
+
+            var hitVictim = Foe("Goblin");
+            var snap = StatusApplySnapshot.Take(hitVictim);
+            Stores.Add(hitVictim, "bleed", 2);
+            var gained = snap.PublishGained(converter, hitVictim, null);
+            Ok(gained.Contains("burn") && !gained.Contains("bleed") && Stores.Get(hitVictim, "bleed") == 0 && Stores.Get(hitVictim, "burn") > 0,
+                "CONVERT inside a hit: the snapshot reports burn, the bleed is taken back");
+            Ok(CrossWireRule.Parse("WHILE -> CONVERT bleed bleed") == null && CrossWireRule.Parse("ONKILL -> IMMUNE bleed") == null,
+                "CONVERT to itself, or a triggered IMMUNE, do not parse");
+        }
+
+        private static void TestMute()
+        {
+            TestBase.SetCurrentTestName(nameof(TestMute));
+            var hero = Hero("Muted");
+            Wear(hero, "WHILE -> DAMAGE 10");
+            var silencer = Foe("Banshee", "WHILE IF HP<50 -> MUTE HEAD");
+            Ok(Math.Abs(CrossWires.Passive(hero, "DAMAGE") - 10) < 1e-9, "no foe: the head piece's line holds");
+            HeroEventHub.SetTarget(hero, silencer);
+            Ok(Math.Abs(CrossWires.Passive(hero, "DAMAGE") - 10) < 1e-9, "the foe's MUTE waits for its condition");
+            silencer.CurrentHealth = silencer.GetEffectiveMaxHealth() / 3;
+            Ok(CrossWires.Passive(hero, "DAMAGE") == 0, "WHILE IF HP<50 -> MUTE HEAD silences the hero's head piece");
+
+            var hero2 = Hero("Muted2");
+            Wear(hero2, "WHILE -> DAMAGE 10");
+            var shouter = Foe("Harpy", "ONTURN -> MUTE ITEMS");
+            HeroEventHub.SetTarget(hero2, shouter);
+            HeroEventHub.SetTarget(shouter, hero2);
+            EnemyRules.OnTurnStart(shouter);
+            Ok(CrossWires.Passive(hero2, "DAMAGE") == 0, "an enemy's ONTURN -> MUTE ITEMS silences gear for the fight");
+            CrossWires.ResetFight(hero2);
+            Ok(Math.Abs(CrossWires.Passive(hero2, "DAMAGE") - 10) < 1e-9, "a new fight lifts it");
+
+            var card = Card("HUSHED", "-> ADD focus 1");
+            Ok(!Mutes.IsCardMuted(hero2, card), "cards are not muted by an ITEMS mute");
+            Mutes.Add(hero2, "CARDS", "fight");
+            Ok(Mutes.IsCardMuted(hero2, card), "MUTE CARDS silences card rules");
+            CrossWires.ResetFight(hero2);
+        }
+
+        private static void TestEnemyGrants()
+        {
+            TestBase.SetCurrentTestName(nameof(TestEnemyGrants));
+            var hero = Hero("Facing2");
+            var brute = Foe("Brute", "ONTURN -> SWING DAMAGE 30%; ONTURN ONCE -> GRANT HIT 2 FOR fight");
+            HeroEventHub.SetTarget(brute, hero);
+            EnemyRules.OnTurnStart(brute);
+            EnemyBonuses.BeginSwing(brute);
+            Ok(Math.Abs(CrossWires.Passive(brute, "DAMAGE") - 30) < 1e-9, "an enemy's ONTURN -> SWING DAMAGE lands on that swing");
+            Ok(Math.Abs(CrossWires.Passive(brute, "HIT") - 2) < 1e-9, "GRANT HIT FOR fight on an enemy");
+            EnemyBonuses.EndSwing(brute);
+            Ok(CrossWires.Passive(brute, "DAMAGE") == 0 && Math.Abs(CrossWires.Passive(brute, "HIT") - 2) < 1e-9,
+                "the swing bonus is used up, the fight bonus stays");
+
+            var casher = Foe("Hoarder", "ONENEMYACT -> CASH harden 100");
+            HeroEventHub.SetTarget(casher, hero);
+            Stores.Add(casher, "harden", 2);
+            EnemyRules.OnFoeAct(casher);
+            Ok(Stores.Get(casher, "harden") == 0, "an enemy's CASH spends its store");
+            Ok(RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "SWING", passive: false)
+                && RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "IMMUNE", passive: true)
+                && !RuleCapabilities.VerbAllowed(RuleOwnerKind.Enemy, "STRIP", passive: false),
+                "the linter allows enemy SWING / GRANT / CASH / MUTE / IMMUNE, not STRIP");
+        }
+
+        private static void TestTargetsAndFlowEvents()
+        {
+            TestBase.SetCurrentTestName(nameof(TestTargetsAndFlowEvents));
+            var all = CrossWireRule.Parse("ONCONNECT -> APPLY bleed 2 ALL");
+            Ok(all != null && all.TargetMode == "all" && all.Verb == "APPLY" && all.Amount == 2, "APPLY bleed 2 ALL parses");
+            Ok(CrossWireRule.Parse("ONCONNECT -> APPLY bleed 2 LOWEST")?.TargetMode == "lowest", "APPLY ... LOWEST parses");
+            var hero = Hero("Spreader");
+            var foe = Foe("Goblin");
+            Ok(RuleTargets.Resolve(hero, foe, "all").Count == 1, "outside a room, ALL is the target alone");
+            Ok(RuleTargets.Resolve(foe, hero, "all").Count == 1, "an enemy's ALL is its one foe");
+
+            var flow = Hero("Walker");
+            Wear(flow, "ONFIGHTEND -> ADD focus 1; ONROOMENTER -> ADD fortify 1");
+            int f0 = Stores.Get(flow, "focus"), fo0 = Stores.Get(flow, "fortify");
+            HeroEventHub.Raise(flow, "ONFIGHTEND");
+            HeroEventHub.Raise(flow, "ONROOMENTER");
+            Ok(Stores.Get(flow, "focus") > f0 && Stores.Get(flow, "fortify") > fo0, "ONFIGHTEND and ONROOMENTER reach the hero's rules");
+            Ok(!RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONLETHAL")
+                && !RuleCapabilities.EventReachable(RuleOwnerKind.Enemy, "ONFIGHTEND")
+                && RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONEACHHIT"),
+                "cards hear ONEACHHIT, not ONLETHAL; enemies do not hear ONFIGHTEND");
         }
 
         private static void TestLintClean()

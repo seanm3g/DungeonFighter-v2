@@ -50,13 +50,18 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONLOSE | Combo | each time a status, resource or currency of yours runs out (expires or is spent to 0) | yes |
 | ONWEAROFF | Hit | each time a status on your foe runs out | yes |
 | ONFIGHTSTART | Time | at the start of each fight | no |
+| ONEACHHIT | Hit | each hit of your swing that deals damage (a 3-hit card fires it 3 times) | yes |
+| ONEACHHITTAKEN | Defense | each hit you take (every hit of a multi-hit swing) | no |
+| ONLETHAL | Defense | each time a blow would drop you to 0 HP (a rule that fires keeps you at 1 HP) | no |
+| ONFIGHTEND | Time | at the end of each fight you win | no |
+| ONROOMENTER | Time | each room you enter, before its fight | no |
 
 ## Verbs
 
 | Verb | Kind | Does | Owners |
 |---|---|---|---|
 | ADD | triggered | adds n to one of your stores (a resource, a currency, a fight counter) | all |
-| APPLY | triggered | puts n of a status on the target | all |
+| APPLY | triggered | puts n of a status on the target; `APPLY status n ALL|RANDOM|LOWEST` = every living enemy in the room / a random one / the lowest HP % | all |
 | HEAL | triggered | heals n% max HP, n% of the damage, or n HP (`HEAL n HP`) | all |
 | REFLECT | triggered | deals n% of the hit (or n flat) back | all |
 | SPEND | triggered | spends n (or all) of a store, raising ONCASH | all |
@@ -75,6 +80,9 @@ the same chain, which runs until a rule would fire a second time in it.
 | RANK | passive or triggered | +n effective rank on a learned skill node: while worn (`WHILE -> RANK node n`), or from an event for the fight / dungeon (`ONKILL -> RANK node n [FOR dungeon]`) | passive: items, skills; triggered: all |
 | AMPLIFY | passive or triggered | the named owner's rule amounts are n% stronger: ITEMS, SKILLS, SETS, CARDS, a slot (WEAPON, HEAD, BODY, LEGS, FEET), TAG:x (cards with the tag), or SELF (from an event: the rule's own owner). From an event it lasts the fight (or `FOR dungeon`) | all (SELF: triggered) |
 | CHARGE | triggered | +n (or -n) charges on the rule's own owner for the fight (or `FOR dungeon`); its lines read them as CHARGES | all |
+| MUTE | passive or triggered | the other side's rules of that owner do nothing: ITEMS, SKILLS, SETS, CARDS, a slot (WEAPON, HEAD, BODY, LEGS, FEET), ENEMY, ROOM, ALL, TAG:x. Passive while its conditions hold; from an event for the fight (or `FOR dungeon`) | items, skills, enemies, rooms (cards: triggered) |
+| IMMUNE | passive | a status (or `all`) the other side puts on you does not land | items, skills, enemies, rooms |
+| CONVERT | passive | `CONVERT bleed [INTO] poison`: statuses of that kind you put on someone land as the other | items, skills, enemies, rooms |
 | SETCOUNT | passive | the piece counts n more toward its material set | items, skills |
 | EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
 | COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
@@ -96,6 +104,9 @@ the same chain, which runs until a rule would fire a second time in it.
 | LENGTH / EXTRAHITS | the swing's action length / its extra hits |
 | HITSTREAK / TURN | connects in a row / your turns this fight |
 | SPENT | the event's amount (units spent on ONCASH, units gained on ONGAIN) |
+| AMOUNT / AMOUNTPCT | the event's amount (damage dealt or taken, HP healed, units) / as % of your max HP |
+| DEALT / TAKEN | damage you dealt / took in this event (0 when it is the other kind) |
+| HIT | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
 | CHARGES | charges on this rule's own owner (an item, node, set or card), from CHARGE |
 | FULLEST / DISTINCT | units in your fullest material store / distinct worn materials |
 | <store> | units of any of your stores (harden, focus, RAGE, loaded, ...) |
@@ -105,6 +116,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | Form | Reads |
 |---|---|
 | key op n | a self key or store (`IF HP<50`, `IF RANK:b-lvl2>=2`, `IF MARGIN>=0`) |
+| NOT cond / cond OR cond | negation / alternatives; OR binds tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50`) |
 | TARGET status [op n] / TARGET HP op n | the target's status units / HP % |
 | ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
 | PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
@@ -126,4 +138,4 @@ the same chain, which runs until a rule would fire a second time in it.
 - A status a rule applies outside a hit raises ONSTATUSAPPLY itself; inside a hit the hit's snapshot raises it once.
 - Item and skill SWING lines land on the swing whose event they hear, before damage, after the card's own.
 - Item and skill CASH / DETONATE spend at once; their damage payout lands on your next hit. RELEASE lands on your next swing.
-- Stores: acid (status), BEAT (mint), bleed (status), brittle (status), burn (status), CHAIN (mint), CONTACT (mint), CRISIS (mint), DRAG (mint), ENIGMA (mint), expose (status), focus (resource), fortify (resource), FRAY (mint), GRAZE (mint), GRIT (mint), harden (resource), haste (resource), KINDLING (mint), LENS (mint), loaded (resource), mark (status), ODDITY (mint), OMEN (mint), poison (status), RAGE (mint), rattle (status), salvage (resource), slow (status), stagger (status), STREAK (mint), stun (status), SWING (mint), temphp (resource), TRIUMPH (mint), TROPHY (mint), weaken (status).
+- Stores: acid (status), BEAT (mint), bleed (status), brittle (status), burn (status), CHAIN (mint), CONTACT (mint), CRISIS (mint), DRAG (mint), ENIGMA (mint), expose (status), focus (resource), fortify (resource), FRAY (mint), GRAZE (mint), GRIT (mint), harden (resource), haste (resource), KINDLING (mint), LENS (mint), loaded (resource), mark (status), ODDITY (mint), OMEN (mint), poison (status), RAGE (mint), rattle (status), resist (resource), salvage (resource), slow (status), stagger (status), STREAK (mint), stun (status), SWING (mint), temphp (resource), TRIUMPH (mint), TROPHY (mint), ward (resource), weaken (status).

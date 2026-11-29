@@ -75,14 +75,21 @@ namespace RPGGame.Combat.Rules
         // ------------------------------------------------------------------ written enemy rules (2026-11-28)
 
         /// <summary>Verbs an enemy's written lines can use (the rest read hero-side systems: grants, swing bonuses, strips).</summary>
-        public static readonly string[] EnemyVerbs = { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE" };
+        /// <remarks>2026-11-28: SWING / GRANT (parsed as SWING, NEXT, BUFF) land on its next swing or the fight
+        /// (<see cref="EnemyBonuses"/>); CASH / DETONATE pay into its next swing; MUTE silences the hero's rules. STRIP,
+        /// RELEASE, RANK and AMPLIFY stay hero-side (enemies have no strip, queued buffs, skill tree or gear rules).</remarks>
+        public static readonly string[] EnemyVerbs =
+            { "ADD", "APPLY", "HEAL", "REFLECT", "SPEND", "NEXTROLL", "CRITFACE", "RETRIGGER", "CHARGE", "SWING", "NEXT", "BUFF", "GRANT", "CASH", "DETONATE", "MUTE" };
 
-        /// <summary>Passive verbs an enemy's <c>WHILE</c> lines can use (2026-11-28): its damage, armor, speed and rolls.</summary>
-        public static readonly string[] EnemyPassiveVerbs = { "DAMAGE", "ARMOR", "SPEED", "HIT", "CRIT" };
+        /// <summary>Passive verbs an enemy's <c>WHILE</c> lines can use (2026-11-28): its damage, armor, speed and rolls,
+        /// statuses it shrugs off (IMMUNE) or turns (CONVERT), and the hero's rules it silences (MUTE).</summary>
+        public static readonly string[] EnemyPassiveVerbs = { "DAMAGE", "ARMOR", "SPEED", "HIT", "CRIT", "IMMUNE", "CONVERT", "MUTE" };
 
         /// <summary>The enemy's turn starts: its written ONTURN lines.</summary>
         public static void OnTurnStart(Enemy enemy)
         {
+            // Its turns this fight (TURN, COOLDOWN, ONCE PER TURN; 2026-11-28).
+            RPGGame.Combat.Events.HeroEventHub.OnHeroTurnStart(enemy);
             if (RuleBook.For(enemy).Count == 0)
                 return;
             OnEvent(enemy, new CombatEvent(CombatEventType.TurnStarted, enemy) { Target = enemy }, takeHit: false);
@@ -151,7 +158,7 @@ namespace RPGGame.Combat.Rules
         public static bool OnHit(Enemy enemy, Actor target, List<string> messages, Random random)
         {
             var matched = For(enemy).Where(e => e.Rule.When == "ONCONNECT").ToList();
-            if (matched.Count == 0)
+            if (matched.Count == 0 || Mutes.IsEnemyMuted(enemy))
                 return false;
             using var scope = RuleEngine.Scope();
             bool any = false;
@@ -175,7 +182,7 @@ namespace RPGGame.Combat.Rules
             RuleBook.Invalidate(enemy);
             RPGGame.Combat.Events.HeroEventHub.Raise(enemy, FightStart);
             var matched = For(enemy, room).Where(e => e.Rule.When == FightStart).ToList();
-            if (matched.Count == 0)
+            if (matched.Count == 0 || Mutes.IsEnemyMuted(enemy))
                 return;
             using var scope = RuleEngine.Scope();
             foreach (var entry in RuleEngine.InOrder(matched))

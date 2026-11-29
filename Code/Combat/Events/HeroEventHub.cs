@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using RPGGame.Combat;
 using RPGGame.Data;
 
 
@@ -37,10 +38,15 @@ namespace RPGGame.Combat.Events
         /// <see cref="Rules.RuleEngine"/>: raised while another event is resolving (a mint filling a store, a rule's spend),
         /// it queues and resolves after that event in the same chain; a chain stops when a rule would fire twice in it (D6.13–D6.14).
         /// </summary>
-        public static void Raise(Character? hero, string token, string? arg = null, int amount = 0)
+        /// <param name="isolated">Resolve now as its own chain even inside another event (per-hit and would-die events,
+        /// 2026-11-28: each hit is its own chain, and a cheat-death rule must resolve before the blow lands).</param>
+        public static void Raise(Character? hero, string token, string? arg = null, int amount = 0, bool isolated = false)
         {
             if (hero == null)
                 return;
+            // The event's amount and direction, and the hit number, for AMOUNT / DEALT / TAKEN / HIT (2026-11-28).
+            int hit = HitEvents.CurrentHit;
+            string? dir = DirectionOf(token);
             if (hero is Enemy)
             {
                 // Enemies play the same cards (the mirror, 2026-11-27): the card an enemy is swinging hears its own hub
@@ -48,8 +54,9 @@ namespace RPGGame.Combat.Events
                 var enemyCard = Rules.ActionRules.Swinging(hero);
                 bool written = Rules.RuleBook.For(hero).Count > 0;
                 if (enemyCard != null || written)
-                    Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg, () =>
+                    RaiseOn(hero, arg == null ? token : token + ":" + arg, isolated, () =>
                     {
+                        using var context = CrossWires.WithEvent(amount, dir, hit);
                         // The enemy's written lines (affixes, prefix, room; 2026-11-28), then the card it is swinging.
                         if (written)
                             CrossWires.OnHub(hero, token, arg, amount);
@@ -60,8 +67,29 @@ namespace RPGGame.Combat.Events
             }
             // The card swinging when the event is raised hears it too, even when it resolves later in the queue.
             var card = Rules.ActionRules.Swinging(hero);
-            Rules.RuleEngine.Raise(hero, arg == null ? token : token + ":" + arg, () => Resolve(hero, token, arg, amount, card));
+            RaiseOn(hero, arg == null ? token : token + ":" + arg, isolated, () =>
+            {
+                using var context = CrossWires.WithEvent(amount, dir, hit);
+                Resolve(hero, token, arg, amount, card);
+            });
         }
+
+        private static void RaiseOn(Character hero, string name, bool isolated, System.Action resolve)
+        {
+            if (isolated)
+                Rules.RuleEngine.RaiseIsolated(hero, name, resolve);
+            else
+                Rules.RuleEngine.Raise(hero, name, resolve);
+        }
+
+        /// <summary>Whether a hub event's amount is damage you dealt, took, or HP you healed.</summary>
+        private static string? DirectionOf(string token) => token switch
+        {
+            HitEvents.EachHit => "dealt",
+            HitEvents.EachHitTaken or StateEvents.HpBelow or StateEvents.Lethal => "taken",
+            StateEvents.Heal => "healed",
+            _ => null
+        };
 
         private static void Resolve(Character hero, string token, string? arg, int amount, RPGGame.Action? card)
         {
@@ -121,7 +149,11 @@ namespace RPGGame.Combat.Events
             if (added <= 0 || target == null || StatusApplySnapshot.IsOpenFor(target)
                 || !Stores.TryGet(status, out var def) || def.Kind != StoreKind.Status)
                 return;
-            OnStatusesApplied(source, target, new[] { def.Id });
+            // IMMUNE / resist / CONVERT (2026-11-28).
+            string? stands = StatusGuard.AfterRuleApply(source, target, def.Id, added);
+            if (stands == null)
+                return;
+            OnStatusesApplied(source, target, new[] { stands });
         }
 
         /// <summary>A resource or currency of <paramref name="holder"/> rose by <paramref name="units"/>: ONGAIN:store.</summary>

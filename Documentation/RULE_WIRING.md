@@ -79,15 +79,27 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONDODGE | the other side's attack misses you |
 | ONLOSE[:store] | a status, resource or currency of yours runs out (expires or is spent to 0) |
 | ONWEAROFF[:status] | a status on your foe runs out |
+| ONEACHHIT | each hit of your swing that deals damage (a 3-hit card fires it 3 times; `HIT` = 1..n, `DEALT` = that hit's damage) |
+| ONEACHHITTAKEN | each hit you take (`TAKEN` = that hit's damage) |
+| ONLETHAL | a blow would drop you to 0 HP: it resolves at once with you held at 1 HP; if any rule fires you stay up (1 HP plus what the rules heal), else you fall. Packs are left out |
+| ONFIGHTEND | the fight is won (after the last blow, before encounter effects are wiped) |
+| ONROOMENTER | you enter a room, before its fight |
 
-Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN, ONSUFFER or ONDODGE (they happen off the card's swing).
+**Per swing and per hit.** Every combat event (ONCONNECT, ONCRITICAL, ONSTATUSAPPLY, ONTAKEHIT, ...) fires once per
+swing, however many hits the card has. ONEACHHIT / ONEACHHITTAKEN are the per-hit layer: each hit is its own chain,
+so `ONEACHHIT -> APPLY bleed 1` lands one bleed per hit. A ward charge on the target blocks a hit before it lands.
+
+Cards never hear ONTAKEHIT, ONENEMYACT, ONFIGHTSTART, ONTURN, ONSUFFER, ONDODGE, ONEACHHITTAKEN, ONLETHAL, ONFIGHTEND or
+ONROOMENTER (they happen off the card's swing); they do hear ONEACHHIT on their own swing.
 ONGAIN, ONSUFFER, the five state events (ONHPBELOW, ONHEAL, ONDODGE, ONLOSE, ONWEAROFF) and the arg-only dice events
 are not in Listener affix pools. State events fire only during a fight (between fights heals and HP changes raise
 nothing); ONLOSE / ONWEAROFF are checked after each action and after DoT ticks. `ONBEAT[:n]` reads as `ONTURN EVERY n`.
 
 ## 3. Gates
 
-`EVERY n` (every nth firing, per fight), `ONCE` (once a fight), `CHANCE n%`. They can be combined.
+`EVERY n` (every nth firing, per fight), `ONCE` (once a fight), `ONCE PER TURN|SWING|FIGHT|DUNGEON`, `COOLDOWN n`
+(after firing, wait n of your turns), `LIMIT n` (at most n fires a fight), `CHANCE n%`. They can be combined; triggered
+lines only. Enemies count their own turns.
 
 ## 4. Conditions
 
@@ -100,7 +112,8 @@ nothing); ONLOSE / ONWEAROFF are checked after each action and after DoT ticks. 
 | `PREV tag` / `NEXT tag` | the swing before this one had the tag / the strip card after this one has it |
 | `PREFIX tag` | the enemy's spawn prefix (undead, giant, ...) |
 
-Ops: `>= <= > < =`. Conditions join with `AND`.
+Ops: `>= <= > < =`. Conditions join with `AND`; `NOT cond` negates one; `cond OR cond` gives alternatives, and OR binds
+tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) and HP<50).
 
 ## 5. Self keys
 
@@ -117,6 +130,9 @@ Ops: `>= <= > < =`. Conditions join with `AND`.
 | `LENGTH`, `EXTRAHITS` | the swing's action length, its extra hits |
 | `HITSTREAK`, `TURN` | connects in a row, your turns this fight |
 | `SPENT` | the event's amount (units spent on ONCASH, gained on ONGAIN) |
+| `AMOUNT`, `AMOUNTPCT` | the event's amount (damage dealt or taken, HP healed, units spent or gained) / as % of your max HP |
+| `DEALT`, `TAKEN` | damage you dealt / took in this event (0 when the event is the other kind) |
+| `HIT` | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
 | `CHARGES` | charges on this rule's own owner (the item, node, set or card), from CHARGE |
 | `FULLEST`, `DISTINCT` | units in your fullest material store, distinct materials worn |
 | `<store>` | any of your stores: harden, focus, fortify, haste, temphp, a currency (RAGE, ...), counters (loaded, salvage) |
@@ -138,7 +154,8 @@ Ops: `>= <= > < =`. Conditions join with `AND`.
 | Verb | Does |
 |---|---|
 | `ADD store n[%]` | adds to one of your stores (a resource, currency or counter; `%` = of the event amount) |
-| `APPLY status n` | puts a status on the target |
+| `APPLY status n [ALL\|RANDOM\|LOWEST]` | puts a status on the target; ALL = every living enemy in the room (the one you fight and those waiting), RANDOM = one of them, LOWEST = the lowest HP % |
+| `MUTE who [FOR dungeon]` | the other side's rules of that owner do nothing for the fight (or dungeon). Who: ITEMS, SKILLS, SETS, CARDS, WEAPON..FEET, ENEMY (an enemy's own lines and affixes), ROOM, ALL, TAG:x |
 | `HEAL n` / `HEAL n%` / `HEAL n HP` | heals n% of max HP / n% of the damage dealt / n flat |
 | `REFLECT n[%]` | deals damage back (% of the hit, or flat) |
 | `SPEND store n\|all` | spends a store (raises ONCASH) |
@@ -168,8 +185,15 @@ Ops: `>= <= > < =`. Conditions join with `AND`.
 | `SETCOUNT n` | the piece counts n more toward its material set |
 | `EXEMPT STREAK\|COMBO` | a miss does not end the streak / combo |
 | `DROP who n%`, `MINTBONUS who n`, `POTENCY status n%` | loot material share, +n per mint, DoT strength |
+| `MUTE who` | while the conditions hold (read on the line's holder), the other side's rules of that owner do nothing |
+| `IMMUNE status\|all` | that status does not land on you (no ONSUFFER) |
+| `CONVERT from [INTO] to` | statuses of that kind you put on someone land as the other (events report what landed) |
 
-TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn items and skills.
+TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn items and skills; IMMUNE, CONVERT and
+passive MUTE for items, skills, enemies and rooms.
+
+**Prevention stores.** `ward` (each charge blocks one incoming hit) and `resist` (each charge cancels one status the
+other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:ward`.
 
 ## 8. How rules resolve
 
@@ -214,6 +238,15 @@ TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY and COUNTAS are for worn
 | Low-HP hero | `ONHPBELOW:30 ONCE -> ADD temphp 20; WHILE IF HP<30 -> AMP 20%` |
 | Heal / dodge | `ONHEAL -> ADD focus 1`, `ONDODGE -> PLAY RIPOSTE`, `ONDODGE EVERY 2 -> ADD haste 1` |
 | Status ends | `ONWEAROFF:bleed -> APPLY bleed 1` (re-open a wound), `ONLOSE:harden -> ADD fortify 1` |
+| Per hit | `ONEACHHIT -> APPLY bleed 1` (a bleed per hit), `ONEACHHIT IF HIT>=3 -> ADD RAGE 1`, `ONEACHHITTAKEN IF TAKEN>=20 -> ADD harden 1` |
+| Big hits | `ONTAKEHIT IF AMOUNTPCT>=20 -> ADD temphp 10`, `ONCONNECT IF DEALT>=100 -> APPLY expose 1` |
+| Cheat death | `ONLETHAL ONCE -> HEAL 25` (once a fight), `ONLETHAL ONCE PER DUNGEON -> ADD ward 1` |
+| Prevent | `ONFIGHTSTART -> ADD ward 1`, `ONHPBELOW:30 ONCE -> ADD resist 2`, `WHILE -> IMMUNE stun`, `WHILE -> CONVERT bleed INTO poison` |
+| Silence | enemy: `WHILE IF HP<50 -> MUTE HEAD`, `ONTURN EVERY 3 -> MUTE CARDS`; hero: `ONFIRSTHIT -> MUTE ENEMY` |
+| Rate limits | `ONCONNECT ONCE PER TURN -> ADD focus 1`, `ONCRITICAL COOLDOWN 2 -> PLAY TOPPLE`, `ONKILL LIMIT 3 -> GRANT STR 1 FOR dungeon` |
+| Spread | `ONKILL -> APPLY bleed 2 ALL`, `ONCRITICAL -> APPLY expose 1 LOWEST` |
+| Enemy tempo | `ONTURN EVERY 3 -> SWING DAMAGE 50%`, `ONHPBELOW:50 ONCE -> GRANT HIT 2 FOR fight`, `ONTAKEHIT IF harden>=3 -> CASH harden 100` |
+| Flow | `ONROOMENTER -> ADD ward 1`, `ONFIGHTEND -> HEAL 5` |
 | Status chain | `ONSTATUSAPPLY:bleed -> APPLY burn 1` (a burn this applies raises ONSTATUSAPPLY:burn in turn) |
 
 ## 10. Tools
@@ -281,6 +314,19 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
   and state events.
 - No data uses them yet.
 
+**2026-11-28 (the rest of the language).**
+
+- Per-hit layer: ONEACHHIT / ONEACHHITTAKEN with keys HIT, DEALT, TAKEN (`HitEvents`); each hit its own chain.
+- Event amounts: AMOUNT, AMOUNTPCT, DEALT, TAKEN on every event (`CrossWires.WithEvent`).
+- Conditions: NOT and OR.
+- Rate limits: ONCE PER TURN / SWING / FIGHT / DUNGEON, COOLDOWN n, LIMIT n.
+- Prevent / replace: ward and resist stores, IMMUNE, CONVERT (`StatusGuard`); ONLETHAL cheat-death (`StateEvents.OnLethal`).
+- MUTE, passive and triggered, across both sides (`Mutes`, filtered in `RuleBook.For`).
+- APPLY ... ALL / RANDOM / LOWEST (`RuleTargets`).
+- ONFIGHTEND, ONROOMENTER. Both sides face each other from fight start (`HeroEventHub.SetTarget` in `CombatManager`).
+- Enemies: SWING, GRANT, CASH / DETONATE (`EnemyBonuses`: next swing or the fight), MUTE, IMMUNE, CONVERT.
+- Bot prices for the new events and verbs. No data uses any of it yet.
+
 ## 12. Open (not wiring)
 
 - Content uses little of the language: no data line uses the new keys or PREV / NEXT yet, and ONGAIN, ONSUFFER,
@@ -289,9 +335,15 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
   roll-margin and three-card synergies trigger rarely (see CARD_REDESIGN_2026-11-27.md §7c).
 - CASH timing differs by owner (card: this hit; item / skill: next hit). Items fire on events outside the damage step,
   so they cannot add to a hit already resolved.
-- Enemy lines cannot use GRANT, SWING, CASH, RELEASE, STRIP, RANK, AMPLIFY or passives other than DAMAGE / ARMOR /
-  SPEED / HIT / CRIT (those read hero-side systems: roll grants, the strip, skill trees). Enemies do not hear
-  ONROOMSCLEARED. Their base HP, damage, lifesteal, extra actions and the Demon phase are still spawn data.
+- Enemy lines cannot use STRIP, RELEASE, RANK or AMPLIFY (enemies have no strip, queued buffs, skill tree or gear), nor
+  passives other than DAMAGE / ARMOR / SPEED / HIT / CRIT / IMMUNE / CONVERT / MUTE. Their GRANT / SWING take DAMAGE,
+  SPEED, HIT and CRIT only. They do not hear ONROOMSCLEARED, ONFIGHTEND or ONROOMENTER (no enemy is alive then).
+  Their base HP, damage, lifesteal, extra actions and the Demon phase are still spawn data.
+- Prevention covers hits and statuses. Damage over time, environment hazards and HP costs are not hits: a ward does not
+  block them. IMMUNE / resist / CONVERT read statuses put on by the other side through a hit or a rule; statuses from
+  environment actions are not checked.
+- APPLY ALL reaches waiting enemies in the room; whether their statuses last until their fight depends on the fight-start
+  reset, which is unchanged.
 - Kept on purpose: ONCRITICAL fires once per swing; RETRIGGER / PLAY queue 3 and a replay cannot queue another;
   COUNTAS is one hop over combat events. Attributes raise ONGAIN only from grants and cash-ins (level-ups and gear
   changes happen between fights).

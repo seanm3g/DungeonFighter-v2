@@ -80,6 +80,8 @@ namespace RPGGame.Combat.Rules
             public long Signature = long.MinValue;
             public bool Building;
             public IReadOnlyList<RuleEntry> Entries = Array.Empty<RuleEntry>();
+            /// <summary>Some entry is a passive MUTE line (the foe's book is filtered while it holds).</summary>
+            public bool HasMute;
         }
 
         private static readonly ConditionalWeakTable<Character, Book> _books = new();
@@ -98,7 +100,18 @@ namespace RPGGame.Combat.Rules
         }
 
         /// <summary>The hero's active rules, sorted by owner order then written order.</summary>
-        public static IReadOnlyList<RuleEntry> For(Character hero)
+        public static IReadOnlyList<RuleEntry> For(Character hero) => Mutes.Filter(hero, Raw(hero));
+
+        /// <summary>True when <paramref name="hero"/>'s book has a passive MUTE line (cached; built on first ask).</summary>
+        public static bool HasPassiveMute(Character hero)
+        {
+            if (!_books.TryGetValue(hero, out var book) || book.Signature == long.MinValue)
+                Raw(hero);
+            return _books.TryGetValue(hero, out book) && book.HasMute;
+        }
+
+        /// <summary>The book with nothing muted.</summary>
+        public static IReadOnlyList<RuleEntry> Raw(Character hero)
         {
             var book = _books.GetValue(hero, _ => new Book());
             long sig = Signature(hero);
@@ -108,6 +121,7 @@ namespace RPGGame.Combat.Rules
             try
             {
                 book.Entries = Build(hero);
+                book.HasMute = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MUTE");
                 book.Signature = sig;
             }
             finally

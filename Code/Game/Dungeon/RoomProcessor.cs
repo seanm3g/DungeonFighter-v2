@@ -87,6 +87,8 @@
                 // New room: combo strip and routing always start from the opener (matches new-enemy encounter reset)
                 stateManager.CurrentPlayer.ResetCombo();
                 StandingBlock.Reset(stateManager.CurrentPlayer);
+                // ONROOMENTER (2026-11-28): the hero's rules for entering a room, before its fight.
+                RPGGame.Combat.Events.HeroEventHub.Raise(stateManager.CurrentPlayer, "ONROOMENTER");
             }
             
             // Pre-combat exploration

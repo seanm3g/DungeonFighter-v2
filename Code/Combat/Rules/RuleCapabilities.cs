@@ -16,16 +16,17 @@ namespace RPGGame.Combat.Rules
         /// Events a card never hears: its rules fire on its own swing (and on a miss while it is up), and these happen on
         /// someone else's swing or outside any swing.
         /// </summary>
-        public static readonly string[] CardUnreachableEvents = { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE" };
+        public static readonly string[] CardUnreachableEvents =
+            { "ONTAKEHIT", "ONENEMYACT", "ONFIGHTSTART", "ONTURN", "ONSUFFER", "ONDODGE", "ONEACHHITTAKEN", "ONLETHAL", "ONFIGHTEND", "ONROOMENTER" };
 
         /// <summary>Passive verbs only worn items and learned skills use (they change gear, tags, ranks or other rules).</summary>
-        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS" };
+        public static readonly string[] OwnerOnlyPassiveVerbs = { "TAGAS", "RANK", "SETCOUNT", "EXEMPT", "DROP", "MINTBONUS", "POTENCY", "COUNTAS", "IMMUNE", "CONVERT", "MUTE" };
 
         /// <summary>One line per verb: what it does, and who can use it.</summary>
         public static readonly IReadOnlyList<(string Verb, string Kind, string Does, string Owners)> Verbs = new[]
         {
             ("ADD", "triggered", "adds n to one of your stores (a resource, a currency, a fight counter)", "all"),
-            ("APPLY", "triggered", "puts n of a status on the target", "all"),
+            ("APPLY", "triggered", "puts n of a status on the target; `APPLY status n ALL|RANDOM|LOWEST` = every living enemy in the room / a random one / the lowest HP %", "all"),
             ("HEAL", "triggered", "heals n% max HP, n% of the damage, or n HP (`HEAL n HP`)", "all"),
             ("REFLECT", "triggered", "deals n% of the hit (or n flat) back", "all"),
             ("SPEND", "triggered", "spends n (or all) of a store, raising ONCASH", "all"),
@@ -44,6 +45,9 @@ namespace RPGGame.Combat.Rules
             ("RANK", "passive or triggered", "+n effective rank on a learned skill node: while worn (`WHILE -> RANK node n`), or from an event for the fight / dungeon (`ONKILL -> RANK node n [FOR dungeon]`)", "passive: items, skills; triggered: all"),
             ("AMPLIFY", "passive or triggered", "the named owner's rule amounts are n% stronger: ITEMS, SKILLS, SETS, CARDS, a slot (WEAPON, HEAD, BODY, LEGS, FEET), TAG:x (cards with the tag), or SELF (from an event: the rule's own owner). From an event it lasts the fight (or `FOR dungeon`)", "all (SELF: triggered)"),
             ("CHARGE", "triggered", "+n (or -n) charges on the rule's own owner for the fight (or `FOR dungeon`); its lines read them as CHARGES", "all"),
+            ("MUTE", "passive or triggered", "the other side's rules of that owner do nothing: ITEMS, SKILLS, SETS, CARDS, a slot (WEAPON, HEAD, BODY, LEGS, FEET), ENEMY, ROOM, ALL, TAG:x. Passive while its conditions hold; from an event for the fight (or `FOR dungeon`)", "items, skills, enemies, rooms (cards: triggered)"),
+            ("IMMUNE", "passive", "a status (or `all`) the other side puts on you does not land", "items, skills, enemies, rooms"),
+            ("CONVERT", "passive", "`CONVERT bleed [INTO] poison`: statuses of that kind you put on someone land as the other", "items, skills, enemies, rooms"),
             ("SETCOUNT", "passive", "the piece counts n more toward its material set", "items, skills"),
             ("EXEMPT", "passive", "a miss does not end STREAK / COMBO", "items, skills"),
             ("COUNTAS", "triggered", "a combat event also counts as another (one hop)", "items, skills"),
@@ -65,6 +69,9 @@ namespace RPGGame.Combat.Rules
             ("LENGTH / EXTRAHITS", "the swing's action length / its extra hits"),
             ("HITSTREAK / TURN", "connects in a row / your turns this fight"),
             ("SPENT", "the event's amount (units spent on ONCASH, units gained on ONGAIN)"),
+            ("AMOUNT / AMOUNTPCT", "the event's amount (damage dealt or taken, HP healed, units) / as % of your max HP"),
+            ("DEALT / TAKEN", "damage you dealt / took in this event (0 when it is the other kind)"),
+            ("HIT", "the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN"),
             ("CHARGES", "charges on this rule's own owner (an item, node, set or card), from CHARGE"),
             ("FULLEST / DISTINCT", "units in your fullest material store / distinct worn materials"),
             ("<store>", "units of any of your stores (harden, focus, RAGE, loaded, ...)"),
@@ -74,6 +81,7 @@ namespace RPGGame.Combat.Rules
         public static readonly IReadOnlyList<(string Form, string Reads)> Conditions = new[]
         {
             ("key op n", "a self key or store (`IF HP<50`, `IF RANK:b-lvl2>=2`, `IF MARGIN>=0`)"),
+            ("NOT cond / cond OR cond", "negation / alternatives; OR binds tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50`)"),
             ("TARGET status [op n] / TARGET HP op n", "the target's status units / HP %"),
             ("ACTION name / TAG tag / CLASS class / WEAPON type", "this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon"),
             ("PREV tag / NEXT tag", "the swing before this one has the tag / the strip card after this one has it"),
@@ -90,7 +98,8 @@ namespace RPGGame.Combat.Rules
         };
 
         /// <summary>Events an enemy's written lines never hear (hero turn and room flow).</summary>
-        public static readonly string[] EnemyUnreachableEvents = { "ONROOMSCLEARED" };
+        /// <remarks>Room flow happens while no enemy is alive to hear it.</remarks>
+        public static readonly string[] EnemyUnreachableEvents = { "ONROOMSCLEARED", "ONFIGHTEND", "ONROOMENTER" };
 
         public static bool EventReachable(RuleOwnerKind owner, string when)
         {
@@ -111,7 +120,7 @@ namespace RPGGame.Combat.Rules
                     : EnemyRules.EnemyVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
             if (owner != RuleOwnerKind.Action)
                 return true;
-            if (!passive && verb is "RANK")
+            if (!passive && verb is "RANK" or "MUTE")
                 return true;
             return !OwnerOnlyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
         }

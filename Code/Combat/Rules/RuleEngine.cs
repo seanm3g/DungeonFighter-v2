@@ -108,6 +108,37 @@ namespace RPGGame.Combat.Rules
         }
 
         /// <summary>
+        /// Resolves <paramref name="resolve"/> now as the root of its own chain, even while another event resolves (2026-11-28:
+        /// per-hit events, so a rule can fire on every hit; would-die events, which must resolve before the blow lands). The
+        /// outer chain's queue and fired set are kept aside and restored after.
+        /// </summary>
+        public static void RaiseIsolated(Character hero, string name, System.Action resolve)
+        {
+            int depth = _scopeDepth, generation = _generation;
+            var queue = _queue;
+            var fired = _firedInChain;
+            _scopeDepth = 0;
+            _generation = 0;
+            _queue = null;
+            _firedInChain = null;
+            try
+            {
+                using (Scope())
+                    resolve();
+            }
+            finally
+            {
+                _scopeDepth = depth;
+                _generation = generation;
+                _queue = queue;
+                _firedInChain = fired;
+            }
+        }
+
+        /// <summary>Rules resolved since start (a would-die event checks whether any fired).</summary>
+        public static long FireCount { get; private set; }
+
+        /// <summary>
         /// Opens a resolution scope for a beat step's event (generation 0): events raised inside it queue, and they drain
         /// when the outermost scope closes.
         /// </summary>
@@ -203,6 +234,7 @@ namespace RPGGame.Combat.Rules
         /// <summary>Records a resolved rule (D6.16).</summary>
         public static void Record(Character hero, RuleEntry entry, string eventName)
         {
+            FireCount++;
             var fire = new RuleFire(entry.Owner.Name, entry.Owner.Kind, entry.Rule.Text, eventName, _generation);
             if (_scopeDepth > 0)
                 (_firedInChain ??= new HashSet<string>(StringComparer.Ordinal)).Add(ChainKey(entry));

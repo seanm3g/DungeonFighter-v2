@@ -287,8 +287,25 @@ namespace RPGGame
         /// </summary>
         public static int CashFromRule(Character hero, Actor? target, CrossWireRule rule)
         {
-            if (hero is Enemy)
-                return 0;
+            // Enemies (2026-11-28): the same spend; a damage payout lands on the enemy's next swing.
+            if (hero is Enemy enemy)
+            {
+                string? eid = rule.Verb == "DETONATE" ? LargestTargetStatus(target) : ResolveStore(hero, rule.Store);
+                if (eid == null)
+                    return 0;
+                double eshare = rule.Amount / 100.0;
+                string einto = rule.Verb == "DETONATE" ? CashPayout.Damage : rule.Into ?? CashPayout.Damage;
+                double epct = einto == CashPayout.Damage ? CashDamagePercent(hero, target, eid) * eshare : 0;
+                int epaid = Stores.SpendAll(Holder(hero, target, eid), eid);
+                if (epaid <= 0)
+                    return 0;
+                if (einto == CashPayout.Damage)
+                    RPGGame.Combat.Rules.EnemyBonuses.Grant(enemy, "DAMAGE", epct, nextSwing: true);
+                else
+                    CashPayout.Pay(hero, target, eid, epaid, eshare, einto);
+                RPGGame.Combat.Events.HeroEventHub.OnCash(hero, eid, epaid);
+                return epaid;
+            }
             string? id = rule.Verb == "DETONATE" ? LargestTargetStatus(target) : ResolveStore(hero, rule.Store);
             if (id == null)
                 return 0;

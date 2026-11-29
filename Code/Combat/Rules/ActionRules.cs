@@ -275,7 +275,7 @@ namespace RPGGame.Combat.Rules
             bool swingOnly = false)
         {
             var rules = For(action);
-            if (rules.Count == 0 || !ActionTriggerGate.PassesNonOutcomeFilters(action, evt))
+            if (rules.Count == 0 || !ActionTriggerGate.PassesNonOutcomeFilters(action, evt) || Mutes.IsCardMuted(source, action))
                 return false;
             var owner = new RuleOwner(RuleOwnerKind.Action, action.Name ?? "action", RuleBook.ActionOrder);
             var matched = new List<RuleEntry>();
@@ -315,7 +315,7 @@ namespace RPGGame.Combat.Rules
         public static bool DispatchMissed(Action upCard, CombatEvent miss, Actor source, Actor target, List<string> messages)
         {
             var rules = For(upCard);
-            if (rules.Count == 0)
+            if (rules.Count == 0 || Mutes.IsCardMuted(source, upCard))
                 return false;
             var evt = new CombatEvent(CombatEventType.ActionMiss, source)
             {
@@ -363,6 +363,9 @@ namespace RPGGame.Combat.Rules
             if (card != null)
             {
                 _swinging[source] = card;
+                // Swing count this fight (ONCE PER SWING, 2026-11-28).
+                _swingCount ??= new Dictionary<Actor, int>();
+                _swingCount[source] = _swingCount.GetValueOrDefault(source) + 1;
                 // Swing history for PREV conditions: the swing before this one (plain unnamed swings count, with no tags).
                 _history ??= new Dictionary<Actor, (Action? Prev, Action? Last)>();
                 _history.TryGetValue(source, out var h);
@@ -372,6 +375,11 @@ namespace RPGGame.Combat.Rules
         }
 
         [ThreadStatic] private static Dictionary<Actor, (Action? Prev, Action? Last)>? _history;
+        [ThreadStatic] private static Dictionary<Actor, int>? _swingCount;
+
+        /// <summary>Swings <paramref name="source"/> has started this fight (the one in progress included).</summary>
+        public static int SwingNumber(Actor? source) =>
+            source != null && _swingCount != null && _swingCount.TryGetValue(source, out int n) ? n : 0;
 
         /// <summary>The swing before the current (or latest) one this fight; null at the fight's first swing.</summary>
         public static Action? PreviousCard(Actor? source) =>
@@ -381,7 +389,10 @@ namespace RPGGame.Combat.Rules
         public static void ResetHistory(Actor? source)
         {
             if (source != null)
+            {
                 _history?.Remove(source);
+                _swingCount?.Remove(source);
+            }
         }
 
         private sealed class SwingScope : IDisposable
@@ -409,7 +420,7 @@ namespace RPGGame.Combat.Rules
         public static bool OnHub(Character hero, Action card, string token, string? arg)
         {
             var rules = For(card);
-            if (rules.Count == 0)
+            if (rules.Count == 0 || Mutes.IsCardMuted(hero, card))
                 return false;
             var target = HeroEventHub.CurrentTarget(hero) ?? (Actor)hero;
             var evt = new CombatEvent(CombatEventType.ActionHit, hero) { Target = target, Action = card };
@@ -533,9 +544,22 @@ namespace RPGGame.Combat.Rules
                 {
                     if (ReferenceEquals(source, target))
                         return false;
-                    int added = Stores.Add(target, rule.Store, (int)Math.Round(rule.Amount * per));
-                    HeroEventHub.OnRuleApplied(source, target, rule.Store.ToLowerInvariant(), added);
-                    return added > 0;
+                    bool any = false;
+                    var targets = source is Character applier ? RuleTargets.Resolve(applier, target, rule.TargetMode) : new List<Actor> { target };
+                    foreach (var t in targets)
+                    {
+                        int added = Stores.Add(t, rule.Store, (int)Math.Round(rule.Amount * per));
+                        HeroEventHub.OnRuleApplied(source, t, rule.Store.ToLowerInvariant(), added);
+                        any |= added > 0;
+                    }
+                    return any;
+                }
+                case "MUTE" when source is Character && !rule.IsPassive:
+                {
+                    if (ReferenceEquals(source, target) || target is not Character muted)
+                        return false;
+                    Mutes.Add(muted, rule.Store, rule.Scope);
+                    return true;
                 }
                 case "ADD":
                     return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;

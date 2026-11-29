@@ -14,6 +14,7 @@ namespace RPGGame.Combat.Events
     /// <item>ONDODGE: the other side's attack misses you.</item>
     /// <item>ONLOSE[:store]: a status, resource or mint of yours runs out (expires, is spent to 0, wears off).</item>
     /// <item>ONWEAROFF[:status]: a status on the foe runs out.</item>
+    /// <item>ONLETHAL: a blow would drop you to 0 HP; a rule that fires keeps you at 1 HP (cheat death).</item>
     /// </list>
     /// Heroes and enemies both hear them (an enemy's written lines, the card being swung). Nothing is raised when no rule
     /// owner listens, so sims and fights without such lines run exactly as before.
@@ -25,6 +26,7 @@ namespace RPGGame.Combat.Events
         public const string Dodge = "ONDODGE";
         public const string Lose = "ONLOSE";
         public const string WearOff = "ONWEAROFF";
+        public const string Lethal = "ONLETHAL";
 
         /// <summary>Default ONHPBELOW threshold when the line names none.</summary>
         public const int DefaultHpPercent = 50;
@@ -73,6 +75,23 @@ namespace RPGGame.Combat.Events
                 if (before >= line && after < line && crossed.Add(pct))
                     HeroEventHub.Raise(c, HpBelow, arg, before - after);
             }
+        }
+
+        /// <summary>
+        /// A blow took <paramref name="c"/> from <paramref name="before"/> HP to 0 (2026-11-28): ONLETHAL resolves at once with
+        /// the actor held at 1 HP. When a rule fires, the actor stays up (at 1 HP plus whatever the rules heal); when none
+        /// does, HP goes back to 0. Packs (bodies) and the dev keep-going mode are left alone.
+        /// </summary>
+        public static void OnLethal(Character c, int before)
+        {
+            if ((c is Enemy pack && pack.IsPack) || RPGGame.Tuning.DeveloperSimMode.ContinuePastZeroHp
+                || !InFight(c) || !Listens(c, Lethal))
+                return;
+            c.CurrentHealth = 1;
+            long fired = RuleEngine.FireCount;
+            HeroEventHub.Raise(c, Lethal, null, before, isolated: true);
+            if (RuleEngine.FireCount == fired && c.CurrentHealth <= 1)
+                c.CurrentHealth = 0;
         }
 
         /// <summary>An attack by <paramref name="source"/> missed <paramref name="target"/>: ONDODGE for the target.</summary>

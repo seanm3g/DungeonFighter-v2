@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using RPGGame.Combat.Events;
 
 namespace RPGGame.Combat
@@ -80,6 +81,56 @@ namespace RPGGame.Combat
             return gained;
         }
 
+        /// <summary>
+        /// Takes <paramref name="status"/> on <paramref name="t"/> back to its level at this snapshot (StatusGuard: an
+        /// IMMUNE / resist cancel or a CONVERT, 2026-11-28).
+        /// </summary>
+        public void Revert(Actor t, string status)
+        {
+            static void Drop(int excess, Func<int> pending, System.Action<int> setPending, Func<int> intensity, System.Action<int> setIntensity)
+            {
+                if (excess <= 0)
+                    return;
+                int fromPending = Math.Min(excess, pending());
+                setPending(pending() - fromPending);
+                setIntensity(Math.Max(0, intensity() - (excess - fromPending)));
+            }
+            var c = t as Character;
+            switch (status)
+            {
+                case "poison": t.PoisonPercentOfMaxHealth = _poison; break;
+                case "burn":
+                    Drop(t.BurnIntensity + t.PendingBurnFromHits - _burn, () => t.PendingBurnFromHits, v => t.PendingBurnFromHits = v,
+                        () => t.BurnIntensity, v => t.BurnIntensity = v);
+                    break;
+                case "acid":
+                    Drop(t.AcidIntensity + t.PendingAcidFromHits - _acid, () => t.PendingAcidFromHits, v => t.PendingAcidFromHits = v,
+                        () => t.AcidIntensity, v => t.AcidIntensity = v);
+                    break;
+                case "bleed":
+                    Drop(t.BleedIntensity + t.PendingBleedFromHits - _bleed, () => t.PendingBleedFromHits, v => t.PendingBleedFromHits = v,
+                        () => t.BleedIntensity, v => t.BleedIntensity = v);
+                    break;
+                case "stun": t.StunTurnsRemaining = _stun; t.IsStunned = _stun > 0; break;
+                case "weaken": t.WeakenTurns = _weaken; t.IsWeakened = _weaken > 0; break;
+                case "slow":
+                    if (c != null)
+                    {
+                        c.Effects.SlowTurns = _slowTurns;
+                        c.Effects.SlowMultiplier = _slowMult;
+                    }
+                    break;
+                case "expose": t.ExposeStacks = _expose > 0 ? _expose : null; t.ExposeArmorStrip = _exposeStrip; break;
+                case "mark": t.MarkTurns = _mark; t.IsMarked = _mark > 0; break;
+                case "confusion": t.ConfusionTurns = _confusion; t.IsConfused = _confusion > 0; break;
+                case "silence": t.SilenceTurns = _silence; t.IsSilenced = _silence > 0; break;
+                case "statdrain": t.StatDrainStacks = _statDrain > 0 ? _statDrain : null; break;
+                case "brittle": TempoStatuses.Spend(t, "brittle", TempoStatuses.Brittle(t) - _brittle); break;
+                case "stagger": TempoStatuses.Spend(t, "stagger", TempoStatuses.Stagger(t) - _stagger); break;
+                case "rattle": TempoStatuses.Spend(t, "rattle", TempoStatuses.Rattle(t) - _rattle); break;
+            }
+        }
+
         /// <summary>Publishes one StatusEffectApplied per gained status (source applied it to target). Returns them.</summary>
         public List<string> PublishGained(Actor source, Actor target, Action? action)
         {
@@ -87,6 +138,8 @@ namespace RPGGame.Combat
                 _openFor = null;
             var gained = Gained(target);
             if (ReferenceEquals(source, target)) return gained;
+            // IMMUNE / resist cancel and CONVERT replace (2026-11-28) before anything hears the statuses land.
+            gained = StatusGuard.Filter(source, target, gained, this);
             RPGGame.Combat.Events.HeroEventHub.OnStatusesApplied(source, target, gained);
             foreach (var status in gained)
             {
