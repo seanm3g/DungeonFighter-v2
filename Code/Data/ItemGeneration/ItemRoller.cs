@@ -625,7 +625,7 @@ namespace RPGGame.Data.ItemGeneration
 
             private bool FamilyAllowed(ItemModFamily f)
             {
-                if (_usedFamilies.Contains(f.Family) || !f.AllowsSlot(_slot))
+                if (_usedFamilies.Contains(f.Family) || !f.AllowsSlot(_slot) || !f.AllowsMaterial(_item.Material))
                     return false;
                 switch (f.Kind?.ToLowerInvariant())
                 {

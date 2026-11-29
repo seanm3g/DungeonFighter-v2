@@ -1,0 +1,2402 @@
+{
+  "_doc": "Ground-up gear lines, added to GameData/ItemMods.json while the set is active (Scripts/build-groundup-set.py).",
+  "families": [
+    {
+      "family": "Etched Bone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Bone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "wrath"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Bone",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bone"
+      ]
+    },
+    {
+      "family": "Bound Bone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Bone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "wrath"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Bone",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bone"
+      ]
+    },
+    {
+      "family": "Forged Bone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Bone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "wrath"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Bone",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bone"
+      ]
+    },
+    {
+      "family": "Runed Bone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Bone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "wrath"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Bone",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bone"
+      ]
+    },
+    {
+      "family": "Wrought Bone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Bone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "wrath"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Bone",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bone"
+      ]
+    },
+    {
+      "family": "Etched Iron",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Iron",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "executioner"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Iron",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Iron"
+      ]
+    },
+    {
+      "family": "Bound Iron",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Iron",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "executioner"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Iron",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Iron"
+      ]
+    },
+    {
+      "family": "Forged Iron",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Iron",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "executioner"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Iron",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Iron"
+      ]
+    },
+    {
+      "family": "Runed Iron",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Iron",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "executioner"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Iron",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Iron"
+      ]
+    },
+    {
+      "family": "Wrought Iron",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Iron",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "executioner"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Iron",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Iron"
+      ]
+    },
+    {
+      "family": "Etched Steel",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Steel",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "victor"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Steel",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Steel"
+      ]
+    },
+    {
+      "family": "Bound Steel",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Steel",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "victor"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Steel",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Steel"
+      ]
+    },
+    {
+      "family": "Forged Steel",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Steel",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "victor"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Steel",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Steel"
+      ]
+    },
+    {
+      "family": "Runed Steel",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Steel",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "victor"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Steel",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Steel"
+      ]
+    },
+    {
+      "family": "Wrought Steel",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Steel",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "barbarian",
+        "victor"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Steel",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Steel"
+      ]
+    },
+    {
+      "family": "Etched Bronze",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Bronze",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "cadence"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Bronze",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bronze"
+      ]
+    },
+    {
+      "family": "Bound Bronze",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Bronze",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "cadence"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Bronze",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bronze"
+      ]
+    },
+    {
+      "family": "Forged Bronze",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Bronze",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "cadence"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Bronze",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bronze"
+      ]
+    },
+    {
+      "family": "Runed Bronze",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Bronze",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "cadence"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Bronze",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bronze"
+      ]
+    },
+    {
+      "family": "Wrought Bronze",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Bronze",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "cadence"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Bronze",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Bronze"
+      ]
+    },
+    {
+      "family": "Etched Gold",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Gold",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "bulwark"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Gold",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Gold"
+      ]
+    },
+    {
+      "family": "Bound Gold",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Gold",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "bulwark"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Gold",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Gold"
+      ]
+    },
+    {
+      "family": "Forged Gold",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Gold",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "bulwark"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Gold",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Gold"
+      ]
+    },
+    {
+      "family": "Runed Gold",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Gold",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "bulwark"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Gold",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Gold"
+      ]
+    },
+    {
+      "family": "Wrought Gold",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Gold",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "bulwark"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Gold",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Gold"
+      ]
+    },
+    {
+      "family": "Etched Mithril",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Mithril",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "flow"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Mithril",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Mithril"
+      ]
+    },
+    {
+      "family": "Bound Mithril",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Mithril",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "flow"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Mithril",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Mithril"
+      ]
+    },
+    {
+      "family": "Forged Mithril",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Mithril",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "flow"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Mithril",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Mithril"
+      ]
+    },
+    {
+      "family": "Runed Mithril",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Mithril",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "flow"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Mithril",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Mithril"
+      ]
+    },
+    {
+      "family": "Wrought Mithril",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Mithril",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "warrior",
+        "flow"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Mithril",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Mithril"
+      ]
+    },
+    {
+      "family": "Etched Glass",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Glass",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "precision"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Glass",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Glass"
+      ]
+    },
+    {
+      "family": "Bound Glass",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Glass",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "precision"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Glass",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Glass"
+      ]
+    },
+    {
+      "family": "Forged Glass",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Glass",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "precision"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Glass",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Glass"
+      ]
+    },
+    {
+      "family": "Runed Glass",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Glass",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "precision"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Glass",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Glass"
+      ]
+    },
+    {
+      "family": "Wrought Glass",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Glass",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "precision"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Glass",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Glass"
+      ]
+    },
+    {
+      "family": "Etched Shadow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Shadow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "shade"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Shadow",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Shadow"
+      ]
+    },
+    {
+      "family": "Bound Shadow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Shadow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "shade"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Shadow",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Shadow"
+      ]
+    },
+    {
+      "family": "Forged Shadow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Shadow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "shade"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Shadow",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Shadow"
+      ]
+    },
+    {
+      "family": "Runed Shadow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Shadow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "shade"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Shadow",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Shadow"
+      ]
+    },
+    {
+      "family": "Wrought Shadow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Shadow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "shade"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Shadow",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Shadow"
+      ]
+    },
+    {
+      "family": "Etched Obsidian",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Obsidian",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "bounty"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Obsidian",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Obsidian"
+      ]
+    },
+    {
+      "family": "Bound Obsidian",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Obsidian",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "bounty"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Obsidian",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Obsidian"
+      ]
+    },
+    {
+      "family": "Forged Obsidian",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Obsidian",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "bounty"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Obsidian",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Obsidian"
+      ]
+    },
+    {
+      "family": "Runed Obsidian",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Obsidian",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "bounty"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Obsidian",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Obsidian"
+      ]
+    },
+    {
+      "family": "Wrought Obsidian",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Obsidian",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "rogue",
+        "bounty"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Obsidian",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Obsidian"
+      ]
+    },
+    {
+      "family": "Etched Willow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Willow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "weave"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Willow",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Willow"
+      ]
+    },
+    {
+      "family": "Bound Willow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Willow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "weave"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Willow",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Willow"
+      ]
+    },
+    {
+      "family": "Forged Willow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Willow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "weave"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Willow",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Willow"
+      ]
+    },
+    {
+      "family": "Runed Willow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Willow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "weave"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Willow",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Willow"
+      ]
+    },
+    {
+      "family": "Wrought Willow",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Willow",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "weave"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Willow",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Willow"
+      ]
+    },
+    {
+      "family": "Etched Silver",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Silver",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "lens"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Silver",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Silver"
+      ]
+    },
+    {
+      "family": "Bound Silver",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Silver",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "lens"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Silver",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Silver"
+      ]
+    },
+    {
+      "family": "Forged Silver",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Silver",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "lens"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Silver",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Silver"
+      ]
+    },
+    {
+      "family": "Runed Silver",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Silver",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "lens"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Silver",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Silver"
+      ]
+    },
+    {
+      "family": "Wrought Silver",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Silver",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "lens"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Silver",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Silver"
+      ]
+    },
+    {
+      "family": "Etched Crystal",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Crystal",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "sigil"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Crystal",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Crystal"
+      ]
+    },
+    {
+      "family": "Bound Crystal",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Crystal",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "sigil"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Crystal",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Crystal"
+      ]
+    },
+    {
+      "family": "Forged Crystal",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Crystal",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "sigil"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Crystal",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Crystal"
+      ]
+    },
+    {
+      "family": "Runed Crystal",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Runed Crystal",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "sigil"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Runed Crystal",
+          "min": 1,
+          "max": 1,
+          "level": 40,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Crystal"
+      ]
+    },
+    {
+      "family": "Wrought Crystal",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Wrought Crystal",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wizard",
+        "sigil"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Wrought Crystal",
+          "min": 1,
+          "max": 1,
+          "level": 60,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Crystal"
+      ]
+    },
+    {
+      "family": "Steady",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Steady",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Steady",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Deep",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Deep",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Deep",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Last Breath",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Last Breath",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Last Breath",
+          "min": 1,
+          "max": 1,
+          "level": 25,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Unwavering",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Unwavering",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Unwavering",
+          "min": 1,
+          "max": 1,
+          "level": 25,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "of Long Reach",
+      "pool": "mechanic",
+      "affix": "suffix",
+      "kind": "mod",
+      "template": "of Long Reach",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "of Long Reach",
+          "min": 1,
+          "max": 1,
+          "level": 50,
+          "weight": 100
+        }
+      ],
+      "suffixKind": "rare"
+    },
+    {
+      "family": "Tactician's",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Tactician's",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "chain"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Tactician's",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Vampiric (ground-up)",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Vampiric (ground-up)",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Vampiric (ground-up)",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Thorned (ground-up)",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Thorned (ground-up)",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Thorned (ground-up)",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Opportunist",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Opportunist",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Opportunist",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Headsman's (ground-up)",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Headsman's (ground-up)",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Headsman's (ground-up)",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Lucky",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Lucky",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Lucky",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Plunderer's",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Plunderer's",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Plunderer's",
+          "min": 1,
+          "max": 1,
+          "level": 25,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Explorer's",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Explorer's",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Explorer's",
+          "min": 1,
+          "max": 1,
+          "level": 10,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Warded",
+      "pool": "mechanic",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Warded",
+      "weight": 2.0,
+      "tags": [
+        "rule",
+        "bridge"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Warded",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ]
+    },
+    {
+      "family": "Etched Stone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Stone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "stone"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Stone",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Stone"
+      ]
+    },
+    {
+      "family": "Bound Stone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Stone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "stone"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Stone",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Stone"
+      ]
+    },
+    {
+      "family": "Forged Stone",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Stone",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "stone"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Stone",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Stone"
+      ]
+    },
+    {
+      "family": "Etched Unknown",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Unknown",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "unknown"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Unknown",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Unknown"
+      ]
+    },
+    {
+      "family": "Bound Unknown",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Unknown",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "unknown"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Unknown",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Unknown"
+      ]
+    },
+    {
+      "family": "Forged Unknown",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Unknown",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "unknown"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Unknown",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Unknown"
+      ]
+    },
+    {
+      "family": "Etched Strange",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Strange",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "strange"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Strange",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Strange"
+      ]
+    },
+    {
+      "family": "Bound Strange",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Strange",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "strange"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Strange",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Strange"
+      ]
+    },
+    {
+      "family": "Forged Strange",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Strange",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "strange"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Strange",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Strange"
+      ]
+    },
+    {
+      "family": "Etched Celestial",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Celestial",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "celestial"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Celestial",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Celestial"
+      ]
+    },
+    {
+      "family": "Bound Celestial",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Celestial",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "celestial"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Celestial",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Celestial"
+      ]
+    },
+    {
+      "family": "Forged Celestial",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Celestial",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "celestial"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Celestial",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Celestial"
+      ]
+    },
+    {
+      "family": "Etched Wood",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Wood",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wood"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Wood",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Wood"
+      ]
+    },
+    {
+      "family": "Bound Wood",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Wood",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wood"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Wood",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Wood"
+      ]
+    },
+    {
+      "family": "Forged Wood",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Wood",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "wood"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Wood",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Wood"
+      ]
+    },
+    {
+      "family": "Etched Cloth",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Etched Cloth",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "cloth"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Etched Cloth",
+          "min": 1,
+          "max": 1,
+          "level": 1,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Cloth"
+      ]
+    },
+    {
+      "family": "Bound Cloth",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Bound Cloth",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "cloth"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Bound Cloth",
+          "min": 1,
+          "max": 1,
+          "level": 8,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Cloth"
+      ]
+    },
+    {
+      "family": "Forged Cloth",
+      "pool": "material",
+      "affix": "prefix",
+      "kind": "mod",
+      "template": "Forged Cloth",
+      "weight": 3.0,
+      "tags": [
+        "rule",
+        "material",
+        "cloth"
+      ],
+      "integer": true,
+      "tiers": [
+        {
+          "keyword": "Forged Cloth",
+          "min": 1,
+          "max": 1,
+          "level": 20,
+          "weight": 100
+        }
+      ],
+      "materials": [
+        "Cloth"
+      ]
+    }
+  ]
+}

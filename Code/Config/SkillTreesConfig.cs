@@ -192,8 +192,10 @@ namespace RPGGame
 
         public static SkillTreesConfig? TryLoadFromGameDataFile(string? fileName = null)
         {
+            // An active card set may bring its own trees (CardSets/<id>/SkillTrees.json, the ground-up set 2026-11-29).
+            string? path = fileName == null ? RPGGame.Data.CardSet.FilePath(GameConstants.SkillTreesJson) : null;
             fileName ??= GameConstants.SkillTreesJson;
-            string? path = JsonLoader.FindGameDataFile(fileName);
+            path ??= JsonLoader.FindGameDataFile(fileName);
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
                 return null;
             try

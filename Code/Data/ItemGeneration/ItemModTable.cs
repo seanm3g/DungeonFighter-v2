@@ -112,6 +112,14 @@ namespace RPGGame.Data.ItemGeneration
 
         [JsonPropertyName("tiers")] public List<ItemModTier> Tiers { get; set; } = new();
 
+        /// <summary>Materials this family rolls on (null / empty = any). Material lines (2026-11-29): a Bone family's lines are
+        /// written on ONMATERIAL for Bone's trigger.</summary>
+        [JsonPropertyName("materials")] public List<string>? Materials { get; set; }
+
+        public bool AllowsMaterial(string? material) =>
+            Materials == null || Materials.Count == 0
+            || Materials.Any(m => string.Equals(m, material?.Trim(), StringComparison.OrdinalIgnoreCase));
+
         public bool AllowsSlot(string slot) =>
             Slots == null || Slots.Count == 0 || Slots.Any(s => string.Equals(s, slot, StringComparison.OrdinalIgnoreCase));
     }
