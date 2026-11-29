@@ -155,7 +155,7 @@ namespace RPGGame
             if (string.IsNullOrWhiteSpace(store))
                 return null;
             if (FullestStore.IsToken(store))
-                return FullestStore.GetKeyword(hero);
+                return RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn ? FullestStore.GetKeyword(hero) : FullestStore.GetResource(hero);
             return Stores.TryGet(store, out var def) ? def.Id : null;
         }
 

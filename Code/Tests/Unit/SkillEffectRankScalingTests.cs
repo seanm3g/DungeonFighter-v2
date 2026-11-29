@@ -143,8 +143,8 @@ namespace RPGGame.Tests.Unit
             var fury = MakeHero("Fury1", WeaponType.Mace);
             SetRank(fury, "b-empty", 1);
             var rule = CrossWires.LearnedNodeRules(fury).Where(x => x.Node.Id == "b-empty").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.When == "ONCOMBOEND" && rule.Verb == "ADD" && rule.Store == "RAGE",
-                "Empty Fury: a combo end mints RAGE", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(rule != null && rule.When == "ONCOMBOEND" && rule.Verb == "COUNTAS" && rule.Store == "ONTAKEHIT",
+                "Empty Fury: a long combo's end also counts as the Bone trigger (2026-11-29)", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var r1 = MakeHero("Chaos1", WeaponType.Wand);
             int filled = FillStrip(r1);

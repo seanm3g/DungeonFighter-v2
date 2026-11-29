@@ -19,9 +19,15 @@ Balance numbers are out of scope; this is about where things go.
 
 ## 1. The 12 archetypes
 
-Each class has three archetypes, one per material: the material's currency is the archetype's currency, and its earn
-event is the archetype's heartbeat. That is already the shape of the class trees (one branch per material, §2) and of
-the material sets, so cards, items, sets and nodes all meet on the same 12 identities.
+Each class has three archetypes, one per material. The material's event is the archetype's **heartbeat**: gear of that
+material fires on it (`ONMATERIAL`: a Bone piece's lines fire when you take a hit) and the class tree's branch for that
+material reads it. That is already the shape of the class trees (one branch per material, §2), so cards, items and nodes
+all meet on the same 12 identities.
+
+**Currencies are off (2026-11-29).** The material currencies (RAGE, GRAZE, ...) are decoupled from materials and switched
+off (`combat.materialCurrencies`); a heartbeat no longer mints anything. The "currency" rows below name the old currency
+for reference; the **Coin** hook (§4) is dormant until currencies return as their own system. Tallies of the heartbeat
+(`COUNT:ONTAKEHIT`) do what reading a currency used to.
 
 An archetype is defined by: **heartbeat** (the event it lives on), **currency**, **home hooks** (§4), **signature
 statuses and stores**, **loop** (how it builds and pays), **verbs it owns**, **its weakness** (what counters it), and

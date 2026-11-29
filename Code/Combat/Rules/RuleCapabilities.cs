@@ -87,6 +87,7 @@ namespace RPGGame.Combat.Rules
             ("AMOUNT / AMOUNTPCT", "the event's amount (damage dealt or taken, HP healed, units) / as % of your max HP"),
             ("DEALT / TAKEN", "damage you dealt / took in this event (0 when it is the other kind)"),
             ("HIT", "the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN"),
+            ("COUNT:event", "times that event fired for you this fight (`IF COUNT:ONTAKEHIT>=3`, `PER COUNT:ONCOMBO`)"),
             ("LEVEL", "your level"),
             ("HITS / CRITS / MISSES / HITSTAKEN / DEALTSUM / TAKENSUM", "this fight's tallies: hits you landed, crits, misses, hits taken, damage dealt and taken by hits"),
             ("KILLS", "kills this dungeon"),
@@ -130,6 +131,9 @@ namespace RPGGame.Combat.Rules
         public static bool EventReachable(RuleOwnerKind owner, string when)
         {
             string token = TriggerEvents.TryGet(when, out var def) ? def.Token : (when ?? "").Split(':')[0].ToUpperInvariant();
+            // ONMATERIAL needs a material: worn pieces and skill nodes in a material branch (2026-11-29).
+            if (token == MaterialTrigger.Token)
+                return owner is RuleOwnerKind.Item or RuleOwnerKind.Skill;
             return owner switch
             {
                 RuleOwnerKind.Action => !CardUnreachableEvents.Contains(token, StringComparer.OrdinalIgnoreCase),

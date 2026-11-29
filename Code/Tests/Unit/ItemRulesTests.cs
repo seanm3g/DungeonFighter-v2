@@ -220,10 +220,10 @@ namespace RPGGame.Tests.Unit
             hero.Progression.LearnedSkillRanks["z-th-crystal"] = 1;
             var foe = new Character("OverloadFoe", 5);
             HeroEventHub.SetTarget(hero, foe);
-            MaterialSetController.MintKeyword(hero, "CONTACT", 9, "test");
-            TestBase.AssertEqual(0, foe.BurnIntensity, "below the cap: nothing", ref _run, ref _passed, ref _failed);
-            MaterialSetController.MintKeyword(hero, "CONTACT", 2, "test");
-            TestBase.AssertEqual(3, foe.BurnIntensity, "CONTACT fills: 3 Burn on the target", ref _run, ref _passed, ref _failed);
+            // 2026-11-29: Overload was ONSTOREFULL:CONTACT -> APPLY burn 3; now every fifth connect.
+            var overload = CrossWires.Active(hero).FirstOrDefault(r => r.Verb == "APPLY" && r.Store == "burn");
+            TestBase.AssertTrue(overload != null && overload.When == "ONCONNECT" && overload.Every == 5 && overload.Amount == 3,
+                "Overload: every fifth connect puts 3 Burn on the target", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestDataRulesParse()

@@ -215,6 +215,9 @@ namespace RPGGame.Combat.Rules
             return null;
         }
 
+        /// <summary>A copy of <paramref name="r"/> on another event (ONMATERIAL binding).</summary>
+        public static CrossWireRule WithWhen(CrossWireRule r, string when) => Copy(r, when: when);
+
         private static CrossWireRule Copy(CrossWireRule r, string? when = null, string? store = null, string? verb = null,
             string? scope = null, double? amount = null, bool dropConditions = false, bool dropGates = false)
         {

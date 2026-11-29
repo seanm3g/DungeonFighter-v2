@@ -59,6 +59,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONTICKTAKEN | Defense | each time a poison, burn, acid or bleed on you ticks | no |
 | ONDUNGEONSTART | Time | when you enter a dungeon, before its first room | no |
 | ONDUNGEONCLEAR | Time | when you clear a dungeon, before its rewards | no |
+| ONMATERIAL | Hit | the trigger of the piece's material (Bone: take a hit, Glass: crit, Willow: combo); on a skill node its branch's material | no |
 | ONDEATH | Defense | when you die (after cheat-death rules fail; a rule here never saves you) | no |
 | ONLEVELUP | Time | each level you gain (the amount is the new level) | no |
 
@@ -128,6 +129,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | AMOUNT / AMOUNTPCT | the event's amount (damage dealt or taken, HP healed, units) / as % of your max HP |
 | DEALT / TAKEN | damage you dealt / took in this event (0 when it is the other kind) |
 | HIT | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
+| COUNT:event | times that event fired for you this fight (`IF COUNT:ONTAKEHIT>=3`, `PER COUNT:ONCOMBO`) |
 | LEVEL | your level |
 | HITS / CRITS / MISSES / HITSTAKEN / DEALTSUM / TAKENSUM | this fight's tallies: hits you landed, crits, misses, hits taken, damage dealt and taken by hits |
 | KILLS | kills this dungeon |

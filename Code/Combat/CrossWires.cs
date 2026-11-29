@@ -231,6 +231,8 @@ namespace RPGGame
 
         /// <summary>Self key prefix for a skill node's effective rank: <c>RANK:node_id</c> (worn RANK modifiers included).</summary>
         public const string RankKeyPrefix = "RANK:";
+        /// <summary>Self key prefix for an event tally: <c>COUNT:ONTAKEHIT</c> = times that event fired for you this fight (2026-11-29).</summary>
+        public const string CountKeyPrefix = "COUNT:";
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
         private static readonly Regex Compare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
@@ -1207,6 +1209,9 @@ namespace RPGGame
             // RANK:node_id keeps the node id's spelling.
             if (up.StartsWith(RankKeyPrefix, StringComparison.Ordinal) && raw.Length > RankKeyPrefix.Length)
                 return RankKeyPrefix + raw[RankKeyPrefix.Length..];
+            // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT).
+            if (up.StartsWith(CountKeyPrefix, StringComparison.Ordinal) && raw.Length > CountKeyPrefix.Length)
+                return CountKeyPrefix + (TriggerEvents.TryGet(raw[CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CountKeyPrefix.Length..]);
             return SelfKeys.Contains(up) ? up : raw;
         }
 
@@ -1552,6 +1557,7 @@ namespace RPGGame
         /// <summary>Hub events (ONCASH, ONBEAT, ONSTATUSAPPLY, ONSTOREFULL, ONSELFCOST, ONENEMYACT).</summary>
         public static void OnHub(Character hero, string token, string? arg, int amount)
         {
+            Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
             string name = arg == null ? token : token + ":" + arg;
             var matched = RuleBook.For(hero).Where(e => !e.Rule.IsPassive && HeroEventHub.Matches(e.Rule.When, token, arg)).ToList();
             foreach (var entry in RuleEngine.InOrder(matched))
@@ -1568,6 +1574,11 @@ namespace RPGGame
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero)
                 && evt.Type is CombatEventType.ActionHit or CombatEventType.ActionMiss or CombatEventType.ActionCritical)
                 _lastRolls.GetOrCreateValue(hero).Value = Math.Max(0, evt.NaturalRollValue);
+            // COUNT:event tallies (2026-11-29): only for books that read one.
+            if (RuleBook.HasCount(hero))
+                foreach (var def in TriggerEvents.All)
+                    if (def.Emitted && whenMatches(def.Token))
+                        Tallies.Count(hero, CrossWireRule.CountKeyPrefix + def.Token);
             // Fight tallies (2026-11-29).
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero))
             {
@@ -2150,6 +2161,8 @@ namespace RPGGame
         {
             if (key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal))
                 return EffectiveSkillRank(hero, key[CrossWireRule.RankKeyPrefix.Length..]);
+            if (key.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal))
+                return Tallies.Get(hero, key);
             return SelfKeyValue(hero, key, eventAmount, evt, action);
         }
 
@@ -2224,7 +2237,7 @@ namespace RPGGame
             "MAXHP" => hero.GetEffectiveMaxHealth(),
             "ARMOR" => hero.GetTotalArmor(),
             "FIND" => hero.Equipment.GetMagicFind(hero),
-            "DEPTH" or "ROOMS" or "ROOMSLEFT" or "CLEARED" or "DLEVEL" => DungeonContext.Key(key),
+            "DEPTH" or "ROOMS" or "ROOMSLEFT" or "CLEARED" or "DLEVEL" => DungeonContext.Key(hero, key),
             "HP" => HealthPercent(hero),
             "MISSINGHP" => ItemTriggerMagnitude.MissingHealthPercent(hero),
             // On ComboEnded the hero's step is already 0: read the step the chain reached.
@@ -2241,7 +2254,9 @@ namespace RPGGame
             "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
             "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
             // Units in your fullest material store (2026-11-27, CONVERT: one card that scales with whichever set you wear).
-            "FULLEST" => FullestStore.GetBuild(hero) is { } fb ? hero.Effects.GetMaterialKeyword(fb.Keyword) : 0,
+            "FULLEST" => MaterialTrigger.CurrenciesOn
+                ? FullestStore.GetBuild(hero) is { } fb ? hero.Effects.GetMaterialKeyword(fb.Keyword) : 0
+                : FullestStore.GetResource(hero) is { } fr ? Stores.Get(hero, fr) : 0,
             "TURN" => HeroEventHub.FightTurns(hero),
             "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
             "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),
@@ -2315,11 +2330,11 @@ namespace RPGGame
                 case "prefix":
                     return target is Enemy e && e.PrefixTags.Any(t => string.Equals(t, c.Key, StringComparison.OrdinalIgnoreCase));
                 case "room":
-                    return DungeonContext.RoomIs(c.Key);
+                    return DungeonContext.RoomIs(hero, c.Key);
                 case "dungeon":
-                    return DungeonContext.DungeonIs(c.Key);
+                    return DungeonContext.DungeonIs(hero, c.Key);
                 case "region":
-                    return DungeonContext.RegionIs(c.Key);
+                    return DungeonContext.RegionIs(hero, c.Key);
                 case "foe":
                 {
                     double v = target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, c.Key, 0, null, null) : 0;
@@ -2968,10 +2983,10 @@ namespace RPGGame
             {
                 case "NEXTROOM":
                     return rule.Store == "enemies"
-                        ? DungeonContext.RemoveNextRoomEnemies((int)Math.Round(rule.Amount))
-                        : DungeonContext.SetNextRoomAffix(rule.Store["affix:".Length..]);
+                        ? holder is Character nh && DungeonContext.RemoveNextRoomEnemies(nh, (int)Math.Round(rule.Amount))
+                        : holder is Character na && DungeonContext.SetNextRoomAffix(na, rule.Store["affix:".Length..]);
                 case "SKIPROOM":
-                    return DungeonContext.Skip((int)Math.Round(rule.Amount));
+                    return holder is Character ns && DungeonContext.Skip(ns, (int)Math.Round(rule.Amount));
             }
             bool foe = rule.Store.StartsWith("FOE:", StringComparison.Ordinal);
             string who = foe ? rule.Store[4..] : rule.Store;

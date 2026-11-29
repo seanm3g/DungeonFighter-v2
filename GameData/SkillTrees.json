@@ -164,7 +164,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCOMBOEND IF STEP>=3 -> ADD RAGE 1 PER EXTRASLOTS"
+          "crossWire": "ONCOMBOEND IF STEP>=3 -> COUNTAS ONTAKEHIT"
         },
         {
           "id": "b-scar",
@@ -212,7 +212,7 @@
           "power": 1.0,
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCRITICAL IF WEAPON mace -> HEAL 5; ONCRITICAL IF WEAPON mace -> ADD RAGE 1; ONSELFCOST -> ADD RAGE 1",
+          "crossWire": "ONCRITICAL IF WEAPON mace -> HEAL 5; ONCRITICAL IF WEAPON mace -> COUNTAS ONTAKEHIT; ONSELFCOST -> GRANT DAMAGE 10% FOR rolls 1",
           "excludes": [
             "b-trance"
           ]
@@ -231,7 +231,7 @@
           "payoff": "RAGE pays twice.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:RAGE -> GRANT DAMAGE 3% FOR rolls 1 PER SPENT; ONCASH:RAGE -> HEAL 0.3 PER SPENT"
+          "crossWire": "ONTAKEHIT -> GRANT DAMAGE 3% FOR rolls 1; ONTAKEHIT -> HEAL 0.3"
         },
         {
           "id": "b-sink-bone",
@@ -297,7 +297,7 @@
           "payoff": "Your materials are your strength.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONFIRSTHIT -> ADD RAGE 0.5 PER WORN barbarian"
+          "crossWire": "ONFIRSTHIT -> COUNTAS ONTAKEHIT"
         },
         {
           "name": "Gut Instinct",
@@ -418,7 +418,7 @@
           "payoff": "Pain becomes execution.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:RAGE -> ADD CRISIS 50%",
+          "crossWire": "ONTAKEHIT -> COUNTAS ONHEALTHTHRESHOLD",
           "sharedWith": []
         },
         {
@@ -434,7 +434,7 @@
           "payoff": "Victory restores your guard.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:TRIUMPH -> ADD harden 1",
+          "crossWire": "ONCOMBOEND -> ADD harden 1",
           "sharedWith": []
         },
         {
@@ -450,7 +450,7 @@
           "payoff": "Executions feed triumph.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONKILL IF CRISIS>=1 -> ADD TRIUMPH 2",
+          "crossWire": "ONKILL IF COUNT:ONHEALTHTHRESHOLD>=1 -> COUNTAS ONCOMBOEND",
           "sharedWith": []
         },
         {
@@ -483,7 +483,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:GRAZE -> ADD RAGE 50%",
+          "crossWire": "ONCRITICAL -> COUNTAS ONTAKEHIT",
           "excludes": [
             "b-gut",
             "b-xr-wizard"
@@ -503,7 +503,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:CHAIN -> ADD harden 1",
+          "crossWire": "ONCOMBO EVERY 3 -> ADD harden 1",
           "excludes": [
             "b-gut",
             "b-xr-rogue"
@@ -522,7 +522,7 @@
           "payoff": "Winning keeps you standing.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONSTOREFULL:TRIUMPH -> HEAL 10",
+          "crossWire": "ONCOMBOEND EVERY 2 -> HEAL 10",
           "family": "threshold",
           "sharedWith": [],
           "excludes": [
@@ -913,7 +913,7 @@
           "payoff": "BEAT becomes tempo.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:BEAT -> GRANT DAMAGE 3% FOR rolls 1 PER SPENT IFTAG swift",
+          "crossWire": "ONTURN -> GRANT DAMAGE 3% FOR rolls 1 IFTAG swift",
           "excludes": [
             "w-hymn"
           ]
@@ -1002,7 +1002,7 @@
           "payoff": "Your materials are your speed.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONFIRSTHIT -> ADD BEAT 0.5 PER WORN warrior"
+          "crossWire": "ONFIRSTHIT -> COUNTAS ONTURN"
         },
         {
           "name": "Steady March",
@@ -1054,7 +1054,7 @@
           "payoff": "STREAK becomes power.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:STREAK -> ADD focus 0.34 PER SPENT",
+          "crossWire": "ONCONSECUTIVEATTACK EVERY 3 -> ADD focus 1",
           "excludes": [
             "w-cutting"
           ]
@@ -1120,7 +1120,7 @@
           "payoff": "Their slowness becomes your flow.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:DRAG -> ADD STREAK 50%",
+          "crossWire": "ONSLOW -> COUNTAS ONCONSECUTIVEATTACK",
           "sharedWith": []
         },
         {
@@ -1136,7 +1136,7 @@
           "payoff": "Long streaks keep time.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCONSECUTIVEATTACK IF STREAK>=5 -> ADD BEAT 1",
+          "crossWire": "ONCONSECUTIVEATTACK IF COUNT:ONCONSECUTIVEATTACK>=5 -> COUNTAS ONTURN",
           "sharedWith": []
         },
         {
@@ -1169,7 +1169,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:SWING -> ADD STREAK 50%",
+          "crossWire": "ONATTACK -> COUNTAS ONCONSECUTIVEATTACK",
           "excludes": [
             "w-march",
             "w-xr-wizard"
@@ -1189,7 +1189,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:LENS -> ADD haste 1",
+          "crossWire": "ONFOCUS EVERY 3 -> ADD haste 1",
           "excludes": [
             "w-march",
             "w-xr-rogue"
@@ -1208,7 +1208,7 @@
           "payoff": "The drum peaks, you lock in.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONSTOREFULL:BEAT -> ADD focus 2",
+          "crossWire": "ONTURN EVERY 5 -> ADD focus 2",
           "family": "threshold",
           "sharedWith": []
         },
@@ -1580,7 +1580,7 @@
           "payoff": "GRAZE cracks armor.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCASH:GRAZE -> APPLY expose 0.34 PER SPENT",
+          "crossWire": "ONCRITICAL EVERY 3 -> APPLY expose 1",
           "excludes": [
             "r-cannon"
           ]
@@ -1650,7 +1650,7 @@
           "payoff": "Your materials are your precision.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONFIRSTHIT -> ADD GRAZE 0.5 PER WORN rogue"
+          "crossWire": "ONFIRSTHIT -> COUNTAS ONCRITICAL"
         },
         {
           "id": "r-synth",
@@ -1833,7 +1833,7 @@
           "payoff": "Nicks set up the kill.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:GRAZE -> APPLY mark 1",
+          "crossWire": "ONCRITICAL EVERY 3 -> APPLY mark 1",
           "sharedWith": []
         },
         {
@@ -1849,7 +1849,7 @@
           "payoff": "Trophies refund the setup.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONKILL IF TARGET mark -> ADD GRAZE 3",
+          "crossWire": "ONKILL IF TARGET mark -> COUNTAS ONCRITICAL",
           "sharedWith": []
         },
         {
@@ -1898,7 +1898,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:TRIUMPH -> ADD GRAZE 50%",
+          "crossWire": "ONCOMBOEND -> COUNTAS ONCRITICAL",
           "excludes": [
             "r-synth",
             "r-xr-wizard"
@@ -1918,7 +1918,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:CONTACT -> APPLY mark 1",
+          "crossWire": "ONCONNECT EVERY 3 -> APPLY mark 1",
           "excludes": [
             "r-synth",
             "r-xr-barbarian"
@@ -2305,7 +2305,7 @@
           "payoff": "CHAIN becomes AMP.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "WHILE IF ACTION WILLOW_LASH -> AMP 3% PER CHAIN"
+          "crossWire": "WHILE IF ACTION WILLOW_LASH -> AMP 3% PER COUNT:ONCOMBO"
         },
         {
           "id": "z-sink-willow",
@@ -2375,7 +2375,7 @@
           "payoff": "LENS becomes Focus.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "WHILE IF ACTION REFRACT -> DAMAGE 3% PER LENS"
+          "crossWire": "WHILE IF ACTION REFRACT -> DAMAGE 3% PER COUNT:ONFOCUS"
         },
         {
           "id": "z-sink-silver",
@@ -2407,7 +2407,7 @@
           "payoff": "Your materials are your mind.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONFIRSTHIT -> ADD CHAIN 0.5 PER WORN wizard"
+          "crossWire": "ONFIRSTHIT -> COUNTAS ONCOMBO"
         },
         {
           "name": "Arcane Weave",
@@ -2459,7 +2459,7 @@
           "power": 1.0,
           "requires": [],
           "sharedWith": [],
-          "crossWire": "ONCRITICAL IF WEAPON wand -> HEAL 1; ONCRITICAL IF WEAPON wand -> ADD CONTACT 1"
+          "crossWire": "ONCRITICAL IF WEAPON wand -> HEAL 1; ONCRITICAL IF WEAPON wand -> COUNTAS ONCONNECT"
         },
         {
           "name": "Sigil Burn",
@@ -2509,7 +2509,7 @@
           "payoff": "CONTACT becomes force.",
           "requires": [],
           "sharedWith": [],
-          "crossWire": "WHILE IF ACTION RESONATE -> DAMAGE 2% PER CONTACT"
+          "crossWire": "WHILE IF ACTION RESONATE -> DAMAGE 2% PER COUNT:ONCONNECT"
         },
         {
           "id": "z-sink-crystal",
@@ -2559,7 +2559,7 @@
           "payoff": "Long chains sharpen the lens.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:CHAIN -> ADD focus 1",
+          "crossWire": "ONCOMBO EVERY 3 -> ADD focus 1",
           "sharedWith": []
         },
         {
@@ -2575,7 +2575,7 @@
           "payoff": "Focus splits into contact.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCASH:LENS -> ADD CONTACT 100%",
+          "crossWire": "ONFOCUS -> COUNTAS ONCONNECT",
           "sharedWith": []
         },
         {
@@ -2591,7 +2591,7 @@
           "payoff": "Fire links the chain.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONCONNECT IF TARGET burn -> ADD CHAIN 1",
+          "crossWire": "ONCONNECT IF TARGET burn -> COUNTAS ONCOMBO",
           "sharedWith": []
         },
         {
@@ -2624,7 +2624,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:RAGE -> ADD CHAIN 50%",
+          "crossWire": "ONTAKEHIT -> COUNTAS ONCOMBO",
           "excludes": [
             "z-weave",
             "z-xr-warrior"
@@ -2644,7 +2644,7 @@
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONCASH:BEAT -> ADD focus 1",
+          "crossWire": "ONTURN EVERY 3 -> ADD focus 1",
           "excludes": [
             "z-weave",
             "z-xr-barbarian"
@@ -2663,7 +2663,7 @@
           "payoff": "Charge spills over as fire.",
           "customEffectId": "crosswire",
           "power": 1.0,
-          "crossWire": "ONSTOREFULL:CONTACT -> APPLY burn 3",
+          "crossWire": "ONCONNECT EVERY 5 -> APPLY burn 3",
           "family": "threshold",
           "sharedWith": []
         },

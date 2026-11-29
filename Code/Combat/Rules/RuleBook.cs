@@ -86,6 +86,8 @@ namespace RPGGame.Combat.Rules
             public bool HasMute;
             /// <summary>Some entry is a passive MAXHP line (2026-11-29).</summary>
             public bool HasMaxHp;
+            /// <summary>Some entry reads a COUNT:event tally (2026-11-29): combat events are counted only then.</summary>
+            public bool HasCount;
         }
 
         private static readonly ConditionalWeakTable<Character, Book> _books = new();
@@ -114,6 +116,18 @@ namespace RPGGame.Combat.Rules
             return _books.TryGetValue(hero, out book) && book.HasMute;
         }
 
+        private static bool IsCount(string? key) => key != null && key.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.OrdinalIgnoreCase);
+
+        private static bool ReadsCount(CrossWireRule r) =>
+            IsCount(r.Per?.Arg) || r.Conditions.Any(c => IsCount(c.Key) || IsCount(c.RefKey) || c.Or?.Any(o => IsCount(o.Key) || IsCount(o.RefKey)) == true);
+
+        /// <summary>True when <paramref name="hero"/>'s book reads a COUNT:event tally.</summary>
+        public static bool HasCount(Character hero)
+        {
+            Raw(hero);
+            return _books.TryGetValue(hero, out var book) && book.HasCount;
+        }
+
         /// <summary>True when <paramref name="hero"/>'s book has a passive MAXHP line (the book is current).</summary>
         public static bool HasMaxHp(Character hero)
         {
@@ -134,6 +148,7 @@ namespace RPGGame.Combat.Rules
                 book.Entries = Build(hero);
                 book.HasMute = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MUTE");
                 book.HasMaxHp = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MAXHP");
+                book.HasCount = book.Entries.Any(e => ReadsCount(e.Rule));
                 book.Signature = sig;
             }
             finally
@@ -174,11 +189,12 @@ namespace RPGGame.Combat.Rules
             unchecked
             {
                 long h = CrossWires.ModifierSignatureOf(hero);
+                h = h * 31 + (MaterialTrigger.CurrenciesOn ? 1 : 0); // set earn rules come and go with the switch
                 // The room's and dungeon's hero lines join the book (2026-11-29).
                 if (hero is not Enemy)
                 {
-                    h = h * 31 + RuntimeHelpers.GetHashCode(CombatEnvironmentContext.CurrentRoom?.RoomAffix ?? (object)"");
-                    h = h * 31 + RuntimeHelpers.GetHashCode(DungeonContext.Current ?? (object)"");
+                    h = h * 31 + RuntimeHelpers.GetHashCode(DungeonContext.RoomOf(hero)?.RoomAffix ?? (object)"");
+                    h = h * 31 + RuntimeHelpers.GetHashCode(DungeonContext.Current(hero) ?? (object)"");
                 }
                 h = h * 31 + RuntimeHelpers.GetHashCode(SkillTreeService.Trees);
                 h = h * 31 + RuntimeHelpers.GetHashCode(RPGGame.Data.MaterialBuildsLoader.GetAll());
@@ -198,13 +214,15 @@ namespace RPGGame.Combat.Rules
                     continue;
                 var owner = new RuleOwner(RuleOwnerKind.Item, item.Name ?? "item", ItemOrder + slot, item: item);
                 int i = 0;
+                // ONMATERIAL lines fire on the piece's material event (2026-11-29).
                 foreach (var rule in CrossWires.ItemRules(item))
-                    list.Add(new RuleEntry(rule, owner, i++));
+                    list.Add(new RuleEntry(MaterialTrigger.Bind(rule, item.Material), owner, i++));
             }
             // Material sets in their fixed MaterialBuilds.json order. Every set's earn rule is listed; the 2-piece gate is
             // checked when it fires (set counts read rules, so they can't be read while the book is built).
             int setIndex = 0;
-            foreach (var build in RPGGame.Data.MaterialBuildsLoader.GetAll())
+            // Currencies off (2026-11-29): sets earn nothing, so no earn rules.
+            foreach (var build in MaterialTrigger.CurrenciesOn ? RPGGame.Data.MaterialBuildsLoader.GetAll() : new List<RPGGame.Data.MaterialBuildData>())
             {
                 int order = SetOrder + setIndex++;
                 if (string.IsNullOrWhiteSpace(build.WhenToken) || string.IsNullOrWhiteSpace(build.Keyword))
@@ -226,8 +244,8 @@ namespace RPGGame.Combat.Rules
             {
                 var owner = new RuleOwner(RuleOwnerKind.Skill, node.Name ?? node.Id, SkillOrder + TreePosition(node), node: node);
                 int i = 0;
-                foreach (var rule in rules)
-                    list.Add(new RuleEntry(rule, owner, i++));
+                foreach (var rule0 in rules)
+                    list.Add(new RuleEntry(MaterialTrigger.Bind(rule0, node.Branch), owner, i++));
             }
             // Coded skill rules (conversion rows, hybrid trees, per-rank pack mods) after the node's written rules.
             foreach (var (node, rule) in SkillRules.Coded(hero))
@@ -236,9 +254,9 @@ namespace RPGGame.Combat.Rules
                 list.Add(new RuleEntry(rule, owner, 100));
             }
             // The room's and the dungeon's hero lines while the hero is there (2026-11-29).
-            if (CombatEnvironmentContext.CurrentRoom?.RoomAffix is { } roomAffix && !string.IsNullOrWhiteSpace(roomAffix.HeroRules))
+            if (DungeonContext.RoomOf(hero)?.RoomAffix is { } roomAffix && !string.IsNullOrWhiteSpace(roomAffix.HeroRules))
                 AddWritten(list, roomAffix.HeroRules, new RuleOwner(RuleOwnerKind.Room, roomAffix.Name ?? "room", RoomOrder));
-            if (DungeonContext.Identity is { } identity && !string.IsNullOrWhiteSpace(identity.HeroRules))
+            if (DungeonContext.Identity(hero) is { } identity && !string.IsNullOrWhiteSpace(identity.HeroRules))
                 AddWritten(list, identity.HeroRules, new RuleOwner(RuleOwnerKind.Dungeon, identity.Theme ?? "dungeon", DungeonOrder));
             // Stable: owner order, then written order.
             return list.OrderBy(e => e.Owner.Order).ThenBy(e => e.Index).ToList();

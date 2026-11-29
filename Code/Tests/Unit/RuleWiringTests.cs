@@ -67,6 +67,7 @@ namespace RPGGame.Tests.Unit
             TestTargetKeysAndTallies();
             TestDamagePayThen();
             TestOnDeath();
+            TestMaterialTriggers();
             TestLintClean();
             TestReferenceCurrent();
 
@@ -963,17 +964,17 @@ namespace RPGGame.Tests.Unit
             int str0 = (int)hero.GetEffectiveStrength();
             DungeonContext.Begin(dungeon, hero);
             Ok((int)hero.GetEffectiveStrength() - str0 == 2, "ONDUNGEONSTART fires when the dungeon begins");
-            DungeonContext.EnterRoom(2, dungeon.Rooms.Count);
+            DungeonContext.EnterRoom(hero, null, 2, dungeon.Rooms.Count);
             bool Holds(string line) => CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse(line, "t")!);
             Ok(Holds("ONCONNECT IF DEPTH=2 -> ADD focus 1") && Holds($"ONCONNECT IF ROOMS={dungeon.Rooms.Count} -> ADD focus 1")
                 && Holds("ONCONNECT IF DLEVEL=5 -> ADD focus 1"), "DEPTH, ROOMS and DLEVEL read the dungeon");
             Ok(Holds("ONCONNECT IF DUNGEON forest -> ADD focus 1") && !Holds("ONCONNECT IF DUNGEON lava -> ADD focus 1"),
                 "DUNGEON x reads the dungeon's theme");
-            DungeonContext.RoomCleared();
+            DungeonContext.RoomCleared(hero);
             Ok(Holds("ONCONNECT IF CLEARED=1 -> ADD focus 1"), "CLEARED counts rooms cleared");
             Ok(Holds("ONCONNECT IF LEVEL>=1 -> ADD focus 1"), "LEVEL reads your level");
 
-            var next = DungeonContext.NextRoom();
+            var next = DungeonContext.NextRoom(hero);
             if (next != null)
             {
                 var affix = RPGGame.Data.AffixDataLoader.Room.Affixes.FirstOrDefault();
@@ -986,7 +987,7 @@ namespace RPGGame.Tests.Unit
                 var less = CrossWireRule.Parse("ONKILL -> NEXTROOM ENEMIES -9", "t")!;
                 CrossWires.FireMeta(hero, null, less);
                 Ok(next.GetEnemies().Count == Math.Min(before, 1), $"NEXTROOM ENEMIES -n removes enemies, one stays ({before} -> {next.GetEnemies().Count})");
-                Ok(CrossWires.FireMeta(hero, null, CrossWireRule.Parse("ONKILL -> SKIPROOM 2", "t")!) && DungeonContext.TakeSkips() == 2,
+                Ok(CrossWires.FireMeta(hero, null, CrossWireRule.Parse("ONKILL -> SKIPROOM 2", "t")!) && DungeonContext.TakeSkips(hero) == 2,
                     "SKIPROOM queues rooms to pass by");
             }
             else
@@ -994,7 +995,7 @@ namespace RPGGame.Tests.Unit
 
             int agi0 = (int)hero.GetEffectiveAgility();
             DungeonContext.Clear(hero);
-            Ok((int)hero.GetEffectiveAgility() - agi0 == 1 && DungeonContext.Current == null, "ONDUNGEONCLEAR fires, then the context ends");
+            Ok((int)hero.GetEffectiveAgility() - agi0 == 1 && DungeonContext.Current(hero) == null, "ONDUNGEONCLEAR fires, then the context ends");
             Ok(CrossWires.ConditionsHold(hero, null, CrossWireRule.Parse("ONCONNECT IF DEPTH=0 -> ADD focus 1", "t")!), "outside a dungeon the keys read 0");
 
             // A dungeon identity's hero lines join the hero's rule book while the hero is there.
@@ -1011,14 +1012,14 @@ namespace RPGGame.Tests.Unit
                     double outside = CrossWires.Passive(visitor, "DAMAGE");
                     DungeonContext.Begin(themed, visitor);
                     Ok(Math.Abs(CrossWires.Passive(visitor, "DAMAGE") - outside - 7) < 1e-9, "a dungeon's heroRules hold while the hero is in it");
-                    DungeonContext.End();
+                    DungeonContext.End(visitor);
                     RuleBook.Invalidate(visitor);
                     Ok(Math.Abs(CrossWires.Passive(visitor, "DAMAGE") - outside) < 1e-9, "and stop when the dungeon ends");
                 }
                 finally
                 {
                     identity.HeroRules = saved;
-                    DungeonContext.End();
+                    // (visitor's context ended above)
                 }
             }
             CrossWires.ClearDungeonRuleState(hero);
@@ -1269,6 +1270,64 @@ namespace RPGGame.Tests.Unit
             Ok(hp0 - hero.CurrentHealth == 30, "an enemy's ONDEATH line resolves when it dies");
             Ok(!bomber.IsAlive, "and a heal there does not keep it alive");
             Ok(!RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONDEATH"), "cards do not hear ONDEATH");
+        }
+
+        private static void TestMaterialTriggers()
+        {
+            TestBase.SetCurrentTestName(nameof(TestMaterialTriggers));
+            var saved = MaterialTrigger.CurrenciesOverride;
+            MaterialTrigger.CurrenciesOverride = false;
+            try
+            {
+                Ok(MaterialTrigger.EventOf("Bone") == "ONTAKEHIT" && MaterialTrigger.EventOf("Glass") == "ONCRITICAL"
+                    && MaterialTrigger.EventOf("Willow") == "ONCOMBO", $"materials name their trigger (Bone {MaterialTrigger.EventOf("Bone")})");
+                var line = CrossWireRule.Parse("ONMATERIAL -> ADD harden 1", "t")!;
+                Ok(MaterialTrigger.Bind(line, "Bone").When == "ONTAKEHIT" && MaterialTrigger.Bind(line, null).When == "ONCONNECT",
+                    "ONMATERIAL binds to the material's event (ONCONNECT with no material)");
+
+                var hero = Hero("Boneclad");
+                hero.Equipment.Head = new HeadItem("Bone Cap", 1, 1) { Material = "Bone" };
+                Wear(hero, "ONMATERIAL -> ADD harden 1");
+                var entry = RuleBook.For(hero).FirstOrDefault(e => e.Rule.Verb == "ADD" && e.Rule.Store == "harden");
+                Ok(entry?.Rule.When == "ONTAKEHIT", $"a Bone piece's ONMATERIAL line fires on taking a hit ({entry?.Rule.When})");
+                var foe = Foe("Goblin");
+                HeroEventHub.SetTarget(hero, foe);
+                int h0 = Stores.Get(hero, "harden");
+                MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, foe) { Target = hero, Damage = 5 }, takeHitOnly: true);
+                Ok(Stores.Get(hero, "harden") > h0, "and it fires when a foe's hit lands");
+
+                Ok(!RuleBook.For(hero).Any(e => e.Owner.Kind == RuleOwnerKind.Set), "with currencies off, sets add no earn rules");
+                Ok(Stores.Add(hero, "RAGE", 3) == 0 || Stores.Get(hero, "RAGE") == 0, "and nothing mints a currency");
+                Stores.Add(hero, "fortify", 4);
+                bool Holds(string l) => CrossWires.ConditionsHold(hero, foe, CrossWireRule.Parse(l, "t")!);
+                Ok(Holds("ONCONNECT IF FULLEST>=4 -> ADD focus 1"), "FULLEST reads your fullest resource instead");
+
+                var counter = Hero("Counter");
+                Wear(counter, "ONFIGHTEND IF COUNT:ONFIGHTEND>=2 -> ADD focus 1");
+                HeroEventHub.SetTarget(counter, Foe("Goblin"));
+                CrossWires.ResetFight(counter);
+                int f0 = Stores.Get(counter, "focus");
+                HeroEventHub.Raise(counter, "ONFIGHTEND");
+                Ok(Stores.Get(counter, "focus") == f0, "COUNT:ONFIGHTEND is 1 on the first firing");
+                HeroEventHub.Raise(counter, "ONFIGHTEND");
+                Ok(Stores.Get(counter, "focus") > f0, "and 2 on the second");
+                Ok(CrossWireRule.Parse("ONKILL IF COUNT:ON_TAKE_HIT>=3 -> ADD focus 1")?.Conditions[0].Key == "COUNT:ONTAKEHIT",
+                    "COUNT:event names its event canonically");
+
+                var listen = new Modification { Name = "Listening", Effect = ListenerAffix.EffectName, TriggerWhen = "ONMISS", RolledValue = 1 };
+                var glassHelm = new HeadItem("Glass Helm", 1, 1) { Material = "Glass" };
+                var lr = AffixTemplates.Rules(glassHelm, listen).ToList();
+                Ok(lr.Count == 1 && lr[0].Verb == "COUNTAS" && lr[0].Store == "ONCRITICAL", "LISTEN makes its event count as the material's trigger");
+                var tune = new Modification { Name = "Attuned", Effect = AffixTemplates.Tune, RolledValue = 2 };
+                var tr = AffixTemplates.Rules(glassHelm, tune).ToList();
+                Ok(tr.Count == 1 && tr[0].Verb == "AMPLIFY" && tr[0].Store == "HEAD", "TUNE makes the piece's own lines stronger");
+                Ok(!RuleCapabilities.EventReachable(RuleOwnerKind.Action, "ONMATERIAL") && RuleCapabilities.EventReachable(RuleOwnerKind.Item, "ONMATERIAL"),
+                    "ONMATERIAL is for worn pieces and skill nodes");
+            }
+            finally
+            {
+                MaterialTrigger.CurrenciesOverride = saved;
+            }
         }
 
         private static void TestLintClean()

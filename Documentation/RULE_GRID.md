@@ -4,7 +4,7 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-822 cells: 626 yes, 196 no (18 gaps, 0 undecided).
+828 cells: 628 yes, 200 no (18 gaps, 0 undecided).
 
 A rule reads one system (or hears its event) and changes another, so a system can affect every system that
 is changeable once it is readable or raises an event.
@@ -79,6 +79,7 @@ is changeable once it is readable or raises an event.
 | ONTICKTAKEN | no | yes | yes | yes | yes | yes |
 | ONDUNGEONSTART | no | yes | yes | no | no | yes |
 | ONDUNGEONCLEAR | no | yes | yes | no | no | yes |
+| ONMATERIAL | no | yes | yes | no | no | no |
 | ONDEATH | no | yes | yes | yes | yes | yes |
 | ONLEVELUP | no | yes | yes | no | no | yes |
 
@@ -236,6 +237,10 @@ is changeable once it is readable or raises an event.
 | ONDUNGEONCLEAR / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONDUNGEONCLEAR / Enemy | by design: no enemy is alive then |
 | ONDUNGEONCLEAR / Room | by design: no enemy is alive then |
+| ONMATERIAL / Card | by design: a card has no material; write the material's own event |
+| ONMATERIAL / Enemy | by design: enemies wear no material pieces |
+| ONMATERIAL / Room | by design: rooms wear no material pieces |
+| ONMATERIAL / Dungeon | by design: a dungeon has no material; write the event itself |
 | ONDEATH / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONLEVELUP / Card | by design: it happens off the card's swing; write it on an item or skill |
 | ONLEVELUP / Enemy | by design: no enemy is alive then |

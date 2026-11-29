@@ -72,8 +72,8 @@ namespace RPGGame.Tests.Unit
             hero.Weapon!.Material = "Bone";
             hero.Progression.LearnedSkillRanks["b-kin"] = 1;
             var rule = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "b-kin").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.When == "ONFIRSTHIT" && rule.Verb == "ADD" && rule.Store == "RAGE",
-                "Tribal Kinship: the first hit each fight mints RAGE per Barbarian piece",
+            TestBase.AssertTrue(rule != null && rule.When == "ONFIRSTHIT" && rule.Verb == "COUNTAS" && rule.Store == "ONTAKEHIT",
+                "Tribal Kinship: the first hit each fight also counts as the Bone trigger (2026-11-29)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -149,8 +149,8 @@ namespace RPGGame.Tests.Unit
             hero.Progression.LearnedSkillRanks["b-wrath"] = 1;
             // 2026-11-18: cashing pays damage, so Wrath Unbound is ONCASH:RAGE -> NEXT DAMAGE 3% PER SPENT (no heal).
             var rule = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "b-wrath").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.When.StartsWith("ONCASH", StringComparison.OrdinalIgnoreCase) && rule.Verb == "NEXT" && rule.Store == "DAMAGE",
-                "Wrath Unbound: spending RAGE adds damage to the next action",
+            TestBase.AssertTrue(rule != null && rule.When == "ONTAKEHIT" && rule.Verb == "NEXT" && rule.Store == "DAMAGE",
+                "Wrath Unbound: each hit taken adds damage to the next action (2026-11-29)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

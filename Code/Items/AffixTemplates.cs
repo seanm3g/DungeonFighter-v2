@@ -58,6 +58,33 @@ namespace RPGGame
         /// <c>WHILE IF SLOTSLEFT=0 -> DAMAGE n%</c>; BLOODPRICE = <c>WHILE -> DAMAGE n%</c> (its HP cost is
         /// <see cref="PayActionCosts"/>); LISTEN = a mint of the piece's currency on its rolled event.
         /// </summary>
+        /// <summary>
+        /// The currency templates with currencies off (2026-11-29): LISTEN = its rolled event also counts as the piece's
+        /// material trigger (COUNTAS, combat events), TUNE = this piece's lines are stronger, STORECOND = damage once the
+        /// material trigger has fired enough this fight. Null = the template keeps its usual rule (or none).
+        /// </summary>
+        private static string? TriggerText(Item item, Modification mod, string effect, string material, string n)
+        {
+            string? matEvent = RPGGame.Combat.Rules.MaterialTrigger.EventOf(material);
+            string slot = item switch
+            {
+                WeaponItem => "WEAPON", HeadItem => "HEAD", ChestItem => "BODY", FeetItem => "FEET", _ => "LEGS"
+            };
+            switch (effect)
+            {
+                case var e when e == ListenerAffix.EffectName:
+                    if (matEvent == null || string.IsNullOrWhiteSpace(mod.TriggerWhen))
+                        return "";
+                    return $"{mod.TriggerWhen.Trim()} -> COUNTAS {matEvent.Split(':')[0]}";
+                case Tune:
+                    return $"WHILE -> AMPLIFY {slot} {Value(mod) * 10}%";
+                case StoreCondition:
+                    return matEvent == null ? ""
+                        : $"WHILE IF {CrossWireRule.CountKeyPrefix}{matEvent.Split(':')[0]}>={Math.Max(1, GameConfiguration.Instance.Combat.AffixConditionStoreThreshold)} -> DAMAGE {n}%";
+            }
+            return null;
+        }
+
         public static IEnumerable<CrossWireRule> Rules(Item item, Modification mod)
         {
             string effect = mod.Effect?.Trim().ToUpperInvariant() ?? "";
@@ -66,6 +93,13 @@ namespace RPGGame
             string n = Value(mod).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string material = MaterialOf(item);
             string source = item.Name ?? "";
+            // Currencies off (2026-11-29): the currency templates work on the material's trigger instead.
+            if (!RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn && TriggerText(item, mod, effect, material, n) is { } triggerText)
+            {
+                if (CrossWires.RuleFromText(triggerText, source) is { } trigger)
+                    yield return trigger;
+                yield break;
+            }
             if (effect == ListenerAffix.EffectName)
             {
                 var build = material.Length > 0 ? MaterialBuildsLoader.FindByMaterial(material) : null;

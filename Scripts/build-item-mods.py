@@ -558,8 +558,10 @@ class ModifierAssigner:
             return f"ONCONNECT EVERY 2 IF ACTION {act()} -> APPLY {foe()} 1", title(action())
         if kind == "action-tagas":
             return f"WHILE IF ACTION {act()} -> TAGAS {other_tag(cls)}", title(action())
+        # Material triggers (2026-11-29): material currencies are off; these shapes fire on the piece's material event
+        # (ONMATERIAL: Bone = take a hit, Glass = crit, ...) instead of minting a currency.
         if kind == "action-mint":
-            return f"ONCOMBO IF ACTION {act()} -> ADD {store()} 1", title(action())
+            return f"ONMATERIAL EVERY 2 -> ADD {own()} 1", title(own())
         if kind == "class-dot":
             return f"ONCONNECT EVERY 3 IF CLASS {cls} -> APPLY {dot()} 1", title(dot())
         if kind == "potency":
@@ -578,9 +580,9 @@ class ModifierAssigner:
         if kind == "setcount":
             return "WHILE -> SETCOUNT 1", "Paired"
         if kind == "tag-mint":
-            return f"ONCONNECT EVERY 2 IF TAG {tag()} -> ADD {store()} 1", title(store())
+            return f"ONMATERIAL EVERY 2 -> APPLY {foe()} 1", title(foe())
         if kind == "cash-apply":
-            return f"ONCASH:{store()} -> APPLY {foe()} 1", title(store())
+            return f"ONMATERIAL EVERY 3 -> APPLY {foe()} 1 THEN ADD {own()} 1", title(foe())
         if kind == "exempt":
             what, cond = self._next(("exempt", cls), MODIFIER_EXEMPT[cls])
             return f"WHILE IF {cond} -> EXEMPT {what}", "Unbroken" if what == "COMBO" else "Steady"
@@ -588,7 +590,7 @@ class ModifierAssigner:
             src, dst = self._next(("countas", cls), MODIFIER_COUNTAS[cls])
             return f"{src} -> COUNTAS {dst}", "Echo"
         if kind == "full-add":
-            return f"ONSTOREFULL:{store()} -> ADD {own()} 2", title(store())
+            return f"ONMATERIAL EVERY 5 -> ADD {own()} 3", title(own())
         if kind == "tag-tagas":
             return f"WHILE IF TAG {tag()} -> TAGAS {other_tag()}", title(tag())
         if kind == "crit-apply":
@@ -600,8 +602,8 @@ class ModifierAssigner:
             (a, name), (b, _) = node(), node()
             return f"WHILE -> RANK {a} 1; WHILE -> RANK {b} 1", name
         if kind == "chain-mint":
-            return (f"ONSTATUSAPPLY:{foe()} -> ADD {store()} 1; "
-                    f"ONCASH:{store()} -> APPLY {foe()} 1"), title(store())
+            return (f"ONSTATUSAPPLY:{foe()} -> ADD {own()} 1; "
+                    f"ONMATERIAL IF {own()}>=2 -> APPLY {foe()} 2"), title(foe())
         if kind == "setcount-rank":
             nid, name = node()
             return f"WHILE -> SETCOUNT 1; WHILE -> RANK {nid} 1", name

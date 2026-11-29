@@ -107,6 +107,10 @@ namespace RPGGame.Combat.Rules
         /// </summary>
         public static readonly Dictionary<string, string> Decisions = new(StringComparer.OrdinalIgnoreCase)
         {
+            ["ONMATERIAL|Card"] = "by design: a card has no material; write the material's own event",
+            ["ONMATERIAL|Enemy"] = "by design: enemies wear no material pieces",
+            ["ONMATERIAL|Room"] = "by design: rooms wear no material pieces",
+            ["ONMATERIAL|Dungeon"] = "by design: a dungeon has no material; write the event itself",
             ["ONDEATH|Card"] = "by design: it happens off the card's swing; write it on an item or skill",
             ["ADD|FOR turns|triggered"] = "by design: each store has its own span (fight counters, dungeon currencies)",
             ["APPLY|FOR turns|triggered"] = "gap: a status keeps its own duration; no line sets or extends how long it lasts",

@@ -21,7 +21,7 @@
     "speed": "0.70",
     "block": "100",
     "tags": "class, barbarian, setup",
-    "rules": "-> GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> ADD RAGE 2",
+    "rules": "-> GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> GRANT DAMAGE 20% FOR rolls 1",
     "cost": "HP 5"
   },
   {

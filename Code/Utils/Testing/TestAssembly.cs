@@ -55,6 +55,10 @@ namespace RPGGame.Utils.Testing
             CharacterFileManager.SaveDirectoryOverride = testSaveDir;
             // Tests must not change the checkout's patch selection or patch files: snapshot them, restore after.
             var patchSnapshot = _depth++ == 0 ? PatchFileSnapshot.Take() : null;
+            // Material currencies are off in play (2026-11-29) but their subsystem keeps its tests: run with them on; the
+            // material-trigger tests turn them off for their own checks.
+            var previousCurrencies = RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride;
+            RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = true;
             try
             {
                 return method.Invoke(null, callArgs);
@@ -67,6 +71,7 @@ namespace RPGGame.Utils.Testing
             finally
             {
                 CharacterFileManager.SaveDirectoryOverride = previousSaveDir;
+                RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = previousCurrencies;
                 _depth--;
                 patchSnapshot?.RestoreAndReport();
             }

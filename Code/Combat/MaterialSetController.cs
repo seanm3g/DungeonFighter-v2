@@ -455,7 +455,8 @@ namespace RPGGame
         /// </summary>
         public static void MintKeyword(Character hero, string keyword, int amount, string cause)
         {
-            if (amount <= 0 || string.IsNullOrWhiteSpace(keyword))
+            // Currencies off (2026-11-29, combat.materialCurrencies): nothing mints.
+            if (amount <= 0 || string.IsNullOrWhiteSpace(keyword) || !RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn)
                 return;
             amount += CrossWires.MintBonus(hero, keyword); // WHILE -> MINTBONUS: Attuned (TUNE) pieces, Synthesis nodes
             int before = hero.Effects.GetMaterialKeyword(keyword);

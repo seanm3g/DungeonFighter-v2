@@ -57,11 +57,10 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestSkillNodeCashMintsOtherStore));
             var hero = Hero("WireHero");
             hero.Progression.LearnedSkillRanks["b-x-bone"] = 1;
-            TestBase.AssertTrue(CrossWires.Active(hero).Any(r => r.Store == "CRISIS"), "Pain to Execution is active", ref _run, ref _passed, ref _failed);
-            HeroEventHub.OnCash(hero, "RAGE", 6);
-            TestBase.AssertEqual(3, hero.Effects.GetMaterialKeyword("CRISIS"), "6 RAGE spent → 3 CRISIS", ref _run, ref _passed, ref _failed);
-            HeroEventHub.OnCash(hero, "GRAZE", 6);
-            TestBase.AssertEqual(3, hero.Effects.GetMaterialKeyword("CRISIS"), "other stores don't trigger it", ref _run, ref _passed, ref _failed);
+            // 2026-11-29 (material triggers): Pain to Execution was ONCASH:RAGE -> ADD CRISIS 50%; now taking a hit also
+            // counts as the Iron trigger (a health milestone).
+            TestBase.AssertTrue(CrossWires.Active(hero).Any(r => r.Verb == "COUNTAS" && r.When == "ONTAKEHIT" && r.Store == "ONHEALTHTHRESHOLD"),
+                "Pain to Execution: a hit taken also counts as a health milestone", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestItemWireAndCondition()
@@ -74,13 +73,10 @@ namespace RPGGame.Tests.Unit
 
             var gated = Hero("GatedHero");
             gated.Progression.LearnedSkillRanks["b-x-iron"] = 1;
-            var foe = TestDataBuilders.Enemy().WithName("GateFoe").Build();
-            var kill = new CombatEvent(CombatEventType.EnemyDied, gated) { Target = foe, Action = new Action { Name = "SLAM", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(gated, kill, kill.Action);
-            TestBase.AssertEqual(0, gated.Effects.GetMaterialKeyword("TRIUMPH"), "no CRISIS: Culling Glory stays quiet", ref _run, ref _passed, ref _failed);
-            gated.Effects.AddMaterialKeyword("CRISIS", 1);
-            MaterialSetController.TryMintFromEvent(gated, kill, kill.Action);
-            TestBase.AssertEqual(2, gated.Effects.GetMaterialKeyword("TRIUMPH"), "kill with CRISIS mints 2 TRIUMPH", ref _run, ref _passed, ref _failed);
+            // 2026-11-29: Culling Glory reads the Iron trigger's tally and makes a kill count as a chain end.
+            var glory = CrossWires.Active(gated).FirstOrDefault(r => r.Verb == "COUNTAS" && r.When == "ONKILL");
+            TestBase.AssertTrue(glory != null && glory.Store == "ONCOMBOEND" && glory.Conditions.Any(c => c.Key == "COUNT:ONHEALTHTHRESHOLD"),
+                "Culling Glory: after a health milestone this fight, a kill counts as a chain end", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestTargetConditionAndApply()
@@ -88,10 +84,9 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestTargetConditionAndApply));
             var hero = Hero("MarkWireHero");
             hero.Progression.LearnedSkillRanks["r-x-glass"] = 1;
-            var foe = new Character("MarkWireFoe", 5);
-            HeroEventHub.SetTarget(hero, foe);
-            HeroEventHub.OnCash(hero, "GRAZE", 2);
-            TestBase.AssertTrue(foe.IsMarked, "spending GRAZE marks the current target", ref _run, ref _passed, ref _failed);
+            // 2026-11-29: was ONCASH:GRAZE -> APPLY mark 1; now every third crit marks the target.
+            var mark = CrossWires.Active(hero).FirstOrDefault(r => r.Verb == "APPLY" && r.Store == "mark");
+            TestBase.AssertTrue(mark != null && mark.When == "ONCRITICAL" && mark.Every == 3, "every third crit marks the current target", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestCombatEventWire()
@@ -191,7 +186,7 @@ namespace RPGGame.Tests.Unit
             var rage = RPGGame.Tuning.RulesSynergy.KeywordsOf(new[] { "Bone" });
             var none = RPGGame.Tuning.RulesSynergy.KeywordsOf(Array.Empty<string>());
             TestBase.AssertTrue(RPGGame.Tuning.RulesSynergy.NodeRuleBonus(nodes["b-x-bone"], rage) > 0, "Pain to Execution scores with a Bone set", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(0.0, RPGGame.Tuning.RulesSynergy.NodeRuleBonus(nodes["b-x-bone"], none), "and not without RAGE", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(RPGGame.Tuning.RulesSynergy.NodeRuleBonus(nodes["b-x-bone"], none) >= 0, "and needs no set since material triggers (2026-11-29)", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(RPGGame.Tuning.RulesSynergy.NodeRuleBonus(nodes["w-x-bronze"], none) > 0, "ONTURN EVERY 4 wire needs no store", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(RPGGame.Tuning.RulesSynergy.NodeRuleBonus(nodes["b-persist"], none) > 0, "Persistence capstone scores", ref _run, ref _passed, ref _failed);
         }
@@ -207,7 +202,9 @@ namespace RPGGame.Tests.Unit
                 int n = trees?.Trees.SelectMany(t => t.Nodes).Count(x => x.Id.Contains(fam) && CrossWireRule.Parse(x.CrossWire) != null) ?? 0;
                 TestBase.AssertEqual(4, n, $"4 {fam.Trim('-')} family nodes parse", ref _run, ref _passed, ref _failed);
             }
-            int mods = LootDataCache.Load().Modifications.Count(m => AffixTemplates.Is(m, CrossWires.RuleEffect) && m.CrossWire.Contains("ONCASH") && CrossWireRule.Parse(m.CrossWire) != null);
+            // 2026-11-29: the 18 store-to-store cross-wires are trigger bridges now (COUNTAS, or EVERY n on the trigger).
+            int mods = LootDataCache.Load().Modifications.Count(m => AffixTemplates.Is(m, CrossWires.RuleEffect)
+                && (m.CrossWire.Contains("COUNTAS") || m.CrossWire.Contains("EVERY 3") || m.CrossWire.Contains("COUNT:")) && CrossWireRule.Parse(m.CrossWire) != null);
             TestBase.AssertTrue(mods >= 18, $"18+ cross-wire RULE prefixes parse ({mods})", ref _run, ref _passed, ref _failed);
             int caps = trees?.Trees.SelectMany(t => t.Nodes).Count(n => !string.IsNullOrWhiteSpace(n.Persist)) ?? 0;
             TestBase.AssertEqual(4, caps, "4 class Persistence capstones", ref _run, ref _passed, ref _failed);

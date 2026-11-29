@@ -86,6 +86,7 @@ Hub events (raised by stores and costs, `HeroEventHub`):
 | ONROOMENTER | you enter a room, before its fight |
 | ONTICK[:status] | a poison, burn, acid or bleed on your foe ticks (`DEALT` = the tick's damage) |
 | ONTICKTAKEN[:status] | one on you ticks (`TAKEN` = the tick's damage) |
+| ONMATERIAL | a placeholder: on a worn piece, its material's trigger (Bone: take a hit, Glass: crit, Willow: combo, ...); on a skill node, its branch's material; ONCONNECT with no material |
 | ONDUNGEONSTART / ONDUNGEONCLEAR | you enter a dungeon (before its first room) / clear it (before its rewards) |
 | ONDEATH | you die (after any ONLETHAL rule fails to save you); its rules resolve, and nothing they do keeps you alive. Enemies too |
 | ONLEVELUP | you gain a level (the amount is the new level; happens after a dungeon's rewards) |
@@ -144,6 +145,7 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `DEALT`, `TAKEN` | damage you dealt / took in this event (0 when the event is the other kind) |
 | `HIT` | the hit's number in its swing (1..n) on ONEACHHIT / ONEACHHITTAKEN |
 | `LEVEL`, `MAXHP`, `ARMOR`, `FIND` | your level, max HP, armor, gear magic find |
+| `COUNT:event` | times that event fired for you this fight (`IF COUNT:ONTAKEHIT>=3`, `PER COUNT:ONCOMBO`) |
 | `HITS`, `CRITS`, `MISSES`, `HITSTAKEN`, `DEALTSUM`, `TAKENSUM` | this fight's tallies: hits you landed, crits, misses, hits taken, damage your hits dealt, damage hits dealt you |
 | `KILLS` | kills this dungeon |
 | `OVERKILL`, `OVERHEAL`, `OVERFLOW` | the resolving event's leftover: damage past what a kill needed, heal past max HP, units of a mint past the full line |
@@ -399,6 +401,20 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 - Triggered DAMAGE with target words (also on PURGE / STEAL / PASS); PAY; THEN.
 - ONDEATH. A CASH / DETONATE / RELEASE rule line now takes one store word and one number: extra words (a PER) used to be
   read as the store.
+
+**2026-11-29 (materials are triggers, currencies off).**
+
+- Material currencies (RAGE, GRAZE, ...: set earns, mints, converts) are off: `combat.materialCurrencies` (default false). The
+  code stays, behind the switch, so currencies can return as their own system; their tests run with it on
+  (`MaterialTrigger.CurrenciesOverride`, set by the test runner).
+- A material gives its gear a trigger: lines written `ONMATERIAL -> ...` fire on the piece's material event, and a skill
+  node's on its branch's (`MaterialTrigger`, bound in `RuleBook`). Base modifiers' currency shapes now use it
+  (`Scripts/build-item-mods.py`).
+- Content that read or paid a currency moved onto the currency's trigger (`Scripts/migrate-currencies-to-triggers.py`):
+  ONCASH / ONSTOREFULL of a currency become its event (EVERY n), `IF RAGE>=n` / `PER RAGE` read `COUNT:ONTAKEHIT`, and a mint on
+  another event becomes `COUNTAS` (that event also counts as the trigger) or a small damage grant.
+- With currencies off, FULLEST is your fullest resource (CASH IN cashes harden, focus, ...); TUNE amplifies its piece, LISTEN
+  makes its event count as the piece's trigger, STORECOND reads the trigger's tally.
 
 ## 12. Open (not wiring)
 

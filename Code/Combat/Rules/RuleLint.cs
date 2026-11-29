@@ -109,6 +109,8 @@ namespace RPGGame.Combat.Rules
                     Add(Warning, kind is RuleOwnerKind.Enemy or RuleOwnerKind.Room
                         ? $"enemy lines use {string.Join(", ", EnemyRules.EnemyVerbs)}; WHILE lines {string.Join(", ", EnemyRules.EnemyPassiveVerbs)}"
                         : $"{rule.Verb} works on worn items and skills only");
+                if (!MaterialTrigger.CurrenciesOn && UsesCurrency(rule))
+                    Add(Warning, "uses a material currency; currencies are off (combat.materialCurrencies), so it does nothing");
                 if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
                     && !cardNames.Contains(rule.Store["retrigger_play:".Length..]))
                     Add(Warning, $"PLAY names a card that is not loaded ({rule.Store["retrigger_play:".Length..]})");
@@ -136,7 +138,16 @@ namespace RPGGame.Combat.Rules
         public static Dictionary<string, int> LastScanned { get; private set; } = new();
 
         private static bool IsKnownSelfKey(string key) =>
-            CrossWireRule.IsSelfKey(key) || key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) || Stores.TryGet(key, out _);
+            CrossWireRule.IsSelfKey(key) || key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal)
+            || key.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal) || Stores.TryGet(key, out _);
+
+        private static bool IsMint(string? id) => !string.IsNullOrWhiteSpace(id) && MaterialBuildsLoader.FindByKeyword(id.Split(':')[^1].ToUpperInvariant()) != null;
+
+        /// <summary>The line reads or writes a material currency (a mint, ONCASH / ONSTOREFULL of one, IF / PER one).</summary>
+        private static bool UsesCurrency(CrossWireRule r) =>
+            (r.Verb is "ADD" or "SPEND" or "CASH" or "MINTBONUS" && IsMint(r.Store))
+            || (r.When.StartsWith("ONCASH:", StringComparison.OrdinalIgnoreCase) || r.When.StartsWith("ONSTOREFULL:", StringComparison.OrdinalIgnoreCase)) && IsMint(r.When)
+            || IsMint(r.Per?.Arg) || r.Conditions.Any(c => c.Subject == "self" && (IsMint(c.Key) || IsMint(c.RefKey)));
 
         /// <summary>Written enemy lines: <c>rules</c> in EnemyAffixes.json / EnemyPrefixes.json, <c>enemyRules</c> in RoomAffixes.json.</summary>
         private static IEnumerable<(string Owner, string Text)> EnemyLines(string? onlyField = null)

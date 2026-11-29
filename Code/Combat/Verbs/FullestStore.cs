@@ -43,6 +43,30 @@ namespace RPGGame
 
         public static string? GetMaterial(Character? hero) => GetBuild(hero)?.Material;
 
+        /// <summary>
+        /// With material currencies off (2026-11-29): your fullest resource (harden, fortify, focus, haste, temphp, ward, ...),
+        /// so CASH FULLEST / PER FULLEST pay out what you built. Null when every resource is empty.
+        /// </summary>
+        public static string? GetResource(Character? hero)
+        {
+            if (hero == null)
+                return null;
+            string? best = null;
+            int bestUnits = 0;
+            foreach (var def in Stores.All)
+            {
+                if (def.Kind != StoreKind.Resource)
+                    continue;
+                int units = Stores.Get(hero, def.Id);
+                if (units > bestUnits)
+                {
+                    best = def.Id;
+                    bestUnits = units;
+                }
+            }
+            return best;
+        }
+
         /// <summary>The fullest store's keyword (RAGE, GRAZE, …), or null when every material store is empty.</summary>
         public static string? GetKeyword(Character? hero)
         {
