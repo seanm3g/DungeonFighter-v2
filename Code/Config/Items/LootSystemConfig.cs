@@ -12,7 +12,7 @@ namespace RPGGame
         /// <summary>Starting combo sequence length before gear <see cref="Item.ExtraActionSlots"/>, named class-tier upgrades, and Wand intrinsic bonus.</summary>
         public int ComboSequenceBaseMax { get; set; } = 2;
 
-        /// <summary>Hard cap on combo sequence length after gear ExtraActionSlots (catalog + affix + StatBonuses), class-tier upgrades, and Wand intrinsic bonus (<see cref="ComboSequenceMaxHelper"/>).</summary>
+        /// <summary>Retired 2026-11-29: the strip has no ceiling (<see cref="ComboSequenceMaxHelper"/> ignores it). Kept so patches that set it still load.</summary>
         public int ComboSequenceAbsoluteMax { get; set; } = 8;
 
         /// <summary>

@@ -1036,7 +1036,7 @@ namespace RPGGame.Tests.Unit
             int slots0 = ComboSequenceMaxHelper.GetEffectiveMax(longStrip);
             Wear(longStrip, "WHILE -> STRIPSLOT 1");
             int slots1 = ComboSequenceMaxHelper.GetEffectiveMax(longStrip);
-            Ok(slots1 == slots0 + 1 || slots0 >= (GameConfiguration.Instance.LootSystem?.ComboSequenceAbsoluteMax ?? 8),
+            Ok(slots1 == slots0 + 1,
                 $"WHILE -> STRIPSLOT 1 adds a strip slot past the level cap ({slots0} -> {slots1})");
 
             Ok(CrossWireRule.Parse("WHILE -> LOOTLEVEL 2") != null && CrossWireRule.Parse("ONKILL -> LOOTLEVEL 2") == null,

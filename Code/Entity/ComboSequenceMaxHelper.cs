@@ -5,6 +5,8 @@ namespace RPGGame
     /// <summary>
     /// Effective max combo sequence length from <see cref="LootSystemConfig"/> plus class-tier upgrades, Wizard (Wand) weapon bonus, and all equipped gear:
     /// catalog <see cref="Item.ExtraActionSlots"/> and affix <c>ExtraActionSlots</c> lines (see <see cref="EquipmentBonusCalculator.GetStatBonus"/>).
+    /// No ceiling (2026-11-29, user): the strip is as long as level, class tiers, gear, STRIPSLOT rules and the lab add up to;
+    /// <see cref="LootSystemConfig.ComboSequenceAbsoluteMax"/> is no longer read here.
     /// </summary>
     public static class ComboSequenceMaxHelper
     {
@@ -14,10 +16,6 @@ namespace RPGGame
             int baseMax = loot?.ComboSequenceBaseMax ?? 2;
             if (baseMax < 1)
                 baseMax = 1;
-            int absMax = loot?.ComboSequenceAbsoluteMax ?? 8;
-            if (absMax < baseMax)
-                absMax = baseMax;
-
             int gearSlots = character?.Equipment?.GetEquipmentStatBonus("ExtraActionSlots", character) ?? 0;
             // The equipped weapon type's intrinsic slot (e.g. Wand) rides in the gear total but is a class slot: keep it under the level cap.
             int weaponTypeSlots = character?.Equipment != null
@@ -34,7 +32,7 @@ namespace RPGGame
             int levelCap = character != null && character is not Enemy ? loot?.GetComboSlotCapForLevel(character.Level) ?? 0 : 0;
             if (levelCap > 0)
                 earned = Math.Min(earned, Math.Max(1, levelCap));
-            return Math.Min(absMax, earned + Math.Max(0, gearSlots) + Math.Max(0, labSlots));
+            return earned + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
         }
 
         /// <summary>

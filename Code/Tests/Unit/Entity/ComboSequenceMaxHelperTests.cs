@@ -54,8 +54,8 @@ namespace RPGGame.Tests.Unit.Entity
 
                 c.Equipment.Feet = new FeetItem("Boots", 1, 1) { ExtraActionSlots = 10 };
                 c.Equipment.Body = null;
-                TestBase.AssertEqual(6, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "absolute cap", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(12, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "no ceiling: base 2 + 10 feet (AbsoluteMax 6 ignored)", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {
@@ -100,8 +100,8 @@ namespace RPGGame.Tests.Unit.Entity
                     "class slots sum across paths", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 c.Equipment.Feet = new FeetItem("Boots", 1, 1) { ExtraActionSlots = 3 };
-                TestBase.AssertEqual(6, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "class plus gear slots still respect absolute cap", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(8, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "class plus gear slots add up with no ceiling", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {
@@ -192,8 +192,8 @@ namespace RPGGame.Tests.Unit.Entity
                     "base 2 + lab 3", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 c.ActionLabActionSlotBonus = 10;
-                TestBase.AssertEqual(8, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "clamped to absolute max", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(12, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "base 2 + lab 10, no ceiling", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {

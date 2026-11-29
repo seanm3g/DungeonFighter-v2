@@ -250,7 +250,7 @@ namespace RPGGame.Tuning
 
             // Combo growth
             list.Add(IntParam("comboSequenceAbsoluteMax", tab, CombatTuningLayer.ComboAffordance, "Combo growth",
-                "Combo sequence absolute max", "Hard cap on combo strip length", 1, 12,
+                "Combo sequence absolute max", "Retired: the strip has no ceiling (value ignored)", 1, 12,
                 () => cfg().LootSystem.ComboSequenceAbsoluteMax, v => cfg().LootSystem.ComboSequenceAbsoluteMax = v));
             list.Add(DoubleParam("comboAmplifierMax", tab, CombatTuningLayer.ComboAffordance, "Combo growth",
                 "Combo amplifier max", "Base AMP multiplier at max INT", 1, 5, 0.1,

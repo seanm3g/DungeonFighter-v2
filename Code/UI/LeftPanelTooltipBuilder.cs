@@ -730,7 +730,6 @@ namespace RPGGame
         {
             var loot = GameConfiguration.Instance.LootSystem;
             int baseMax = Math.Max(1, loot?.ComboSequenceBaseMax ?? 2);
-            int absMax = Math.Max(baseMax, loot?.ComboSequenceAbsoluteMax ?? 8);
             int gear = Math.Max(0, c.Equipment.GetEquipmentStatBonus("ExtraActionSlots", c));
             int cls = Math.Max(0, c.Progression.GetClassUpgradeActionSlotBonus());
             int levelCap = loot?.GetComboSlotCapForLevel(c.Level) ?? 0;
@@ -739,9 +738,9 @@ namespace RPGGame
                 (levelCap > 0 && earned > levelCap ? $", capped at {levelCap} for level {c.Level}" : "") +
                 $", + gear {gear}" +
                 (c.ActionLabActionSlotBonus > 0 ? $", + lab {c.ActionLabActionSlotBonus}" : "") +
-                $"; never above {absMax}.");
+                $" = {ComboSequenceMaxHelper.GetEffectiveMax(c)} (skill and gear strip-slot rules add on top; no ceiling).");
             addWrapped("Gear: ExtraActionSlots on items and affixes (not limited by the level cap). Class tiers: +1 per tier reached on each class path.");
-            addWrapped("Tuning: LootSystem.ComboSequenceBaseMax / ComboSequenceAbsoluteMax / comboSlotCapByLevel.");
+            addWrapped("Tuning: LootSystem.ComboSequenceBaseMax / comboSlotCapByLevel.");
         }
 
         private static void AppendWeaponDotSource(Action<string> addWrapped, string modEffect, string unit)
