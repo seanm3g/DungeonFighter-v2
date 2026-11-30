@@ -488,12 +488,6 @@ namespace RPGGame.Tuning
             List<CombatTuningParameter> list, CombatTuningTab tab, CombatTuningLayer layer,
             string classLabel, string classKey, Func<ClassMultipliers> getClass)
         {
-            list.Add(DoubleParam($"{classKey}HealthMult", tab, layer, classLabel,
-                $"{classLabel} health mult", "Level-up HP scaling for this class", 0.25, 3.0, 0.05,
-                () => getClass().HealthMultiplier, v => getClass().HealthMultiplier = v));
-            list.Add(DoubleParam($"{classKey}DamageMult", tab, layer, classLabel,
-                $"{classLabel} damage mult", "Combat damage scaling for this class", 0.25, 3.0, 0.05,
-                () => getClass().DamageMultiplier, v => getClass().DamageMultiplier = v));
             list.Add(DoubleParam($"{classKey}SpeedMult", tab, layer, classLabel,
                 $"{classLabel} speed mult", "Attack speed scaling for this class", 0.25, 3.0, 0.05,
                 () => getClass().SpeedMultiplier, v => getClass().SpeedMultiplier = v));

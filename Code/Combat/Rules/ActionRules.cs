@@ -279,6 +279,7 @@ namespace RPGGame.Combat.Rules
                 return false;
             var owner = new RuleOwner(RuleOwnerKind.Action, action.Name ?? "action", RuleBook.ActionOrder);
             var matched = new List<RuleEntry>();
+            var reactive = new List<RuleEntry>();
             for (int i = 0; i < rules.Count; i++)
             {
                 var rule = rules[i];
@@ -290,6 +291,8 @@ namespace RPGGame.Combat.Rules
                     continue;
                 if (ActionTriggerGate.MatchesConditionToken(rule.When, action, evt))
                     matched.Add(new RuleEntry(rule, owner, i));
+                else if (!swingOnly && ReactsToOwnGain(rule.When) != null && evt?.Type == CombatEventType.ActionHit && !evt.IsMiss)
+                    reactive.Add(new RuleEntry(rule, owner, i));
             }
             if (matched.Count == 0)
                 return false;
@@ -297,15 +300,69 @@ namespace RPGGame.Combat.Rules
             using var scope = RuleEngine.Scope();
             bool any = false;
             var hero = source as Character;
+            var gained = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in RuleEngine.InOrder(matched))
             {
                 if (!Fire(entry.Rule, action, evt, source, target, messages))
                     continue;
                 any = true;
+                if (IsOwnGain(entry.Rule, "focus"))
+                    gained.Add("ONFOCUS");
+                if (IsOwnGain(entry.Rule, "slow"))
+                    gained.Add("ONSLOW");
                 if (hero != null)
                     RuleEngine.Record(hero, entry, evt?.Type.ToString() ?? "event");
             }
+            // ONFOCUS / ONSLOW: the card's own lines gained Focus / slowed the foe on this hit (the CausesFocus /
+            // CausesSlow columns only cover old effect columns), so its reaction lines answer.
+            foreach (var entry in reactive)
+            {
+                if (!gained.Contains(ReactsToOwnGain(entry.Rule.When)!) || !Fire(entry.Rule, action, evt, source, target, messages))
+                    continue;
+                any = true;
+                if (hero != null)
+                    RuleEngine.Record(hero, entry, ReactsToOwnGain(entry.Rule.When)!);
+            }
             return any;
+        }
+
+        private static string? ReactsToOwnGain(string when) => ActionTriggerGate.NormalizeToken(when) switch
+        {
+            "ONFOCUS" => "ONFOCUS",
+            "ONSLOW" => "ONSLOW",
+            _ => null
+        };
+
+        private static bool IsOwnGain(CrossWireRule rule, string store)
+        {
+            for (var r = rule; r != null; r = r.Then)
+                if ((r.Verb == "ADD" || r.Verb == "APPLY") && r.Store.Equals(store, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The chain ended (a miss, a plain hit, the strip wrapping or a stop): the ONCOMBOEND lines of every strip card
+        /// played in that chain answer, not only the swing that ended it (2026-11-29: ENCORE in the middle of the strip never
+        /// heard its chain break, because the breaking miss resolves as the plain swing). <paramref name="swung"/> already
+        /// heard the event through its own outcome pass.
+        /// </summary>
+        public static void DispatchChainEnded(Character holder, Actor target, Action? swung, CombatEvent ended, int stepReached,
+            List<string> messages)
+        {
+            var strip = ActionUtilities.GetComboActions(holder);
+            int played = Math.Min(strip.Count, Math.Max(0, stepReached));
+            var seen = new HashSet<Action>();
+            for (int i = 0; i < played; i++)
+            {
+                var card = strip[i];
+                if (card == null || ReferenceEquals(card, swung) || !seen.Add(card))
+                    continue;
+                if (!For(card).Any(r => ActionTriggerGate.NormalizeToken(r.When) == "ONCOMBOEND"))
+                    continue;
+                using (BeginSwing(holder, card))
+                    Dispatch(card, ended, holder, target, messages);
+            }
         }
 
         /// <summary>

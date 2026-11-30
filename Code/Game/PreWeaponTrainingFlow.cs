@@ -66,7 +66,6 @@ namespace RPGGame
         public static TrainingGroundTutorialScript CreateTrainingGroundTutorialScript()
         {
             const CombatSequenceStepKind Attacker = CombatSequenceStepKind.Attacker;
-            const CombatSequenceStepKind Roll = CombatSequenceStepKind.Roll;
             const CombatSequenceStepKind Outcome = CombatSequenceStepKind.Outcome;
             const CombatSequenceStepKind Act = CombatSequenceStepKind.Action;
             const CombatSequenceStepKind Defense = CombatSequenceStepKind.Defense;

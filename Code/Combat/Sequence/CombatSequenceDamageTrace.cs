@@ -33,9 +33,6 @@ namespace RPGGame.Combat.Sequence
         public string RollBand { get; set; } = "";
         public double RollBandMultiplier { get; set; } = 1.0;
 
-        /// <summary>Weapon class balance multiplier for heroes.</summary>
-        public double ClassMultiplier { get; set; } = 1.0;
-
         /// <summary>Damage before the final floor, after every multiplier in <see cref="Calculators.DamageCalculator.CalculateRawDamage"/>.</summary>
         public double PreRoundTotal { get; set; }
 

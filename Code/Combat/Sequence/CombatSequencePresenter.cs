@@ -184,7 +184,13 @@ namespace RPGGame.Combat.Sequence
             _flushRemaining = false;
 
             if (steps == null || steps.Count == 0 || !ShouldPlay())
+            {
+                // Nothing will play: show a caret queued for this swing now, and drop HP holds set at the hit snapshot.
+                ThresholdBarFeedback.ReleaseDeferred();
+                if (!CombatSequenceFlavorPresenter.ShouldPlay())
+                    HealthBarDisplayHold.ClearHealth();
                 return;
+            }
 
             _playedThisBlock = true;
             _manualPlaybackActive = UseManualPlayback;
@@ -197,6 +203,9 @@ namespace RPGGame.Combat.Sequence
                     if (!UseManualPlayback)
                     {
                         CombatSequenceHudState.SetActive(i, resultRevealed: false);
+                        // The left-panel caret tumbles with the board's die.
+                        if (step.Kind == CombatSequenceStepKind.Roll)
+                            ThresholdBarFeedback.ReleaseDeferred();
                         Invalidate();
                         if (!await WaitForBeatAsync(TitleBeats(step.Kind)))
                             return;
@@ -208,6 +217,8 @@ namespace RPGGame.Combat.Sequence
                     for (int b = 0; b < beats.Count; b++)
                     {
                         CombatSequenceHudState.SetActive(i, resultRevealed: true, beats[b]);
+                        if (step.Kind == CombatSequenceStepKind.Roll)
+                            ThresholdBarFeedback.ReleaseDeferred(); // Piece mode skips the title pass
                         if (b == beats.Count - 1)
                         {
                             FireCue(step.Cue);
@@ -231,6 +242,7 @@ namespace RPGGame.Combat.Sequence
                 _manualAdvance = null;
                 CombatSequenceHudState.FinishSequence();
                 HealthBarDisplayHold.ReleaseAll();
+                ThresholdBarFeedback.ReleaseDeferred();
                 Invalidate();
             }
         }

@@ -95,18 +95,16 @@ namespace RPGGame.Combat.Calculators
         /// <summary>
         /// Swing + combo-slot multiplier as shown in combat roll info: matches the AMP_MOD leg inside
         /// <see cref="CalculateRawDamage"/> (queued sheet amp on the attacker) without mutating other effect state.
-        /// For combo actions, sheet AMP_MOD compounds against the technique baseline when the slot multiplier is 1.0
-        /// (e.g. opener exponent 0), so the log matches the AMP stat line + queued percent.
+        /// Queued AMP_MOD is a plain % on the slot multiplier.
         /// </summary>
         public static double GetDisplayedComboMultiplier(Actor attacker, double swingComboSlotMultiplier, Action? action = null)
         {
             double m = swingComboSlotMultiplier;
             if (attacker is Character character && character.Effects.ConsumedAmpModPercent != 0)
             {
-                double baseline = swingComboSlotMultiplier;
-                if (action?.IsComboAction == true)
-                    baseline = Math.Max(baseline, character.GetComboAmplifier());
-                m = baseline * (1.0 + character.Effects.ConsumedAmpModPercent / 100.0);
+                // A plain % on this slot's multiplier (2026-11-29: it used to lift an opener to the full combo amplifier
+                // first, so +5% AMP at the Lead was about +100%).
+                m = swingComboSlotMultiplier * (1.0 + character.Effects.ConsumedAmpModPercent / 100.0);
             }
             if (attacker is Character skillAmpCharacter)
             {
@@ -196,14 +194,10 @@ namespace RPGGame.Combat.Calculators
             }
 
             // Apply consumed AMP_MOD from ACTION/ABILITY keyword (next action/ability only; % bonus, multiply).
-            // Combo: sheet amp applies on top of technique baseline when slot mult is 1.0 (opener tier), matching HUD + combat log.
+            // A plain % on this slot's multiplier, matching the HUD and combat log (2026-11-29: an opener no longer jumps to
+            // the full combo amplifier first).
             if (attacker is Character ampModCharacter && ampModCharacter.Effects.ConsumedAmpModPercent != 0)
-            {
-                double baseline = comboAmplifier;
-                if (action?.IsComboAction == true)
-                    baseline = Math.Max(baseline, ampModCharacter.GetComboAmplifier());
-                comboAmplifier = baseline * (1.0 + ampModCharacter.Effects.ConsumedAmpModPercent / 100.0);
-            }
+                comboAmplifier *= 1.0 + ampModCharacter.Effects.ConsumedAmpModPercent / 100.0;
 
             // Skill-tree AMP (First Glyph, Pure Prefer): a plain % on the current multiplier.
             if (attacker is Character skillAmpHero)
@@ -325,16 +319,8 @@ namespace RPGGame.Combat.Calculators
                 }
             }
 
-            // Apply class damage multiplier for hero attackers. Enemies are Characters too and carry a random common weapon,
-            // so without the Enemy check every enemy took that weapon's class multiplier (x1.0-1.55) and any class curve
-            // (fixed 2026-11-05; patches before fastbot-v21 were calibrated with it).
-            if (attacker is Character classChar && classChar is not Enemy && classChar.Weapon is WeaponItem classWeapon)
-            {
-                double classMult = ClassBalanceHelper.GetDamageMultiplier(classWeapon.WeaponType, classChar.Level);
-                totalDamage *= classMult;
-                if (_sequenceTrace != null)
-                    _sequenceTrace.ClassMultiplier = classMult;
-            }
+            // No class damage multiplier (retired 2026-11-30): a class never scales its cards by a hidden number.
+            // classBalance.<class>.damageMultiplier / damageCurve in old patches are ignored.
 
             // Mark of Class: amplify primary class-tagged actions
             if (attacker is Character tagHero && tagHero is not Enemy && action != null)

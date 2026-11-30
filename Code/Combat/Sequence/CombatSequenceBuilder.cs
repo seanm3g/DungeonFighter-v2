@@ -401,7 +401,13 @@ namespace RPGGame.Combat.Sequence
             string? id = HealthBarEntityId.ForActor(actor);
             if (id == null)
                 return;
-            result.HealthBarHolds.Add((id, ActionUtilities.GetEntityHealth(actor)));
+            int health = ActionUtilities.GetEntityHealth(actor);
+            result.HealthBarHolds.Add((id, health));
+            // Hold the painted bar now, before Execute applies damage: a frame painted between the hit and SetPending
+            // would otherwise show the drop and then snap back (bar flicker as the turn starts). SetPending re-applies
+            // the same values; an earlier hold (outer swing of a retrigger) is kept so the bar stays at pre-swing HP.
+            if (CombatSequencePresenter.ShouldPlay() || CombatSequenceFlavorPresenter.ShouldPlay())
+                HealthBarDisplayHold.SetIfAbsent(id, health);
         }
     }
 }

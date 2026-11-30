@@ -92,6 +92,21 @@ namespace RPGGame
         /// </summary>
         public static WeaponItem CreateStarterWeaponForMenuIndex(int weaponChoice1Based)
         {
+            // Outside a seeded sim, roll each menu slot from a fixed per-visit seed so the weapon screen shows the
+            // same numbers on every redraw (hover) and the picked weapon matches its card.
+            using var scope = RandomUtility.InSeededScope
+                ? null
+                : RandomUtility.BeginSeededScope(new Random(unchecked(_starterRollSeed * 397 + weaponChoice1Based)));
+            return RollStarterWeaponForMenuIndex(weaponChoice1Based);
+        }
+
+        private static int _starterRollSeed = Random.Shared.Next();
+
+        /// <summary>New rolls for the starter weapon cards (called once a weapon is picked, so the next new game differs).</summary>
+        public static void RerollStarterWeapons() => _starterRollSeed = Random.Shared.Next();
+
+        private static WeaponItem RollStarterWeaponForMenuIndex(int weaponChoice1Based)
+        {
             var rows = StarterCatalogItems.ResolveStarterWeaponMenuCatalogRows();
             if (weaponChoice1Based < 1 || weaponChoice1Based > rows.Count)
                 throw new ArgumentOutOfRangeException(nameof(weaponChoice1Based));
@@ -167,6 +182,7 @@ namespace RPGGame
             }
             
             WeaponItem starterWeapon = CreateStarterWeaponForMenuIndex(weaponChoice);
+            RerollStarterWeapons();
             WeaponType weaponType = starterWeapon.WeaponType;
             
             // Get starting weapon actions from Actions.json using "startingWeapon" tag

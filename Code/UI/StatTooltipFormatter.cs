@@ -231,13 +231,12 @@ namespace RPGGame
             double critMult = balance.CriticalHitDamageMultiplier > 0 ? balance.CriticalHitDamageMultiplier : 2.0;
             double comboMult = balance.RollDamageMultipliers.ComboRollDamageMultiplier > 0 ? balance.RollDamageMultipliers.ComboRollDamageMultiplier : 1.0;
             double basicMult = balance.RollDamageMultipliers.BasicRollDamageMultiplier > 0 ? balance.RollDamageMultipliers.BasicRollDamageMultiplier : 1.0;
-            double classMult = c.Weapon is WeaponItem cw ? ClassBalanceHelper.GetDamageMultiplier(cw.WeaponType, c.Level) : 1.0;
             double overflowMult = SpeedCalculator.GetSpeedOverflowDamageMultiplier(c);
 
             AddBlank(lines);
             AddSection(lines, "Each swing in combat");
             AddNoteLine(lines,
-                $"floor({baseTotal} × action damage % × AMP × roll band × class {classMult:0.##}" +
+                $"floor({baseTotal} × action damage % × AMP × roll band" +
                 (Math.Abs(overflowMult - 1.0) > 0.0001 ? $" × speed overflow {overflowMult:0.00}" : "") +
                 ") − target armor, capped at " + Math.Max(1, combatCfg.MaximumDamageCap) + ".");
             AddNoteLine(lines,

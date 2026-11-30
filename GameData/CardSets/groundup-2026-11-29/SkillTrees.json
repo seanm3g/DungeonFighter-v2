@@ -32,7 +32,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: SHOVE: Rattle the foe (its rolls fall).",
+          "effect": "ACTION: SHOVE: Rattle 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "SHOVE",
           "customEffectId": null,
@@ -64,7 +64,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: BLOOD OATH: Pay HP to empower your next Payoff; paying shields you.",
+          "effect": "ACTION: BLOOD OATH: Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "BLOOD OATH",
           "customEffectId": null,
@@ -96,7 +96,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: SUNDERING BLOW: Heavy Stagger; weakens a foe below half.",
+          "effect": "ACTION: SUNDERING BLOW: Stagger 2. Foe below 50% HP: Weaken 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "SUNDERING BLOW",
           "customEffectId": null,
@@ -128,7 +128,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: SLAM DOWN: End the chain here and bank +50% for the next opener.",
+          "effect": "ACTION: SLAM DOWN: Link: end the chain, then +50% damage on your next opener.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "SLAM DOWN",
           "customEffectId": null,
@@ -599,7 +599,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: GUARD UP: Fortify.",
+          "effect": "ACTION: GUARD UP: Fortify 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "GUARD UP",
           "customEffectId": null,
@@ -631,7 +631,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: QUICKSTEP: Haste; with 3+ Haste, faster for two turns.",
+          "effect": "ACTION: QUICKSTEP: Haste 1. With 3+ Haste: +20% speed for 2 turns.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "QUICKSTEP",
           "customEffectId": null,
@@ -663,7 +663,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: HAMSTRING: Slow the foe; slowing it guards you.",
+          "effect": "ACTION: HAMSTRING: Slow 1. When you apply Slow: Guard 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "HAMSTRING",
           "customEffectId": null,
@@ -695,7 +695,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: MARCH: Steadier links until you miss.",
+          "effect": "ACTION: MARCH: +2 combo on your next 3 rolls, until a miss.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "MARCH",
           "customEffectId": null,
@@ -1166,7 +1166,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: FEINT JAB: Expose the foe.",
+          "effect": "ACTION: FEINT JAB: Expose 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "FEINT JAB",
           "customEffectId": null,
@@ -1198,7 +1198,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: TAKING AIM: Crit on 18+ this fight; a crit boosts the next card.",
+          "effect": "ACTION: TAKING AIM: Crit on 18+ this fight. Crit: +30% damage on the next card.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "TAKING AIM",
           "customEffectId": null,
@@ -1230,7 +1230,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: FLURRY: Each hit bleeds.",
+          "effect": "ACTION: FLURRY: Each hit: Bleed 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "FLURRY",
           "customEffectId": null,
@@ -1262,7 +1262,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: ENVENOM: Poison; bleed a foe below half.",
+          "effect": "ACTION: ENVENOM: Poison 2. Foe below 50% HP: Bleed 2.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "ENVENOM",
           "customEffectId": null,
@@ -1733,7 +1733,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: SPARK: Focus.",
+          "effect": "ACTION: SPARK: Focus 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "SPARK",
           "customEffectId": null,
@@ -1765,7 +1765,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: PRELUDE: Its link ramps AMP on the next three slots.",
+          "effect": "ACTION: PRELUDE: Link: +10%, +20%, +30% AMP on the next 3 slots.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "PRELUDE",
           "customEffectId": null,
@@ -1797,7 +1797,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: CHANNEL: Focus per strip slot.",
+          "effect": "ACTION: CHANNEL: Focus 1 per strip slot (slot 3: Focus 3).",
           "payoff": "A new card for the strip.",
           "unlockActionName": "CHANNEL",
           "customEffectId": null,
@@ -1829,7 +1829,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: KINDLE: Burn; its Burn exposes.",
+          "effect": "ACTION: KINDLE: Burn 2. When you apply Burn: Expose 1.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "KINDLE",
           "customEffectId": null,
@@ -2277,7 +2277,7 @@
         "Barbarian",
         "Warrior"
       ],
-      "identity": "Barbarian + Warrior: Body (STR + AGI) and Warbrute tags. Ground-up: Guard; with 3+ Guard, heavy Stagger.",
+      "identity": "Barbarian + Warrior: Body (STR + AGI) and Warbrute tags. Ground-up: Guard 1. With 3+ Guard: Stagger 2.",
       "nodes": [
         {
           "id": "wb-root",
@@ -2452,7 +2452,7 @@
         "Barbarian",
         "Rogue"
       ],
-      "identity": "Barbarian + Rogue: Prowess (STR + TEC) and Ravager tags. Ground-up: Bleed per Stagger on the foe.",
+      "identity": "Barbarian + Rogue: Prowess (STR + TEC) and Ravager tags. Ground-up: Bleed 1 per Stagger on the foe.",
       "nodes": [
         {
           "id": "rv-root",
@@ -2627,7 +2627,7 @@
         "Barbarian",
         "Wizard"
       ],
-      "identity": "Barbarian + Wizard: Will (STR + INT) and Ragecaller tags. Ground-up: Pay HP; burn per 20% HP missing.",
+      "identity": "Barbarian + Wizard: Will (STR + INT) and Ragecaller tags. Ground-up: Pay 5% max HP, then Burn 1 per 20% HP you are missing.",
       "nodes": [
         {
           "id": "rc-root",
@@ -2802,7 +2802,7 @@
         "Warrior",
         "Rogue"
       ],
-      "identity": "Warrior + Rogue: Finesse (AGI + TEC) and Duelist tags. Ground-up: An even roll guards, an odd roll bleeds.",
+      "identity": "Warrior + Rogue: Finesse (AGI + TEC) and Duelist tags. Ground-up: Even roll: Guard 1. Odd roll: Bleed 1.",
       "nodes": [
         {
           "id": "du-root",
@@ -2977,7 +2977,7 @@
         "Warrior",
         "Wizard"
       ],
-      "identity": "Warrior + Wizard: Wits (AGI + INT) and Spellblade tags. Ground-up: Guard; its link replays your Lead card.",
+      "identity": "Warrior + Wizard: Wits (AGI + INT) and Spellblade tags. Ground-up: Guard 1. Link: replay your Lead card.",
       "nodes": [
         {
           "id": "sb-root",
@@ -3152,7 +3152,7 @@
         "Rogue",
         "Wizard"
       ],
-      "identity": "Rogue + Wizard: Mind (TEC + INT) and Hexblade tags. Ground-up: Bleed; each Bleed applied burns, each Burn bleeds (one step).",
+      "identity": "Rogue + Wizard: Mind (TEC + INT) and Hexblade tags. Ground-up: Bleed 1. When you apply Bleed: Burn 1. When you apply Burn: Bleed 1.",
       "nodes": [
         {
           "id": "hx-root",

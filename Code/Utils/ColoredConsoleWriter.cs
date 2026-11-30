@@ -12,7 +12,6 @@ namespace RPGGame.Utils
     public static class ColoredConsoleWriter
     {
         private static ConsoleColor currentForeground = ConsoleColor.Gray;
-        private static ConsoleColor currentBackground = ConsoleColor.Black;
 
         /// <summary>
         /// Writes colored text to console

@@ -354,9 +354,17 @@ namespace RPGGame
                     int cycles = ComboStep / comboActions.Count;
                     int newComboStep = (cycles * comboActions.Count) + nextSlotIndex;
                     
+                    // STRIP loop (SWITCHBACK, Infinite Loop): back to the opener with the chain still alive, so the step
+                    // carries into the next lap instead of resetting (2026-11-29: a loop at the Close was the same as the
+                    // plain wrap, which ends the chain).
+                    if (routingResult.RoutingAction == Entity.Actions.ComboRouting.ComboRouter.RoutingAction.LoopToStart
+                        && nextSlotIndex <= currentSlotIndex)
+                    {
+                        ComboStep = ((cycles + 1) * comboActions.Count) + nextSlotIndex;
+                    }
                     // If the new step would be the same as current, increment to next cycle
                     // This ensures we always advance when IncrementComboStep is called
-                    if (newComboStep == ComboStep)
+                    else if (newComboStep == ComboStep)
                     {
                         // We're at the same absolute step, so advance to next cycle
                         ComboStep = ((cycles + 1) * comboActions.Count) + nextSlotIndex;

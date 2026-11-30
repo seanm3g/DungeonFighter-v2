@@ -56,22 +56,9 @@ namespace RPGGame.Tests.Unit.Tuning
 
         private static void TestClassDamageMultiplier_WiredInRegistry()
         {
-            Console.WriteLine("--- barbarianDamageMult round-trips ---");
-            var param = CombatTuningParameterRegistry.GetById("barbarianDamageMult");
-            var cfg = GameConfiguration.Instance;
-            double saved = cfg.ClassBalance.Barbarian.DamageMultiplier;
-            try
-            {
-                TestBase.AssertTrue(param != null, "barbarianDamageMult exists", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                param!.SetValue(1.2);
-                TestBase.AssertTrue(Math.Abs(ClassBalanceHelper.GetDamageMultiplier(WeaponType.Mace) - 1.2) < 0.001,
-                    "ClassBalanceHelper reads updated damage mult",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-            finally
-            {
-                cfg.ClassBalance.Barbarian.DamageMultiplier = saved;
-            }
+            Console.WriteLine("--- class damage mult is retired (2026-11-30) ---");
+            TestBase.AssertTrue(CombatTuningParameterRegistry.GetById("barbarianDamageMult") == null,
+                "no class damage knob in the registry", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestRegistry_HasAllLayers()

@@ -51,6 +51,12 @@ namespace RPGGame.Tuning.Profiles
                 if (!string.IsNullOrWhiteSpace(build.Keyword))
                     seedBank[build.Keyword] = 5;
 
+            if (TuningCliArgs.HasFlag(args, "--fires"))
+            {
+                try { return await RunFireCoverage(cards, level, fights, seed, outDir).ConfigureAwait(false); }
+                finally { seedBank.Clear(); }
+            }
+
             var probe = new StateProbe();
             var summary = new StringBuilder();
             var full = new StringBuilder();
@@ -210,6 +216,75 @@ namespace RPGGame.Tuning.Profiles
             {
                 ActionLabEncounterSimulator.UseNaturalComboRouting = false;
             }
+        }
+
+        /// <summary>
+        /// <c>--fires</c>: how often each of a card's written rule lines resolved (hero side only), with the card at the
+        /// Lead, in the middle and at the Close of a short strip and at the end of an eight-card strip. A line that never
+        /// resolves is a card that does not do what it says (or whose condition these fights never reach).
+        /// </summary>
+        private static async Task<int> RunFireCoverage(List<Action> cards, int level, int fights, int seed, string outDir)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            void OnFired(Character who, RPGGame.Combat.Rules.RuleFire fire)
+            {
+                if (who is Enemy || fire.Kind != RPGGame.Combat.Rules.RuleOwnerKind.Action)
+                    return;
+                string key = fire.Owner + "\u0001" + fire.Rule;
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
+            var report = new StringBuilder();
+            int dead = 0;
+            double heroScale = ActionLabEncounterSimulator.PlayerHealthScale, foeScale = ActionLabEncounterSimulator.EnemyHealthScale;
+            ActionLabEncounterSimulator.PlayerHealthScale = 20;
+            ActionLabEncounterSimulator.EnemyHealthScale = 0.3;
+            RPGGame.Combat.Rules.RuleEngine.Fired += OnFired;
+            var sink = new StringBuilder();
+            var probe = new StateProbe();
+            try
+            {
+                var fillers = new[] { "STRIKE", "BRUTE SWING", "LONG CUT", "GUT STAB", "ARCANE BLAST", "HEAVY BLOW", "QUICK JAB", "GUARDED SWING", "DOUBLE STRIKE" }
+                    .Where(n => ActionLoader.GetAction(n) != null).ToList();
+                foreach (var card in cards)
+                {
+                    var lines = RPGGame.Combat.Rules.ActionRules.Written(card);
+                    if (lines.Count == 0)
+                        continue;
+                    string weapon = WeaponFor(card);
+                    var fill = fillers.Where(f => !f.Equals(card.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+                    var strips = new[]
+                    {
+                        new[] { card.Name, fill[0], fill[1] },
+                        new[] { fill[0], card.Name, fill[1] },
+                        new[] { fill[0], fill[1], card.Name },
+                        fill.Take(7).Append(card.Name).ToArray()
+                    };
+                    foreach (var strip in strips)
+                    {
+                        sink.Clear();
+                        await RunStrip(sink, probe, weapon, null, level, strip, fights, seed).ConfigureAwait(false);
+                    }
+                    report.AppendLine($"## {card.Name} | {card.Description}");
+                    foreach (var rule in lines)
+                    {
+                        int n = counts.GetValueOrDefault(card.Name + "\u0001" + rule.Text);
+                        if (n == 0)
+                            dead++;
+                        report.AppendLine($"  {(n == 0 ? "NEVER" : n.ToString()),6}  {rule.Text}");
+                    }
+                }
+            }
+            finally
+            {
+                RPGGame.Combat.Rules.RuleEngine.Fired -= OnFired;
+                ActionLabEncounterSimulator.PlayerHealthScale = heroScale;
+                ActionLabEncounterSimulator.EnemyHealthScale = foeScale;
+                probe.Detach();
+            }
+            string path = Path.Combine(outDir, "cardsnap-fires.txt");
+            File.WriteAllText(path, report.ToString());
+            Console.WriteLine($"Rule lines that never resolved: {dead}. Wrote {path}");
+            return 0;
         }
 
         private static string WeaponFor(Action card)

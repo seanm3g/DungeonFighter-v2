@@ -337,8 +337,9 @@ namespace RPGGame.Tests.Unit.Combat
             var hero = MakeHero("Haste");
             Stores.Add(hero, "haste", 2);
             Check(TempoStatuses.AdjustDuration(hero, 1.0) < 1.0, "Haste shortens actions");
+            Check(hero.HasteStacks == 1, "one Haste stack falls off per own action (once it sped that action)");
             hero.ConsumeOwnActionStatuses();
-            Check(hero.HasteStacks == 1, "one Haste stack falls off per own action");
+            Check(hero.HasteStacks == 1, "the end of the swing does not take a second stack");
         }
 
         private static void TestEitherOrSkillChoices()

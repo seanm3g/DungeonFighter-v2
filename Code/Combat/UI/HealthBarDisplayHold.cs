@@ -19,6 +19,16 @@ namespace RPGGame.Combat.UI
             Held[entityId] = health;
         }
 
+        /// <summary>Holds <paramref name="health"/> unless the entity already has a hold.</summary>
+        public static void SetIfAbsent(string entityId, int health)
+        {
+            if (!string.IsNullOrEmpty(entityId) && !Held.ContainsKey(entityId))
+                Set(entityId, health);
+        }
+
+        /// <summary>Drops health holds only (attribute holds untouched).</summary>
+        public static void ClearHealth() => Held.Clear();
+
         public static void SetFrom(IReadOnlyList<(string EntityId, int Health)>? holds)
         {
             if (holds == null)

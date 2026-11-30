@@ -76,8 +76,10 @@ if A.range:
 KNOB = A.knob.strip()
 CLASS = KNOB.split(':', 1)[1].strip().capitalize() if KNOB.lower().startswith('class:') else None
 CURVE = f'class:{CLASS}' if CLASS else KNOB.lower()
-if CURVE not in ('damage', 'health') and not CLASS:
-    raise SystemExit('--knob must be damage, health or class:<Class>')
+if CLASS:
+    raise SystemExit('--knob class:<Class> is retired (2026-11-30): classes have no hidden damage multiplier')
+if CURVE not in ('damage', 'health'):
+    raise SystemExit('--knob must be damage or health')
 if A.prior == 'surrogate' and CURVE != 'damage':
     raise SystemExit('--prior surrogate only covers the damage knob')
 LOCAL_DEFAULT = max(1, (os.cpu_count() or 8) // 2)

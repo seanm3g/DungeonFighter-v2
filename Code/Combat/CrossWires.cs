@@ -1590,7 +1590,9 @@ namespace RPGGame
             // Fight tallies (2026-11-29).
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero))
             {
-                if (evt.Type == CombatEventType.ActionCritical)
+                // A crit is published as an ActionHit with IsCritical (nothing raises ActionCritical).
+                if (evt.Type == CombatEventType.ActionCritical
+                    || (evt.Type == CombatEventType.ActionHit && evt.IsCritical && !evt.IsMiss))
                     Tallies.Count(hero, "CRITS");
                 else if (evt.Type == CombatEventType.ActionMiss)
                     Tallies.Count(hero, "MISSES");

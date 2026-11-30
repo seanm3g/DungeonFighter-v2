@@ -7,8 +7,8 @@ namespace RPGGame.UI.TitleScreen
     /// <summary>Solid cell rectangle (title letter pixel, bevel, or extrusion).</summary>
     public readonly record struct TitleSceneBlock(int X, int Y, int Width, int Height, Color Color);
 
-    /// <summary>Single-color run of glyphs at a grid cell.</summary>
-    public readonly record struct TitleSceneText(int X, int Y, string Text, Color Color);
+    /// <summary>Single-color run of glyphs at a grid cell; <paramref name="Shadow"/> draws a dark drop shadow under it.</summary>
+    public readonly record struct TitleSceneText(int X, int Y, string Text, Color Color, bool Shadow = false);
 
     /// <summary>One full-screen title frame: blocks paint under text.</summary>
     public sealed class TitleSceneFrame
@@ -35,8 +35,8 @@ namespace RPGGame.UI.TitleScreen
     /// </summary>
     public sealed class TitleSceneBuilder
     {
-        /// <summary>By this time every letter is in place and in its final color.</summary>
-        public const double SettleSeconds = 2.0;
+        /// <summary>By this time every letter is in place, the sword has struck and the letters have their final color.</summary>
+        public const double SettleSeconds = 2.6;
 
         public const string TopWord = "DEMON";
         public const string BottomWord = "FIGHTER";
@@ -65,8 +65,18 @@ namespace RPGGame.UI.TitleScreen
         private static readonly Color Gold = Color.FromRgb(212, 168, 72);
         private static readonly Color Parchment = Color.FromRgb(214, 198, 166);
 
+        /// <summary>Landed letters before the sword strikes: cold, unlit stone.</summary>
+        private static readonly Color Ash = Color.FromRgb(118, 110, 108);
+
         private const double LandingCoolSeconds = 0.35;
         private const double ShockwaveSeconds = 0.8;
+
+        /// <summary>Pause after the last letter lands before the sword starts falling.</summary>
+        private const double SwordWaitSeconds = 0.12;
+        private const double SwordFallSeconds = 0.28;
+        /// <summary>Color floods out from the blade: the farthest letter column colors this long after the hit.</summary>
+        private const double ColorSpreadSeconds = 0.25;
+        private const double ColorFloodSeconds = 0.3;
 
         private readonly int _seed;
         private Layout? _layout;
@@ -106,17 +116,21 @@ namespace RPGGame.UI.TitleScreen
 
             // ── Title blocks (computed first so the environment can avoid landed letters) ──
             int shakeX = 0;
-            double sinceImpact = t - L.ImpactTime;
-            if (sinceImpact >= 0 && sinceImpact < 0.25 && t < SettleSeconds)
+            double sinceImpact = t - L.SwordHitTime;
+            if (sinceImpact >= 0 && sinceImpact < 0.3 && t < SettleSeconds)
                 shakeX = (Hash(_seed, (int)(t * 40), 7) & 1) == 0 ? -1 : 1;
 
             if (withTitle)
+            {
+                // Sword first: its blocks paint under the letters, so it reads as behind the words.
+                DrawSword(frame, landedMask, L, t, shakeX);
                 BuildTitle(frame, grid, landedMask, L, t, shakeX);
+            }
 
             // ── Environment ──
             double torchFlicker0 = TorchFlicker(t, 0);
             double torchFlicker1 = TorchFlicker(t, 1);
-            double titleGlow = withTitle && t >= L.ImpactTime ? 0.55 + 0.08 * Math.Sin(t * 1.7) : 0;
+            double titleGlow = withTitle && t >= L.SwordHitTime ? 0.55 + 0.08 * Math.Sin(t * 1.7) : 0;
             double flash = withTitle && sinceImpact >= 0 && sinceImpact < ShockwaveSeconds ? 1 - sinceImpact / ShockwaveSeconds : 0;
 
             for (int y = 0; y < height; y++)
@@ -178,6 +192,8 @@ namespace RPGGame.UI.TitleScreen
                     if (!settled && t < p.LandTime)
                         continue;
                     var baseColor = p.Word == 0 ? DemonColor : FighterColor;
+                    if (!settled && t < L.SwordHitTime + p.ColorDelay)
+                        baseColor = Ash;
                     var shade = Scale(baseColor, 0.42 - 0.1 * (d - 1));
                     AddBlock(frame, landedMask, L, p.X + d + shakeX, p.Y + d, pw, ph, shade);
                 }
@@ -215,10 +231,23 @@ namespace RPGGame.UI.TitleScreen
                 Color face = finalColor;
                 if (!settled)
                 {
-                    // Landing heat: white-hot cooling to final color well before SettleSeconds.
-                    double heat = 1 - (t - p.LandTime) / LandingCoolSeconds;
-                    if (heat > 0)
-                        face = Lerp(finalColor, WhiteHot, Math.Pow(heat, 1.5));
+                    double colorAt = L.SwordHitTime + p.ColorDelay;
+                    if (t < colorAt)
+                    {
+                        // Landed but not yet struck: white-hot cooling to cold ash.
+                        var ash = Scale(Ash, 1.06 - 0.03 * p.Row);
+                        if (p.BottomEdge)
+                            ash = Scale(ash, 0.88);
+                        double heat = 1 - (t - p.LandTime) / LandingCoolSeconds;
+                        face = heat > 0 ? Lerp(ash, WhiteHot, Math.Pow(heat, 1.5)) : ash;
+                    }
+                    else
+                    {
+                        // The sword's strike floods color out from the blade: a white flash cooling to the final color.
+                        double heat = 1 - (t - colorAt) / ColorFloodSeconds;
+                        if (heat > 0)
+                            face = Lerp(finalColor, WhiteHot, Math.Pow(heat, 1.5));
+                    }
                 }
                 else
                 {
@@ -251,6 +280,83 @@ namespace RPGGame.UI.TitleScreen
                     mask[yy * L.W + xx] = true;
                 }
             }
+        }
+
+        /// <summary><see cref="AddBlock"/> clipped to the grid (the falling sword starts above the screen).</summary>
+        private static void AddClippedBlock(TitleSceneFrame frame, bool[] mask, Layout L, int x, int y, int w, int h, Color c)
+        {
+            int x0 = Math.Max(0, x), y0 = Math.Max(0, y);
+            int x1 = Math.Min(L.W, x + w), y1 = Math.Min(L.H, y + h);
+            if (x1 <= x0 || y1 <= y0)
+                return;
+            AddBlock(frame, mask, L, x0, y0, x1 - x0, y1 - y0, c);
+        }
+
+        // ───────────────────────────── Sword ─────────────────────────────
+
+        private static readonly Color GuardGold = Color.FromRgb(176, 128, 52);
+        private static readonly Color GripLeather = Color.FromRgb(70, 40, 28);
+        private static readonly Color GripWrap = Color.FromRgb(104, 62, 38);
+        private static readonly Color Gem = Color.FromRgb(220, 36, 28);
+
+        /// <summary>
+        /// A great sword that drops point-first from above the screen once every letter has landed, and stops
+        /// run through the M of DEMON and the H of FIGHTER. Drawn before the letters, so it sits behind the words.
+        /// The strike (<see cref="Layout.SwordHitTime"/>) is what colors the title.
+        /// </summary>
+        private static void DrawSword(TitleSceneFrame frame, bool[] mask, Layout L, double t, int shakeX)
+        {
+            if (t < L.SwordDropTime)
+                return;
+
+            // Accelerating fall (ease-in), then stuck fast.
+            double fall = Math.Min(1, (t - L.SwordDropTime) / SwordFallSeconds);
+            int dy = (int)Math.Round(-L.SwordFallDistance * (1 - fall * fall));
+            double sinceHit = t - L.SwordHitTime;
+            double glint = sinceHit >= 0 && sinceHit < 0.5 ? 1 - sinceHit / 0.5 : 0;
+
+            int cx = L.SwordX + shakeX;
+            int half = L.BladeHalf;
+            int pw = L.PixelW, ph = L.PixelH;
+
+            Color Shine(Color c) => glint > 0 ? Lerp(c, WhiteHot, 0.8 * glint) : c;
+
+            // Blade: straight section as one strip per column, then a tapering point.
+            int bladeTop = L.GuardY + ph;
+            int taperTop = L.SwordTipY - half + 1;
+            for (int o = -half; o <= half; o++)
+                AddClippedBlock(frame, mask, L, cx + o, bladeTop + dy, 1, taperTop - bladeTop, Shine(BladeColor(o, half)));
+            for (int r = 0; r < half; r++)
+            {
+                int hw = half - 1 - r;
+                for (int o = -hw; o <= hw; o++)
+                    AddClippedBlock(frame, mask, L, cx + o, taperTop + r + dy, 1, 1, Shine(BladeColor(o, hw)));
+            }
+
+            // Cross-guard with down-turned quillon tips and a center gem.
+            int gx = cx - L.GuardHalf, gw = 2 * L.GuardHalf + 1;
+            AddClippedBlock(frame, mask, L, gx, L.GuardY + dy, gw, ph, Shine(GuardGold));
+            AddClippedBlock(frame, mask, L, gx, L.GuardY + dy, gw, 1, Shine(Lerp(GuardGold, WhiteHot, 0.35)));
+            AddClippedBlock(frame, mask, L, gx, L.GuardY + ph + dy, pw, 1, Shine(Scale(GuardGold, 0.7)));
+            AddClippedBlock(frame, mask, L, gx + gw - pw, L.GuardY + ph + dy, pw, 1, Shine(Scale(GuardGold, 0.7)));
+            AddClippedBlock(frame, mask, L, cx - 1, L.GuardY + dy, 3, ph, Shine(Gem));
+
+            // Leather-wrapped grip and pommel (usually up in the ceiling or off the top of the screen).
+            int gripHalf = Math.Max(1, half / 2);
+            for (int r = 1; r <= L.GripLen; r++)
+                AddClippedBlock(frame, mask, L, cx - gripHalf, L.GuardY - r + dy, 2 * gripHalf + 1, 1,
+                    Shine(r % 2 == 0 ? GripWrap : GripLeather));
+            int pommelHalf = gripHalf + Math.Max(1, pw / 2);
+            AddClippedBlock(frame, mask, L, cx - pommelHalf, L.GuardY - L.GripLen - ph + dy, 2 * pommelHalf + 1, ph, Shine(GuardGold));
+        }
+
+        /// <summary>Steel lit from the upper left: bright ridge, light left bevel, dark right bevel.</summary>
+        private static Color BladeColor(int o, int hw)
+        {
+            if (o == 0) return Color.FromRgb(232, 236, 244);
+            if (o == -hw) return Color.FromRgb(200, 206, 216);
+            if (o == hw) return Color.FromRgb(64, 68, 80);
+            return o < 0 ? Color.FromRgb(160, 166, 178) : Color.FromRgb(104, 110, 124);
         }
 
         // ───────────────────────────── Lighting / wall ─────────────────────────────
@@ -531,7 +637,7 @@ namespace RPGGame.UI.TitleScreen
 
         private static void DrawShockwave(Cells grid, Layout L, double t, bool[] mask)
         {
-            double s = t - L.ImpactTime;
+            double s = t - L.SwordHitTime;
             if (s < 0 || s >= ShockwaveSeconds)
                 return;
 
@@ -555,7 +661,7 @@ namespace RPGGame.UI.TitleScreen
 
         private static void DrawDecorator(Cells grid, Layout L, double t, int shakeX)
         {
-            double start = L.ImpactTime - 0.05;
+            double start = L.SwordHitTime - 0.05;
             if (t < start)
                 return;
 
@@ -589,18 +695,19 @@ namespace RPGGame.UI.TitleScreen
             int shown = Math.Min(Tagline.Length, (int)((t - SettleSeconds) * TaglineCharsPerSecond));
             int x0 = L.TitleCenterX - Tagline.Length / 2;
             grid.Clear(x0 - 4, L.TaglineY, Tagline.Length + 8);
+            // Drop shadow keeps the tagline readable where it crosses the sword blade.
             for (int i = 0; i < shown; i++)
-                grid.Set(x0 + i, L.TaglineY, Tagline[i], Parchment);
+                grid.Set(x0 + i, L.TaglineY, Tagline[i], Parchment, shadow: true);
 
             if (shown < Tagline.Length)
             {
-                grid.Set(x0 + shown, L.TaglineY, '_', Gold);
+                grid.Set(x0 + shown, L.TaglineY, '_', Gold, shadow: true);
             }
             else
             {
                 var flank = Scale(Gold, 0.7);
-                grid.Set(x0 - 3, L.TaglineY, '~', flank);
-                grid.Set(x0 + Tagline.Length + 2, L.TaglineY, '~', flank);
+                grid.Set(x0 - 3, L.TaglineY, '~', flank, shadow: true);
+                grid.Set(x0 + Tagline.Length + 2, L.TaglineY, '~', flank, shadow: true);
             }
         }
 
@@ -608,9 +715,9 @@ namespace RPGGame.UI.TitleScreen
 
         private sealed class Pixel
         {
-            public int X, Y, Word, Row;
+            public int X, Y, Word, Letter, Row;
             public bool TopEdge, BottomEdge;
-            public double StartX, StartY, Delay, Flight, Arc;
+            public double StartX, StartY, Delay, Flight, Arc, ColorDelay;
             public double LandTime => Delay + Flight;
         }
 
@@ -625,6 +732,9 @@ namespace RPGGame.UI.TitleScreen
             public readonly int TitleMinX, TitleMaxX, TitleMinY, TitleMaxY, TitleCenterX, TitleCenterY;
             public readonly int DecoratorY, DecoratorArm, TaglineY, PromptY, FogTop, CeilingRows;
             public readonly double ImpactTime, TorchRadius;
+            /// <summary>Sword: falls from <see cref="SwordDropTime"/>, strikes (and colors the title) at <see cref="SwordHitTime"/>.</summary>
+            public readonly double SwordDropTime, SwordHitTime;
+            public readonly int SwordX, BladeHalf, GuardHalf, GuardY, GripLen, SwordTipY, SwordFallDistance;
             public readonly List<(int X, int Y)> Torches = new();
             public readonly int[] Stalactites;
             public readonly List<Drip> Drips = new();
@@ -637,20 +747,22 @@ namespace RPGGame.UI.TitleScreen
                 H = h;
                 Seed = seed;
 
-                const int topGap = 3, bottomGap = 2;
+                // Tight letter spacing so the words can be as large as possible.
+                const int topGap = 2, bottomGap = 1;
                 int topPx = TitlePixelFont.MeasureWord(TopWord, topGap);
                 int bottomPx = TitlePixelFont.MeasureWord(BottomWord, bottomGap);
                 int widestPx = Math.Max(topPx, bottomPx);
 
-                // Largest pixel (cols × rows) that leaves room for torches and text. Cells are ~1:2,
-                // so 2k × k is square; 3 × 2 is slightly tall and keeps the chunky look on 1080p grids.
-                var candidates = new (int W, int H)[] { (4, 2), (3, 2), (3, 1), (2, 1), (1, 1) };
+                // Largest pixel (cols × rows) whose words still fit: the title fills most of the screen,
+                // leaving a few columns each side and rows for the ceiling, sword guard, tagline and Enter button.
+                // Cells are ~1:2.5, so 4 × 2 and 5 × 2 read about square; 3 × 2 is the 1080p fallback.
+                var candidates = new (int W, int H)[] { (7, 3), (6, 3), (5, 2), (4, 2), (3, 2), (3, 1), (2, 1), (1, 1) };
                 (int W, int H) pick = candidates[^1];
                 foreach (var c in candidates)
                 {
                     int cols = widestPx * c.W;
                     int rows = TitlePixelFont.GlyphHeight * c.H * 2 + MidGap(c.H);
-                    if (cols <= w - 30 && rows <= h - 16)
+                    if (cols <= w - 12 && rows <= h - 16 - c.H)
                     {
                         pick = c;
                         break;
@@ -724,6 +836,24 @@ namespace RPGGame.UI.TitleScreen
                 }
                 ImpactTime = latest;
 
+                // Sword through the M of DEMON and the H of FIGHTER (stacked in the centered layout).
+                SwordX = (LetterCenterX(0, TopWord.IndexOf('M')) + LetterCenterX(1, BottomWord.IndexOf('H'))) / 2;
+                BladeHalf = Math.Max(3, 2 * PixelW);
+                GuardHalf = BladeHalf + 4 * PixelW;
+                GuardY = Math.Max(1, TitleMinY - PixelH - 1);
+                GripLen = 5 * PixelH;
+                // Long blade: the point reaches nearly to the bottom of the frame (through the tagline and fog).
+                SwordTipY = Math.Max(TitleMaxY + 2, H - 3);
+                SwordFallDistance = SwordTipY + 2;
+                SwordDropTime = ImpactTime + SwordWaitSeconds;
+                SwordHitTime = SwordDropTime + SwordFallSeconds;
+
+                double maxDist = 1;
+                foreach (var p in Pixels)
+                    maxDist = Math.Max(maxDist, Math.Abs(p.X + PixelW / 2.0 - SwordX));
+                foreach (var p in Pixels)
+                    p.ColorDelay = ColorSpreadSeconds * Math.Abs(p.X + PixelW / 2.0 - SwordX) / maxDist;
+
                 // Ceiling stalactites from smoothed noise.
                 Stalactites = new int[w];
                 for (int x = 0; x < w; x++)
@@ -763,12 +893,27 @@ namespace RPGGame.UI.TitleScreen
 
             private static int MidGap(int k) => Math.Max(3, 2 * k + 1);
 
+            /// <summary>Center column of one letter of a word (falls back to the title center if missing).</summary>
+            private int LetterCenterX(int word, int letter)
+            {
+                int min = int.MaxValue, max = int.MinValue;
+                foreach (var p in Pixels)
+                {
+                    if (p.Word != word || p.Letter != letter) continue;
+                    min = Math.Min(min, p.X);
+                    max = Math.Max(max, p.X + PixelW);
+                }
+                return min == int.MaxValue ? W / 2 : (min + max) / 2;
+            }
+
             private void AddWord(string word, int gapPx, int wordIndex, int centerX, int top, Random rng)
             {
                 int widthCols = TitlePixelFont.MeasureWord(word, gapPx) * PixelW;
                 int x = centerX - widthCols / 2;
+                int letterIndex = -1;
                 foreach (char c in word)
                 {
+                    letterIndex++;
                     var rows = TitlePixelFont.Get(c);
                     for (int r = 0; r < rows.Length; r++)
                     {
@@ -780,6 +925,7 @@ namespace RPGGame.UI.TitleScreen
                                 X = x + col * PixelW,
                                 Y = top + r * PixelH,
                                 Word = wordIndex,
+                                Letter = letterIndex,
                                 Row = r,
                                 TopEdge = r == 0 || rows[r - 1][col] != '#',
                                 BottomEdge = r == rows.Length - 1 || rows[r + 1][col] != '#',
@@ -798,6 +944,7 @@ namespace RPGGame.UI.TitleScreen
             private readonly int _w, _h;
             private readonly char[] _ch;
             private readonly Color[] _color;
+            private readonly bool[] _shadow;
 
             public Cells(int w, int h)
             {
@@ -805,15 +952,17 @@ namespace RPGGame.UI.TitleScreen
                 _h = h;
                 _ch = new char[w * h];
                 _color = new Color[w * h];
+                _shadow = new bool[w * h];
                 Array.Fill(_ch, ' ');
             }
 
-            public void Set(int x, int y, char ch, Color color)
+            public void Set(int x, int y, char ch, Color color, bool shadow = false)
             {
                 if (x < 0 || y < 0 || x >= _w || y >= _h)
                     return;
                 _ch[y * _w + x] = ch;
                 _color[y * _w + x] = color;
+                _shadow[y * _w + x] = shadow;
             }
 
             public void Clear(int x, int y, int length)
@@ -861,14 +1010,15 @@ namespace RPGGame.UI.TitleScreen
                         }
 
                         var color = _color[i];
+                        bool shadow = _shadow[i];
                         int start = x;
                         sb.Clear();
-                        while (x < _w && _ch[y * _w + x] != ' ' && _color[y * _w + x] == color)
+                        while (x < _w && _ch[y * _w + x] != ' ' && _color[y * _w + x] == color && _shadow[y * _w + x] == shadow)
                         {
                             sb.Append(_ch[y * _w + x]);
                             x++;
                         }
-                        output.Add(new TitleSceneText(start, y, sb.ToString(), color));
+                        output.Add(new TitleSceneText(start, y, sb.ToString(), color, shadow));
                     }
                 }
             }

@@ -389,10 +389,29 @@ namespace RPGGame.UI.Avalonia.Canvas
             double fontSize = coordinateConverter.GetFontSize();
             double glyphAdvance = ResolveGlyphAdvance(charWidth, fontSize);
             bool forceMonospace = ShouldForceMonospaceGlyphPlacement(GameFonts.UsesPixelGrid);
+            // Heavy drop shadow: a solid extrusion down-right (~a fifth of a row) plus a 1px dark outline.
+            int shadowDepth = (int)Math.Max(2, Math.Round(charHeight * 0.2));
+            var shadowOffsets = new List<(double X, double Y)> { (-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1) };
+            for (int k = 1; k <= shadowDepth; k++)
+                shadowOffsets.Add((k, k));
             foreach (var run in scene.Texts)
             {
                 double x = run.X * charWidth;
                 double y = run.Y * charHeight;
+                if (run.Shadow)
+                {
+                    // Drop shadow: same glyphs, near-black, stamped at every shadow offset.
+                    var shadowColor = Color.FromRgb(4, 2, 3);
+                    foreach (var (ox, oy) in shadowOffsets)
+                    {
+                        double sx = x + ox, sy = y + oy;
+                        if (!TryDrawSceneGlyphRun(context, run.Text, sx, sy, fontSize, glyphAdvance, shadowColor))
+                        {
+                            var shadowText = new CanvasText { X = run.X, Y = run.Y, Content = run.Text, Color = shadowColor, IgnoresCenterColumn = true };
+                            DrawTextRun(context, shadowText, run.Text, sx, sy, fontSize, glyphAdvance, forceMonospace);
+                        }
+                    }
+                }
                 if (TryDrawSceneGlyphRun(context, run.Text, x, y, fontSize, glyphAdvance, run.Color))
                     continue;
                 var text = new CanvasText { X = run.X, Y = run.Y, Content = run.Text, Color = run.Color, IgnoresCenterColumn = true };

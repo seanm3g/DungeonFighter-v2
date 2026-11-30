@@ -359,7 +359,7 @@ namespace RPGGame.UI.Avalonia
                 dm.Buffer.FinishReveals();
             if (_dungeonCompletionRenderDungeon != null && _dungeonCompletionRenderPlayer != null)
                 RenderDungeonCompletion(_dungeonCompletionRenderDungeon, _dungeonCompletionRenderPlayer, _dungeonCompletionRenderXpGained,
-                    _dungeonCompletionRenderLoot, _dungeonCompletionRenderLevelUps, _dungeonCompletionRenderItemsFound);
+                    _dungeonCompletionRenderLoot, _dungeonCompletionRenderLevelUps ?? new List<LevelUpInfo>(), _dungeonCompletionRenderItemsFound ?? new List<Item>());
         }
 
         private global::Avalonia.Threading.DispatcherTimer? _lootRevealTimer;

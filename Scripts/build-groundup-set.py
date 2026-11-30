@@ -365,11 +365,31 @@ def build_world():
             {"_doc": "Ground-up dungeon lines: heroRules joined onto the base dungeon theme.", "dungeons": dungeons})
 
 
+# Numbers in a rule line that are conditions or engine words, not values the player reads off the card.
+_SILENT_NUMBER = re.compile(r"(SLOTSLEFT=|SLOT=|SLOT:|AFTER |ADVANTAGE |STRIP \w+ |FOR (?:rolls|slots) (?=1\b)|DAMAGE (?=1 PER)|RAMP\b.*)\d+")
+
+
+def missing_numbers(line, desc):
+    """Card text style check: every value in a card's rules shows on its description (a conditional upgrade may show
+    its total instead: `-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2` reads `Bleed 1. Close: Bleed 3 instead.`)."""
+    shown = set(re.findall(r"\d+", desc))
+    out = []
+    for n in re.findall(r"\d+", _SILENT_NUMBER.sub("", line or "")):
+        if n not in shown and n not in out:
+            out.append(n)
+    if "instead" in desc:  # upgrade totals: the added amount needn't appear by itself
+        out = []
+    return out
+
+
 def main():
     cards = build_cards()
     names = [c["action"].upper() for c in cards]
     dupes = {n for n in names if names.count(n) > 1}
     assert not dupes, dupes
+    for c in cards:
+        for miss in missing_numbers(c.get("rules", ""), c["description"]):
+            print(f"warning: {c['action']} description lacks {miss} from its rules (Documentation/CARD_TEXT_STYLE.md)")
 
     # Enemy-only cards the redesign set keeps (Swarm, Jam, Burn out and the animal swarms).
     spec = importlib.util.spec_from_file_location("bcs", os.path.join(ROOT, "Scripts", "build-card-set.py"))

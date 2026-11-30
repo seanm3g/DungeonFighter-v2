@@ -133,8 +133,16 @@ namespace RPGGame.Combat.Rules
                 .Where(e => e.Rule.Coded == null && e.Rule.SetBuild == null && !e.Rule.IsPassive
                             && CrossWires.TargetsOf(victim, e.Owner).Contains(who) && ValueOf(e.Rule, part) != null)
                 .Select(e => e.Rule).ToList();
-            if (ActionRules.Swinging(victim) is { } card && CrossWires.TargetsOfCard(card).Contains(who))
-                lines.AddRange(ActionRules.For(card).Where(r => !r.IsPassive && ValueOf(r, part) != null));
+            // Cards are not in the rule book: the strip's cards (and the one swinging) deal in too.
+            var cards = new List<Action>(ActionUtilities.GetComboActions(victim));
+            if (ActionRules.Swinging(victim) is { } swinging && !cards.Contains(swinging))
+                cards.Add(swinging);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var card in cards)
+                if (CrossWires.TargetsOfCard(card).Contains(who))
+                    foreach (var r in ActionRules.For(card))
+                        if (!r.IsPassive && ValueOf(r, part) != null && seen.Add(RuleKey(r)))
+                            lines.Add(r);
             if (lines.Count < 2)
                 return false;
             var values = lines.Select(r => ValueOf(r, part)!).ToList();

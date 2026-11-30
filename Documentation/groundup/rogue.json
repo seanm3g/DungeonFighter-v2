@@ -7,7 +7,7 @@
   "role": "starter payoff",
   "body": "2 hits x 50% / 0.7",
   "tier": "Core",
-  "effect": "Bleed; more at Close",
+  "effect": "Bleed 1. Close: Bleed 3 instead",
   "owner": "card",
   "line": "-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2",
   "verdict": "ok"
@@ -20,7 +20,7 @@
   "role": "setup",
   "body": "60% / 0.5",
   "tier": "Core",
-  "effect": "Expose the foe",
+  "effect": "Expose 1",
   "owner": "card",
   "line": "-> APPLY expose 1",
   "verdict": "ok"
@@ -33,7 +33,7 @@
   "role": "setup",
   "body": "60% / 0.7",
   "tier": "Common",
-  "effect": "Crit on 18+ this fight; a crit boosts the next card",
+  "effect": "Crit on 18+ this fight. Crit: +30% damage on the next card",
   "owner": "card",
   "line": "-> CRITFACE 18; ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1",
   "verdict": "ok"
@@ -46,7 +46,7 @@
   "role": "payoff",
   "body": "120% / 1.1",
   "tier": "Common",
-  "effect": "Hits harder per crit this fight; its crit makes the foe brittle",
+  "effect": "+5% damage per crit this fight. Crit: Brittle 2",
   "owner": "card",
   "line": "-> SWING DAMAGE 5% PER CRITS; ONCRITICAL -> APPLY brittle 2",
   "verdict": "ok"
@@ -59,7 +59,7 @@
   "role": "engine",
   "body": "50% / 0.6",
   "tier": "Uncommon",
-  "effect": "Once a fight: your next roll is a 20",
+  "effect": "Once per fight: your next roll is a 20",
   "owner": "card",
   "line": "ONCE -> NEXTROLL 20",
   "verdict": "ok"
@@ -72,7 +72,7 @@
   "role": "setup",
   "body": "4 hits x 25% / 0.8",
   "tier": "Common",
-  "effect": "Each hit bleeds",
+  "effect": "Each hit: Bleed 1",
   "owner": "card",
   "line": "ONEACHHIT -> APPLY bleed 1",
   "verdict": "ok"
@@ -85,7 +85,7 @@
   "role": "payoff",
   "body": "4 hits x 30% / 1.0",
   "tier": "Common",
-  "effect": "Hits harder per Bleed",
+  "effect": "+10% damage per Bleed on the foe",
   "owner": "card",
   "line": "-> SWING DAMAGE 10% PER TARGET bleed",
   "verdict": "ok"
@@ -98,7 +98,7 @@
   "role": "engine",
   "body": "50% / 0.5",
   "tier": "Uncommon",
-  "effect": "Steadier next two links; after a miss, steadier still",
+  "effect": "+2 combo on your next 2 rolls. After a miss: +2 combo on your next roll",
   "owner": "card",
   "line": "-> GRANT COMBO 2 FOR rolls 2; ONAFTERMISS -> GRANT COMBO 2 FOR rolls 1",
   "verdict": "ok"
@@ -111,7 +111,7 @@
   "role": "setup",
   "body": "70% / 0.7",
   "tier": "Common",
-  "effect": "Poison; bleed a foe below half",
+  "effect": "Poison 2. Foe below 50% HP: Bleed 2",
   "owner": "card",
   "line": "-> APPLY poison 2; IF TARGET HP<50 -> APPLY bleed 2",
   "verdict": "ok"
@@ -124,7 +124,7 @@
   "role": "payoff",
   "body": "100% / 1.1",
   "tier": "Common",
-  "effect": "Doubles on a foe below 30%; a kill restarts the chain",
+  "effect": "Foe below 30% HP: +100% damage. Kill: replay your opener",
   "owner": "card",
   "line": "IF TARGET HP<30 -> SWING DAMAGE 100%; ONKILL -> RETRIGGER opener",
   "verdict": "ok"
@@ -137,7 +137,7 @@
   "role": "engine",
   "body": "50% / 0.9",
   "tier": "Uncommon",
-  "effect": "Bleed; a kill spreads Bleed to another foe",
+  "effect": "Bleed 1. Kill: Bleed 3 on a random foe",
   "owner": "card",
   "line": "-> APPLY bleed 1; ONKILL -> APPLY bleed 3 RANDOM",
   "verdict": "ok"

@@ -17,6 +17,9 @@ namespace RPGGame
         /// </summary>
         public static Random Current => _scoped.Value ?? Random.Shared;
 
+        /// <summary>True while a seeded scope (e.g. a simulation) is active on this async flow.</summary>
+        public static bool InSeededScope => _scoped.Value != null;
+
         /// <summary>Routes <see cref="Current"/> to <paramref name="rng"/> for this async flow until disposed.</summary>
         public static IDisposable BeginSeededScope(Random rng)
         {

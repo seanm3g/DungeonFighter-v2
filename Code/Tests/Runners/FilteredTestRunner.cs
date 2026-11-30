@@ -249,6 +249,8 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "VerbPresets", () => RPGGame.Tests.Unit.VerbPresetsTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "HeroEventHub", () => RPGGame.Tests.Unit.HeroEventHubTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CardSet", () => RPGGame.Tests.Unit.CardSetTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "GroundUpCards", () => RPGGame.Tests.Unit.GroundUpCardTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "GroundUpLive", () => RPGGame.Tests.Unit.GroundUpCardLiveTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "ReactionLines", () => RPGGame.Tests.Unit.ReactionLinesTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "RuleWiring", () => RPGGame.Tests.Unit.RuleWiringTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "AffixTemplates", () => RPGGame.Tests.Unit.AffixTemplatesTests.RunAllTests()));
@@ -263,7 +265,6 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "DamageCalculator", () => RPGGame.Tests.Unit.Combat.DamageCalculatorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "DefenseBlock", () => RPGGame.Tests.Unit.Combat.DefenseBlockCalculatorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "ClassDefense", () => RPGGame.Tests.Unit.Combat.ClassDefenseCalculatorTests.RunAllTests()));
-            list.Add(new TestSuiteEntry("combat", "ClassDamageCurve", () => RPGGame.Tests.Unit.Combat.ClassDamageCurveTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatSequenceBuilder", () => RPGGame.Tests.Unit.Combat.CombatSequenceBuilderTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatSequencePresenter", () => RPGGame.Tests.Unit.Combat.CombatSequencePresenterTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatSequenceFlavorPresenter", () => RPGGame.Tests.Unit.Combat.CombatSequenceFlavorPresenterTests.RunAllTests()));

@@ -107,8 +107,6 @@ namespace RPGGame
 
             double total = baseDamage * (damagePercentForDisplay / 100.0);
             total *= EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(character, action);
-            if (character.Weapon is WeaponItem classWeapon)
-                total *= ClassBalanceHelper.GetDamageMultiplier(classWeapon.WeaponType, character.Level);
 
             int result = (int)total + MaterialSetController.GetConvertDamageBonus(character, action, Math.Max(1, (int)total));
             int maxCap = Math.Max(1, GameConfiguration.Instance.Combat.MaximumDamageCap);
@@ -324,11 +322,8 @@ namespace RPGGame
             if (Math.Abs(ampModPct) < 0.0001)
                 return slotMult;
 
-            // Match DamageCalculator.GetDisplayedComboMultiplier / CalculateRawDamage amp-mod path.
-            double baseline = slotMult;
-            if (action.IsComboAction)
-                baseline = Math.Max(baseline, character.GetComboAmplifier());
-            return baseline * (1.0 + ampModPct / 100.0);
+            // Match DamageCalculator.GetDisplayedComboMultiplier / CalculateRawDamage amp-mod path: a plain % on the slot.
+            return slotMult * (1.0 + ampModPct / 100.0);
         }
 
         /// <summary>

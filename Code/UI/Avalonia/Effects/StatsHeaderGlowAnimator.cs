@@ -32,8 +32,6 @@ namespace RPGGame.UI.Avalonia.Effects
         private Color currentGlowColor = YellowColor;
         private double currentGlowIntensity = BaseIntensity;
         
-        // Callback for when animation updates
-        private System.Action? onUpdateCallback;
         
         public StatsHeaderGlowAnimator()
         {
@@ -100,8 +98,6 @@ namespace RPGGame.UI.Avalonia.Effects
                 // Calculate glow intensity (oscillates between BaseIntensity and BaseIntensity + IntensityVariation)
                 currentGlowIntensity = BaseIntensity + IntensityVariation * normalizedValue;
                 
-                // Invoke update callback if set
-                onUpdateCallback?.Invoke();
             }
         }
         

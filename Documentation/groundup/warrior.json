@@ -7,7 +7,7 @@
   "role": "starter payoff",
   "body": "100% / 1.0, high block",
   "tier": "Core",
-  "effect": "Guard; more at Close",
+  "effect": "Guard 1. Close: Guard 3 instead",
   "owner": "card",
   "line": "-> ADD harden 1; IF SLOTSLEFT=0 -> ADD harden 2",
   "verdict": "ok"
@@ -20,7 +20,7 @@
   "role": "setup",
   "body": "60% / 0.6",
   "tier": "Core",
-  "effect": "Fortify",
+  "effect": "Fortify 1",
   "owner": "card",
   "line": "-> ADD fortify 1",
   "verdict": "ok"
@@ -33,7 +33,7 @@
   "role": "setup",
   "body": "70% / 0.6",
   "tier": "Common",
-  "effect": "Haste; with 3+ Haste, faster for two turns",
+  "effect": "Haste 1. With 3+ Haste: +20% speed for 2 turns",
   "owner": "card",
   "line": "-> ADD haste 1; IF haste>=3 -> GRANT SPEED 20% FOR turns 2",
   "verdict": "ok"
@@ -46,7 +46,7 @@
   "role": "payoff",
   "body": "120% / 1.1",
   "tier": "Common",
-  "effect": "Hits harder every turn the fight goes on",
+  "effect": "+3% damage per fight turn",
   "owner": "card",
   "line": "-> SWING DAMAGE 3% PER TURN",
   "verdict": "ok"
@@ -59,7 +59,7 @@
   "role": "engine",
   "body": "60% / 0.8",
   "tier": "Uncommon",
-  "effect": "From turn 4, its link replays the next card",
+  "effect": "Link from turn 4: replay the next card",
   "owner": "card",
   "line": "ONCOMBO IF TURN>=4 -> RETRIGGER next",
   "verdict": "ok"
@@ -72,7 +72,7 @@
   "role": "setup",
   "body": "70% / 0.7",
   "tier": "Common",
-  "effect": "Slow the foe; slowing it guards you",
+  "effect": "Slow 1. When you apply Slow: Guard 1",
   "owner": "card",
   "line": "-> APPLY slow 1; ONSLOW -> ADD harden 1",
   "verdict": "ok"
@@ -85,7 +85,7 @@
   "role": "payoff",
   "body": "110% / 1.2",
   "tier": "Common",
-  "effect": "Hits harder per Guard; at Lead, more Guard",
+  "effect": "+10% damage per Guard. Lead: Guard 2",
   "owner": "card",
   "line": "-> SWING DAMAGE 10% PER SELF harden; IF SLOT=1 -> ADD harden 2",
   "verdict": "ok"
@@ -98,7 +98,7 @@
   "role": "engine",
   "body": "40% / 1.0, very high block",
   "tier": "Uncommon",
-  "effect": "Big Guard; gaining Guard strikes back",
+  "effect": "Guard 2. When you gain Guard: deal 5 damage",
   "owner": "card",
   "line": "-> ADD harden 2; ONGAIN:harden -> DAMAGE 5",
   "verdict": "ok"
@@ -111,7 +111,7 @@
   "role": "setup",
   "body": "70% / 0.7",
   "tier": "Common",
-  "effect": "Steadier links until you miss",
+  "effect": "+2 combo on your next 3 rolls, until a miss",
   "owner": "card",
   "line": "-> GRANT COMBO 2 FOR rolls 3 UNTILMISS",
   "verdict": "ok"
@@ -124,7 +124,7 @@
   "role": "payoff",
   "body": "115% / 1.0",
   "tier": "Common",
-  "effect": "Hits harder per hit in your streak",
+  "effect": "+5% damage per hit in your streak",
   "owner": "card",
   "line": "-> SWING DAMAGE 5% PER HITSTREAK",
   "verdict": "ok"
@@ -137,7 +137,7 @@
   "role": "engine",
   "body": "60% / 0.8",
   "tier": "Uncommon",
-  "effect": "At Lead plays your finisher; at Close replays your opener",
+  "effect": "Link at Lead: replay your finisher. Link at Close: replay your opener",
   "owner": "card",
   "line": "ONCOMBO IF SLOT=1 -> RETRIGGER finisher; ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener",
   "verdict": "ok"

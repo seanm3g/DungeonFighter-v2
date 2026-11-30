@@ -222,9 +222,9 @@ namespace RPGGame.Actions.Execution
             using (RPGGame.Combat.Rules.ActionRules.BeginSwing(source, result.SelectedAction))
             {
                 if (result.Hit)
-                    { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyHitOutcome(source, combatTarget, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.HitOutcome", pf); }
+                    { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyHitOutcome(source, combatTarget!, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.HitOutcome", pf); }
                 else
-                    { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyMissOutcome(source, combatTarget, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.MissOutcome", pf); }
+                    { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyMissOutcome(source, combatTarget!, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.MissOutcome", pf); }
             }
 
             // Nested strip retrigger (max depth 1) — distinct from Multihit damage ticks.
@@ -358,7 +358,11 @@ namespace RPGGame.Actions.Execution
                 return;
 
             var panel = source is Enemy ? ThresholdBarPanel.Enemy : ThresholdBarPanel.Hero;
-            ThresholdBarFeedback.Trigger(panel, segmentIndex, result.BaseRoll);
+            // With the sequence HUD playing, the caret waits for the board's die (ROLL column) instead of the execute.
+            if (!RPGGame.Combat.CombatUiMuteScope.IsMuted && RPGGame.Combat.Sequence.CombatSequencePresenter.ShouldPlay())
+                ThresholdBarFeedback.Defer(panel, segmentIndex, result.BaseRoll);
+            else
+                ThresholdBarFeedback.Trigger(panel, segmentIndex, result.BaseRoll);
         }
 
         /// <summary>

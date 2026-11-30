@@ -29,7 +29,6 @@ namespace RPGGame.UI.Avalonia
         private MainWindowInputHandler? inputHandler;
         private DispatcherTimer? combatSpeedNotificationTimer;
         private SettingsPanel? settingsMenuPanel;
-        private TuningMenuPanel? tuningMenuPanel;
 
         public MainWindow()
         {
@@ -258,7 +257,6 @@ namespace RPGGame.UI.Avalonia
                 return;
 
             MainWindowStartupSizing.ScaleOverlayPanel(settingsMenuPanel, 1728, 972, 1400, 800, sizeRatio);
-            MainWindowStartupSizing.ScaleOverlayPanel(tuningMenuPanel, 1000, 650, 900, 650, sizeRatio);
         }
         
         private void InitializeGame()

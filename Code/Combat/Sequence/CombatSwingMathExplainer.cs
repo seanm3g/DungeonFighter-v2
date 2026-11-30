@@ -42,7 +42,7 @@ namespace RPGGame.Combat.Sequence
             if (result.Hit && trace != null && trace.BaseDamage > 0)
             {
                 double known = trace.BaseDamage * trace.ActionMultiplier * trace.Amp * trace.StrengthMultiplier
-                    * trace.RollBandMultiplier * trace.ClassMultiplier;
+                    * trace.RollBandMultiplier;
                 double other = known > 0 && trace.PreRoundTotal > 0 ? trace.PreRoundTotal / known : 1.0;
 
                 var parts = new List<string> { $"base {trace.BaseDamage}" };
@@ -54,7 +54,6 @@ namespace RPGGame.Combat.Sequence
                 if (Math.Abs(trace.StrengthMultiplier - 1.0) > 0.001) parts.Add($"STR ×{trace.StrengthMultiplier:0.##}");
                 if (!string.IsNullOrEmpty(trace.RollBand) && Math.Abs(trace.RollBandMultiplier - 1.0) > 0.001)
                     parts.Add($"{trace.RollBand} ×{trace.RollBandMultiplier:0.##}");
-                if (Math.Abs(trace.ClassMultiplier - 1.0) > 0.001) parts.Add($"class ×{trace.ClassMultiplier:0.##}");
                 if (Math.Abs(other - 1.0) > 0.005) parts.Add($"other ×{other:0.##}");
                 string rawText = $"Damage: {string.Join(" ", parts)} = {trace.PreRoundTotal:0.#} → {trace.Raw}";
                 if (trace.ConvertFlat != 0)

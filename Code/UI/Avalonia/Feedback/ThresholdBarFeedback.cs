@@ -50,6 +50,28 @@ namespace RPGGame.UI.Avalonia.Feedback
 
         public static void SetRequestInvalidate(System.Action? invalidate) => _requestInvalidate = invalidate;
 
+        private static (ThresholdBarPanel Panel, int Segment, int Roll)? _deferred;
+
+        /// <summary>
+        /// Queues the caret for a swing the sequence HUD will play: it shows when the die rolls
+        /// (<see cref="ReleaseDeferred"/> on the ROLL column), not when the action executes. A newer swing replaces it.
+        /// </summary>
+        public static void Defer(ThresholdBarPanel panel, int segmentIndex, int roll)
+        {
+            if (segmentIndex < 0)
+                return;
+            _deferred = (panel, segmentIndex, roll);
+        }
+
+        /// <summary>Fires the caret queued by <see cref="Defer"/>, if any.</summary>
+        public static void ReleaseDeferred()
+        {
+            if (_deferred is not { } d)
+                return;
+            _deferred = null;
+            Trigger(d.Panel, d.Segment, d.Roll);
+        }
+
         /// <summary>Starts or refreshes a blink on the given bar segment and roll caret.</summary>
         public static void Trigger(ThresholdBarPanel panel, int segmentIndex, int roll)
         {
@@ -160,6 +182,7 @@ namespace RPGGame.UI.Avalonia.Feedback
         internal static void ResetForTests()
         {
             ClearFlashState();
+            _deferred = null;
             UtcNowProviderForTests = null;
             _timer?.Stop();
         }

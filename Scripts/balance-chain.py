@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a sequence of balance-loop.py solves, each on the previous step's patch, then a held-out measure.
 
-  python Scripts/balance-chain.py --start fastbot-v21 --first 22 --steps health,damage,class,damage --ref fastbot-v20
+  python Scripts/balance-chain.py --start fastbot-v21 --first 22 --steps health,damage --ref fastbot-v20
 
 Patches are named fastbot-v<first>, v<first+1>, ...; a step that keeps nothing passes its input along. Each step gets
 fresh diagnose / confirm seeds (base 8000 + 200*step), and the final held-out measure uses seeds no step saw.
@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--start', required=True)
 ap.add_argument('--first', type=int, required=True, help='version number of the first patch the chain writes')
-ap.add_argument('--steps', default='health,damage,class,damage')
+ap.add_argument('--steps', default='health,damage')
 ap.add_argument('--ref', default='', help='reference patch for the final held-out measure')
 ap.add_argument('--run', default='chain')
 ap.add_argument('--tools', default='Code/bin/BalanceTools')

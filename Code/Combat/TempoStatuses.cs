@@ -144,15 +144,18 @@ namespace RPGGame
             }
             int haste = Haste(entity);
             if (haste > 0)
+            {
                 duration /= 1.0 + haste * Math.Max(0, Cfg.StatusHasteSpeedPerStack);
+                // One stack falls off per own action, once it has sped this one up (2026-11-29: it used to fall off at the
+                // end of the swing, before the swing's duration was priced, so a single stack never did anything).
+                entity.HasteStacks--;
+            }
             return duration;
         }
 
-        /// <summary>After the holder acts: one Haste stack falls off.</summary>
+        /// <summary>After the holder acts. Haste now falls off where it is used (<see cref="AdjustDuration"/>).</summary>
         public static void AfterOwnAction(Actor actor)
         {
-            if (actor.HasteStacks > 0)
-                actor.HasteStacks--;
         }
     }
 }

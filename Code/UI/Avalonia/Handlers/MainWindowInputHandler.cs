@@ -13,7 +13,6 @@ namespace RPGGame.UI.Avalonia.Handlers
     public class MainWindowInputHandler
     {
         private GameCoordinator? game;
-        private string inputBuffer = "";
         private string currentTextInput = "";
         
         public MainWindowInputHandler(GameCoordinator? game)

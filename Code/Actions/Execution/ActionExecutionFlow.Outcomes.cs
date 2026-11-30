@@ -22,6 +22,9 @@ namespace RPGGame.Actions.Execution
         {
             var selected = result.SelectedAction;
             if (selected == null) return;
+            // Health milestones fire on the hit that crosses one (below: compare before vs after).
+            double thresholdHealthBefore = target is Enemy thresholdFoe && thresholdFoe.MaxHealth > 0
+                ? (double)thresholdFoe.CurrentHealth / thresholdFoe.MaxHealth : 0;
 
             CombatSequenceBuilder.SnapshotHealthHolds(result, source, target);
             PackCombat.SnapshotHeadlines(result, source, target);
@@ -380,7 +383,9 @@ namespace RPGGame.Actions.Execution
                 {
                     double healthPercentage = (double)enemyTarget.CurrentHealth / enemyTarget.MaxHealth;
                     var thresholds = GetHealthThresholds(selected);
-                    var candidates = thresholds.Where(t => t >= healthPercentage).OrderBy(t => t).ToList();
+                    // "Each time your hit pushes an enemy past a health milestone" (TriggerEvents): only a milestone this
+                    // hit crossed counts (2026-11-29: it fired on every hit while the foe stayed below one).
+                    var candidates = thresholds.Where(t => t >= healthPercentage && t < thresholdHealthBefore).OrderBy(t => t).ToList();
                     if (candidates.Count > 0)
                     {
                         var thresholdEvent = ActionEventPublisher.PublishHealthThreshold(
@@ -463,6 +468,7 @@ namespace RPGGame.Actions.Execution
                 comboCharacter, target, selected, result.AttackRoll, result.IsCombo, result.IsCritical, comboStepBefore);
             CombatEffectsSimplified.ApplyStatusEffects(
                 selected, comboCharacter, target, result.StatusEffectMessages, ended);
+            RPGGame.Combat.Rules.ActionRules.DispatchChainEnded(comboCharacter, target, selected, ended, comboStepBefore, result.StatusEffectMessages);
         }
 
         private static void ApplyMissOutcome(Actor source, Actor target, ActionExecutionResult result, BattleNarrative? battleNarrative)
@@ -534,10 +540,11 @@ namespace RPGGame.Actions.Execution
                     var ended = ActionEventPublisher.PublishComboEnded(
                         comboCharacterMiss, target, result.SelectedAction, result.AttackRoll, false, false, stepBeforeMiss);
                     CombatEffectsSimplified.ApplyStatusEffects(
-                        result.SelectedAction, comboCharacterMiss, target, result.StatusEffectMessages, ended);
+                        result.SelectedAction, comboCharacterMiss, target!, result.StatusEffectMessages, ended);
+                    RPGGame.Combat.Rules.ActionRules.DispatchChainEnded(comboCharacterMiss, target!, result.SelectedAction, ended, stepBeforeMiss, result.StatusEffectMessages);
                 }
             }
-            ActionUtilities.CreateAndAddBattleEvent(source, target, result.SelectedAction!, 0, result.ModifiedBaseRoll + result.RollBonus, result.RollBonus, false, false, 0, 0, false, result.BaseRoll, battleNarrative);
+            ActionUtilities.CreateAndAddBattleEvent(source, target!, result.SelectedAction!, 0, result.ModifiedBaseRoll + result.RollBonus, result.RollBonus, false, false, 0, 0, false, result.BaseRoll, battleNarrative);
             CombatTriggerContext.NotifySwingResolved(source, result.SelectedAction, connected: false, missed: true);
         }
 

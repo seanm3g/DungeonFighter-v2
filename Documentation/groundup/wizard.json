@@ -7,7 +7,7 @@
   "role": "starter payoff",
   "body": "100% / 1.0",
   "tier": "Core",
-  "effect": "Burn; more at Close",
+  "effect": "Burn 1. Close: Burn 3 instead",
   "owner": "card",
   "line": "-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2",
   "verdict": "ok"
@@ -20,7 +20,7 @@
   "role": "setup",
   "body": "60% / 0.6",
   "tier": "Core",
-  "effect": "Focus",
+  "effect": "Focus 1",
   "owner": "card",
   "line": "-> ADD focus 1",
   "verdict": "ok"
@@ -33,7 +33,7 @@
   "role": "setup",
   "body": "60% / 0.7",
   "tier": "Common",
-  "effect": "Its link ramps AMP on the next three slots",
+  "effect": "Link: +10%, +20%, +30% AMP on the next 3 slots",
   "owner": "card",
   "line": "ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP",
   "verdict": "ok"
@@ -46,7 +46,7 @@
   "role": "payoff",
   "body": "120% / 1.3",
   "tier": "Common",
-  "effect": "Everything queued lands here; AMP per Burn",
+  "effect": "Release everything queued at +40%. +5% AMP per Burn on the foe",
   "owner": "card",
   "line": "-> RELEASE 40; -> SWING AMP 5% PER TARGET burn",
   "verdict": "ok"
@@ -59,7 +59,7 @@
   "role": "engine",
   "body": "50% / 0.7",
   "tier": "Uncommon",
-  "effect": "Burn; its link replays the next card",
+  "effect": "Burn 1. Link: replay the next card",
   "owner": "card",
   "line": "-> APPLY burn 1; ONCOMBO -> RETRIGGER next",
   "verdict": "ok"
@@ -72,7 +72,7 @@
   "role": "setup",
   "body": "50% / 0.6",
   "tier": "Common",
-  "effect": "Focus per strip slot",
+  "effect": "Focus 1 per strip slot (slot 3: Focus 3)",
   "owner": "card",
   "line": "-> ADD focus 1 PER SELF SLOT",
   "verdict": "ok"
@@ -85,7 +85,7 @@
   "role": "payoff",
   "body": "110% / 1.1",
   "tier": "Common",
-  "effect": "Hits harder per Focus",
+  "effect": "+8% damage per Focus",
   "owner": "card",
   "line": "-> SWING DAMAGE 8% PER SELF focus",
   "verdict": "ok"
@@ -98,7 +98,7 @@
   "role": "engine",
   "body": "40% / 0.6",
   "tier": "Uncommon",
-  "effect": "Focus; gaining Focus gives the next roll advantage",
+  "effect": "Focus 1. When you gain Focus: advantage on your next roll",
   "owner": "card",
   "line": "-> ADD focus 1; ONFOCUS -> GRANT ADVANTAGE 1 FOR rolls 1",
   "verdict": "ok"
@@ -111,7 +111,7 @@
   "role": "setup",
   "body": "70% / 0.8",
   "tier": "Common",
-  "effect": "Burn; its Burn exposes",
+  "effect": "Burn 2. When you apply Burn: Expose 1",
   "owner": "card",
   "line": "-> APPLY burn 2; ONSTATUSAPPLY:burn -> APPLY expose 1",
   "verdict": "ok"
@@ -124,7 +124,7 @@
   "role": "payoff",
   "body": "100% / 1.2",
   "tier": "Common",
-  "effect": "Cash the foe's largest status; cashing burns",
+  "effect": "Cash the foe's largest status at 100%. When you cash: Burn 1",
   "owner": "card",
   "line": "-> DETONATE 100; ONCASH -> APPLY burn 1",
   "verdict": "ok"
@@ -137,7 +137,7 @@
   "role": "engine",
   "body": "60% / 1.0",
   "tier": "Uncommon",
-  "effect": "Burn every foe in the room",
+  "effect": "Burn 1 on every foe",
   "owner": "card",
   "line": "-> APPLY burn 1 ALL",
   "verdict": "ok"

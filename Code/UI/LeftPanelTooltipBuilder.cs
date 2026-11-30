@@ -322,16 +322,12 @@ namespace RPGGame
             int gear = max - baseMax;
             var tuning = GameConfiguration.Instance;
             int perLevel = tuning.Character.HealthPerLevel > 0 ? tuning.Character.HealthPerLevel : 3;
-            double classHpMult = c.Weapon is WeaponItem w
-                ? ClassBalanceHelper.GetMultipliersForWeapon(w.WeaponType).HealthMultiplier
-                : 0;
-            int nextLevelGain = classHpMult > 0 ? Math.Max(1, (int)(perLevel * classHpMult)) : perLevel;
+            int nextLevelGain = perLevel;
 
             addWrapped("Health");
             addWrapped($"{cur} / {max} HP.");
             addWrapped($"Equation: character max {baseMax} + gear Health {gear:+0;-0;+0} = {max}.");
-            addWrapped($"Character max starts at Character.PlayerBaseHealth ({tuning.Character.PlayerBaseHealth}) and grows each level-up by Character.HealthPerLevel ({perLevel})" +
-                (classHpMult > 0 ? $" × your weapon class's ClassBalance HealthMultiplier ({classHpMult:0.##}) = +{nextLevelGain} next level." : $" = +{nextLevelGain} next level."));
+            addWrapped($"Character max starts at Character.PlayerBaseHealth ({tuning.Character.PlayerBaseHealth}) and grows each level-up by Character.HealthPerLevel ({perLevel}) = +{nextLevelGain} next level.");
             addWrapped("Level-ups heal to full. Health stat lines on gear and affixes add to the max.");
             if (c.GetEquipmentHealthRegenBonus() > 0)
                 addWrapped($"Regenerates +{c.GetEquipmentHealthRegenBonus()} HP per turn from gear (hover HP REGEN).");

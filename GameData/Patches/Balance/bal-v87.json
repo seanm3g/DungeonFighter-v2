@@ -1,0 +1,120 @@
+{
+  "base": "bal-v86",
+  "enemySystem": {
+    "damageCurve": {
+      "bands": [
+        {
+          "from": 1,
+          "to": 1,
+          "multiplier": 0.938366
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "multiplier": 1.329352
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "multiplier": 2.212116
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "multiplier": 1.909188
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "multiplier": 3.355339
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "multiplier": 6.661761
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "multiplier": 21.93928
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "multiplier": 29.170942
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "multiplier": 26.248362
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "multiplier": 34.698455
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "multiplier": 45.230701
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "multiplier": 64.230164
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "multiplier": 83.231263
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "multiplier": 94.707172
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "multiplier": 149.582559
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "multiplier": 229.548608
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "multiplier": 232.519598
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "multiplier": 94.191328
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "multiplier": 752.508252
+        },
+        {
+          "from": 86,
+          "to": 90,
+          "multiplier": 945.851081
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "multiplier": 1551.709963
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "multiplier": 2946.650976
+        }
+      ]
+    }
+  },
+  "_doc": ""
+}

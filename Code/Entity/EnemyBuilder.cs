@@ -19,7 +19,6 @@ namespace RPGGame
         private int _armor = 0;
         private PrimaryAttribute _primaryAttribute = PrimaryAttribute.Strength;
         private bool _isLiving = true;
-        private EnemyArchetype? _archetype;
         private bool _useDirectStats = false;
         private int _damage = 8;
         private double _attackSpeed = 1.0;
@@ -56,11 +55,11 @@ namespace RPGGame
         {
             if (_useDirectStats)
             {
-                return new Enemy(_name, _level, _maxHealth, _damage, _armor, _attackSpeed, _primaryAttribute, _isLiving, _archetype, true);
+                return new Enemy(_name, _level, _maxHealth, _damage, _armor, _attackSpeed, _primaryAttribute, _isLiving, (EnemyArchetype?)null, true);
             }
             else
             {
-                return new Enemy(_name, _level, _maxHealth, _strength, _agility, _technique, _intelligence, _armor, _primaryAttribute, _isLiving, _archetype);
+                return new Enemy(_name, _level, _maxHealth, _strength, _agility, _technique, _intelligence, _armor, _primaryAttribute, _isLiving, (EnemyArchetype?)null);
             }
         }
 

@@ -17,8 +17,9 @@ Full reference: `Documentation/BALANCE_PROCESS.md`. Targets: `GameData/TuningPro
   set clear rate**. Regions cycle every 5 levels and differ a lot (Air is ~35 pts harder), so test band midpoints.
 - The HP curve is calibrated to the **median catalog build** (`median-curve-solve.py --check`), not a bare hero.
   `balance-check.ps1` bare-hero fight rows fail at L20+ by design.
-- Class parity: compare per-class clear rates and enemy swings per kill; per-class knob is
-  `classBalance.<class>.damageCurve`. Enemy tempo is `combat.enemyAttackTimeMultiplier`
+- Class parity: compare per-class clear rates and enemy swings per kill. There is no per-class knob: the class
+  damage / HP multipliers were retired 2026-11-30 (no hidden class scaling), so fix parity with visible content
+  (cards, gear, skill trees). Enemy tempo is `combat.enemyAttackTimeMultiplier`
   (`enemySystem.attributeScale` scales enemy STR/TEC/INT, not hit damage; curves are step bands, see BALANCE_PROCESS).
 
 ## Running the tools
@@ -42,8 +43,8 @@ Use `Scripts/balance-loop.py` (full reference: `Documentation/BALANCE_PROCESS.md
    `python Scripts/balance-loop.py measure --patch <p> --ref <previous>` (clear vs target, hero actions vs target, class
    spread vs `classParityMaxSpread`, per class and band). `balance-scan.py` is the wider quick look (per-enemy, pacing,
    variety) when you need it.
-2. **Solve** one knob family at a time, health first (fight length), then damage (clear rate), then class (parity),
-   then damage again: `python Scripts/balance-loop.py solve --patch <p> --knob health|damage|class --next <p2>`, or the
+2. **Solve** one knob family at a time, health first (fight length), then damage (clear rate):
+   `python Scripts/balance-loop.py solve --patch <p> --knob health|damage --next <p2>`, or the
    whole sequence with `python Scripts/balance-chain.py --start <p> --first <N> --ref <previous>`. Each solve confirms
    on other fresh seeds, paired, and keeps only what beats noise; it writes an overlay patch (`"base": "<p>"`).
    Do not use `dungeon-sim.py --solve`, `band-solve.py` or `bo-solve --prior surrogate`.

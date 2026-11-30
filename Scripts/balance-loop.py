@@ -322,7 +322,7 @@ def main():
     p = sub.add_parser('measure'); common(p)
     p.add_argument('--seeds', default='7101,7102,7103,7104'); p.add_argument('--ref', default='')
     p = sub.add_parser('solve'); common(p)
-    p.add_argument('--knob', required=True, choices=['damage', 'health', 'class'])
+    p.add_argument('--knob', required=True, choices=['damage', 'health'])  # class retired 2026-11-30
     p.add_argument('--next', required=True, help='name of the patch to write (an overlay of --patch)')
     p.add_argument('--diag-seeds', default='8101,8102,8103,8104'); p.add_argument('--confirm-seeds', default='8201,8202,8203,8204')
     p.add_argument('--gap-floor', type=float, default=3.0, help='damage: clear-rate gap (pts) worth solving')

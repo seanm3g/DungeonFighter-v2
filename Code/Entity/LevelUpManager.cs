@@ -152,15 +152,8 @@ namespace RPGGame
         {
             var tuning = GameConfiguration.Instance;
 
+            // Same for every class: the class HP multiplier was retired 2026-11-30 (classes scale nothing hidden).
             int healthIncrease = tuning.Character.HealthPerLevel;
-            var classBalance = tuning.ClassBalance;
-
-            if (classBalance != null && _character.Equipment.Weapon is WeaponItem weapon)
-            {
-                var classMultipliers = GetClassMultipliers(weapon.WeaponType, classBalance);
-                if (classMultipliers.HealthMultiplier > 0)
-                    healthIncrease = (int)(tuning.Character.HealthPerLevel * classMultipliers.HealthMultiplier);
-            }
 
             if (healthIncrease <= 0)
             {
@@ -170,21 +163,6 @@ namespace RPGGame
             }
 
             return healthIncrease;
-        }
-
-        /// <summary>
-        /// Gets class multipliers for a weapon type
-        /// </summary>
-        private ClassMultipliers GetClassMultipliers(WeaponType weaponType, ClassBalanceConfig classBalance)
-        {
-            return weaponType switch
-            {
-                WeaponType.Mace => classBalance.Barbarian,
-                WeaponType.Sword => classBalance.Warrior,
-                WeaponType.Dagger => classBalance.Rogue,
-                WeaponType.Wand => classBalance.Wizard,
-                _ => new ClassMultipliers() // Default multipliers
-            };
         }
 
         /// <summary>

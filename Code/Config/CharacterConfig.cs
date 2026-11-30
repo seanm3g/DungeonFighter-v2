@@ -200,13 +200,12 @@ namespace RPGGame
     public class ClassMultipliers
     {
         public double HealthMultiplier { get; set; }
+        /// <summary>Retired 2026-11-30 (as is <see cref="HealthMultiplier"/>): classes don't scale damage or HP. Kept so old
+        /// patches load; nothing reads it.</summary>
         public double DamageMultiplier { get; set; }
         public double SpeedMultiplier { get; set; }
 
-        /// <summary>
-        /// Optional hero-level curve on top of <see cref="DamageMultiplier"/> (anchors, log-interpolated, flat past the ends),
-        /// for class parity that changes with level. Disabled by default, so patches without it are unchanged.
-        /// </summary>
+        /// <summary>Retired 2026-11-30 with <see cref="DamageMultiplier"/>: loaded from old patches, never applied.</summary>
         public EnemyDamageCurveConfig DamageCurve { get; set; } = new();
 
         public void EnsurePositiveMultipliersOrOne()

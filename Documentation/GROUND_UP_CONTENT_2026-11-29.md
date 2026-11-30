@@ -103,18 +103,18 @@ Chains: short (2–4); Victor ends chains early on purpose and replays them (ENC
 
 | Card | Archetype | Role | Body (damage / speed) | Tier | Lines | Does |
 |---|---|---|---|---|---|---|
-| **CRUSH** | core | starter payoff | 100% / 1.0 | Core | `-> APPLY stagger 1` · `IF SLOTSLEFT=0 -> APPLY stagger 2` | Stagger the foe; more at Close |
+| **CRUSH** | core | starter payoff | 100% / 1.0 | Core | `-> APPLY stagger 1` · `IF SLOTSLEFT=0 -> APPLY stagger 2` | Stagger 1. Close: Stagger 3 instead |
 | **BRUTE SWING** | core | plain payoff | 160% / 1.4 | — | none | just a big hit |
-| **SHOVE** | core | setup | 60% / 0.6 | Core | `-> APPLY rattle 1` | Rattle the foe (its rolls fall) |
-| **BLOOD OATH** | wrath | setup | 70% / 0.7 | Common | `-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` · `ONSELFCOST -> ADD temphp 5` | Pay HP to empower your next Payoff; paying shields you |
-| **RETALIATE** | wrath | payoff | 120% / 1.2 | Common | `-> SWING DAMAGE 2% PER COUNT:ONTAKEHIT` · `IF HP<50 -> SWING DAMAGE 30%` | Hits harder for every hit you took this fight, more below half HP |
-| **SCAR TISSUE** | wrath | engine | 50% / 0.8 | Uncommon | `-> ADD temphp 10` · `ONGAIN:temphp -> APPLY rattle 1` | Gain a shield; each shield gained rattles the foe |
-| **SUNDERING BLOW** | executioner | setup | 80% / 0.8 | Common | `-> APPLY stagger 2` · `IF TARGET HP<50 -> APPLY weaken 1` | Heavy Stagger; weakens a foe below half |
-| **HEADSMAN** | executioner | payoff | 140% / 1.5 | Common | `-> CASH stagger 100` · `IF TARGET HP<25 -> SWING DAMAGE 100%` | Cash the Stagger; doubles on a foe below a quarter |
-| **BREAK POINT** | executioner | engine | 60% / 0.9 | Uncommon | `-> APPLY stagger 1` · `ONHEALTHTHRESHOLD -> RETRIGGER finisher` | When its hit breaks a health milestone, your finisher plays |
-| **SLAM DOWN** | victor | sequence | 70% / 0.7 | Common | `ONCOMBO -> STRIP stop` · `ONCOMBO -> GRANT DAMAGE 50% FOR slots 1 SLOT first` | End the chain here and bank +50% for the next opener |
-| **TRIUMPH** | victor | payoff | 130% / 1.3 | Common | `-> SWING DAMAGE 10% PER STEP` · `IF SLOTSLEFT=0 -> ADD harden 2` | Hits harder the deeper the chain; at Close, guard |
-| **ENCORE** | victor | engine | 60% / 0.8 | Uncommon | `ONCOMBOEND -> RETRIGGER opener` | When the chain ends, your opener plays again |
+| **SHOVE** | core | setup | 60% / 0.6 | Core | `-> APPLY rattle 1` | Rattle 1 |
+| **BLOOD OATH** | wrath | setup | 70% / 0.7 | Common | `-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` · `ONSELFCOST -> ADD temphp 5` | Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5 |
+| **RETALIATE** | wrath | payoff | 120% / 1.2 | Common | `-> SWING DAMAGE 2% PER COUNT:ONTAKEHIT` · `IF HP<50 -> SWING DAMAGE 30%` | +2% damage per hit taken this fight. Below 50% HP: +30% damage |
+| **SCAR TISSUE** | wrath | engine | 50% / 0.8 | Uncommon | `-> ADD temphp 10` · `ONGAIN:temphp -> APPLY rattle 1` | Temp HP 10. When you gain Temp HP: Rattle 1 |
+| **SUNDERING BLOW** | executioner | setup | 80% / 0.8 | Common | `-> APPLY stagger 2` · `IF TARGET HP<50 -> APPLY weaken 1` | Stagger 2. Foe below 50% HP: Weaken 1 |
+| **HEADSMAN** | executioner | payoff | 140% / 1.5 | Common | `-> CASH stagger 100` · `IF TARGET HP<25 -> SWING DAMAGE 100%` | Cash the foe's Stagger at 100%. Foe below 25% HP: +100% damage |
+| **BREAK POINT** | executioner | engine | 60% / 0.9 | Uncommon | `-> APPLY stagger 1` · `ONHEALTHTHRESHOLD -> RETRIGGER finisher` | Stagger 1. When it breaks a health milestone: replay your finisher |
+| **SLAM DOWN** | victor | sequence | 70% / 0.7 | Common | `ONCOMBO -> STRIP stop` · `ONCOMBO -> GRANT DAMAGE 50% FOR slots 1 SLOT first` | Link: end the chain, then +50% damage on your next opener |
+| **TRIUMPH** | victor | payoff | 130% / 1.3 | Common | `-> SWING DAMAGE 10% PER STEP` · `IF SLOTSLEFT=0 -> ADD harden 2` | +10% damage per combo step. Close: Guard 2 |
+| **ENCORE** | victor | engine | 60% / 0.8 | Uncommon | `ONCOMBOEND -> RETRIGGER opener` | When the chain ends: replay your opener |
 
 Unlocks: CRUSH and BRUTE SWING at level 1; SHOVE at class tier 1; BLOOD OATH (Wrath), SUNDERING BLOW (Executioner),
 SLAM DOWN (Victor) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
@@ -226,18 +226,18 @@ Chains: Flow is the longest chain in the game (to 10): its capstone cancels the 
 
 | Card | Archetype | Role | Body (damage / speed) | Tier | Lines | Does |
 |---|---|---|---|---|---|---|
-| **STRIKE** | core | starter payoff | 100% / 1.0, high block | Core | `-> ADD harden 1` · `IF SLOTSLEFT=0 -> ADD harden 2` | Guard; more at Close |
+| **STRIKE** | core | starter payoff | 100% / 1.0, high block | Core | `-> ADD harden 1` · `IF SLOTSLEFT=0 -> ADD harden 2` | Guard 1. Close: Guard 3 instead |
 | **LONG CUT** | core | plain payoff | 150% / 1.3 | — | none | just a big hit |
-| **GUARD UP** | core | setup | 60% / 0.6 | Core | `-> ADD fortify 1` | Fortify |
-| **QUICKSTEP** | cadence | setup | 70% / 0.6 | Common | `-> ADD haste 1` · `IF haste>=3 -> GRANT SPEED 20% FOR turns 2` | Haste; with 3+ Haste, faster for two turns |
-| **DRUMBEAT** | cadence | payoff | 120% / 1.1 | Common | `-> SWING DAMAGE 3% PER TURN` | Hits harder every turn the fight goes on |
-| **METRONOME** | cadence | engine | 60% / 0.8 | Uncommon | `ONCOMBO IF TURN>=4 -> RETRIGGER next` | From turn 4, its link replays the next card |
-| **HAMSTRING** | bulwark | setup | 70% / 0.7 | Common | `-> APPLY slow 1` · `ONSLOW -> ADD harden 1` | Slow the foe; slowing it guards you |
-| **RIPOSTE** | bulwark | payoff | 110% / 1.2 | Common | `-> SWING DAMAGE 10% PER SELF harden` · `IF SLOT=1 -> ADD harden 2` | Hits harder per Guard; at Lead, more Guard |
-| **SHIELD WALL** | bulwark | engine | 40% / 1.0, very high block | Uncommon | `-> ADD harden 2` · `ONGAIN:harden -> DAMAGE 5` | Big Guard; gaining Guard strikes back |
-| **MARCH** | flow | setup | 70% / 0.7 | Common | `-> GRANT COMBO 2 FOR rolls 3 UNTILMISS` | Steadier links until you miss |
-| **FLOWING CUT** | flow | payoff | 115% / 1.0 | Common | `-> SWING DAMAGE 5% PER HITSTREAK` | Hits harder per hit in your streak |
-| **RALLY** | flow | engine | 60% / 0.8 | Uncommon | `ONCOMBO IF SLOT=1 -> RETRIGGER finisher` · `ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener` | At Lead plays your finisher; at Close replays your opener |
+| **GUARD UP** | core | setup | 60% / 0.6 | Core | `-> ADD fortify 1` | Fortify 1 |
+| **QUICKSTEP** | cadence | setup | 70% / 0.6 | Common | `-> ADD haste 1` · `IF haste>=3 -> GRANT SPEED 20% FOR turns 2` | Haste 1. With 3+ Haste: +20% speed for 2 turns |
+| **DRUMBEAT** | cadence | payoff | 120% / 1.1 | Common | `-> SWING DAMAGE 3% PER TURN` | +3% damage per fight turn |
+| **METRONOME** | cadence | engine | 60% / 0.8 | Uncommon | `ONCOMBO IF TURN>=4 -> RETRIGGER next` | Link from turn 4: replay the next card |
+| **HAMSTRING** | bulwark | setup | 70% / 0.7 | Common | `-> APPLY slow 1` · `ONSLOW -> ADD harden 1` | Slow 1. When you apply Slow: Guard 1 |
+| **RIPOSTE** | bulwark | payoff | 110% / 1.2 | Common | `-> SWING DAMAGE 10% PER SELF harden` · `IF SLOT=1 -> ADD harden 2` | +10% damage per Guard. Lead: Guard 2 |
+| **SHIELD WALL** | bulwark | engine | 40% / 1.0, very high block | Uncommon | `-> ADD harden 2` · `ONGAIN:harden -> DAMAGE 5` | Guard 2. When you gain Guard: deal 5 damage |
+| **MARCH** | flow | setup | 70% / 0.7 | Common | `-> GRANT COMBO 2 FOR rolls 3 UNTILMISS` | +2 combo on your next 3 rolls, until a miss |
+| **FLOWING CUT** | flow | payoff | 115% / 1.0 | Common | `-> SWING DAMAGE 5% PER HITSTREAK` | +5% damage per hit in your streak |
+| **RALLY** | flow | engine | 60% / 0.8 | Uncommon | `ONCOMBO IF SLOT=1 -> RETRIGGER finisher` · `ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener` | Link at Lead: replay your finisher. Link at Close: replay your opener |
 
 Unlocks: STRIKE and LONG CUT at level 1; GUARD UP at class tier 1; QUICKSTEP (Cadence), HAMSTRING (Bulwark),
 MARCH (Flow) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
@@ -349,18 +349,18 @@ Chains: Shade runs long chains of small hits (to 7–8); Precision and Bounty me
 
 | Card | Archetype | Role | Body (damage / speed) | Tier | Lines | Does |
 |---|---|---|---|---|---|---|
-| **STAB** | core | starter payoff | 2 hits x 50% / 0.7 | Core | `-> APPLY bleed 1` · `IF SLOTSLEFT=0 -> APPLY bleed 2` | Bleed; more at Close |
+| **STAB** | core | starter payoff | 2 hits x 50% / 0.7 | Core | `-> APPLY bleed 1` · `IF SLOTSLEFT=0 -> APPLY bleed 2` | Bleed 1. Close: Bleed 3 instead |
 | **GUT STAB** | core | plain payoff | 150% / 1.2 | — | none | just a big hit |
-| **FEINT JAB** | core | setup | 60% / 0.5 | Core | `-> APPLY expose 1` | Expose the foe |
-| **TAKING AIM** | precision | setup | 60% / 0.7 | Common | `-> CRITFACE 18` · `ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1` | Crit on 18+ this fight; a crit boosts the next card |
-| **SURGICAL** | precision | payoff | 120% / 1.1 | Common | `-> SWING DAMAGE 5% PER CRITS` · `ONCRITICAL -> APPLY brittle 2` | Hits harder per crit this fight; its crit makes the foe brittle |
-| **LOADED DICE** | precision | engine | 50% / 0.6 | Uncommon | `ONCE -> NEXTROLL 20` | Once a fight: your next roll is a 20 |
-| **FLURRY** | shade | setup | 4 hits x 25% / 0.8 | Common | `ONEACHHIT -> APPLY bleed 1` | Each hit bleeds |
-| **FAN OF KNIVES** | shade | payoff | 4 hits x 30% / 1.0 | Common | `-> SWING DAMAGE 10% PER TARGET bleed` | Hits harder per Bleed |
-| **SHADOWSTEP** | shade | engine | 50% / 0.5 | Uncommon | `-> GRANT COMBO 2 FOR rolls 2` · `ONAFTERMISS -> GRANT COMBO 2 FOR rolls 1` | Steadier next two links; after a miss, steadier still |
-| **ENVENOM** | bounty | setup | 70% / 0.7 | Common | `-> APPLY poison 2` · `IF TARGET HP<50 -> APPLY bleed 2` | Poison; bleed a foe below half |
-| **HEADHUNT** | bounty | payoff | 100% / 1.1 | Common | `IF TARGET HP<30 -> SWING DAMAGE 100%` · `ONKILL -> RETRIGGER opener` | Doubles on a foe below 30%; a kill restarts the chain |
-| **OPEN VEINS** | bounty | engine | 50% / 0.9 | Uncommon | `-> APPLY bleed 1` · `ONKILL -> APPLY bleed 3 RANDOM` | Bleed; a kill spreads Bleed to another foe |
+| **FEINT JAB** | core | setup | 60% / 0.5 | Core | `-> APPLY expose 1` | Expose 1 |
+| **TAKING AIM** | precision | setup | 60% / 0.7 | Common | `-> CRITFACE 18` · `ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1` | Crit on 18+ this fight. Crit: +30% damage on the next card |
+| **SURGICAL** | precision | payoff | 120% / 1.1 | Common | `-> SWING DAMAGE 5% PER CRITS` · `ONCRITICAL -> APPLY brittle 2` | +5% damage per crit this fight. Crit: Brittle 2 |
+| **LOADED DICE** | precision | engine | 50% / 0.6 | Uncommon | `ONCE -> NEXTROLL 20` | Once per fight: your next roll is a 20 |
+| **FLURRY** | shade | setup | 4 hits x 25% / 0.8 | Common | `ONEACHHIT -> APPLY bleed 1` | Each hit: Bleed 1 |
+| **FAN OF KNIVES** | shade | payoff | 4 hits x 30% / 1.0 | Common | `-> SWING DAMAGE 10% PER TARGET bleed` | +10% damage per Bleed on the foe |
+| **SHADOWSTEP** | shade | engine | 50% / 0.5 | Uncommon | `-> GRANT COMBO 2 FOR rolls 2` · `ONAFTERMISS -> GRANT COMBO 2 FOR rolls 1` | +2 combo on your next 2 rolls. After a miss: +2 combo on your next roll |
+| **ENVENOM** | bounty | setup | 70% / 0.7 | Common | `-> APPLY poison 2` · `IF TARGET HP<50 -> APPLY bleed 2` | Poison 2. Foe below 50% HP: Bleed 2 |
+| **HEADHUNT** | bounty | payoff | 100% / 1.1 | Common | `IF TARGET HP<30 -> SWING DAMAGE 100%` · `ONKILL -> RETRIGGER opener` | Foe below 30% HP: +100% damage. Kill: replay your opener |
+| **OPEN VEINS** | bounty | engine | 50% / 0.9 | Uncommon | `-> APPLY bleed 1` · `ONKILL -> APPLY bleed 3 RANDOM` | Bleed 1. Kill: Bleed 3 on a random foe |
 
 Unlocks: STAB and GUT STAB at level 1; FEINT JAB at class tier 1; TAKING AIM (Precision), FLURRY (Shade),
 ENVENOM (Bounty) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
@@ -472,18 +472,18 @@ Chains: Weave builds the longest strip (extra slots, loops) and Lens steadies it
 
 | Card | Archetype | Role | Body (damage / speed) | Tier | Lines | Does |
 |---|---|---|---|---|---|---|
-| **BOLT** | core | starter payoff | 100% / 1.0 | Core | `-> APPLY burn 1` · `IF SLOTSLEFT=0 -> APPLY burn 2` | Burn; more at Close |
+| **BOLT** | core | starter payoff | 100% / 1.0 | Core | `-> APPLY burn 1` · `IF SLOTSLEFT=0 -> APPLY burn 2` | Burn 1. Close: Burn 3 instead |
 | **ARCANE BLAST** | core | plain payoff | 150% / 1.3 | — | none | just a big hit |
-| **SPARK** | core | setup | 60% / 0.6 | Core | `-> ADD focus 1` | Focus |
-| **PRELUDE** | weave | setup | 60% / 0.7 | Common | `ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP` | Its link ramps AMP on the next three slots |
-| **CODA** | weave | payoff | 120% / 1.3 | Common | `-> RELEASE 40` · `-> SWING AMP 5% PER TARGET burn` | Everything queued lands here; AMP per Burn |
-| **ECHO** | weave | engine | 50% / 0.7 | Uncommon | `-> APPLY burn 1` · `ONCOMBO -> RETRIGGER next` | Burn; its link replays the next card |
-| **CHANNEL** | lens | setup | 50% / 0.6 | Common | `-> ADD focus 1 PER SELF SLOT` | Focus per strip slot |
-| **CLARITY** | lens | payoff | 110% / 1.1 | Common | `-> SWING DAMAGE 8% PER SELF focus` | Hits harder per Focus |
-| **FORESIGHT** | lens | engine | 40% / 0.6 | Uncommon | `-> ADD focus 1` · `ONFOCUS -> GRANT ADVANTAGE 1 FOR rolls 1` | Focus; gaining Focus gives the next roll advantage |
-| **KINDLE** | sigil | setup | 70% / 0.8 | Common | `-> APPLY burn 2` · `ONSTATUSAPPLY:burn -> APPLY expose 1` | Burn; its Burn exposes |
-| **DETONATE** | sigil | payoff | 100% / 1.2 | Common | `-> DETONATE 100` · `ONCASH -> APPLY burn 1` | Cash the foe's largest status; cashing burns |
-| **WILDFIRE** | sigil | engine | 60% / 1.0 | Uncommon | `-> APPLY burn 1 ALL` | Burn every foe in the room |
+| **SPARK** | core | setup | 60% / 0.6 | Core | `-> ADD focus 1` | Focus 1 |
+| **PRELUDE** | weave | setup | 60% / 0.7 | Common | `ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP` | Link: +10%, +20%, +30% AMP on the next 3 slots |
+| **CODA** | weave | payoff | 120% / 1.3 | Common | `-> RELEASE 40` · `-> SWING AMP 5% PER TARGET burn` | Release everything queued at +40%. +5% AMP per Burn on the foe |
+| **ECHO** | weave | engine | 50% / 0.7 | Uncommon | `-> APPLY burn 1` · `ONCOMBO -> RETRIGGER next` | Burn 1. Link: replay the next card |
+| **CHANNEL** | lens | setup | 50% / 0.6 | Common | `-> ADD focus 1 PER SELF SLOT` | Focus 1 per strip slot (slot 3: Focus 3) |
+| **CLARITY** | lens | payoff | 110% / 1.1 | Common | `-> SWING DAMAGE 8% PER SELF focus` | +8% damage per Focus |
+| **FORESIGHT** | lens | engine | 40% / 0.6 | Uncommon | `-> ADD focus 1` · `ONFOCUS -> GRANT ADVANTAGE 1 FOR rolls 1` | Focus 1. When you gain Focus: advantage on your next roll |
+| **KINDLE** | sigil | setup | 70% / 0.8 | Common | `-> APPLY burn 2` · `ONSTATUSAPPLY:burn -> APPLY expose 1` | Burn 2. When you apply Burn: Expose 1 |
+| **DETONATE** | sigil | payoff | 100% / 1.2 | Common | `-> DETONATE 100` · `ONCASH -> APPLY burn 1` | Cash the foe's largest status at 100%. When you cash: Burn 1 |
+| **WILDFIRE** | sigil | engine | 60% / 1.0 | Uncommon | `-> APPLY burn 1 ALL` | Burn 1 on every foe |
 
 Unlocks: BOLT and ARCANE BLAST at level 1; SPARK at class tier 1; PRELUDE (Weave), CHANNEL (Lens),
 KINDLE (Sigil) at tiers 2, 3 and 4. Payoffs and engines drop as weapon actions.
@@ -599,8 +599,8 @@ Joins Wrath / Executioner + Bulwark.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **IRONHIDE** | 70% / 0.8 | `-> ADD harden 1; IF harden>=3 -> APPLY stagger 2` | Guard; with 3+ Guard, heavy Stagger |
-| card (payoff) | **BATTERING RAM** | 130% / 1.4 | `-> SWING DAMAGE 5% PER SELF harden; IF TARGET stagger>=3 -> APPLY stun 1` | Hits harder per Guard; stuns a well-staggered foe |
+| card (setup) | **IRONHIDE** | 70% / 0.8 | `-> ADD harden 1; IF harden>=3 -> APPLY stagger 2` | Guard 1. With 3+ Guard: Stagger 2 |
+| card (payoff) | **BATTERING RAM** | 130% / 1.4 | `-> SWING DAMAGE 5% PER SELF harden; IF TARGET stagger>=3 -> APPLY stun 1` | +5% damage per Guard. Foe with 3+ Stagger: Stun 1 |
 | node | **Iron Hide** | t0 (root) | `ONGAIN:harden EVERY 2 -> APPLY stagger 1` | Every second Guard gained staggers |
 | node | **Bruising Guard** | t1 | `ONTAKEHIT IF harden>=2 -> APPLY stagger 1` | Hit while holding 2+ Guard: Stagger |
 | node | **Brace** | t1 | `WHILE IF HP<50 -> TAKEN -10%` | Below half HP take less |
@@ -616,8 +616,8 @@ Joins Executioner + Bounty.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **RIP** | 70% / 0.8 | `-> APPLY bleed 1 PER TARGET stagger` | Bleed per Stagger on the foe |
-| card (payoff) | **CARVE** | 120% / 1.2 | `IF TARGET HP<35 -> SWING DAMAGE 60%; ONKILL -> DAMAGE 1 PER OVERKILL RANDOM` | Big hit on a foe below 35%; a kill carries its overkill |
+| card (setup) | **RIP** | 70% / 0.8 | `-> APPLY bleed 1 PER TARGET stagger` | Bleed 1 per Stagger on the foe |
+| card (payoff) | **CARVE** | 120% / 1.2 | `IF TARGET HP<35 -> SWING DAMAGE 60%; ONKILL -> DAMAGE 1 PER OVERKILL RANDOM` | Foe below 35% HP: +60% damage. Kill: deal the overkill to a random foe |
 | node | **Tearing Blows** | t0 (root) | `ONSTATUSAPPLY:stagger -> APPLY bleed 1` | Stagger also bleeds |
 | node | **Blood in the Water** | t1 | `WHILE IF TARGET bleed>=3 -> DAMAGE 5%` | Damage vs a foe with 3+ Bleed |
 | node | **Feast** | t1 | `ONKILL -> ADD temphp 5` | A kill: a shield |
@@ -633,8 +633,8 @@ Joins Wrath + Sigil.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **SCREAM** | 60% / 0.8 | `-> PAY 5% THEN APPLY burn 1 PER MISSINGHP 20` | Pay HP; burn per 20% HP missing |
-| card (payoff) | **IMMOLATE** | 130% / 1.3 | `-> SWING DAMAGE 5% PER TARGET burn; -> PAY 3% THEN APPLY acid 2` | Hits harder per Burn; pay HP to add acid |
+| card (setup) | **SCREAM** | 60% / 0.8 | `-> PAY 5% THEN APPLY burn 1 PER MISSINGHP 20` | Pay 5% max HP, then Burn 1 per 20% HP you are missing |
+| card (payoff) | **IMMOLATE** | 130% / 1.3 | `-> SWING DAMAGE 5% PER TARGET burn; -> PAY 3% THEN APPLY acid 2` | +5% damage per Burn on the foe. Pay 3% max HP, then Acid 2 |
 | node | **Burning Blood** | t0 (root) | `ONSELFCOST -> APPLY burn 1` | Paying a cost burns the foe |
 | node | **Fury Sparks** | t1 | `ONTAKEHIT EVERY 2 -> APPLY burn 1` | Every second hit taken burns the attacker |
 | node | **Sacrifice** | t1 | `WHILE -> MAXHP -10%; WHILE -> DAMAGE 8%` | Less max HP, more damage |
@@ -650,8 +650,8 @@ Joins Flow + Precision.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **FEINT** | 60% / 0.5 | `ONEVEN -> ADD harden 1; ONODD -> APPLY bleed 1` | An even roll guards, an odd roll bleeds |
-| card (payoff) | **RIPOSTE STRIKE** | 110% / 0.9 | `IF HITSTREAK>FOE HITSTREAK -> SWING DAMAGE 30%; ONCRITICAL -> ADD haste 1` | Hits harder while your streak beats the foe's; a crit hastes |
+| card (setup) | **FEINT** | 60% / 0.5 | `ONEVEN -> ADD harden 1; ONODD -> APPLY bleed 1` | Even roll: Guard 1. Odd roll: Bleed 1 |
+| card (payoff) | **RIPOSTE STRIKE** | 110% / 0.9 | `IF HITSTREAK>FOE HITSTREAK -> SWING DAMAGE 30%; ONCRITICAL -> ADD haste 1` | Hit streak above the foe's: +30% damage. Crit: Haste 1 |
 | node | **Riposte** | t0 (root) | `ONDODGE -> PLAY RIPOSTE STRIKE` | A dodge plays RIPOSTE STRIKE |
 | node | **Parry Even** | t1 | `ONEVEN -> ADD harden 1` | Even rolls: Guard |
 | node | **Cut Odd** | t1 | `ONODD -> APPLY bleed 1` | Odd rolls: Bleed |
@@ -667,8 +667,8 @@ Joins Cadence / Bulwark + Weave.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **WARD ECHO** | 60% / 0.8 | `-> ADD harden 1; ONCOMBO -> RETRIGGER slot:1` | Guard; its link replays your Lead card |
-| card (payoff) | **ARCANE PARRY** | 100% / 1.0, high block | `-> ADD ward 1; ONCOMBO AFTER 1 -> APPLY burn 2` | A ward; its link burns the foe next turn |
+| card (setup) | **WARD ECHO** | 60% / 0.8 | `-> ADD harden 1; ONCOMBO -> RETRIGGER slot:1` | Guard 1. Link: replay your Lead card |
+| card (payoff) | **ARCANE PARRY** | 100% / 1.0, high block | `-> ADD ward 1; ONCOMBO AFTER 1 -> APPLY burn 2` | Ward 1. Link: Burn 2 next turn |
 | node | **Runeguard** | t0 (root) | `ONCOMBO EVERY 3 -> ADD ward 1` | Every third link: a ward |
 | node | **Charged Guard** | t1 | `ONGAIN:harden -> GRANT AMP 3% FOR slots 1` | Guard gained: AMP on the next slot |
 | node | **Backlash** | t1 | `ONLOSE:ward -> APPLY burn 2` | A ward breaking burns the foe |
@@ -684,8 +684,8 @@ Joins Bounty + Sigil.
 
 | Kind | Name | Where / body | Line | Does |
 |---|---|---|---|---|
-| card (setup) | **HEX** | 70% / 0.8 | `-> APPLY bleed 1; ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1` | Bleed; each Bleed applied burns, each Burn bleeds (one step) |
-| card (payoff) | **CURSE** | 100% / 1.1 | `-> SWING DAMAGE 4% PER TARGET UNITS; -> SHUFFLE FOE ENEMY STORE` | Hits harder per status unit; scrambles the foe's lines |
+| card (setup) | **HEX** | 70% / 0.8 | `-> APPLY bleed 1; ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1` | Bleed 1. When you apply Bleed: Burn 1. When you apply Burn: Bleed 1 |
+| card (payoff) | **CURSE** | 100% / 1.1 | `-> SWING DAMAGE 4% PER TARGET UNITS; -> SHUFFLE FOE ENEMY STORE` | +4% damage per status stack on the foe. Scramble the foe's lines |
 | node | **Twin Hex** | t0 (root) | `ONSTATUSAPPLY:bleed EVERY 2 -> APPLY burn 1` | Every second Bleed also burns |
 | node | **Venom Flame** | t1 | `ONSTATUSAPPLY:burn EVERY 2 -> APPLY poison 1` | Every second Burn also poisons |
 | node | **Feed on Rot** | t1 | `ONTICK -> GRANT DAMAGE 2% FOR rolls 1` | Each tick on the foe: the next roll hits harder |
@@ -705,45 +705,49 @@ GUARDED SWING (110% / 1.0, high block).
 
 | Shape | Card | Role | Body | Tier | Lines | Does |
 |---|---|---|---|---|---|---|
-| accent | **SUNDER** | setup | 70% / 0.7 | Core | `-> APPLY expose 1` · `IF PREFIX armored -> APPLY expose 2` | Expose; more vs an armored foe (Foe) |
-| accent | **BRACE** | setup | 60% / 0.6, high block | Core | `-> ADD fortify 1` · `IF HP<50 -> ADD ward 1` | Fortify; a ward below half HP (Self) |
-| accent | **STARE DOWN** | setup | 50% / 0.6 | Common | `-> ADD focus 1` · `IF SLOTSLEFT=0 -> APPLY brittle 2` | Focus; at Close the foe turns brittle (Dice) |
-| accent | **SECOND WIND** | setup | 40% / 0.8 | Common | `-> HEAL 2 PER SELF SLOT` · `ONKILL -> HEAL 10 HP` | Heal per strip slot; a kill heals (Blood) |
-| accent | **WHETSTONE** | setup | 60% / 0.7 | Common | `ONFIRSTHIT -> GRANT WEAPONDAMAGE 1 FOR dungeon` · `ONKILL -> GRANT WEAPONDAMAGE 1 FOR dungeon` | Weapon damage for the dungeon on first hit and kills (World) |
-| accent | **PRESS ON** | sequence | 90% / 0.8 | Common | `IF STEP>=2 -> SWING DAMAGE 20%` | Hits harder deep in a chain (Strip) |
-| modify | **OPENING GAMBIT** | setup | 60% / 0.6 | Common | `-> GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff` | Your next Payoff hits harder |
-| modify | **ECHO STEP** | sequence | 40% / 0.7 | Uncommon | `ONCOMBO -> RETRIGGER next` | Its link replays the next card |
-| modify | **SWITCHBACK** | sequence | 50% / 0.8 | Uncommon | `ONCOMBO IF SLOTSLEFT=0 -> STRIP loop 1` | At Close its link loops the strip |
-| modify | **WIND UP** | setup | 60% / 0.9 | Uncommon | `ONCONNECT AFTER 1 -> GRANT DAMAGE 50% FOR rolls 1` | Next turn, your next roll hits much harder |
-| use | **CASH IN** | payoff | 100% / 1.2 | Common | `-> CASH FULLEST 100` · `ONCASH -> GRANT COMBO 1 FOR rolls 1` | Cash your fullest resource; cashing steadies the next link |
-| use | **BURST** | payoff | 100% / 1.2 | Common | `-> DETONATE 100` · `ONCASH -> APPLY expose 1` | Cash the foe's largest status; cashing exposes |
-| use | **CONVERGENCE** | payoff | 110% / 1.2 | Uncommon | `-> SWING DAMAGE 3% PER TARGET UNITS` | Hits harder per status unit on the foe |
-| use | **FINISHING BLOW** | payoff | 100% / 1.3 | Common | `IF TARGET HP<20 -> SWING DAMAGE 150%` | Huge on a foe below 20% |
-| chain | **STEADY HANDS** | setup | 50% / 0.5 | Common | `-> GRANT COMBO 2 FOR rolls 1` | Steadier next link |
-| chain | **MOMENTUM** | sequence | 60% / 0.7 | Uncommon | `-> GRANT COMBO 1 FOR rolls 3 RAMP` | Steadier next three links, ramping |
-| chain | **IRON NERVE** | setup | 50% / 0.6 | Uncommon | `-> ADD ward 1` · `ONCOMBO -> GRANT COMBO 1 FOR rolls 1` | A ward; its link steadies the next |
-| chain | **LAST LINK** | payoff | 140% / 1.3 | Rare | `IF STEP>=4 -> SWING DAMAGE 50%` · `IF STEP>=7 -> SWING DAMAGE 100%` | Much stronger 4+ links deep, again at 7+ |
-| engine | **GRIMOIRE PAGE** | setup | 40% / 1.0 | Mythic | `ONCE -> REWRITE CARDS GATE INTO NONE` | Once a fight your cards lose their limits |
-| engine | **WILD CARD** | setup | 50% / 0.8 | Rare | `ONCE -> SHUFFLE CARDS STORE` | Once a fight, your cards' statuses are dealt out again |
+| accent | **SUNDER** | setup | 70% / 0.7 | Core | `-> APPLY expose 1` · `IF PREFIX armored -> APPLY expose 2` | Expose 1. Armored foe: Expose 3 instead |
+| accent | **BRACE** | setup | 60% / 0.6, high block | Core | `-> ADD fortify 1` · `IF HP<50 -> ADD ward 1` | Fortify 1. Below 50% HP: Ward 1 |
+| accent | **STARE DOWN** | setup | 50% / 0.6 | Common | `-> ADD focus 1` · `IF SLOTSLEFT=0 -> APPLY brittle 2` | Focus 1. Close: Brittle 2 |
+| accent | **SECOND WIND** | setup | 40% / 0.8 | Common | `-> HEAL 2 PER SELF SLOT` · `ONKILL -> HEAL 10 HP` | Heal 2% max HP per strip slot. Kill: heal 10 HP |
+| accent | **WHETSTONE** | setup | 60% / 0.7 | Common | `ONFIRSTHIT -> GRANT WEAPONDAMAGE 1 FOR dungeon` · `ONKILL -> GRANT WEAPONDAMAGE 1 FOR dungeon` | First hit: +1 weapon damage for the dungeon. Kill: +1 weapon damage for the dungeon |
+| accent | **PRESS ON** | sequence | 90% / 0.8 | Common | `IF STEP>=2 -> SWING DAMAGE 20%` | Combo step 2+: +20% damage |
+| modify | **OPENING GAMBIT** | setup | 60% / 0.6 | Common | `-> GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff` | +30% damage on your next Payoff |
+| modify | **ECHO STEP** | sequence | 40% / 0.7 | Uncommon | `ONCOMBO -> RETRIGGER next` | Link: replay the next card |
+| modify | **SWITCHBACK** | sequence | 50% / 0.8 | Uncommon | `ONCOMBO IF SLOTSLEFT=0 -> STRIP loop 1` | Link at Close: loop the strip |
+| modify | **WIND UP** | setup | 60% / 0.9 | Uncommon | `ONCONNECT AFTER 1 -> GRANT DAMAGE 50% FOR rolls 1` | Next turn: +50% damage on your next roll |
+| use | **CASH IN** | payoff | 100% / 1.2 | Common | `-> CASH FULLEST 100` · `ONCASH -> GRANT COMBO 1 FOR rolls 1` | Cash your fullest resource at 100%. When you cash: +1 combo on your next roll |
+| use | **BURST** | payoff | 100% / 1.2 | Common | `-> DETONATE 100` · `ONCASH -> APPLY expose 1` | Cash the foe's largest status at 100%. When you cash: Expose 1 |
+| use | **CONVERGENCE** | payoff | 110% / 1.2 | Uncommon | `-> SWING DAMAGE 3% PER TARGET UNITS` | +3% damage per status stack on the foe |
+| use | **FINISHING BLOW** | payoff | 100% / 1.3 | Common | `IF TARGET HP<20 -> SWING DAMAGE 150%` | Foe below 20% HP: +150% damage |
+| chain | **STEADY HANDS** | setup | 50% / 0.5 | Common | `-> GRANT COMBO 2 FOR rolls 1` | +2 combo on your next roll |
+| chain | **MOMENTUM** | sequence | 60% / 0.7 | Uncommon | `-> GRANT COMBO 1 FOR rolls 3 RAMP` | +1, +2, +3 combo on your next 3 rolls |
+| chain | **IRON NERVE** | setup | 50% / 0.6 | Uncommon | `-> ADD ward 1` · `ONCOMBO -> GRANT COMBO 1 FOR rolls 1` | Ward 1. Link: +1 combo on your next roll |
+| chain | **LAST LINK** | payoff | 140% / 1.3 | Rare | `IF STEP>=4 -> SWING DAMAGE 50%` · `IF STEP>=7 -> SWING DAMAGE 100%` | Combo step 4+: +50% damage. Step 7+: +150% instead |
+| engine | **GRIMOIRE PAGE** | setup | 40% / 1.0 | Mythic | `ONCE -> REWRITE CARDS GATE INTO NONE` | Once per fight: your cards lose their limits |
+| engine | **WILD CARD** | setup | 50% / 0.8 | Rare | `ONCE -> SHUFFLE CARDS STORE` | Once per fight: deal your cards' statuses out again |
 
 ### Rolled gear lines (any material)
 
+A rolled line's trigger is the material it rolls on (`ONMATERIAL`): Vampiric on Bone heals when you are hit, on Glass
+when you crit. Gates (`EVERY n`, `ONCE PER FIGHT`) keep a line fair on a rare trigger (a kill) and a frequent one (a
+connect). Passive lines (`WHILE`) and the `ONMISS` cost on Last Breath / Unwavering do not change.
+
 | Kind | Prefix | Rarity | Line | Does |
 |---|---|---|---|---|
-| chain | Steady | Common | `ONCOMBO EVERY 3 -> GRANT COMBO 1 FOR rolls 1` | Every third link steadies the next |
+| chain | Steady | Common | `ONMATERIAL EVERY 3 -> GRANT COMBO 1 FOR rolls 1` | Every third time the material triggers, the next link is steadier |
 | chain | Deep | Uncommon | `WHILE IF STEP>=4 -> COMBO 2` | Combo bonus 4+ links deep |
 | chain | Last Breath | Rare | `WHILE IF ward>=1 -> EXEMPT COMBO; ONMISS -> SPEND ward 1` | While warded a miss does not end the combo; each miss spends a ward |
 | chain | Unwavering | Rare | `WHILE IF fortify>=2 -> EXEMPT COMBO; ONMISS -> SPEND fortify 2` | With 2+ Fortify a miss does not end the combo; each miss spends 2 |
 | chain | of Long Reach | Legendary | `WHILE -> STRIPSLOT 1` | One more strip slot |
-| chain | Tactician's | Uncommon | `ONFIGHTSTART -> GRANT COMBO 2 FOR rolls 1` | Every fight starts with a steadier first link |
-| bridge | Vampiric | Uncommon | `ONCONNECT -> HEAL 3%` | Hits heal a share of their damage (Strike to Blood) |
-| bridge | Thorned | Common | `ONTAKEHIT -> REFLECT 10%` | Thorns (Blood to Foe) |
-| bridge | Opportunist | Common | `ONCRITICAL -> GRANT DAMAGE 20% FOR rolls 1` | A crit: the next roll hits harder (Dice to Strike) |
+| chain | Tactician's | Uncommon | `ONMATERIAL ONCE PER FIGHT -> GRANT COMBO 2 FOR rolls 1` | The material's first trigger each fight makes the next link much steadier |
+| bridge | Vampiric | Uncommon | `ONMATERIAL EVERY 2 -> HEAL 2%` | Every second time the material triggers, heal 2% of max HP (to Blood) |
+| bridge | Thorned | Common | `ONMATERIAL -> REFLECT 5` | Each time the material triggers, the foe takes a little damage (to Foe) |
+| bridge | Opportunist | Common | `ONMATERIAL EVERY 2 -> GRANT DAMAGE 20% FOR rolls 1` | Every second time the material triggers, the next roll hits harder (to Strike) |
 | bridge | Headsman's | Uncommon | `WHILE IF TARGET HP<25 -> DAMAGE 15%` | Damage vs a foe below a quarter (Foe to Strike) |
-| bridge | Lucky | Uncommon | `ONNATURALROLL:20 -> ADD focus 2` | A natural 20: Focus (Dice to Self) |
-| bridge | Plunderer's | Rare | `ONKILL -> GRANT DAMAGE 3% FOR dungeon` | Each kill: damage for the dungeon (Foe to World) |
+| bridge | Lucky | Uncommon | `ONMATERIAL EVERY 5 -> ADD focus 2` | Every fifth time the material triggers: Focus (to Self) |
+| bridge | Plunderer's | Rare | `ONMATERIAL ONCE PER FIGHT -> GRANT DAMAGE 3% FOR dungeon` | The material's first trigger each fight: damage for the rest of the dungeon (to World) |
 | bridge | Explorer's | Uncommon | `WHILE -> FIND 5 PER CLEARED` | Magic find per room cleared (World to Loot) |
-| bridge | Warded | Common | `ONFIGHTSTART -> ADD resist 1` | Every fight starts with resist (World to Self) |
+| bridge | Warded | Common | `ONMATERIAL ONCE PER FIGHT -> ADD resist 1` | The material's first trigger each fight: resist (to Self) |
 
 ### Neutral materials
 

@@ -33,11 +33,11 @@ namespace RPGGame.MCP
             => Tools.BalanceSimTools.StartDungeonSim(levels, patch, shards, runs, dungeons, seed, classes, bot, regionMix, regionTheme, anchors, toolsDir);
 
         [McpServerTool(Name = "start_balance_loop", Title = "Start Balance Loop")]
-        [Description("Background job: Scripts/balance-loop.py, the main balance tool. measure = fresh-seed clear / hero actions / class spread per band vs targets (optionally against ref); solve = bo-solve every band (or class x band) off target for one knob, paired confirm on other fresh seeds, keep what beats noise, write an overlay patch named next; botcheck = rules bot vs median build kill speed. Results in GameData/TuningRuns/balance-loop/<run>/.")]
+        [Description("Background job: Scripts/balance-loop.py, the main balance tool. measure = fresh-seed clear / hero actions / class spread per band vs targets (optionally against ref); solve = bo-solve every band (or class x band) off target for one knob (damage or health; class retired 2026-11-30), paired confirm on other fresh seeds, keep what beats noise, write an overlay patch named next; botcheck = rules bot vs median build kill speed. Results in GameData/TuningRuns/balance-loop/<run>/.")]
         public static Task<string> StartBalanceLoop(
             [Description("measure, solve or botcheck")] string command,
             [Description("Balance patch name")] string patch,
-            [Description("solve: damage, health or class")] string? knob = null,
+            [Description("solve: damage or health")] string? knob = null,
             [Description("solve: name of the patch to write (an overlay of patch)")] string? next = null,
             [Description("measure: reference patch to compare on the same seeds")] string? reference = null,
             [Description("measure / botcheck: comma list of fresh seeds")] string? seeds = null,
@@ -46,12 +46,12 @@ namespace RPGGame.MCP
             => Tools.BalanceSimTools.StartBalanceLoop(command, patch, knob, next, reference, seeds, run, toolsDir);
 
         [McpServerTool(Name = "start_bo_solve", Title = "Start Bayesian Band Solve")]
-        [Description("Background job: Scripts/bo-solve.py solves one 5-level region band of a curve for a target. knob = damage (enemy damage, clear %), health (enemy health, hero actions per fight) or class:<Class> (that class's hero damage, its clear %). Run at a band midpoint (8, 13, 18, 33, 48...). Prefer start_balance_loop solve, which also confirms and writes the patch.")]
+        [Description("Background job: Scripts/bo-solve.py solves one 5-level region band of a curve for a target. knob = damage (enemy damage, clear %), health (enemy health, hero actions per fight) (class:<Class> was retired 2026-11-30: no hidden class damage). Run at a band midpoint (8, 13, 18, 33, 48...). Prefer start_balance_loop solve, which also confirms and writes the patch.")]
         public static Task<string> StartBoSolve(
             [Description("Hero level (band midpoint)")] int level,
             [Description("Target (default from balance-targets.json at this level)")] double? target = null,
             [Description("Balance patch name (default: active patch)")] string? patch = null,
-            [Description("damage (default), health or class:<Class>")] string? knob = null,
+            [Description("damage (default) or health")] string? knob = null,
             [Description("DGX Spark slots (-1 = auto: the Spark when it answers; 0 = local only)")] int spark = -1,
             [Description("Seed base; each round uses fresh heroes (default 11)")] int seed = 11,
             [Description("Stop when the 90% interval is within +/- this fraction (default 0.10)")] double tolerance = 0.10,

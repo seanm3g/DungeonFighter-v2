@@ -226,6 +226,10 @@ for x in [x for x in gd if x["category"] == "card"]:
 w("")
 w("### Rolled gear lines (any material)")
 w("")
+w("A rolled line's trigger is the material it rolls on (`ONMATERIAL`): Vampiric on Bone heals when you are hit, on Glass")
+w("when you crit. Gates (`EVERY n`, `ONCE PER FIGHT`) keep a line fair on a rare trigger (a kill) and a frequent one (a")
+w("connect). Passive lines (`WHILE`) and the `ONMISS` cost on Last Breath / Unwavering do not change.")
+w("")
 w("| Kind | Prefix | Rarity | Line | Does |")
 w("|---|---|---|---|---|")
 for x in [x for x in gd if x["category"] == "gear" and x["id"].startswith("ng-")]:

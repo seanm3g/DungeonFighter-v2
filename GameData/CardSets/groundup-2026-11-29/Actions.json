@@ -1,7 +1,7 @@
 [
   {
     "action": "CRUSH",
-    "description": "Stagger the foe; more at Close.",
+    "description": "Stagger 1. Close: Stagger 3 instead.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -13,7 +13,7 @@
   },
   {
     "action": "SHOVE",
-    "description": "Rattle the foe (its rolls fall).",
+    "description": "Rattle 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -25,7 +25,7 @@
   },
   {
     "action": "BLOOD OATH",
-    "description": "Pay HP to empower your next Payoff; paying shields you.",
+    "description": "Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -37,7 +37,7 @@
   },
   {
     "action": "RETALIATE",
-    "description": "Hits harder for every hit you took this fight, more below half HP.",
+    "description": "+2% damage per hit taken this fight. Below 50% HP: +30% damage.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -49,7 +49,7 @@
   },
   {
     "action": "SCAR TISSUE",
-    "description": "Gain a shield; each shield gained rattles the foe.",
+    "description": "Temp HP 10. When you gain Temp HP: Rattle 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -60,7 +60,7 @@
   },
   {
     "action": "SUNDERING BLOW",
-    "description": "Heavy Stagger; weakens a foe below half.",
+    "description": "Stagger 2. Foe below 50% HP: Weaken 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -72,7 +72,7 @@
   },
   {
     "action": "HEADSMAN",
-    "description": "Cash the Stagger; doubles on a foe below a quarter.",
+    "description": "Cash the foe's Stagger at 100%. Foe below 25% HP: +100% damage.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -84,7 +84,7 @@
   },
   {
     "action": "BREAK POINT",
-    "description": "When its hit breaks a health milestone, your finisher plays.",
+    "description": "Stagger 1. When it breaks a health milestone: replay your finisher.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -95,7 +95,7 @@
   },
   {
     "action": "SLAM DOWN",
-    "description": "End the chain here and bank +50% for the next opener.",
+    "description": "Link: end the chain, then +50% damage on your next opener.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -107,7 +107,7 @@
   },
   {
     "action": "TRIUMPH",
-    "description": "Hits harder the deeper the chain; at Close, guard.",
+    "description": "+10% damage per combo step. Close: Guard 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -119,7 +119,7 @@
   },
   {
     "action": "ENCORE",
-    "description": "When the chain ends, your opener plays again.",
+    "description": "When the chain ends: replay your opener.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -141,7 +141,7 @@
   },
   {
     "action": "STRIKE",
-    "description": "Guard; more at Close.",
+    "description": "Guard 1. Close: Guard 3 instead.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -153,7 +153,7 @@
   },
   {
     "action": "GUARD UP",
-    "description": "Fortify.",
+    "description": "Fortify 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -165,7 +165,7 @@
   },
   {
     "action": "QUICKSTEP",
-    "description": "Haste; with 3+ Haste, faster for two turns.",
+    "description": "Haste 1. With 3+ Haste: +20% speed for 2 turns.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -177,7 +177,7 @@
   },
   {
     "action": "DRUMBEAT",
-    "description": "Hits harder every turn the fight goes on.",
+    "description": "+3% damage per fight turn.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -189,7 +189,7 @@
   },
   {
     "action": "METRONOME",
-    "description": "From turn 4, its link replays the next card.",
+    "description": "Link from turn 4: replay the next card.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -200,7 +200,7 @@
   },
   {
     "action": "HAMSTRING",
-    "description": "Slow the foe; slowing it guards you.",
+    "description": "Slow 1. When you apply Slow: Guard 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -212,7 +212,7 @@
   },
   {
     "action": "RIPOSTE",
-    "description": "Hits harder per Guard; at Lead, more Guard.",
+    "description": "+10% damage per Guard. Lead: Guard 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -224,7 +224,7 @@
   },
   {
     "action": "SHIELD WALL",
-    "description": "Big Guard; gaining Guard strikes back.",
+    "description": "Guard 2. When you gain Guard: deal 5 damage.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "40%",
@@ -235,7 +235,7 @@
   },
   {
     "action": "MARCH",
-    "description": "Steadier links until you miss.",
+    "description": "+2 combo on your next 3 rolls, until a miss.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -247,7 +247,7 @@
   },
   {
     "action": "FLOWING CUT",
-    "description": "Hits harder per hit in your streak.",
+    "description": "+5% damage per hit in your streak.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -259,7 +259,7 @@
   },
   {
     "action": "RALLY",
-    "description": "At Lead plays your finisher; at Close replays your opener.",
+    "description": "Link at Lead: replay your finisher. Link at Close: replay your opener.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -281,7 +281,7 @@
   },
   {
     "action": "STAB",
-    "description": "Bleed; more at Close.",
+    "description": "Bleed 1. Close: Bleed 3 instead.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "2",
@@ -293,7 +293,7 @@
   },
   {
     "action": "FEINT JAB",
-    "description": "Expose the foe.",
+    "description": "Expose 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -305,7 +305,7 @@
   },
   {
     "action": "TAKING AIM",
-    "description": "Crit on 18+ this fight; a crit boosts the next card.",
+    "description": "Crit on 18+ this fight. Crit: +30% damage on the next card.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -317,7 +317,7 @@
   },
   {
     "action": "SURGICAL",
-    "description": "Hits harder per crit this fight; its crit makes the foe brittle.",
+    "description": "+5% damage per crit this fight. Crit: Brittle 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -329,7 +329,7 @@
   },
   {
     "action": "LOADED DICE",
-    "description": "Once a fight: your next roll is a 20.",
+    "description": "Once per fight: your next roll is a 20.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -340,7 +340,7 @@
   },
   {
     "action": "FLURRY",
-    "description": "Each hit bleeds.",
+    "description": "Each hit: Bleed 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "4",
@@ -352,7 +352,7 @@
   },
   {
     "action": "FAN OF KNIVES",
-    "description": "Hits harder per Bleed.",
+    "description": "+10% damage per Bleed on the foe.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "4",
@@ -364,7 +364,7 @@
   },
   {
     "action": "SHADOWSTEP",
-    "description": "Steadier next two links; after a miss, steadier still.",
+    "description": "+2 combo on your next 2 rolls. After a miss: +2 combo on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -375,7 +375,7 @@
   },
   {
     "action": "ENVENOM",
-    "description": "Poison; bleed a foe below half.",
+    "description": "Poison 2. Foe below 50% HP: Bleed 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -387,7 +387,7 @@
   },
   {
     "action": "HEADHUNT",
-    "description": "Doubles on a foe below 30%; a kill restarts the chain.",
+    "description": "Foe below 30% HP: +100% damage. Kill: replay your opener.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -399,7 +399,7 @@
   },
   {
     "action": "OPEN VEINS",
-    "description": "Bleed; a kill spreads Bleed to another foe.",
+    "description": "Bleed 1. Kill: Bleed 3 on a random foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -421,7 +421,7 @@
   },
   {
     "action": "BOLT",
-    "description": "Burn; more at Close.",
+    "description": "Burn 1. Close: Burn 3 instead.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -433,7 +433,7 @@
   },
   {
     "action": "SPARK",
-    "description": "Focus.",
+    "description": "Focus 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -445,7 +445,7 @@
   },
   {
     "action": "PRELUDE",
-    "description": "Its link ramps AMP on the next three slots.",
+    "description": "Link: +10%, +20%, +30% AMP on the next 3 slots.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -457,7 +457,7 @@
   },
   {
     "action": "CODA",
-    "description": "Everything queued lands here; AMP per Burn.",
+    "description": "Release everything queued at +40%. +5% AMP per Burn on the foe.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -469,7 +469,7 @@
   },
   {
     "action": "ECHO",
-    "description": "Burn; its link replays the next card.",
+    "description": "Burn 1. Link: replay the next card.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -480,7 +480,7 @@
   },
   {
     "action": "CHANNEL",
-    "description": "Focus per strip slot.",
+    "description": "Focus 1 per strip slot (slot 3: Focus 3).",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -492,7 +492,7 @@
   },
   {
     "action": "CLARITY",
-    "description": "Hits harder per Focus.",
+    "description": "+8% damage per Focus.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -504,7 +504,7 @@
   },
   {
     "action": "FORESIGHT",
-    "description": "Focus; gaining Focus gives the next roll advantage.",
+    "description": "Focus 1. When you gain Focus: advantage on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "40%",
@@ -515,7 +515,7 @@
   },
   {
     "action": "KINDLE",
-    "description": "Burn; its Burn exposes.",
+    "description": "Burn 2. When you apply Burn: Expose 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -527,7 +527,7 @@
   },
   {
     "action": "DETONATE",
-    "description": "Cash the foe's largest status; cashing burns.",
+    "description": "Cash the foe's largest status at 100%. When you cash: Burn 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -539,7 +539,7 @@
   },
   {
     "action": "WILDFIRE",
-    "description": "Burn every foe in the room.",
+    "description": "Burn 1 on every foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -561,7 +561,7 @@
   },
   {
     "action": "IRONHIDE",
-    "description": "Guard; with 3+ Guard, heavy Stagger.",
+    "description": "Guard 1. With 3+ Guard: Stagger 2.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "70%",
@@ -572,7 +572,7 @@
   },
   {
     "action": "BATTERING RAM",
-    "description": "Hits harder per Guard; stuns a well-staggered foe.",
+    "description": "+5% damage per Guard. Foe with 3+ Stagger: Stun 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "130%",
@@ -583,7 +583,7 @@
   },
   {
     "action": "RIP",
-    "description": "Bleed per Stagger on the foe.",
+    "description": "Bleed 1 per Stagger on the foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "70%",
@@ -594,7 +594,7 @@
   },
   {
     "action": "CARVE",
-    "description": "Big hit on a foe below 35%; a kill carries its overkill.",
+    "description": "Foe below 35% HP: +60% damage. Kill: deal the overkill to a random foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "120%",
@@ -605,7 +605,7 @@
   },
   {
     "action": "SCREAM",
-    "description": "Pay HP; burn per 20% HP missing.",
+    "description": "Pay 5% max HP, then Burn 1 per 20% HP you are missing.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -616,7 +616,7 @@
   },
   {
     "action": "IMMOLATE",
-    "description": "Hits harder per Burn; pay HP to add acid.",
+    "description": "+5% damage per Burn on the foe. Pay 3% max HP, then Acid 2.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "130%",
@@ -627,7 +627,7 @@
   },
   {
     "action": "FEINT",
-    "description": "An even roll guards, an odd roll bleeds.",
+    "description": "Even roll: Guard 1. Odd roll: Bleed 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -638,7 +638,7 @@
   },
   {
     "action": "RIPOSTE STRIKE",
-    "description": "Hits harder while your streak beats the foe's; a crit hastes.",
+    "description": "Hit streak above the foe's: +30% damage. Crit: Haste 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "110%",
@@ -649,7 +649,7 @@
   },
   {
     "action": "WARD ECHO",
-    "description": "Guard; its link replays your Lead card.",
+    "description": "Guard 1. Link: replay your Lead card.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -660,7 +660,7 @@
   },
   {
     "action": "ARCANE PARRY",
-    "description": "A ward; its link burns the foe next turn.",
+    "description": "Ward 1. Link: Burn 2 next turn.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "100%",
@@ -671,7 +671,7 @@
   },
   {
     "action": "HEX",
-    "description": "Bleed; each Bleed applied burns, each Burn bleeds (one step).",
+    "description": "Bleed 1. When you apply Bleed: Burn 1. When you apply Burn: Bleed 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "70%",
@@ -682,7 +682,7 @@
   },
   {
     "action": "CURSE",
-    "description": "Hits harder per status unit; scrambles the foe's lines.",
+    "description": "+4% damage per status stack on the foe. Scramble the foe's lines.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "100%",
@@ -693,7 +693,7 @@
   },
   {
     "action": "SUNDER",
-    "description": "Expose; more vs an armored foe (Foe).",
+    "description": "Expose 1. Armored foe: Expose 3 instead.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -705,7 +705,7 @@
   },
   {
     "action": "BRACE",
-    "description": "Fortify; a ward below half HP (Self).",
+    "description": "Fortify 1. Below 50% HP: Ward 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -717,7 +717,7 @@
   },
   {
     "action": "STARE DOWN",
-    "description": "Focus; at Close the foe turns brittle (Dice).",
+    "description": "Focus 1. Close: Brittle 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -729,7 +729,7 @@
   },
   {
     "action": "SECOND WIND",
-    "description": "Heal per strip slot; a kill heals (Blood).",
+    "description": "Heal 2% max HP per strip slot. Kill: heal 10 HP.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -741,7 +741,7 @@
   },
   {
     "action": "WHETSTONE",
-    "description": "Weapon damage for the dungeon on first hit and kills (World).",
+    "description": "First hit: +1 weapon damage for the dungeon. Kill: +1 weapon damage for the dungeon.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -753,7 +753,7 @@
   },
   {
     "action": "PRESS ON",
-    "description": "Hits harder deep in a chain (Strip).",
+    "description": "Combo step 2+: +20% damage.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -765,7 +765,7 @@
   },
   {
     "action": "OPENING GAMBIT",
-    "description": "Your next Payoff hits harder.",
+    "description": "+30% damage on your next Payoff.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -777,7 +777,7 @@
   },
   {
     "action": "ECHO STEP",
-    "description": "Its link replays the next card.",
+    "description": "Link: replay the next card.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "40%",
@@ -788,7 +788,7 @@
   },
   {
     "action": "SWITCHBACK",
-    "description": "At Close its link loops the strip.",
+    "description": "Link at Close: loop the strip.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -799,7 +799,7 @@
   },
   {
     "action": "WIND UP",
-    "description": "Next turn, your next roll hits much harder.",
+    "description": "Next turn: +50% damage on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -810,7 +810,7 @@
   },
   {
     "action": "CASH IN",
-    "description": "Cash your fullest resource; cashing steadies the next link.",
+    "description": "Cash your fullest resource at 100%. When you cash: +1 combo on your next roll.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -822,7 +822,7 @@
   },
   {
     "action": "BURST",
-    "description": "Cash the foe's largest status; cashing exposes.",
+    "description": "Cash the foe's largest status at 100%. When you cash: Expose 1.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -834,7 +834,7 @@
   },
   {
     "action": "CONVERGENCE",
-    "description": "Hits harder per status unit on the foe.",
+    "description": "+3% damage per status stack on the foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "110%",
@@ -845,7 +845,7 @@
   },
   {
     "action": "FINISHING BLOW",
-    "description": "Huge on a foe below 20%.",
+    "description": "Foe below 20% HP: +150% damage.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -857,7 +857,7 @@
   },
   {
     "action": "STEADY HANDS",
-    "description": "Steadier next link.",
+    "description": "+2 combo on your next roll.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -869,7 +869,7 @@
   },
   {
     "action": "MOMENTUM",
-    "description": "Steadier next three links, ramping.",
+    "description": "+1, +2, +3 combo on your next 3 rolls.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
@@ -880,7 +880,7 @@
   },
   {
     "action": "IRON NERVE",
-    "description": "A ward; its link steadies the next.",
+    "description": "Ward 1. Link: +1 combo on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
@@ -891,7 +891,7 @@
   },
   {
     "action": "LAST LINK",
-    "description": "Much stronger 4+ links deep, again at 7+.",
+    "description": "Combo step 4+: +50% damage. Step 7+: +150% instead.",
     "tier": 3,
     "numberOfHits": "1",
     "damage": "140%",
@@ -902,7 +902,7 @@
   },
   {
     "action": "GRIMOIRE PAGE",
-    "description": "Once a fight your cards lose their limits.",
+    "description": "Once per fight: your cards lose their limits.",
     "tier": 3,
     "numberOfHits": "1",
     "damage": "40%",
@@ -913,7 +913,7 @@
   },
   {
     "action": "WILD CARD",
-    "description": "Once a fight, your cards' statuses are dealt out again.",
+    "description": "Once per fight: deal your cards' statuses out again.",
     "tier": 3,
     "numberOfHits": "1",
     "damage": "50%",

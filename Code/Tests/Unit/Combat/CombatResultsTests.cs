@@ -139,7 +139,7 @@ namespace RPGGame.Tests.Unit.Combat
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        /// <summary>Sheet AMP_MOD stacks on technique baseline when combo slot mult is 1.0 (e.g. opener).</summary>
+        /// <summary>The roll info shows the slot multiplier with queued AMP_MOD on it (a plain %, 2026-11-29).</summary>
         private static void TestRollInfoShowsSheetAmpStackedOnTechniqueAmp()
         {
             Console.WriteLine("\n--- Testing roll info stacks sheet AMP on technique amp ---");
