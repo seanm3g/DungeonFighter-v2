@@ -1,0 +1,110 @@
+{
+  "base": "bal-v70",
+  "enemySystem": {
+    "damageCurve": {
+      "bands": [
+        {
+          "from": 1,
+          "to": 5,
+          "multiplier": 2.541054
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "multiplier": 2.756733
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "multiplier": 5.721759
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "multiplier": 8.258636
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "multiplier": 21.93928
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "multiplier": 29.170942
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "multiplier": 26.248362
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "multiplier": 34.698455
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "multiplier": 45.230701
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "multiplier": 64.230164
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "multiplier": 83.231263
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "multiplier": 94.707172
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "multiplier": 149.582559
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "multiplier": 229.548608
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "multiplier": 232.519598
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "multiplier": 94.191328
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "multiplier": 752.508252
+        },
+        {
+          "from": 86,
+          "to": 90,
+          "multiplier": 945.851081
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "multiplier": 1551.709963
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "multiplier": 2946.650976
+        }
+      ]
+    }
+  },
+  "description": "over-v56 with Warrior damage x0.8 at L1-30 (the flat HP x1.2 lifted early Warrior). Overnight 2026-11-21. over-v58: over-v57 + health bands ['health@L13', 'health@L18', 'health@L28', 'health@L3', 'health@L33', 'health@L38', 'health@L43', 'health@L58', 'health@L63', 'health@L68', 'health@L8'] (balance-loop, paired confirm on seeds [12101, 12102, 12103, 12104]). over-v59: over-v58 + damage bands ['damage@L13', 'damage@L23', 'damage@L28', 'damage@L3', 'damage@L38', 'damage@L43', 'damage@L48', 'damage@L53', 'damage@L58', 'damage@L63', 'damage@L68', 'damage@L73', 'damage@L8'] (balance-loop, paired confirm on seeds [12301, 12302, 12303, 12304]). over-v60: over-v59 + class bands ['class:Barbarian@L18', 'class:Barbarian@L53', 'class:Rogue@L23', 'class:Rogue@L33', 'class:Rogue@L38', 'class:Rogue@L43', 'class:Rogue@L48', 'class:Rogue@L53', 'class:Rogue@L58', 'class:Rogue@L63', 'class:Warrior@L13', 'class:Warrior@L18', 'class:Warrior@L28', 'class:Warrior@L33', 'class:Warrior@L38', 'class:Warrior@L43', 'class:Warrior@L48', 'class:Warrior@L53', 'class:Warrior@L58', 'class:Warrior@L63', 'class:Warrior@L68', 'class:Warrior@L73', 'class:Wizard@L28', 'class:Wizard@L63'] (balance-loop, paired confirm on seeds [12501, 12502, 12503, 12504]). over-v61: over-v60 + health bands ['health@L18', 'health@L28', 'health@L33', 'health@L53', 'health@L63', 'health@L73'] (balance-loop, paired confirm on seeds [14101, 14102, 14103, 14104]). over-v62: over-v61 + damage bands ['damage@L13', 'damage@L33', 'damage@L43', 'damage@L48', 'damage@L53', 'damage@L68'] (balance-loop, paired confirm on seeds [14301, 14302, 14303, 14304]). bal-v70: over-v63 + health bands ['health@L13', 'health@L18', 'health@L8'] (balance-loop, paired confirm on seeds [13101, 13102, 13103, 13104]). bal-v71: bal-v70 + damage bands ['damage@L13', 'damage@L3'] (balance-loop, paired confirm on seeds [13301, 13302, 13303, 13304])."
+}

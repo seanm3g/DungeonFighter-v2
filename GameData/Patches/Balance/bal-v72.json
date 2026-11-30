@@ -1,0 +1,208 @@
+{
+  "base": "bal-v71",
+  "classBalance": {
+    "warrior": {
+      "damageCurve": {
+        "bands": [
+          {
+            "from": 1,
+            "to": 5,
+            "multiplier": 0.8
+          },
+          {
+            "from": 6,
+            "to": 10,
+            "multiplier": 0.706162
+          },
+          {
+            "from": 11,
+            "to": 15,
+            "multiplier": 0.619026
+          },
+          {
+            "from": 16,
+            "to": 20,
+            "multiplier": 0.597939
+          },
+          {
+            "from": 21,
+            "to": 25,
+            "multiplier": 1.876536
+          },
+          {
+            "from": 26,
+            "to": 30,
+            "multiplier": 1.175335
+          },
+          {
+            "from": 31,
+            "to": 35,
+            "multiplier": 2.056228
+          },
+          {
+            "from": 36,
+            "to": 40,
+            "multiplier": 1.399586
+          },
+          {
+            "from": 41,
+            "to": 45,
+            "multiplier": 1.765406
+          },
+          {
+            "from": 46,
+            "to": 50,
+            "multiplier": 2.34567
+          },
+          {
+            "from": 51,
+            "to": 55,
+            "multiplier": 3.182146
+          },
+          {
+            "from": 56,
+            "to": 60,
+            "multiplier": 1.438933
+          },
+          {
+            "from": 61,
+            "to": 65,
+            "multiplier": 4.594795
+          },
+          {
+            "from": 66,
+            "to": 70,
+            "multiplier": 1.248331
+          },
+          {
+            "from": 71,
+            "to": 75,
+            "multiplier": 2.648178
+          },
+          {
+            "from": 76,
+            "to": 80,
+            "multiplier": 1.94531
+          },
+          {
+            "from": 81,
+            "to": 85,
+            "multiplier": 3.74509
+          },
+          {
+            "from": 86,
+            "to": 90,
+            "multiplier": 1.925189
+          },
+          {
+            "from": 91,
+            "to": 95,
+            "multiplier": 1.918528
+          },
+          {
+            "from": 96,
+            "to": 100,
+            "multiplier": 1
+          }
+        ]
+      }
+    },
+    "rogue": {
+      "damageCurve": {
+        "bands": [
+          {
+            "from": 1,
+            "to": 5,
+            "multiplier": 1
+          },
+          {
+            "from": 6,
+            "to": 10,
+            "multiplier": 0.664343
+          },
+          {
+            "from": 11,
+            "to": 15,
+            "multiplier": 0.307786
+          },
+          {
+            "from": 16,
+            "to": 20,
+            "multiplier": 0.444421
+          },
+          {
+            "from": 21,
+            "to": 25,
+            "multiplier": 0.832199
+          },
+          {
+            "from": 26,
+            "to": 30,
+            "multiplier": 0.570382
+          },
+          {
+            "from": 31,
+            "to": 35,
+            "multiplier": 1.591073
+          },
+          {
+            "from": 36,
+            "to": 40,
+            "multiplier": 1.38511
+          },
+          {
+            "from": 41,
+            "to": 45,
+            "multiplier": 1.986186
+          },
+          {
+            "from": 46,
+            "to": 50,
+            "multiplier": 3.506423
+          },
+          {
+            "from": 51,
+            "to": 55,
+            "multiplier": 5.278031
+          },
+          {
+            "from": 56,
+            "to": 60,
+            "multiplier": 2.234575
+          },
+          {
+            "from": 61,
+            "to": 65,
+            "multiplier": 4.438278
+          },
+          {
+            "from": 66,
+            "to": 70,
+            "multiplier": 4.198867
+          },
+          {
+            "from": 71,
+            "to": 75,
+            "multiplier": 4.578898
+          },
+          {
+            "from": 76,
+            "to": 80,
+            "multiplier": 3.340352
+          },
+          {
+            "from": 81,
+            "to": 85,
+            "multiplier": 6.000155
+          },
+          {
+            "from": 86,
+            "to": 100,
+            "multiplier": 1
+          }
+        ]
+      }
+    }
+  },
+  "description": "over-v56 with Warrior damage x0.8 at L1-30 (the flat HP x1.2 lifted early Warrior). Overnight 2026-11-21. over-v58: over-v57 + health bands ['health@L13', 'health@L18', 'health@L28', 'health@L3', 'health@L33', 'health@L38', 'health@L43', 'health@L58', 'health@L63', 'health@L68', 'health@L8'] (balance-loop, paired confirm on seeds [12101, 12102, 12103, 12104]). over-v59: over-v58 + damage bands ['damage@L13', 'damage@L23', 'damage@L28', 'damage@L3', 'damage@L38', 'damage@L43', 'damage@L48', 'damage@L53', 'damage@L58', 'damage@L63', 'damage@L68', 'damage@L73', 'damage@L8'] (balance-loop, paired confirm on seeds [12301, 12302, 12303, 12304]). over-v60: over-v59 + class bands ['class:Barbarian@L18', 'class:Barbarian@L53', 'class:Rogue@L23', 'class:Rogue@L33', 'class:Rogue@L38', 'class:Rogue@L43', 'class:Rogue@L48', 'class:Rogue@L53', 'class:Rogue@L58', 'class:Rogue@L63', 'class:Warrior@L13', 'class:Warrior@L18', 'class:Warrior@L28', 'class:Warrior@L33', 'class:Warrior@L38', 'class:Warrior@L43', 'class:Warrior@L48', 'class:Warrior@L53', 'class:Warrior@L58', 'class:Warrior@L63', 'class:Warrior@L68', 'class:Warrior@L73', 'class:Wizard@L28', 'class:Wizard@L63'] (balance-loop, paired confirm on seeds [12501, 12502, 12503, 12504]). over-v61: over-v60 + health bands ['health@L18', 'health@L28', 'health@L33', 'health@L53', 'health@L63', 'health@L73'] (balance-loop, paired confirm on seeds [14101, 14102, 14103, 14104]). over-v62: over-v61 + damage bands ['damage@L13', 'damage@L33', 'damage@L43', 'damage@L48', 'damage@L53', 'damage@L68'] (balance-loop, paired confirm on seeds [14301, 14302, 14303, 14304]). bal-v70: over-v63 + health bands ['health@L13', 'health@L18', 'health@L8'] (balance-loop, paired confirm on seeds [13101, 13102, 13103, 13104]). bal-v71: bal-v70 + damage bands ['damage@L13', 'damage@L3'] (balance-loop, paired confirm on seeds [13301, 13302, 13303, 13304]). bal-v72: bal-v71 + class bands ['class:Rogue@L18', 'class:Warrior@L18'] (balance-loop, paired confirm on seeds [13501, 13502, 13503, 13504])."
+}
