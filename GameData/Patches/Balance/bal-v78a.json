@@ -1,0 +1,4 @@
+{
+  "base": "bal-v77",
+  "dungeonScaling": { "bossDamageMultiplier": 0.8, "bossHealthMultiplier": 0.75 }
+}

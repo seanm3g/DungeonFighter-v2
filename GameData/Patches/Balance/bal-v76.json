@@ -1,0 +1,198 @@
+{
+  "base": "bal-v75",
+  "classBalance": {
+    "barbarian": {
+      "damageCurve": {
+        "bands": [
+          {
+            "from": 1,
+            "to": 5,
+            "multiplier": 1.283426
+          },
+          {
+            "from": 6,
+            "to": 10,
+            "multiplier": 1
+          },
+          {
+            "from": 11,
+            "to": 15,
+            "multiplier": 0.852634
+          },
+          {
+            "from": 16,
+            "to": 20,
+            "multiplier": 0.993092
+          },
+          {
+            "from": 21,
+            "to": 25,
+            "multiplier": 1.670176
+          },
+          {
+            "from": 26,
+            "to": 30,
+            "multiplier": 0.965936
+          },
+          {
+            "from": 31,
+            "to": 35,
+            "multiplier": 1.591073
+          },
+          {
+            "from": 36,
+            "to": 40,
+            "multiplier": 1.464086
+          },
+          {
+            "from": 41,
+            "to": 45,
+            "multiplier": 0.486327
+          },
+          {
+            "from": 46,
+            "to": 50,
+            "multiplier": 0.381565
+          },
+          {
+            "from": 51,
+            "to": 55,
+            "multiplier": 0.441351
+          },
+          {
+            "from": 56,
+            "to": 60,
+            "multiplier": 0.272627
+          },
+          {
+            "from": 61,
+            "to": 65,
+            "multiplier": 0.345079
+          },
+          {
+            "from": 66,
+            "to": 70,
+            "multiplier": 0.432269
+          },
+          {
+            "from": 71,
+            "to": 75,
+            "multiplier": 0.255253
+          },
+          {
+            "from": 76,
+            "to": 85,
+            "multiplier": 1
+          },
+          {
+            "from": 86,
+            "to": 90,
+            "multiplier": 1.925189
+          },
+          {
+            "from": 91,
+            "to": 100,
+            "multiplier": 1
+          }
+        ]
+      }
+    },
+    "rogue": {
+      "damageCurve": {
+        "bands": [
+          {
+            "from": 1,
+            "to": 5,
+            "multiplier": 1
+          },
+          {
+            "from": 6,
+            "to": 10,
+            "multiplier": 0.48971
+          },
+          {
+            "from": 11,
+            "to": 15,
+            "multiplier": 0.307786
+          },
+          {
+            "from": 16,
+            "to": 20,
+            "multiplier": 0.444421
+          },
+          {
+            "from": 21,
+            "to": 25,
+            "multiplier": 0.832199
+          },
+          {
+            "from": 26,
+            "to": 30,
+            "multiplier": 0.570382
+          },
+          {
+            "from": 31,
+            "to": 35,
+            "multiplier": 1.591073
+          },
+          {
+            "from": 36,
+            "to": 40,
+            "multiplier": 1.38511
+          },
+          {
+            "from": 41,
+            "to": 45,
+            "multiplier": 1.986186
+          },
+          {
+            "from": 46,
+            "to": 50,
+            "multiplier": 3.506423
+          },
+          {
+            "from": 51,
+            "to": 55,
+            "multiplier": 5.278031
+          },
+          {
+            "from": 56,
+            "to": 60,
+            "multiplier": 2.234575
+          },
+          {
+            "from": 61,
+            "to": 65,
+            "multiplier": 4.438278
+          },
+          {
+            "from": 66,
+            "to": 70,
+            "multiplier": 4.198867
+          },
+          {
+            "from": 71,
+            "to": 75,
+            "multiplier": 4.578898
+          },
+          {
+            "from": 76,
+            "to": 80,
+            "multiplier": 3.340352
+          },
+          {
+            "from": 81,
+            "to": 85,
+            "multiplier": 6.000155
+          },
+          {
+            "from": 86,
+            "to": 100,
+            "multiplier": 1
+          }
+        ]
+      }
+    }
+  },
+  "description": "bal-v72 + L1 enemy HP x0.5, L2 x0.8 (one flat L1-5 band left L1 fights at 6 hero actions), bossDamageMultiplier 1.5 (was 2.5; every L1-5 death was the boss) bal-v74: bal-v73a + health bands ['health@L18'] (balance-loop, paired confirm on seeds [15101, 15102, 15103, 15104]). bal-v75: bal-v74 + damage bands ['damage@L18', 'damage@L3'] (balance-loop, paired confirm on seeds [15301, 15302, 15303, 15304]). bal-v76: bal-v75 + class bands ['class:Barbarian@L3', 'class:Rogue@L8'] (balance-loop, paired confirm on seeds [15501, 15502, 15503, 15504])."
+}

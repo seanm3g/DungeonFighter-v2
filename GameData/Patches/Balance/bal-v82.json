@@ -1,0 +1,279 @@
+{
+  "base": "bal-v81",
+  "enemySystem": {
+    "identity": {
+      "calibration": {
+        "Stone Colossus": [
+          {
+            "level": 1,
+            "multiplier": 0.7535
+          },
+          {
+            "level": 5,
+            "multiplier": 0.6415
+          },
+          {
+            "level": 10,
+            "multiplier": 1.08
+          },
+          {
+            "level": 20,
+            "multiplier": 1.182
+          },
+          {
+            "level": 35,
+            "multiplier": 0.812
+          },
+          {
+            "level": 50,
+            "multiplier": 0.7425
+          },
+          {
+            "level": 75,
+            "multiplier": 0.5275
+          }
+        ],
+        "Poison Dart Sentinel": [
+          {
+            "level": 1,
+            "multiplier": 2.477
+          },
+          {
+            "level": 5,
+            "multiplier": 3.205
+          },
+          {
+            "level": 10,
+            "multiplier": 2.124
+          },
+          {
+            "level": 20,
+            "multiplier": 2.225
+          },
+          {
+            "level": 35,
+            "multiplier": 2.0885
+          },
+          {
+            "level": 50,
+            "multiplier": 2.0515
+          },
+          {
+            "level": 75,
+            "multiplier": 2.092
+          }
+        ],
+        "Sun Priest": [
+          {
+            "level": 1,
+            "multiplier": 0.865
+          },
+          {
+            "level": 5,
+            "multiplier": 0.763
+          },
+          {
+            "level": 10,
+            "multiplier": 1.15
+          },
+          {
+            "level": 20,
+            "multiplier": 1.2875
+          },
+          {
+            "level": 35,
+            "multiplier": 0.645
+          },
+          {
+            "level": 50,
+            "multiplier": 0.569
+          },
+          {
+            "level": 75,
+            "multiplier": 0.4255
+          }
+        ],
+        "Guardian Scarab": [
+          {
+            "level": 1,
+            "multiplier": 0.7275
+          },
+          {
+            "level": 5,
+            "multiplier": 0.5935
+          },
+          {
+            "level": 10,
+            "multiplier": 0.8985
+          },
+          {
+            "level": 20,
+            "multiplier": 1.0485
+          },
+          {
+            "level": 35,
+            "multiplier": 0.5775
+          },
+          {
+            "level": 50,
+            "multiplier": 0.485
+          },
+          {
+            "level": 75,
+            "multiplier": 0.4485
+          }
+        ],
+        "Tomb Creeper": [
+          {
+            "level": 1,
+            "multiplier": 2.501
+          },
+          {
+            "level": 5,
+            "multiplier": 3.203
+          },
+          {
+            "level": 10,
+            "multiplier": 2.134
+          },
+          {
+            "level": 20,
+            "multiplier": 2.2515
+          },
+          {
+            "level": 35,
+            "multiplier": 2.097
+          },
+          {
+            "level": 50,
+            "multiplier": 2.041
+          },
+          {
+            "level": 75,
+            "multiplier": 2.0975
+          }
+        ],
+        "Sarcopha Gus": [
+          {
+            "level": 1,
+            "multiplier": 1.8525
+          },
+          {
+            "level": 5,
+            "multiplier": 1.708
+          },
+          {
+            "level": 10,
+            "multiplier": 1.974
+          },
+          {
+            "level": 20,
+            "multiplier": 1.933
+          },
+          {
+            "level": 35,
+            "multiplier": 1.294
+          },
+          {
+            "level": 50,
+            "multiplier": 1.227
+          },
+          {
+            "level": 75,
+            "multiplier": 1.107
+          }
+        ],
+        "Burial Lich": [
+          {
+            "level": 1,
+            "multiplier": 0.904
+          },
+          {
+            "level": 5,
+            "multiplier": 0.764
+          },
+          {
+            "level": 10,
+            "multiplier": 1.186
+          },
+          {
+            "level": 20,
+            "multiplier": 1.2125
+          },
+          {
+            "level": 35,
+            "multiplier": 0.697
+          },
+          {
+            "level": 50,
+            "multiplier": 0.5505
+          },
+          {
+            "level": 75,
+            "multiplier": 0.2785
+          }
+        ],
+        "Mummy": [
+          {
+            "level": 1,
+            "multiplier": 1.6295
+          },
+          {
+            "level": 5,
+            "multiplier": 1.477
+          },
+          {
+            "level": 10,
+            "multiplier": 1.842
+          },
+          {
+            "level": 20,
+            "multiplier": 1.8225
+          },
+          {
+            "level": 35,
+            "multiplier": 1.22
+          },
+          {
+            "level": 50,
+            "multiplier": 1.28
+          },
+          {
+            "level": 75,
+            "multiplier": 1.138
+          }
+        ],
+        "Ancestor's Shade": [
+          {
+            "level": 1,
+            "multiplier": 1.9705
+          },
+          {
+            "level": 5,
+            "multiplier": 2.3605
+          },
+          {
+            "level": 10,
+            "multiplier": 2.065
+          },
+          {
+            "level": 20,
+            "multiplier": 1.916
+          },
+          {
+            "level": 35,
+            "multiplier": 1.1715
+          },
+          {
+            "level": 50,
+            "multiplier": 1.014
+          },
+          {
+            "level": 75,
+            "multiplier": 0.569
+          }
+        ]
+      }
+    }
+  }
+}
