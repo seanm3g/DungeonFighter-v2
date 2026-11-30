@@ -551,7 +551,7 @@ namespace RPGGame
         /// sequence in room order (names already held are skipped), and it takes the room's summed HP, gold and XP as one
         /// body. Keeps its own stats and level, so each swing hits like one enemy while the sequence runs longest.
         /// </summary>
-        public void AbsorbAsBoss(IReadOnlyList<Enemy> others, double damageMultiplier = 1.0)
+        public void AbsorbAsBoss(IReadOnlyList<Enemy> others, double damageMultiplier = 1.0, double healthMultiplier = 1.0)
         {
             EncounterDamageMultiplier = damageMultiplier > 0 ? damageMultiplier : 1.0;
             int health = MaxHealth;
@@ -568,6 +568,8 @@ namespace RPGGame
                 GoldReward += other.GoldReward;
                 XPReward += other.XPReward;
             }
+            if (healthMultiplier > 0 && Math.Abs(healthMultiplier - 1.0) > 1e-9)
+                health = Math.Max(1, (int)Math.Round(health * healthMultiplier));
             MaxHealth = health;
             CurrentHealth = health;
             InitializePack(1);

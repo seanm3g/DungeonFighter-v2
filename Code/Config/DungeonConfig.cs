@@ -24,6 +24,8 @@ namespace RPGGame
         /// <summary>Damage scale on the merged boss's swings (1 = one room enemy's hit; the merged fight keeps the
         /// hero's combo running, so a boss at 1 costs less HP than the room it replaced).</summary>
         public double BossDamageMultiplier { get; set; } = 1.0;
+        /// <summary>Scale on the merged boss's summed room HP (1 = the whole room's HP in one body).</summary>
+        public double BossHealthMultiplier { get; set; } = 1.0;
         public double TrapRoomChance { get; set; } = 0.2;
         public double TreasureRoomChance { get; set; } = 0.15;
         public string Description { get; set; } = "";
