@@ -1,0 +1,110 @@
+{
+  "base": "bal-v88",
+  "enemySystem": {
+    "damageCurve": {
+      "bands": [
+        {
+          "from": 1,
+          "to": 5,
+          "multiplier": 2.648962
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "multiplier": 1.909188
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "multiplier": 3.546654
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "multiplier": 6.992962
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "multiplier": 21.93928
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "multiplier": 29.170942
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "multiplier": 26.248362
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "multiplier": 34.698455
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "multiplier": 45.230701
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "multiplier": 64.230164
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "multiplier": 83.231263
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "multiplier": 94.707172
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "multiplier": 149.582559
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "multiplier": 229.548608
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "multiplier": 232.519598
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "multiplier": 94.191328
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "multiplier": 752.508252
+        },
+        {
+          "from": 86,
+          "to": 90,
+          "multiplier": 945.851081
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "multiplier": 1551.709963
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "multiplier": 2946.650976
+        }
+      ]
+    }
+  },
+  "description": "bal-v77 (flattened; chain over-v63 -> bal-v70..v76 -> this): bal-v76 with L1-L2 enemy damage back at the bal-v73a value (the L3-midpoint damage solve raised the whole L1-5 band; fresh-start L1 deaths went 2 -> 8). Includes L1 HP x0.5 / L2 x0.8 and bossDamageMultiplier 1.5 from bal-v73a. fastbot-v79: bal-v78a + damage bands ['damage@L3', 'damage@L8'] (balance-loop, paired confirm on seeds [21301, 21302, 21303, 21304]). fastbot-v80: fastbot-v79 + class bands ['class:Warrior@L13', 'class:Wizard@L8'] (balance-loop, paired confirm on seeds [21501, 21502, 21503, 21504]). bal-v83: bal-v82 + damage bands ['damage@L18'] (balance-loop, paired confirm on seeds [25101, 25102, 25103, 25104]). bal-v85: bal-v84 + health bands ['health@L13', 'health@L18'] (balance-loop, paired confirm on seeds [12101, 12102, 12103, 12104]). bal-v86: bal-v85 + damage bands ['damage@L13', 'damage@L18', 'damage@L3', 'damage@L8'] (balance-loop, paired confirm on seeds [12301, 12302, 12303, 12304]). bal-v88: bal-v87 + health bands ['health@L3'] (balance-loop, paired confirm on seeds [14102, 14103, 14104, 14105]). bal-v89: bal-v88 + damage bands ['damage@L13', 'damage@L18', 'damage@L3'] (balance-loop, paired confirm on seeds [14302, 14303, 14304, 14305])."
+}
