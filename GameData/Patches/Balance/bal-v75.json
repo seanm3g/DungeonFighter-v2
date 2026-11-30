@@ -1,0 +1,110 @@
+{
+  "base": "bal-v74",
+  "enemySystem": {
+    "damageCurve": {
+      "bands": [
+        {
+          "from": 1,
+          "to": 5,
+          "multiplier": 3.085335
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "multiplier": 2.756733
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "multiplier": 5.721759
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "multiplier": 9.821229
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "multiplier": 21.93928
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "multiplier": 29.170942
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "multiplier": 26.248362
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "multiplier": 34.698455
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "multiplier": 45.230701
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "multiplier": 64.230164
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "multiplier": 83.231263
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "multiplier": 94.707172
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "multiplier": 149.582559
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "multiplier": 229.548608
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "multiplier": 232.519598
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "multiplier": 94.191328
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "multiplier": 752.508252
+        },
+        {
+          "from": 86,
+          "to": 90,
+          "multiplier": 945.851081
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "multiplier": 1551.709963
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "multiplier": 2946.650976
+        }
+      ]
+    }
+  },
+  "description": "bal-v72 + L1 enemy HP x0.5, L2 x0.8 (one flat L1-5 band left L1 fights at 6 hero actions), bossDamageMultiplier 1.5 (was 2.5; every L1-5 death was the boss) bal-v74: bal-v73a + health bands ['health@L18'] (balance-loop, paired confirm on seeds [15101, 15102, 15103, 15104]). bal-v75: bal-v74 + damage bands ['damage@L18', 'damage@L3'] (balance-loop, paired confirm on seeds [15301, 15302, 15303, 15304])."
+}
