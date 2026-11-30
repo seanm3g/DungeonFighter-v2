@@ -125,7 +125,8 @@ namespace RPGGame.Tests.Unit.Combat
                 }
             }
             Check(bonus.Count == 0, $"no base modifier grants a stat bonus ({bonus.Count}{(bonus.Count > 0 ? ": " + bonus[0] : "")})");
-            Check(new[] { "TAGAS", "RANK", "SETCOUNT", "APPLY", "EXEMPT", "COUNTAS" }.All(verbs.Contains),
+            // 2026-11-30: every base modifier is an ONMATERIAL trigger (no passives), so the triggered verbs.
+            Check(new[] { "APPLY", "ADD", "RANK", "AMPLIFY", "SPEND", "RETRIGGER", "NEXTROLL" }.All(verbs.Contains),
                 $"the catalog uses the modifier verbs ({string.Join(" ", verbs.OrderBy(v => v))})");
 
             foreach (string sample in new[] { "WHILE IF ACTION CLEAVE -> TAGAS bludgeon", "WHILE IF CLASS wizard -> TAGAS focus",

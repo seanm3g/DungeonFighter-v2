@@ -462,13 +462,13 @@ namespace RPGGame.Tests.Unit.Data
             {
                 int rolled = spec.Lines.Select(l => (l.Family, l.Keyword)).Distinct().Count();
                 if (rolled > 2 || spec.Lines.Any(l => l.Pool != ModPools.Stat) || item.Modifications.Any(CommonItemRules.IsMechanic)
-                    || item.ActionBonuses.Count > 0 || !string.IsNullOrWhiteSpace(item.ImplicitRule))
+                    || item.ActionBonuses.Count > 0 || !(item.ImplicitRule ?? "").StartsWith("ONMATERIAL", StringComparison.OrdinalIgnoreCase))
                 {
                     bad = $"{item.Name}: {string.Join(", ", spec.Lines.Select(l => l.Pool + ":" + l.Keyword))}";
                     break;
                 }
             }
-            TestBase.AssertTrue(bad == null, $"Commons: at most 2 stat lines, no mechanic, action or modifier {bad}",
+            TestBase.AssertTrue(bad == null, $"Commons: at most 2 stat lines, no mechanic or action, their material trigger {bad}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -683,16 +683,16 @@ namespace RPGGame.Tests.Unit.Data
             TestBase.AssertTrue(cfg.PoeticSuffixChance > 0 ? share > 0 && share < 3 * cfg.PoeticSuffixChance + 0.01 : share == 0,
                 $"commons get a poetic phrase only at the configured chance ({share:P1}, chance {cfg.PoeticSuffixChance:P0})", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Rebuild 2.1 (D0.7, D5.6): a Common is stats and a material only: no action, no modifier, no mechanic lines.
+            // Rebuild 2.1 (D5.6): a Common is stats, a material and its base modifier (an ONMATERIAL trigger since 2026-11-30): no action, no mechanic lines.
             bool plain = Roll(new ItemRollRequest { ItemLevel = 60, Rarity = "Common", AllowRollUps = false }, 400).All(x =>
             {
                 var mods = x.Item.Modifications.Where(m => m.ModLine != null).Select(m => m.ModLine!)
                     .Concat(x.Item.StatBonuses.Where(s => s.ModLine != null).Select(s => s.ModLine!)).ToList();
                 return mods.All(m => m.Pool != ModPools.Mechanic && m.Pool != ModPools.Action)
                     && x.Item.ActionBonuses.Count == 0 && string.IsNullOrEmpty(x.Item.GearAction)
-                    && string.IsNullOrWhiteSpace(x.Item.ImplicitRule);
+                    && (x.Item.ImplicitRule ?? "").StartsWith("ONMATERIAL", StringComparison.OrdinalIgnoreCase);
             });
-            TestBase.AssertTrue(plain, "a Common item is stats and a material only (no action, modifier or mechanic line)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(plain, "a Common item is stats, a material and its material trigger (no action or mechanic line)", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var named = new HeadItem("Cap", 1, 5) { BaseName = "Cap", Material = "Iron" };
             named.Modifications.Add(new Modification { Name = "Bathed in Blood", ModLine = new ItemModLineInfo { Pool = "mechanic", Affix = "suffix", Tier = 1, Keyword = "Bathed in Blood", Family = "Vampiric", SuffixKind = "rare" } });

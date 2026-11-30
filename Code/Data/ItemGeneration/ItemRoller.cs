@@ -442,9 +442,7 @@ namespace RPGGame.Data.ItemGeneration
             /// </summary>
             private void ApplyImplicit()
             {
-                _item.Implicit = "";
-                if (CommonItemRules.MustBePlain(_item))
-                    return; // Rebuild 2.1: a Common has no base modifier.
+                _item.Implicit = ""; // Commons carry their modifier too (user 2026-11-30): every item has its material trigger.
                 var rolled = BaseModifierRoller.FromCatalog(_modifierTemplate, For("implicit"));
                 if (rolled is not { } r)
                     return;

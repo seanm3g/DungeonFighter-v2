@@ -33,6 +33,8 @@ namespace RPGGame.Tests.Unit
             TestFullestKey();
             TestStoreFullFiresCard();
             TestCardConditionsAndGates();
+            TestGroundUpPlainStarterIsRequired();
+            TestBaseModifiersFireOnMaterial();
 
             TestBase.PrintSummary("Card Set Tests", _run, _passed, _failed);
         }
@@ -103,6 +105,54 @@ namespace RPGGame.Tests.Unit
             var bad = map.Where(kv => !names.Contains(kv.Value)).Select(kv => kv.Key).ToList();
             TestBase.AssertTrue(bad.Count == 0, $"every alias points at a card in the set ({string.Join(", ", bad.Take(5))})", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(map.ContainsKey("SLAM") && map.ContainsKey("MAGIC MISSILE"), "old starters are aliased", ref _run, ref _passed, ref _failed);
+        }
+
+        /// <summary>
+        /// User 2026-11-30: the weapon's plain hit (BRUTE SWING, LONG CUT, GUT STAB, ARCANE BLAST) is the L1 card (the required
+        /// basic); the class starter with rules (CRUSH, STRIKE, STAB, BOLT) comes with the second slot.
+        /// </summary>
+        private static void TestGroundUpPlainStarterIsRequired()
+        {
+            TestBase.SetCurrentTestName(nameof(TestGroundUpPlainStarterIsRequired));
+            string path = GameConstants.GetGameDataFilePath(Path.Combine(CardSet.Folder, "groundup-2026-11-29", "Actions.json"));
+            if (!File.Exists(path))
+                return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var starters = doc.RootElement.EnumerateArray()
+                .Select(r => (Name: r.GetProperty("action").GetString() ?? "",
+                              Tags: (r.TryGetProperty("tags", out var t) ? t.GetString() ?? "" : "").Split(',').Select(x => x.Trim().ToLowerInvariant()).ToHashSet(),
+                              HasRules: r.TryGetProperty("rules", out var ru) && !string.IsNullOrWhiteSpace(ru.GetString())))
+                .Where(r => r.Tags.Contains("startingweapon"))
+                .ToList();
+            foreach (string weapon in new[] { "mace", "sword", "dagger", "wand" })
+            {
+                var mine = starters.Where(s => s.Tags.Contains(weapon)).ToList();
+                var required = mine.Where(s => s.Tags.Contains("required")).ToList();
+                TestBase.AssertTrue(mine.Count == 2 && required.Count == 1 && !required[0].HasRules,
+                    $"{weapon}: the plain starter is the required L1 card ({string.Join(", ", required.Select(r => r.Name))})", ref _run, ref _passed, ref _failed);
+            }
+        }
+
+        /// <summary>User 2026-11-30: every base modifier is a trigger whose WHEN is the piece's material.</summary>
+        private static void TestBaseModifiersFireOnMaterial()
+        {
+            TestBase.SetCurrentTestName(nameof(TestBaseModifiersFireOnMaterial));
+            foreach (string file in new[] { "Weapons.json", "Armor.json" })
+            {
+                string path = GameConstants.GetGameDataFilePath(file);
+                if (!File.Exists(path))
+                    continue;
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                var bad = new List<string>();
+                foreach (var row in doc.RootElement.EnumerateArray())
+                {
+                    string text = row.TryGetProperty("modifier", out var m) ? m.GetString() ?? "" : "";
+                    var lines = text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (lines.Length == 0 || lines.Any(l => !l.StartsWith(MaterialTrigger.Token + " ", StringComparison.OrdinalIgnoreCase)))
+                        bad.Add(row.GetProperty("name").GetString() ?? "?");
+                }
+                TestBase.AssertTrue(bad.Count == 0, $"{file}: every base modifier fires on ONMATERIAL ({string.Join(", ", bad.Take(5))})", ref _run, ref _passed, ref _failed);
+            }
         }
 
         private static Action Card(string name, string rules) => new() { Name = name, Type = ActionType.Attack, Rules = rules };

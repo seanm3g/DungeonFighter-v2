@@ -4,8 +4,8 @@ using System.Linq;
 namespace RPGGame
 {
     /// <summary>
-    /// Rebuild 2.1 (D0.7, D5.6): a Common is stats and a material only. It has no base modifier (starters included,
-    /// D0.7) and no action; starter gear is the one exception for actions (it carries the class starter, D5.6).
+    /// Rebuild 2.1 (D5.6): a Common is stats, a material and its base modifier (an ONMATERIAL trigger; Commons carry it
+    /// since 2026-11-30, D0.7 had them plain) and no action; starter gear is the one exception for actions (D5.6).
     /// Every weapon still grants its type's required basic (<see cref="GearActionNames"/>), so a Common weapon never
     /// leaves the strip empty.
     /// <para>Save migration (Phase 10): a loaded Common keeps its stats and loses its modifier and its rolled actions
@@ -26,20 +26,15 @@ namespace RPGGame
         public static bool MustBePlain(Item? item) => Enabled && IsCommon(item);
 
         /// <summary>
-        /// Strips what a Common may not carry: the base modifier always, the gear action and rolled actions unless it is
-        /// starter gear. Returns true when anything changed.
+        /// Strips what a Common may not carry: the gear action and rolled actions unless it is starter gear, and mechanic
+        /// prefixes. Returns true when anything changed.
         /// </summary>
         public static bool MakePlain(Item? item)
         {
             if (item == null || !MustBePlain(item))
                 return false;
             bool changed = false;
-            if (!string.IsNullOrWhiteSpace(item.ImplicitRule) || !string.IsNullOrWhiteSpace(item.Implicit))
-            {
-                item.ImplicitRule = "";
-                item.Implicit = "";
-                changed = true;
-            }
+            // The base modifier stays (user 2026-11-30): every item, Commons included, has its material trigger.
             if (!IsStarter(item))
             {
                 if (!string.IsNullOrEmpty(item.GearAction))

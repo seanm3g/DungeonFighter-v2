@@ -20,7 +20,7 @@
     "class": "barbarian",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION ACTION_BONUS -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "type": "Mace",
@@ -43,7 +43,7 @@
     "class": "barbarian",
     "damageMin": 9,
     "damageMax": 13,
-    "modifier": "WHILE IF ACTION AFTER_MISS_HEAL -> TAGAS bludgeon"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD harden 1"
   },
   {
     "type": "Mace",
@@ -66,7 +66,7 @@
     "class": "barbarian",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS barbarian -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "type": "Mace",
@@ -89,7 +89,7 @@
     "class": "barbarian",
     "damageMin": 9,
     "damageMax": 13,
-    "modifier": "WHILE -> POTENCY burn {10-20}%"
+    "modifier": "ONMATERIAL EVERY 3 IF BARBARIAN>=1 -> APPLY burn 1"
   },
   {
     "type": "Mace",
@@ -112,7 +112,7 @@
     "class": "barbarian",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD harden 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -136,7 +136,7 @@
     "class": "barbarian",
     "damageMin": 4,
     "damageMax": 6,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BASH -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "type": "Mace",
@@ -159,7 +159,7 @@
     "class": "barbarian",
     "damageMin": 9,
     "damageMax": 13,
-    "modifier": "WHILE IF ACTION BERSERKER -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "type": "Mace",
@@ -182,7 +182,7 @@
     "class": "barbarian",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS barbarian -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 3 IF BARBARIAN>=1 -> APPLY burn 1"
   },
   {
     "type": "Mace",
@@ -205,7 +205,7 @@
     "class": "barbarian",
     "damageMin": 10,
     "damageMax": 14,
-    "modifier": "WHILE -> POTENCY burn {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
   },
   {
     "type": "Mace",
@@ -228,7 +228,7 @@
     "class": "barbarian",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONCONNECT EVERY 2 IF TAG barbarian -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY stagger 1"
   },
   {
     "type": "Mace",
@@ -251,7 +251,7 @@
     "class": "barbarian",
     "damageMin": 19,
     "damageMax": 28,
-    "modifier": "ONCOMBO EVERY 2 IF TAG bludgeon -> ADD harden 1"
+    "modifier": "ONMATERIAL IF harden>=2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -274,7 +274,7 @@
     "class": "barbarian",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "type": "Mace",
@@ -297,7 +297,7 @@
     "class": "barbarian",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS ravager"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD harden 1"
   },
   {
     "type": "Mace",
@@ -320,7 +320,7 @@
     "class": "barbarian",
     "damageMin": 17,
     "damageMax": 25,
-    "modifier": "ONCONNECT EVERY 2 IF TAG warbrute -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF TARGET burn -> APPLY stagger 1"
   },
   {
     "type": "Mace",
@@ -343,7 +343,7 @@
     "class": "barbarian",
     "damageMin": 21,
     "damageMax": 31,
-    "modifier": "ONCOMBO EVERY 2 IF TAG ravager -> ADD haste 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -366,7 +366,7 @@
     "class": "barbarian",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "ONSTATUSAPPLY:burn EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD harden 1"
   },
   {
     "type": "Mace",
@@ -389,7 +389,7 @@
     "class": "barbarian",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD haste 1"
   },
   {
     "type": "Mace",
@@ -412,7 +412,7 @@
     "class": "barbarian",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD haste 1"
   },
   {
     "type": "Mace",
@@ -435,7 +435,7 @@
     "class": "barbarian",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONCONNECT EVERY 2 IF TAG ragecaller -> APPLY stagger 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY stagger 1"
   },
   {
     "type": "Mace",
@@ -458,7 +458,7 @@
     "class": "barbarian",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCOMBO EVERY 2 IF TAG status -> ADD harden 1"
+    "modifier": "ONMATERIAL IF harden>=2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -481,7 +481,7 @@
     "class": "barbarian",
     "damageMin": 26,
     "damageMax": 39,
-    "modifier": "WHILE -> RANK b-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-bruiser 1"
   },
   {
     "type": "Mace",
@@ -504,7 +504,7 @@
     "class": "barbarian",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Mace",
@@ -527,7 +527,7 @@
     "class": "barbarian",
     "damageMin": 28,
     "damageMax": 42,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY expose 2"
   },
   {
     "type": "Mace",
@@ -550,7 +550,7 @@
     "class": "barbarian",
     "damageMin": 38,
     "damageMax": 56,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD harden 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET stagger -> APPLY burn 2"
   },
   {
     "type": "Mace",
@@ -573,7 +573,7 @@
     "class": "barbarian",
     "damageMin": 27,
     "damageMax": 41,
-    "modifier": "WHILE -> RANK b-blood 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-e1 1"
   },
   {
     "type": "Mace",
@@ -596,7 +596,7 @@
     "class": "barbarian",
     "damageMin": 34,
     "damageMax": 51,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Mace",
@@ -619,7 +619,7 @@
     "class": "barbarian",
     "damageMin": 32,
     "damageMax": 48,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF harden>=3 -> SPEND harden 3 THEN APPLY brittle 2"
   },
   {
     "type": "Mace",
@@ -642,7 +642,7 @@
     "class": "barbarian",
     "damageMin": 31,
     "damageMax": 46,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET expose -> APPLY bleed 2"
   },
   {
     "type": "Mace",
@@ -665,7 +665,7 @@
     "class": "barbarian",
     "damageMin": 40,
     "damageMax": 60,
-    "modifier": "WHILE -> RANK b-empty 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-e2 1"
   },
   {
     "type": "Mace",
@@ -688,7 +688,7 @@
     "class": "barbarian",
     "damageMin": 27,
     "damageMax": 41,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Mace",
@@ -711,7 +711,7 @@
     "class": "barbarian",
     "damageMin": 62,
     "damageMax": 92,
-    "modifier": "WHILE IF HP<50 -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Mace",
@@ -734,7 +734,7 @@
     "class": "barbarian",
     "damageMin": 64,
     "damageMax": 96,
-    "modifier": "ONTAKEHIT -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Mace",
@@ -757,7 +757,7 @@
     "class": "barbarian",
     "damageMin": 49,
     "damageMax": 74,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "type": "Mace",
@@ -780,7 +780,7 @@
     "class": "barbarian",
     "damageMin": 77,
     "damageMax": 115,
-    "modifier": "WHILE IF TAG warbrute -> TAGAS bludgeon"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "type": "Mace",
@@ -803,7 +803,7 @@
     "class": "barbarian",
     "damageMin": 53,
     "damageMax": 80,
-    "modifier": "ONCRITICAL IF TAG ravager -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Mace",
@@ -826,7 +826,7 @@
     "class": "barbarian",
     "damageMin": 52,
     "damageMax": 78,
-    "modifier": "WHILE IF TARGET stagger -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Mace",
@@ -849,7 +849,7 @@
     "class": "barbarian",
     "damageMin": 64,
     "damageMax": 96,
-    "modifier": "ONTAKEHIT -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
   },
   {
     "type": "Mace",
@@ -872,7 +872,7 @@
     "class": "barbarian",
     "damageMin": 51,
     "damageMax": 76,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL IF TARGET brittle>=2 -> APPLY brittle 2"
   },
   {
     "type": "Mace",
@@ -895,7 +895,7 @@
     "class": "barbarian",
     "damageMin": 56,
     "damageMax": 84,
-    "modifier": "WHILE IF TAG ragecaller -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Mace",
@@ -918,7 +918,7 @@
     "class": "barbarian",
     "damageMin": 95,
     "damageMax": 142,
-    "modifier": "WHILE IF TAG status -> TAGAS ravager; ONCONNECT EVERY 2 IF TAG ravager -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Mace",
@@ -941,7 +941,7 @@
     "class": "barbarian",
     "damageMin": 84,
     "damageMax": 126,
-    "modifier": "WHILE -> RANK b-encore 1; WHILE -> RANK b-gut 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1; ONMATERIAL IF TARGET stagger>=3 -> RETRIGGER next"
   },
   {
     "type": "Mace",
@@ -964,7 +964,7 @@
     "class": "barbarian",
     "damageMin": 121,
     "damageMax": 181,
-    "modifier": "ONSTATUSAPPLY:expose -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1; ONMATERIAL IF TARGET burn>=3 -> ADD harden 2"
   },
   {
     "type": "Mace",
@@ -987,7 +987,7 @@
     "class": "barbarian",
     "damageMin": 112,
     "damageMax": 167,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-gut 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-e5 1; ONMATERIAL EVERY 3 IF RANK:b-e5>=2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -1010,7 +1010,7 @@
     "class": "barbarian",
     "damageMin": 87,
     "damageMax": 131,
-    "modifier": "WHILE IF TAG barbarian -> TAGAS ravager; ONCONNECT EVERY 2 IF TAG ravager -> APPLY stagger 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Mace",
@@ -1033,7 +1033,7 @@
     "class": "barbarian",
     "damageMin": 115,
     "damageMax": 172,
-    "modifier": "WHILE -> RANK b-headsman 1; WHILE -> RANK b-knuckle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1; ONMATERIAL IF TARGET stagger>=3 -> RETRIGGER next"
   },
   {
     "type": "Mace",
@@ -1056,7 +1056,7 @@
     "class": "barbarian",
     "damageMin": 107,
     "damageMax": 160,
-    "modifier": "ONSTATUSAPPLY:brittle -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD harden 2"
   },
   {
     "type": "Mace",
@@ -1079,7 +1079,7 @@
     "class": "barbarian",
     "damageMin": 139,
     "damageMax": 209,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-knuckle 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-might 1; ONMATERIAL EVERY 3 IF RANK:b-might>=2 -> APPLY brittle 1"
   },
   {
     "type": "Mace",
@@ -1102,7 +1102,7 @@
     "class": "barbarian",
     "damageMin": 79,
     "damageMax": 119,
-    "modifier": "WHILE IF TAG bludgeon -> TAGAS warbrute; ONCONNECT EVERY 2 IF TAG warbrute -> APPLY expose 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Sword",
@@ -1126,7 +1126,7 @@
     "class": "warrior",
     "damageMin": 4,
     "damageMax": 6,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION AFTER_MISS_HEAL -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -1149,7 +1149,7 @@
     "class": "warrior",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "WHILE IF ACTION AVENGE -> TAGAS swift"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "type": "Sword",
@@ -1172,7 +1172,7 @@
     "class": "warrior",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS warrior -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "type": "Sword",
@@ -1195,7 +1195,7 @@
     "class": "warrior",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 3 IF WARRIOR>=1 -> APPLY bleed 1"
   },
   {
     "type": "Sword",
@@ -1218,7 +1218,7 @@
     "class": "warrior",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1"
   },
   {
     "type": "Sword",
@@ -1241,7 +1241,7 @@
     "class": "warrior",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BARRIER -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD fortify 1"
   },
   {
     "type": "Sword",
@@ -1264,7 +1264,7 @@
     "class": "warrior",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "WHILE IF ACTION BODY_BLOW -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "type": "Sword",
@@ -1287,7 +1287,7 @@
     "class": "warrior",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS warrior -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 3 IF WARRIOR>=1 -> APPLY bleed 1"
   },
   {
     "type": "Sword",
@@ -1310,7 +1310,7 @@
     "class": "warrior",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "ONCONNECT EVERY 2 IF TAG warrior -> APPLY slow 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY slow 1"
   },
   {
     "type": "Sword",
@@ -1333,7 +1333,7 @@
     "class": "warrior",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONCOMBO EVERY 2 IF TAG swift -> ADD haste 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -1356,7 +1356,7 @@
     "class": "warrior",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD fortify 1"
   },
   {
     "type": "Sword",
@@ -1379,7 +1379,7 @@
     "class": "warrior",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD haste 1"
   },
   {
     "type": "Sword",
@@ -1402,7 +1402,7 @@
     "class": "warrior",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONCONNECT EVERY 2 IF TAG warbrute -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY slow 1"
   },
   {
     "type": "Sword",
@@ -1425,7 +1425,7 @@
     "class": "warrior",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCOMBO EVERY 2 IF TAG duelist -> ADD fortify 1"
+    "modifier": "ONMATERIAL IF fortify>=2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -1448,7 +1448,7 @@
     "class": "warrior",
     "damageMin": 17,
     "damageMax": 25,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY slow 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "type": "Sword",
@@ -1471,7 +1471,7 @@
     "class": "warrior",
     "damageMin": 12,
     "damageMax": 18,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS spellblade"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD fortify 1"
   },
   {
     "type": "Sword",
@@ -1494,7 +1494,7 @@
     "class": "warrior",
     "damageMin": 12,
     "damageMax": 18,
-    "modifier": "ONCONNECT EVERY 2 IF TAG spellblade -> APPLY stagger 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY slow 1"
   },
   {
     "type": "Sword",
@@ -1517,7 +1517,7 @@
     "class": "warrior",
     "damageMin": 19,
     "damageMax": 28,
-    "modifier": "ONCOMBO EVERY 2 IF TAG verb -> ADD haste 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -1540,7 +1540,7 @@
     "class": "warrior",
     "damageMin": 24,
     "damageMax": 35,
-    "modifier": "WHILE -> RANK w-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-agi 1"
   },
   {
     "type": "Sword",
@@ -1563,7 +1563,7 @@
     "class": "warrior",
     "damageMin": 31,
     "damageMax": 46,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Sword",
@@ -1586,7 +1586,7 @@
     "class": "warrior",
     "damageMin": 28,
     "damageMax": 42,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF fortify>=3 -> SPEND fortify 3 THEN APPLY rattle 2"
   },
   {
     "type": "Sword",
@@ -1609,7 +1609,7 @@
     "class": "warrior",
     "damageMin": 33,
     "damageMax": 49,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY slow 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET slow -> APPLY bleed 2"
   },
   {
     "type": "Sword",
@@ -1632,7 +1632,7 @@
     "class": "warrior",
     "damageMin": 28,
     "damageMax": 42,
-    "modifier": "WHILE -> RANK w-drum 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-b1 1"
   },
   {
     "type": "Sword",
@@ -1655,7 +1655,7 @@
     "class": "warrior",
     "damageMin": 35,
     "damageMax": 53,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Sword",
@@ -1678,7 +1678,7 @@
     "class": "warrior",
     "damageMin": 25,
     "damageMax": 37,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY stagger 2"
   },
   {
     "type": "Sword",
@@ -1701,7 +1701,7 @@
     "class": "warrior",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD fortify 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET rattle -> APPLY bleed 2"
   },
   {
     "type": "Sword",
@@ -1724,7 +1724,7 @@
     "class": "warrior",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "WHILE -> RANK w-flowcrest 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-b2 1"
   },
   {
     "type": "Sword",
@@ -1747,7 +1747,7 @@
     "class": "warrior",
     "damageMin": 26,
     "damageMax": 39,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Sword",
@@ -1770,7 +1770,7 @@
     "class": "warrior",
     "damageMin": 51,
     "damageMax": 76,
-    "modifier": "WHILE IF STEP>=3 -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -1793,7 +1793,7 @@
     "class": "warrior",
     "damageMin": 57,
     "damageMax": 86,
-    "modifier": "ONMISS -> COUNTAS ONCONSECUTIVEATTACK"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Sword",
@@ -1816,7 +1816,7 @@
     "class": "warrior",
     "damageMin": 52,
     "damageMax": 78,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
   },
   {
     "type": "Sword",
@@ -1839,7 +1839,7 @@
     "class": "warrior",
     "damageMin": 53,
     "damageMax": 80,
-    "modifier": "WHILE IF TAG warbrute -> TAGAS swift"
+    "modifier": "ONMATERIAL IF TARGET slow>=2 -> APPLY slow 2"
   },
   {
     "type": "Sword",
@@ -1862,7 +1862,7 @@
     "class": "warrior",
     "damageMin": 47,
     "damageMax": 70,
-    "modifier": "ONCRITICAL IF TAG duelist -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -1885,7 +1885,7 @@
     "class": "warrior",
     "damageMin": 59,
     "damageMax": 88,
-    "modifier": "WHILE IF TARGET rattle -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Sword",
@@ -1908,7 +1908,7 @@
     "class": "warrior",
     "damageMin": 70,
     "damageMax": 105,
-    "modifier": "ONMISS -> COUNTAS ONCONSECUTIVEATTACK"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "type": "Sword",
@@ -1931,7 +1931,7 @@
     "class": "warrior",
     "damageMin": 56,
     "damageMax": 84,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "type": "Sword",
@@ -1954,7 +1954,7 @@
     "class": "warrior",
     "damageMin": 56,
     "damageMax": 84,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "type": "Sword",
@@ -1977,7 +1977,7 @@
     "class": "warrior",
     "damageMin": 45,
     "damageMax": 68,
-    "modifier": "WHILE IF TAG spellblade -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -2000,7 +2000,7 @@
     "class": "warrior",
     "damageMin": 47,
     "damageMax": 70,
-    "modifier": "ONCRITICAL IF TAG verb -> APPLY rattle 2"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Sword",
@@ -2023,7 +2023,7 @@
     "class": "warrior",
     "damageMin": 81,
     "damageMax": 121,
-    "modifier": "WHILE IF TAG warrior -> TAGAS warbrute; ONCONNECT EVERY 2 IF TAG warbrute -> APPLY slow 1"
+    "modifier": "ONMATERIAL -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY rattle 2"
   },
   {
     "type": "Sword",
@@ -2046,7 +2046,7 @@
     "class": "warrior",
     "damageMin": 96,
     "damageMax": 144,
-    "modifier": "WHILE -> RANK w-flowing 1; WHILE -> RANK w-hymn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1; ONMATERIAL IF TARGET slow>=3 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -2069,7 +2069,7 @@
     "class": "warrior",
     "damageMin": 96,
     "damageMax": 144,
-    "modifier": "WHILE -> RANK w-flowing 1; WHILE -> RANK w-hymn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1; ONMATERIAL IF TARGET slow>=3 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -2092,7 +2092,7 @@
     "class": "warrior",
     "damageMin": 84,
     "damageMax": 126,
-    "modifier": "ONSTATUSAPPLY:stagger -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "type": "Sword",
@@ -2115,7 +2115,7 @@
     "class": "warrior",
     "damageMin": 107,
     "damageMax": 160,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK w-hymn 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-b5 1; ONMATERIAL EVERY 3 IF RANK:w-b5>=2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -2138,7 +2138,7 @@
     "class": "warrior",
     "damageMin": 99,
     "damageMax": 149,
-    "modifier": "WHILE IF TAG swift -> TAGAS verb; ONCONNECT EVERY 2 IF TAG verb -> APPLY rattle 1"
+    "modifier": "ONMATERIAL -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY rattle 2"
   },
   {
     "type": "Sword",
@@ -2161,7 +2161,7 @@
     "class": "warrior",
     "damageMin": 127,
     "damageMax": 190,
-    "modifier": "WHILE -> RANK w-kin 1; WHILE -> RANK w-metronome 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1; ONMATERIAL IF TARGET slow>=3 -> RETRIGGER next"
   },
   {
     "type": "Sword",
@@ -2184,7 +2184,7 @@
     "class": "warrior",
     "damageMin": 107,
     "damageMax": 160,
-    "modifier": "ONSTATUSAPPLY:slow -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY slow 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "type": "Sword",
@@ -2207,7 +2207,7 @@
     "class": "warrior",
     "damageMin": 72,
     "damageMax": 108,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK w-metronome 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-c1 1; ONMATERIAL EVERY 3 IF RANK:w-c1>=2 -> APPLY stagger 1"
   },
   {
     "type": "Sword",
@@ -2230,7 +2230,7 @@
     "class": "warrior",
     "damageMin": 81,
     "damageMax": 121,
-    "modifier": "WHILE IF TAG warbrute -> TAGAS swift; ONCONNECT EVERY 2 IF TAG swift -> APPLY stagger 1"
+    "modifier": "ONMATERIAL -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY rattle 2"
   },
   {
     "type": "Sword",
@@ -2253,7 +2253,7 @@
     "class": "warrior",
     "damageMin": 83,
     "damageMax": 124,
-    "modifier": "WHILE -> RANK w-phalanx 1; WHILE -> RANK w-polish 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1; ONMATERIAL IF TARGET slow>=3 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -2276,7 +2276,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BARGE -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
   },
   {
     "type": "Dagger",
@@ -2299,7 +2299,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "WHILE IF ACTION BLOOD_FRENZY -> TAGAS status"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "type": "Dagger",
@@ -2322,7 +2322,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS rogue -> APPLY poison 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY poison 1"
   },
   {
     "type": "Dagger",
@@ -2345,7 +2345,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY bleed 1"
   },
   {
     "type": "Dagger",
@@ -2368,7 +2368,7 @@
     "class": "rogue",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -2391,7 +2391,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CONFUSE -> APPLY mark 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "type": "Dagger",
@@ -2414,7 +2414,7 @@
     "class": "rogue",
     "damageMin": 9,
     "damageMax": 13,
-    "modifier": "WHILE IF ACTION CORRODE -> TAGAS ravager"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY acid 1"
   },
   {
     "type": "Dagger",
@@ -2437,7 +2437,7 @@
     "class": "rogue",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS rogue -> APPLY acid 1"
+    "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY poison 1"
   },
   {
     "type": "Dagger",
@@ -2460,7 +2460,7 @@
     "class": "rogue",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "WHILE -> POTENCY poison {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
   },
   {
     "type": "Dagger",
@@ -2484,7 +2484,7 @@
     "class": "rogue",
     "damageMin": 4,
     "damageMax": 6,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "type": "Dagger",
@@ -2509,7 +2509,7 @@
     "class": "rogue",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCONNECT EVERY 2 IF TAG rogue -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY brittle 1"
   },
   {
     "type": "Dagger",
@@ -2534,7 +2534,7 @@
     "class": "rogue",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCONNECT EVERY 2 IF TAG rogue -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY brittle 1"
   },
   {
     "type": "Dagger",
@@ -2559,7 +2559,7 @@
     "class": "rogue",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCOMBO EVERY 2 IF TAG status -> ADD haste 1"
+    "modifier": "ONMATERIAL IF focus>=2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -2584,7 +2584,7 @@
     "class": "rogue",
     "damageMin": 17,
     "damageMax": 25,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "type": "Dagger",
@@ -2609,7 +2609,7 @@
     "class": "rogue",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "WHILE IF CLASS rogue -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD focus 1"
   },
   {
     "type": "Dagger",
@@ -2634,7 +2634,7 @@
     "class": "rogue",
     "damageMin": 12,
     "damageMax": 18,
-    "modifier": "ONCONNECT EVERY 2 IF TAG ravager -> APPLY mark 1"
+    "modifier": "ONMATERIAL IF TARGET acid -> APPLY brittle 1"
   },
   {
     "type": "Dagger",
@@ -2659,7 +2659,7 @@
     "class": "rogue",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONCOMBO EVERY 2 IF TAG duelist -> ADD focus 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -2684,7 +2684,7 @@
     "class": "rogue",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONSTATUSAPPLY:acid EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD focus 1"
   },
   {
     "type": "Dagger",
@@ -2709,7 +2709,7 @@
     "class": "rogue",
     "damageMin": 12,
     "damageMax": 18,
-    "modifier": "WHILE IF CLASS rogue -> TAGAS hexblade"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD haste 1"
   },
   {
     "type": "Dagger",
@@ -2734,7 +2734,7 @@
     "class": "rogue",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONCONNECT EVERY 2 IF TAG hexblade -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF TARGET poison -> APPLY brittle 1"
   },
   {
     "type": "Dagger",
@@ -2759,7 +2759,7 @@
     "class": "rogue",
     "damageMin": 13,
     "damageMax": 19,
-    "modifier": "ONCOMBO EVERY 2 IF TAG finisher -> ADD haste 1"
+    "modifier": "ONMATERIAL IF focus>=2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -2784,7 +2784,7 @@
     "class": "rogue",
     "damageMin": 33,
     "damageMax": 49,
-    "modifier": "WHILE -> RANK r-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-edge 1"
   },
   {
     "type": "Dagger",
@@ -2809,7 +2809,7 @@
     "class": "rogue",
     "damageMin": 22,
     "damageMax": 34,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Dagger",
@@ -2834,7 +2834,7 @@
     "class": "rogue",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY mark 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY expose 2"
   },
   {
     "type": "Dagger",
@@ -2859,7 +2859,7 @@
     "class": "rogue",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET brittle -> APPLY bleed 2"
   },
   {
     "type": "Dagger",
@@ -2884,7 +2884,7 @@
     "class": "rogue",
     "damageMin": 26,
     "damageMax": 39,
-    "modifier": "WHILE -> RANK r-cannon 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-evade 1"
   },
   {
     "type": "Dagger",
@@ -2909,7 +2909,7 @@
     "class": "rogue",
     "damageMin": 25,
     "damageMax": 37,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Dagger",
@@ -2934,7 +2934,7 @@
     "class": "rogue",
     "damageMin": 27,
     "damageMax": 41,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY mark 2"
   },
   {
     "type": "Dagger",
@@ -2959,7 +2959,7 @@
     "class": "rogue",
     "damageMin": 25,
     "damageMax": 37,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY mark 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET expose -> APPLY acid 2"
   },
   {
     "type": "Dagger",
@@ -2984,7 +2984,7 @@
     "class": "rogue",
     "damageMin": 24,
     "damageMax": 35,
-    "modifier": "WHILE -> RANK r-cut 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-o1 1"
   },
   {
     "type": "Dagger",
@@ -3009,7 +3009,7 @@
     "class": "rogue",
     "damageMin": 24,
     "damageMax": 35,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Dagger",
@@ -3034,7 +3034,7 @@
     "class": "rogue",
     "damageMin": 53,
     "damageMax": 80,
-    "modifier": "WHILE IF TARGET mark -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -3059,7 +3059,7 @@
     "class": "rogue",
     "damageMin": 44,
     "damageMax": 66,
-    "modifier": "ONMISS -> COUNTAS ONCRITICAL"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Dagger",
@@ -3084,7 +3084,7 @@
     "class": "rogue",
     "damageMin": 41,
     "damageMax": 62,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "type": "Dagger",
@@ -3109,7 +3109,7 @@
     "class": "rogue",
     "damageMin": 55,
     "damageMax": 82,
-    "modifier": "WHILE IF TAG ravager -> TAGAS status"
+    "modifier": "ONMATERIAL IF TARGET brittle>=2 -> APPLY brittle 2"
   },
   {
     "type": "Dagger",
@@ -3134,7 +3134,7 @@
     "class": "rogue",
     "damageMin": 45,
     "damageMax": 68,
-    "modifier": "ONCRITICAL IF TAG duelist -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -3159,7 +3159,7 @@
     "class": "rogue",
     "damageMin": 64,
     "damageMax": 96,
-    "modifier": "WHILE IF TARGET brittle -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Dagger",
@@ -3184,7 +3184,7 @@
     "class": "rogue",
     "damageMin": 55,
     "damageMax": 82,
-    "modifier": "ONMISS -> COUNTAS ONCRITICAL"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
   },
   {
     "type": "Dagger",
@@ -3209,7 +3209,7 @@
     "class": "rogue",
     "damageMin": 40,
     "damageMax": 60,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL IF TARGET mark>=2 -> APPLY mark 2"
   },
   {
     "type": "Dagger",
@@ -3234,7 +3234,7 @@
     "class": "rogue",
     "damageMin": 44,
     "damageMax": 66,
-    "modifier": "WHILE IF TAG hexblade -> TAGAS ravager"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -3259,7 +3259,7 @@
     "class": "rogue",
     "damageMin": 49,
     "damageMax": 74,
-    "modifier": "ONCRITICAL IF TAG finisher -> APPLY mark 2"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Dagger",
@@ -3284,7 +3284,7 @@
     "class": "rogue",
     "damageMin": 84,
     "damageMax": 126,
-    "modifier": "WHILE IF TAG rogue -> TAGAS ravager; ONCONNECT EVERY 2 IF TAG ravager -> APPLY expose 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Dagger",
@@ -3309,7 +3309,7 @@
     "class": "rogue",
     "damageMin": 66,
     "damageMax": 99,
-    "modifier": "WHILE -> RANK r-draught 1; WHILE -> RANK r-grease 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1; ONMATERIAL IF TARGET brittle>=3 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -3334,7 +3334,7 @@
     "class": "rogue",
     "damageMin": 96,
     "damageMax": 144,
-    "modifier": "ONSTATUSAPPLY:brittle -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY poison 1; ONMATERIAL IF TARGET poison>=3 -> ADD focus 2"
   },
   {
     "type": "Dagger",
@@ -3359,7 +3359,7 @@
     "class": "rogue",
     "damageMin": 86,
     "damageMax": 128,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK r-grease 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-o2 1; ONMATERIAL EVERY 3 IF RANK:r-o2>=2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -3384,7 +3384,7 @@
     "class": "rogue",
     "damageMin": 92,
     "damageMax": 138,
-    "modifier": "WHILE IF TAG status -> TAGAS finisher; ONCONNECT EVERY 2 IF TAG finisher -> APPLY mark 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Dagger",
@@ -3409,7 +3409,7 @@
     "class": "rogue",
     "damageMin": 90,
     "damageMax": 135,
-    "modifier": "WHILE -> RANK r-insight 1; WHILE -> RANK r-opportunist 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1; ONMATERIAL IF TARGET brittle>=3 -> RETRIGGER next"
   },
   {
     "type": "Dagger",
@@ -3434,7 +3434,7 @@
     "class": "rogue",
     "damageMin": 76,
     "damageMax": 115,
-    "modifier": "ONSTATUSAPPLY:expose -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD focus 2"
   },
   {
     "type": "Dagger",
@@ -3459,7 +3459,7 @@
     "class": "rogue",
     "damageMin": 78,
     "damageMax": 117,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK r-opportunist 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-o5 1; ONMATERIAL EVERY 3 IF RANK:r-o5>=2 -> APPLY mark 1"
   },
   {
     "type": "Dagger",
@@ -3484,7 +3484,7 @@
     "class": "rogue",
     "damageMin": 81,
     "damageMax": 121,
-    "modifier": "WHILE IF TAG ravager -> TAGAS status; ONCONNECT EVERY 2 IF TAG status -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY expose 2"
   },
   {
     "type": "Dagger",
@@ -3509,7 +3509,7 @@
     "class": "rogue",
     "damageMin": 78,
     "damageMax": 117,
-    "modifier": "WHILE -> RANK r-setup 1; WHILE -> RANK r-streak 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1; ONMATERIAL IF TARGET brittle>=3 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -3532,7 +3532,7 @@
     "class": "wizard",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BLOOD_OATH -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1"
   },
   {
     "type": "Wand",
@@ -3555,7 +3555,7 @@
     "class": "wizard",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "WHILE IF ACTION CHANNEL -> TAGAS focus"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "type": "Wand",
@@ -3578,7 +3578,7 @@
     "class": "wizard",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS wizard -> APPLY burn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "type": "Wand",
@@ -3601,7 +3601,7 @@
     "class": "wizard",
     "damageMin": 8,
     "damageMax": 12,
-    "modifier": "WHILE -> POTENCY acid {10-20}%"
+    "modifier": "ONMATERIAL EVERY 3 IF WIZARD>=1 -> APPLY acid 1"
   },
   {
     "type": "Wand",
@@ -3624,7 +3624,7 @@
     "class": "wizard",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1"
   },
   {
     "type": "Wand",
@@ -3647,7 +3647,7 @@
     "class": "wizard",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CODA -> APPLY weaken 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "type": "Wand",
@@ -3670,7 +3670,7 @@
     "class": "wizard",
     "damageMin": 9,
     "damageMax": 13,
-    "modifier": "WHILE IF ACTION CONCENTRATED_CHAOS -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "type": "Wand",
@@ -3693,7 +3693,7 @@
     "class": "wizard",
     "damageMin": 7,
     "damageMax": 11,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS wizard -> APPLY burn 1"
+    "modifier": "ONMATERIAL EVERY 3 IF WIZARD>=1 -> APPLY acid 1"
   },
   {
     "type": "Wand",
@@ -3716,7 +3716,7 @@
     "class": "wizard",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "WHILE -> POTENCY acid {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
   },
   {
     "type": "Wand",
@@ -3740,7 +3740,7 @@
     "class": "wizard",
     "damageMin": 4,
     "damageMax": 6,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "type": "Wand",
@@ -3763,7 +3763,7 @@
     "class": "wizard",
     "damageMin": 6,
     "damageMax": 9,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "type": "Wand",
@@ -3786,7 +3786,7 @@
     "class": "wizard",
     "damageMin": 17,
     "damageMax": 25,
-    "modifier": "ONCONNECT EVERY 2 IF TAG wizard -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF TARGET burn -> APPLY rattle 1"
   },
   {
     "type": "Wand",
@@ -3809,7 +3809,7 @@
     "class": "wizard",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONCOMBO EVERY 2 IF TAG focus -> ADD focus 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY weaken 1"
   },
   {
     "type": "Wand",
@@ -3832,7 +3832,7 @@
     "class": "wizard",
     "damageMin": 15,
     "damageMax": 22,
-    "modifier": "ONSTATUSAPPLY:burn EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD focus 1"
   },
   {
     "type": "Wand",
@@ -3855,7 +3855,7 @@
     "class": "wizard",
     "damageMin": 17,
     "damageMax": 25,
-    "modifier": "WHILE IF CLASS wizard -> TAGAS spellblade"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD haste 1"
   },
   {
     "type": "Wand",
@@ -3878,7 +3878,7 @@
     "class": "wizard",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONCONNECT EVERY 2 IF TAG ragecaller -> APPLY weaken 1"
+    "modifier": "ONMATERIAL IF TARGET acid -> APPLY rattle 1"
   },
   {
     "type": "Wand",
@@ -3901,7 +3901,7 @@
     "class": "wizard",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "ONCOMBO EVERY 2 IF TAG spellblade -> ADD haste 1"
+    "modifier": "ONMATERIAL IF focus>=2 -> APPLY weaken 1"
   },
   {
     "type": "Wand",
@@ -3924,7 +3924,7 @@
     "class": "wizard",
     "damageMin": 16,
     "damageMax": 24,
-    "modifier": "ONCOMBO EVERY 2 IF TAG spellblade -> ADD haste 1"
+    "modifier": "ONMATERIAL IF focus>=2 -> APPLY weaken 1"
   },
   {
     "type": "Wand",
@@ -3947,7 +3947,7 @@
     "class": "wizard",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "ONSTATUSAPPLY:acid EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "type": "Wand",
@@ -3970,7 +3970,7 @@
     "class": "wizard",
     "damageMin": 14,
     "damageMax": 21,
-    "modifier": "WHILE IF CLASS wizard -> TAGAS hexblade"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD focus 1"
   },
   {
     "type": "Wand",
@@ -3993,7 +3993,7 @@
     "class": "wizard",
     "damageMin": 32,
     "damageMax": 48,
-    "modifier": "WHILE -> RANK z-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-heat 1"
   },
   {
     "type": "Wand",
@@ -4016,7 +4016,7 @@
     "class": "wizard",
     "damageMin": 27,
     "damageMax": 41,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Wand",
@@ -4039,7 +4039,7 @@
     "class": "wizard",
     "damageMin": 25,
     "damageMax": 37,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY rattle 2"
   },
   {
     "type": "Wand",
@@ -4062,7 +4062,7 @@
     "class": "wizard",
     "damageMin": 35,
     "damageMax": 53,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY weaken 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET weaken -> APPLY burn 2"
   },
   {
     "type": "Wand",
@@ -4085,7 +4085,7 @@
     "class": "wizard",
     "damageMin": 35,
     "damageMax": 53,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY weaken 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET weaken -> APPLY burn 2"
   },
   {
     "type": "Wand",
@@ -4108,7 +4108,7 @@
     "class": "wizard",
     "damageMin": 34,
     "damageMax": 51,
-    "modifier": "WHILE -> RANK z-bleed 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-int 1"
   },
   {
     "type": "Wand",
@@ -4131,7 +4131,7 @@
     "class": "wizard",
     "damageMin": 29,
     "damageMax": 44,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Wand",
@@ -4154,7 +4154,7 @@
     "class": "wizard",
     "damageMin": 26,
     "damageMax": 39,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY brittle 2"
   },
   {
     "type": "Wand",
@@ -4177,7 +4177,7 @@
     "class": "wizard",
     "damageMin": 28,
     "damageMax": 42,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET rattle -> APPLY acid 2"
   },
   {
     "type": "Wand",
@@ -4200,7 +4200,7 @@
     "class": "wizard",
     "damageMin": 33,
     "damageMax": 49,
-    "modifier": "WHILE -> RANK z-charged 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-l1 1"
   },
   {
     "type": "Wand",
@@ -4223,7 +4223,7 @@
     "class": "wizard",
     "damageMin": 28,
     "damageMax": 42,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "type": "Wand",
@@ -4246,7 +4246,7 @@
     "class": "wizard",
     "damageMin": 59,
     "damageMax": 88,
-    "modifier": "WHILE IF STEP>=3 -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -4269,7 +4269,7 @@
     "class": "wizard",
     "damageMin": 42,
     "damageMax": 64,
-    "modifier": "ONCOMBOEND -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Wand",
@@ -4292,7 +4292,7 @@
     "class": "wizard",
     "damageMin": 48,
     "damageMax": 72,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "type": "Wand",
@@ -4315,7 +4315,7 @@
     "class": "wizard",
     "damageMin": 55,
     "damageMax": 82,
-    "modifier": "WHILE IF TAG wizard -> TAGAS store"
+    "modifier": "ONMATERIAL IF TARGET weaken>=2 -> APPLY weaken 2"
   },
   {
     "type": "Wand",
@@ -4338,7 +4338,7 @@
     "class": "wizard",
     "damageMin": 68,
     "damageMax": 103,
-    "modifier": "ONCRITICAL IF TAG focus -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -4361,7 +4361,7 @@
     "class": "wizard",
     "damageMin": 47,
     "damageMax": 70,
-    "modifier": "WHILE IF focus>=1 -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Wand",
@@ -4384,7 +4384,7 @@
     "class": "wizard",
     "damageMin": 66,
     "damageMax": 98,
-    "modifier": "ONCOMBOEND -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
   },
   {
     "type": "Wand",
@@ -4407,7 +4407,7 @@
     "class": "wizard",
     "damageMin": 62,
     "damageMax": 92,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL IF TARGET brittle>=2 -> APPLY brittle 2"
   },
   {
     "type": "Wand",
@@ -4430,7 +4430,7 @@
     "class": "wizard",
     "damageMin": 47,
     "damageMax": 70,
-    "modifier": "WHILE IF TAG ragecaller -> TAGAS spellblade"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -4453,7 +4453,7 @@
     "class": "wizard",
     "damageMin": 71,
     "damageMax": 107,
-    "modifier": "ONCRITICAL IF TAG spellblade -> APPLY rattle 2"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "type": "Wand",
@@ -4476,7 +4476,7 @@
     "class": "wizard",
     "damageMin": 84,
     "damageMax": 126,
-    "modifier": "WHILE IF TAG hexblade -> TAGAS spellblade; ONCONNECT EVERY 2 IF TAG spellblade -> APPLY weaken 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY rattle 2"
   },
   {
     "type": "Wand",
@@ -4499,7 +4499,7 @@
     "class": "wizard",
     "damageMin": 102,
     "damageMax": 154,
-    "modifier": "WHILE -> RANK z-clarity 1; WHILE -> RANK z-kin 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1; ONMATERIAL IF TARGET weaken>=3 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -4522,7 +4522,7 @@
     "class": "wizard",
     "damageMin": 96,
     "damageMax": 144,
-    "modifier": "ONSTATUSAPPLY:brittle -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1; ONMATERIAL IF TARGET burn>=3 -> ADD focus 2"
   },
   {
     "type": "Wand",
@@ -4545,7 +4545,7 @@
     "class": "wizard",
     "damageMin": 92,
     "damageMax": 138,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK z-kin 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-l2 1; ONMATERIAL EVERY 3 IF RANK:z-l2>=2 -> APPLY brittle 1"
   },
   {
     "type": "Wand",
@@ -4568,7 +4568,7 @@
     "class": "wizard",
     "damageMin": 108,
     "damageMax": 163,
-    "modifier": "WHILE IF TAG store -> TAGAS hexblade; ONCONNECT EVERY 2 IF TAG hexblade -> APPLY rattle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY rattle 2"
   },
   {
     "type": "Wand",
@@ -4591,7 +4591,7 @@
     "class": "wizard",
     "damageMin": 81,
     "damageMax": 121,
-    "modifier": "WHILE -> RANK z-kindle 1; WHILE -> RANK z-lens 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1; ONMATERIAL IF TARGET weaken>=3 -> RETRIGGER next"
   },
   {
     "type": "Wand",
@@ -4614,7 +4614,7 @@
     "class": "wizard",
     "damageMin": 78,
     "damageMax": 117,
-    "modifier": "ONSTATUSAPPLY:weaken -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY weaken 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY acid 1; ONMATERIAL IF TARGET acid>=3 -> ADD focus 2"
   },
   {
     "type": "Wand",
@@ -4637,7 +4637,7 @@
     "class": "wizard",
     "damageMin": 86,
     "damageMax": 128,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK z-lens 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-l5 1; ONMATERIAL EVERY 3 IF RANK:z-l5>=2 -> APPLY brittle 1"
   },
   {
     "type": "Wand",
@@ -4660,7 +4660,7 @@
     "class": "wizard",
     "damageMin": 112,
     "damageMax": 167,
-    "modifier": "WHILE IF TAG wizard -> TAGAS hexblade; ONCONNECT EVERY 2 IF TAG hexblade -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY rattle 2"
   },
   {
     "type": "Wand",
@@ -4683,6 +4683,6 @@
     "class": "wizard",
     "damageMin": 118,
     "damageMax": 176,
-    "modifier": "WHILE -> RANK z-odds 1; WHILE -> RANK z-resonate 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1; ONMATERIAL IF TARGET weaken>=3 -> RETRIGGER next"
   }
 ]

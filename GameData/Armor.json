@@ -25,7 +25,7 @@
     "class": "wizard",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CORRODE -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "slot": "head",
@@ -81,7 +81,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE IF ACTION CRESCENDO -> TAGAS store"
+    "modifier": "ONMATERIAL EVERY 3 IF WIZARD>=1 -> APPLY acid 1"
   },
   {
     "slot": "head",
@@ -109,7 +109,7 @@
     "class": "wizard",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS wizard -> APPLY burn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
   },
   {
     "slot": "head",
@@ -137,7 +137,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BLOOD_OATH -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "slot": "head",
@@ -165,7 +165,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE -> POTENCY acid {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "slot": "head",
@@ -193,7 +193,7 @@
     "class": "warrior",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "slot": "head",
@@ -221,7 +221,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "slot": "head",
@@ -249,7 +249,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION DETONATE -> APPLY weaken 1"
+    "modifier": "ONMATERIAL EVERY 3 IF WIZARD>=1 -> APPLY acid 1"
   },
   {
     "slot": "head",
@@ -277,7 +277,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE IF ACTION DISTILL -> TAGAS focus"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1"
   },
   {
     "slot": "head",
@@ -305,7 +305,7 @@
     "class": "rogue",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CRIT_FACES -> APPLY mark 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY acid 1"
   },
   {
     "slot": "head",
@@ -333,7 +333,7 @@
     "class": "wizard",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONCONNECT EVERY 2 IF TAG focus -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF TARGET burn -> APPLY weaken 1"
   },
   {
     "slot": "head",
@@ -361,7 +361,7 @@
     "class": "wizard",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCOMBO EVERY 2 IF TAG ragecaller -> ADD focus 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY brittle 1"
   },
   {
     "slot": "head",
@@ -389,7 +389,7 @@
     "class": "warrior",
     "defenseMin": 3,
     "defenseMax": 5,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "head",
@@ -417,7 +417,7 @@
     "class": "barbarian",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "head",
@@ -445,7 +445,7 @@
     "class": "wizard",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONSTATUSAPPLY:burn EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD focus 1"
   },
   {
     "slot": "head",
@@ -473,7 +473,7 @@
     "class": "wizard",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE IF CLASS wizard -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD haste 1"
   },
   {
     "slot": "head",
@@ -501,7 +501,7 @@
     "class": "rogue",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONSTATUSAPPLY:poison EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD focus 1"
   },
   {
     "slot": "head",
@@ -529,7 +529,7 @@
     "class": "warrior",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS verb"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD fortify 1"
   },
   {
     "slot": "head",
@@ -557,7 +557,7 @@
     "class": "rogue",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "WHILE IF CLASS rogue -> TAGAS finisher"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY mark 1 THEN ADD haste 1"
   },
   {
     "slot": "head",
@@ -585,7 +585,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 5,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS status"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY stagger 1 THEN ADD harden 1"
   },
   {
     "slot": "head",
@@ -613,7 +613,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY slow 2"
   },
   {
     "slot": "head",
@@ -641,7 +641,7 @@
     "class": "barbarian",
     "defenseMin": 6,
     "defenseMax": 8,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY brittle 2"
   },
   {
     "slot": "head",
@@ -669,7 +669,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY weaken 2"
   },
   {
     "slot": "head",
@@ -697,7 +697,7 @@
     "class": "barbarian",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET expose -> APPLY bleed 2"
   },
   {
     "slot": "head",
@@ -725,7 +725,7 @@
     "class": "rogue",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY expose 2"
   },
   {
     "slot": "head",
@@ -753,7 +753,7 @@
     "class": "wizard",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY weaken 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET brittle -> APPLY acid 2"
   },
   {
     "slot": "head",
@@ -781,7 +781,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE -> RANK z-resonate 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-s1 1"
   },
   {
     "slot": "head",
@@ -809,7 +809,7 @@
     "class": "rogue",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET brittle -> APPLY poison 2"
   },
   {
     "slot": "head",
@@ -837,7 +837,7 @@
     "class": "rogue",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET brittle -> APPLY poison 2"
   },
   {
     "slot": "head",
@@ -865,7 +865,7 @@
     "class": "barbarian",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "WHILE -> RANK b-scar 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-skull 1"
   },
   {
     "slot": "head",
@@ -893,7 +893,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF STEP>=3 -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "slot": "head",
@@ -921,7 +921,7 @@
     "class": "rogue",
     "defenseMin": 15,
     "defenseMax": 21,
-    "modifier": "WHILE IF TARGET mark -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "slot": "head",
@@ -949,7 +949,7 @@
     "class": "barbarian",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "ONCRITICAL IF TAG ravager -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "head",
@@ -977,7 +977,7 @@
     "class": "wizard",
     "defenseMin": 14,
     "defenseMax": 20,
-    "modifier": "ONCOMBOEND -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL IF TARGET rattle>=2 -> APPLY rattle 2"
   },
   {
     "slot": "head",
@@ -1005,7 +1005,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "head",
@@ -1033,7 +1033,7 @@
     "class": "warrior",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "WHILE IF STEP>=3 -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
   },
   {
     "slot": "head",
@@ -1061,7 +1061,7 @@
     "class": "barbarian",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "WHILE IF HP<50 -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
   },
   {
     "slot": "head",
@@ -1089,7 +1089,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF TAG hexblade -> TAGAS focus"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "head",
@@ -1117,7 +1117,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF TAG hexblade -> TAGAS focus"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "head",
@@ -1145,7 +1145,7 @@
     "class": "wizard",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "ONCRITICAL IF TAG store -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
   },
   {
     "slot": "head",
@@ -1173,7 +1173,7 @@
     "class": "warrior",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "ONSTATUSAPPLY:stagger -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "slot": "head",
@@ -1201,7 +1201,7 @@
     "class": "wizard",
     "defenseMin": 13,
     "defenseMax": 17,
-    "modifier": "ONSTATUSAPPLY:rattle -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY rattle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1; ONMATERIAL IF TARGET burn>=3 -> ADD haste 2"
   },
   {
     "slot": "head",
@@ -1229,7 +1229,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK z-sigil 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-s2 1; ONMATERIAL EVERY 3 IF RANK:z-s2>=2 -> APPLY weaken 1"
   },
   {
     "slot": "head",
@@ -1257,7 +1257,7 @@
     "class": "barbarian",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "WHILE -> RANK b-trance 1; WHILE -> RANK b-age1 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1; ONMATERIAL IF TARGET stagger>=3 -> RETRIGGER next"
   },
   {
     "slot": "head",
@@ -1285,7 +1285,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "ONSTATUSAPPLY:brittle -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1; ONMATERIAL IF TARGET burn>=3 -> ADD haste 2"
   },
   {
     "slot": "head",
@@ -1313,7 +1313,7 @@
     "class": "wizard",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "WHILE IF TAG wizard -> TAGAS hexblade; ONCONNECT EVERY 2 IF TAG hexblade -> APPLY weaken 1"
+    "modifier": "ONMATERIAL -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY brittle 2"
   },
   {
     "slot": "head",
@@ -1341,7 +1341,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE -> RANK z-slotInt 1; WHILE -> RANK z-weave 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1; ONMATERIAL IF TARGET rattle>=3 -> RETRIGGER next"
   },
   {
     "slot": "head",
@@ -1369,7 +1369,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-v1 1; ONMATERIAL EVERY 3 IF RANK:b-v1>=2 -> APPLY brittle 1"
   },
   {
     "slot": "head",
@@ -1397,7 +1397,7 @@
     "class": "wizard",
     "defenseMin": 16,
     "defenseMax": 22,
-    "modifier": "ONSTATUSAPPLY:brittle -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY acid 1; ONMATERIAL IF TARGET acid>=3 -> ADD haste 2"
   },
   {
     "slot": "head",
@@ -1425,7 +1425,7 @@
     "class": "barbarian",
     "defenseMin": 10,
     "defenseMax": 14,
-    "modifier": "WHILE IF TAG ragecaller -> TAGAS ravager; ONCONNECT EVERY 2 IF TAG ravager -> APPLY expose 1"
+    "modifier": "ONMATERIAL -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY expose 2"
   },
   {
     "slot": "head",
@@ -1453,7 +1453,7 @@
     "class": "rogue",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "ONSTATUSAPPLY:mark -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY mark 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD focus 2"
   },
   {
     "slot": "chest",
@@ -1481,7 +1481,7 @@
     "class": "rogue",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF ACTION CRIT_HEAL -> TAGAS status"
+    "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY acid 1"
   },
   {
     "slot": "chest",
@@ -1509,7 +1509,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE IF ACTION BLOOD_RUSH -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 3 IF BARBARIAN>=1 -> APPLY bleed 1"
   },
   {
     "slot": "chest",
@@ -1537,7 +1537,7 @@
     "class": "rogue",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS rogue -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY mark 1"
   },
   {
     "slot": "chest",
@@ -1565,7 +1565,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS barbarian -> APPLY burn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "slot": "chest",
@@ -1621,7 +1621,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "slot": "chest",
@@ -1649,7 +1649,7 @@
     "class": "warrior",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CADENCE_STRIKE -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "slot": "chest",
@@ -1677,7 +1677,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS wizard -> APPLY acid 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "slot": "chest",
@@ -1705,7 +1705,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE -> POTENCY burn {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "slot": "chest",
@@ -1733,7 +1733,7 @@
     "class": "rogue",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE -> POTENCY acid {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "slot": "chest",
@@ -1761,7 +1761,7 @@
     "class": "warrior",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "WHILE IF ACTION CHALLENGE -> TAGAS swift"
+    "modifier": "ONMATERIAL EVERY 3 IF WARRIOR>=1 -> APPLY bleed 1"
   },
   {
     "slot": "chest",
@@ -1789,7 +1789,7 @@
     "class": "barbarian",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCONNECT EVERY 2 IF TAG status -> APPLY stagger 1"
+    "modifier": "ONMATERIAL IF TARGET burn -> APPLY brittle 1"
   },
   {
     "slot": "chest",
@@ -1817,7 +1817,7 @@
     "class": "rogue",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCONNECT EVERY 2 IF TAG hexblade -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET poison -> APPLY expose 1"
   },
   {
     "slot": "chest",
@@ -1845,7 +1845,7 @@
     "class": "barbarian",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCOMBO EVERY 2 IF TAG barbarian -> ADD haste 1"
+    "modifier": "ONMATERIAL IF harden>=2 -> APPLY expose 1"
   },
   {
     "slot": "chest",
@@ -1873,7 +1873,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "ONSTATUSAPPLY:burn EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "chest",
@@ -1901,7 +1901,7 @@
     "class": "warrior",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "ONCONNECT EVERY 2 IF TAG spellblade -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY stagger 1"
   },
   {
     "slot": "chest",
@@ -1929,7 +1929,7 @@
     "class": "warrior",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "ONCOMBO EVERY 2 IF TAG verb -> ADD fortify 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY rattle 1"
   },
   {
     "slot": "chest",
@@ -1957,7 +1957,7 @@
     "class": "warrior",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY slow 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD fortify 1"
   },
   {
     "slot": "chest",
@@ -1985,7 +1985,7 @@
     "class": "rogue",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONCOMBO EVERY 2 IF TAG finisher -> ADD focus 1"
+    "modifier": "ONMATERIAL IF focus>=2 -> APPLY brittle 1"
   },
   {
     "slot": "chest",
@@ -2013,7 +2013,7 @@
     "class": "barbarian",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS ravager"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY stagger 1 THEN ADD harden 1"
   },
   {
     "slot": "chest",
@@ -2041,7 +2041,7 @@
     "class": "barbarian",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONCONNECT EVERY 2 IF TAG bludgeon -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY brittle 1"
   },
   {
     "slot": "chest",
@@ -2069,7 +2069,7 @@
     "class": "wizard",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCONNECT EVERY 2 IF TAG focus -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF TARGET acid -> APPLY weaken 1"
   },
   {
     "slot": "chest",
@@ -2097,7 +2097,7 @@
     "class": "barbarian",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "chest",
@@ -2125,7 +2125,7 @@
     "class": "barbarian",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY expose 2"
   },
   {
     "slot": "chest",
@@ -2153,7 +2153,7 @@
     "class": "barbarian",
     "defenseMin": 15,
     "defenseMax": 21,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD harden 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET stagger -> APPLY burn 2"
   },
   {
     "slot": "chest",
@@ -2181,7 +2181,7 @@
     "class": "barbarian",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "WHILE -> RANK b-blood 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-v2 1"
   },
   {
     "slot": "chest",
@@ -2209,7 +2209,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "chest",
@@ -2237,7 +2237,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "chest",
@@ -2265,7 +2265,7 @@
     "class": "barbarian",
     "defenseMin": 16,
     "defenseMax": 22,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF harden>=3 -> SPEND harden 3 THEN APPLY brittle 2"
   },
   {
     "slot": "chest",
@@ -2293,7 +2293,7 @@
     "class": "barbarian",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY stagger 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET expose -> APPLY bleed 2"
   },
   {
     "slot": "chest",
@@ -2321,7 +2321,7 @@
     "class": "warrior",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY stagger 1 THEN ADD fortify 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET slow -> APPLY bleed 2"
   },
   {
     "slot": "chest",
@@ -2349,7 +2349,7 @@
     "class": "rogue",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "WHILE -> RANK r-streak 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-p1 1"
   },
   {
     "slot": "chest",
@@ -2377,7 +2377,7 @@
     "class": "wizard",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "chest",
@@ -2405,7 +2405,7 @@
     "class": "barbarian",
     "defenseMin": 23,
     "defenseMax": 31,
-    "modifier": "ONTAKEHIT -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "slot": "chest",
@@ -2433,7 +2433,7 @@
     "class": "barbarian",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "chest",
@@ -2461,7 +2461,7 @@
     "class": "barbarian",
     "defenseMin": 15,
     "defenseMax": 21,
-    "modifier": "WHILE IF TAG ragecaller -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "chest",
@@ -2489,7 +2489,7 @@
     "class": "barbarian",
     "defenseMin": 23,
     "defenseMax": 31,
-    "modifier": "ONCRITICAL IF TAG status -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "slot": "chest",
@@ -2517,7 +2517,7 @@
     "class": "barbarian",
     "defenseMin": 21,
     "defenseMax": 29,
-    "modifier": "WHILE IF TARGET stagger -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL IF TARGET brittle>=2 -> APPLY brittle 2"
   },
   {
     "slot": "chest",
@@ -2545,7 +2545,7 @@
     "class": "rogue",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "ONMISS -> COUNTAS ONCRITICAL"
+    "modifier": "ONMATERIAL IF TARGET mark>=2 -> APPLY mark 2"
   },
   {
     "slot": "chest",
@@ -2573,7 +2573,7 @@
     "class": "rogue",
     "defenseMin": 25,
     "defenseMax": 33,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "chest",
@@ -2601,7 +2601,7 @@
     "class": "barbarian",
     "defenseMin": 26,
     "defenseMax": 34,
-    "modifier": "ONTAKEHIT -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "chest",
@@ -2629,7 +2629,7 @@
     "class": "barbarian",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "chest",
@@ -2657,7 +2657,7 @@
     "class": "barbarian",
     "defenseMin": 15,
     "defenseMax": 21,
-    "modifier": "WHILE IF TAG barbarian -> TAGAS status"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
   },
   {
     "slot": "chest",
@@ -2685,7 +2685,7 @@
     "class": "warrior",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "ONMISS -> COUNTAS ONCONSECUTIVEATTACK"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "slot": "chest",
@@ -2713,7 +2713,7 @@
     "class": "wizard",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "WHILE IF focus>=1 -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL IF TARGET brittle>=2 -> APPLY brittle 2"
   },
   {
     "slot": "chest",
@@ -2741,7 +2741,7 @@
     "class": "wizard",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK z-weave 1"
+    "modifier": "ONMATERIAL ONCE -> RANK z-s5 1; ONMATERIAL EVERY 3 IF RANK:z-s5>=2 -> APPLY rattle 1"
   },
   {
     "slot": "chest",
@@ -2769,7 +2769,7 @@
     "class": "barbarian",
     "defenseMin": 23,
     "defenseMax": 31,
-    "modifier": "WHILE -> RANK b-empty 1; WHILE -> RANK b-gut 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1; ONMATERIAL IF TARGET expose>=3 -> RETRIGGER next"
   },
   {
     "slot": "chest",
@@ -2797,7 +2797,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "ONSTATUSAPPLY:stagger -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1; ONMATERIAL IF TARGET burn>=3 -> ADD haste 2"
   },
   {
     "slot": "chest",
@@ -2825,7 +2825,7 @@
     "class": "warrior",
     "defenseMin": 33,
     "defenseMax": 45,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK w-polish 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-c2 1; ONMATERIAL EVERY 3 IF RANK:w-c2>=2 -> APPLY rattle 1"
   },
   {
     "slot": "chest",
@@ -2853,7 +2853,7 @@
     "class": "rogue",
     "defenseMin": 21,
     "defenseMax": 29,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK r-toxin 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-p2 1; ONMATERIAL EVERY 3 IF RANK:r-p2>=2 -> APPLY expose 1"
   },
   {
     "slot": "chest",
@@ -2881,7 +2881,7 @@
     "class": "barbarian",
     "defenseMin": 25,
     "defenseMax": 33,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-frenzy 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-v5 1; ONMATERIAL EVERY 3 IF RANK:b-v5>=2 -> APPLY stagger 1"
   },
   {
     "slot": "chest",
@@ -2909,7 +2909,7 @@
     "class": "barbarian",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "WHILE IF TAG bludgeon -> TAGAS status; ONCONNECT EVERY 2 IF TAG status -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY brittle 2"
   },
   {
     "slot": "chest",
@@ -2937,7 +2937,7 @@
     "class": "rogue",
     "defenseMin": 29,
     "defenseMax": 39,
-    "modifier": "WHILE IF TAG rogue -> TAGAS ravager; ONCONNECT EVERY 2 IF TAG ravager -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY brittle 2"
   },
   {
     "slot": "chest",
@@ -2965,7 +2965,7 @@
     "class": "barbarian",
     "defenseMin": 19,
     "defenseMax": 25,
-    "modifier": "WHILE -> RANK b-gut 1; WHILE -> RANK b-knuckle 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1; ONMATERIAL IF TARGET expose>=3 -> RETRIGGER next"
   },
   {
     "slot": "chest",
@@ -2993,7 +2993,7 @@
     "class": "warrior",
     "defenseMin": 22,
     "defenseMax": 30,
-    "modifier": "WHILE IF TAG warrior -> TAGAS warbrute; ONCONNECT EVERY 2 IF TAG warbrute -> APPLY rattle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY slow 2"
   },
   {
     "slot": "legs",
@@ -3021,7 +3021,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD harden 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "slot": "legs",
@@ -3049,7 +3049,7 @@
     "class": "barbarian",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION BODY_BLOW -> APPLY expose 1"
+    "modifier": "ONMATERIAL EVERY 3 IF BARBARIAN>=1 -> APPLY burn 1"
   },
   {
     "slot": "legs",
@@ -3077,7 +3077,7 @@
     "class": "wizard",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 3 IF WIZARD>=1 -> APPLY burn 1"
   },
   {
     "slot": "legs",
@@ -3105,7 +3105,7 @@
     "class": "warrior",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS warrior -> APPLY bleed 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "slot": "legs",
@@ -3133,7 +3133,7 @@
     "class": "wizard",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION ECHO_SPELL -> APPLY weaken 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1"
   },
   {
     "slot": "legs",
@@ -3161,7 +3161,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE IF ACTION CLEAVE_THROUGH -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "slot": "legs",
@@ -3189,7 +3189,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "slot": "legs",
@@ -3217,7 +3217,7 @@
     "class": "rogue",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION DISTILL -> APPLY mark 1"
+    "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY acid 1"
   },
   {
     "slot": "legs",
@@ -3245,7 +3245,7 @@
     "class": "warrior",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD fortify 1"
   },
   {
     "slot": "legs",
@@ -3273,7 +3273,7 @@
     "class": "rogue",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "WHILE IF ACTION DUELIST_FEINT -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY mark 1"
   },
   {
     "slot": "legs",
@@ -3301,7 +3301,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS rogue -> APPLY poison 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "slot": "legs",
@@ -3329,7 +3329,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD haste 1"
   },
   {
     "slot": "legs",
@@ -3357,7 +3357,7 @@
     "class": "barbarian",
     "defenseMin": 6,
     "defenseMax": 8,
-    "modifier": "ONCOMBO EVERY 2 IF TAG warbrute -> ADD harden 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY brittle 1"
   },
   {
     "slot": "legs",
@@ -3385,7 +3385,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD harden 1"
   },
   {
     "slot": "legs",
@@ -3413,7 +3413,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONCONNECT EVERY 2 IF TAG swift -> APPLY slow 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY slow 1"
   },
   {
     "slot": "legs",
@@ -3441,7 +3441,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONCOMBO EVERY 2 IF TAG warbrute -> ADD haste 1"
+    "modifier": "ONMATERIAL IF fortify>=2 -> APPLY stagger 1"
   },
   {
     "slot": "legs",
@@ -3469,7 +3469,7 @@
     "class": "rogue",
     "defenseMin": 6,
     "defenseMax": 8,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "legs",
@@ -3497,7 +3497,7 @@
     "class": "warrior",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "legs",
@@ -3525,7 +3525,7 @@
     "class": "wizard",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONCOMBO EVERY 2 IF TAG ragecaller -> ADD focus 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY brittle 1"
   },
   {
     "slot": "legs",
@@ -3553,7 +3553,7 @@
     "class": "warrior",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS spellblade"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY rattle 1 THEN ADD fortify 1"
   },
   {
     "slot": "legs",
@@ -3581,7 +3581,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONCONNECT EVERY 2 IF TAG duelist -> APPLY rattle 1"
+    "modifier": "ONMATERIAL IF TARGET bleed -> APPLY slow 1"
   },
   {
     "slot": "legs",
@@ -3609,7 +3609,7 @@
     "class": "wizard",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY rattle 2"
   },
   {
     "slot": "legs",
@@ -3637,7 +3637,7 @@
     "class": "warrior",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "WHILE -> RANK w-streak 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-c5 1"
   },
   {
     "slot": "legs",
@@ -3665,7 +3665,7 @@
     "class": "warrior",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "legs",
@@ -3693,7 +3693,7 @@
     "class": "rogue",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "legs",
@@ -3721,7 +3721,7 @@
     "class": "barbarian",
     "defenseMin": 10,
     "defenseMax": 14,
-    "modifier": "WHILE -> RANK b-kin 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-w1 1"
   },
   {
     "slot": "legs",
@@ -3749,7 +3749,7 @@
     "class": "barbarian",
     "defenseMin": 10,
     "defenseMax": 14,
-    "modifier": "WHILE -> RANK b-kin 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-w1 1"
   },
   {
     "slot": "legs",
@@ -3777,7 +3777,7 @@
     "class": "warrior",
     "defenseMin": 16,
     "defenseMax": 22,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY slow 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY stagger 2"
   },
   {
     "slot": "legs",
@@ -3805,7 +3805,7 @@
     "class": "rogue",
     "defenseMin": 13,
     "defenseMax": 17,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF focus>=3 -> SPEND focus 3 THEN APPLY expose 2"
   },
   {
     "slot": "legs",
@@ -3833,7 +3833,7 @@
     "class": "warrior",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY stagger 1 THEN ADD fortify 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET rattle -> APPLY bleed 2"
   },
   {
     "slot": "legs",
@@ -3861,7 +3861,7 @@
     "class": "barbarian",
     "defenseMin": 13,
     "defenseMax": 17,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "legs",
@@ -3889,7 +3889,7 @@
     "class": "warrior",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -3917,7 +3917,7 @@
     "class": "barbarian",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "ONCRITICAL IF TAG ravager -> APPLY brittle 2"
+    "modifier": "ONMATERIAL IF TARGET expose>=2 -> APPLY expose 2"
   },
   {
     "slot": "legs",
@@ -3945,7 +3945,7 @@
     "class": "rogue",
     "defenseMin": 19,
     "defenseMax": 25,
-    "modifier": "WHILE IF TAG ravager -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "legs",
@@ -3973,7 +3973,7 @@
     "class": "rogue",
     "defenseMin": 25,
     "defenseMax": 33,
-    "modifier": "ONCRITICAL IF TAG duelist -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
   },
   {
     "slot": "legs",
@@ -4001,7 +4001,7 @@
     "class": "warrior",
     "defenseMin": 18,
     "defenseMax": 24,
-    "modifier": "WHILE IF TAG verb -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "legs",
@@ -4029,7 +4029,7 @@
     "class": "wizard",
     "defenseMin": 25,
     "defenseMax": 33,
-    "modifier": "ONCOMBOEND -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -4057,7 +4057,7 @@
     "class": "warrior",
     "defenseMin": 21,
     "defenseMax": 29,
-    "modifier": "ONCRITICAL IF TAG warrior -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
   },
   {
     "slot": "legs",
@@ -4085,7 +4085,7 @@
     "class": "warrior",
     "defenseMin": 23,
     "defenseMax": 31,
-    "modifier": "WHILE IF TARGET rattle -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL IF TARGET slow>=2 -> APPLY slow 2"
   },
   {
     "slot": "legs",
@@ -4113,7 +4113,7 @@
     "class": "warrior",
     "defenseMin": 24,
     "defenseMax": 32,
-    "modifier": "ONMISS -> COUNTAS ONCONSECUTIVEATTACK"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -4141,7 +4141,7 @@
     "class": "barbarian",
     "defenseMin": 26,
     "defenseMax": 34,
-    "modifier": "WHILE IF HP<50 -> EXEMPT COMBO"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -4169,7 +4169,7 @@
     "class": "rogue",
     "defenseMin": 28,
     "defenseMax": 38,
-    "modifier": "WHILE -> RANK r-age1 1; WHILE -> RANK r-draught 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1; ONMATERIAL IF TARGET brittle>=3 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -4197,7 +4197,7 @@
     "class": "rogue",
     "defenseMin": 32,
     "defenseMax": 44,
-    "modifier": "ONSTATUSAPPLY:expose -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY poison 1; ONMATERIAL IF TARGET poison>=3 -> ADD focus 2"
   },
   {
     "slot": "legs",
@@ -4225,7 +4225,7 @@
     "class": "warrior",
     "defenseMin": 22,
     "defenseMax": 30,
-    "modifier": "WHILE -> RANK w-age1 1; WHILE -> RANK w-flowing 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1; ONMATERIAL IF TARGET stagger>=3 -> RETRIGGER next"
   },
   {
     "slot": "legs",
@@ -4253,7 +4253,7 @@
     "class": "wizard",
     "defenseMin": 20,
     "defenseMax": 28,
-    "modifier": "WHILE IF TAG hexblade -> TAGAS spellblade; ONCONNECT EVERY 2 IF TAG spellblade -> APPLY brittle 1"
+    "modifier": "ONMATERIAL -> ADD haste 1; ONMATERIAL IF haste>=2 -> APPLY weaken 2"
   },
   {
     "slot": "legs",
@@ -4281,7 +4281,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 28,
-    "modifier": "ONSTATUSAPPLY:expose -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "slot": "legs",
@@ -4309,7 +4309,7 @@
     "class": "warrior",
     "defenseMin": 28,
     "defenseMax": 38,
-    "modifier": "ONSTATUSAPPLY:rattle -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY rattle 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "slot": "legs",
@@ -4337,7 +4337,7 @@
     "class": "warrior",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK w-flowcrest 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-f1 1; ONMATERIAL EVERY 3 IF RANK:w-f1>=2 -> APPLY rattle 1"
   },
   {
     "slot": "legs",
@@ -4365,7 +4365,7 @@
     "class": "warrior",
     "defenseMin": 33,
     "defenseMax": 45,
-    "modifier": "WHILE IF TAG swift -> TAGAS verb; ONCONNECT EVERY 2 IF TAG verb -> APPLY slow 1"
+    "modifier": "ONMATERIAL -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY slow 2"
   },
   {
     "slot": "legs",
@@ -4393,7 +4393,7 @@
     "class": "barbarian",
     "defenseMin": 31,
     "defenseMax": 41,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-knuckle 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-w2 1; ONMATERIAL EVERY 3 IF RANK:b-w2>=2 -> APPLY stagger 1"
   },
   {
     "slot": "legs",
@@ -4421,7 +4421,7 @@
     "class": "barbarian",
     "defenseMin": 27,
     "defenseMax": 37,
-    "modifier": "WHILE IF TAG ragecaller -> TAGAS warbrute; ONCONNECT EVERY 2 IF TAG warbrute -> APPLY stagger 1"
+    "modifier": "ONMATERIAL -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY brittle 2"
   },
   {
     "slot": "feet",
@@ -4449,7 +4449,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE -> POTENCY acid {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "slot": "feet",
@@ -4477,7 +4477,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS barbarian -> APPLY burn 1"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {
     "slot": "feet",
@@ -4505,7 +4505,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY acid 1"
   },
   {
     "slot": "feet",
@@ -4533,7 +4533,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE -> POTENCY bleed {10-20}%"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
     "slot": "feet",
@@ -4561,7 +4561,7 @@
     "class": "wizard",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE IF ACTION EMPOWERED -> TAGAS focus"
+    "modifier": "ONMATERIAL EVERY 2 -> ADD focus 1"
   },
   {
     "slot": "feet",
@@ -4589,7 +4589,7 @@
     "class": "warrior",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
     "slot": "feet",
@@ -4617,7 +4617,7 @@
     "class": "warrior",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF ACTION CODA -> APPLY stagger 1"
+    "modifier": "ONMATERIAL EVERY 3 IF WARRIOR>=1 -> APPLY bleed 1"
   },
   {
     "slot": "feet",
@@ -4645,7 +4645,7 @@
     "class": "wizard",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 3 IF CLASS wizard -> APPLY acid 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY acid 1"
   },
   {
     "slot": "feet",
@@ -4673,7 +4673,7 @@
     "class": "warrior",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF ACTION COMBO_END_HEAL -> TAGAS warbrute"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
   },
   {
     "slot": "feet",
@@ -4701,7 +4701,7 @@
     "class": "barbarian",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 3 IF BARBARIAN>=1 -> APPLY bleed 1"
   },
   {
     "slot": "feet",
@@ -4729,7 +4729,7 @@
     "class": "barbarian",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE IF CLASS barbarian -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD harden 1"
   },
   {
     "slot": "feet",
@@ -4757,7 +4757,7 @@
     "class": "wizard",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONSTATUSAPPLY:burn EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD haste 1"
   },
   {
     "slot": "feet",
@@ -4785,7 +4785,7 @@
     "class": "wizard",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "WHILE IF CLASS wizard -> TAGAS ragecaller"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD focus 1"
   },
   {
     "slot": "feet",
@@ -4813,7 +4813,7 @@
     "class": "rogue",
     "defenseMin": 3,
     "defenseMax": 5,
-    "modifier": "WHILE IF CLASS rogue -> TAGAS finisher"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY mark 1 THEN ADD haste 1"
   },
   {
     "slot": "feet",
@@ -4841,7 +4841,7 @@
     "class": "rogue",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "ONCONNECT EVERY 2 IF TAG hexblade -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF TARGET poison -> APPLY expose 1"
   },
   {
     "slot": "feet",
@@ -4869,7 +4869,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 5,
-    "modifier": "ONCONNECT EVERY 2 IF TAG status -> APPLY brittle 1"
+    "modifier": "ONMATERIAL IF TARGET burn -> APPLY stagger 1"
   },
   {
     "slot": "feet",
@@ -4897,7 +4897,7 @@
     "class": "warrior",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONCOMBO EVERY 2 IF TAG warbrute -> ADD haste 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY rattle 1"
   },
   {
     "slot": "feet",
@@ -4925,7 +4925,7 @@
     "class": "warrior",
     "defenseMin": 4,
     "defenseMax": 6,
-    "modifier": "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY rattle 1"
+    "modifier": "ONMATERIAL EVERY 2 IF STEP>=2 -> ADD fortify 1"
   },
   {
     "slot": "feet",
@@ -4953,7 +4953,7 @@
     "class": "warrior",
     "defenseMin": 0,
     "defenseMax": 0,
-    "modifier": "WHILE IF CLASS warrior -> TAGAS duelist"
+    "modifier": "ONMATERIAL EVERY 3 -> APPLY slow 1 THEN ADD haste 1"
   },
   {
     "slot": "feet",
@@ -4981,7 +4981,7 @@
     "class": "barbarian",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "ONCOMBO EVERY 2 IF TAG barbarian -> ADD haste 1"
+    "modifier": "ONMATERIAL IF haste>=2 -> APPLY brittle 1"
   },
   {
     "slot": "feet",
@@ -5009,7 +5009,7 @@
     "class": "barbarian",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY expose 1"
+    "modifier": "ONMATERIAL IF harden>=3 -> SPEND harden 3 THEN APPLY expose 2"
   },
   {
     "slot": "feet",
@@ -5037,7 +5037,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY expose 1 THEN ADD harden 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET stagger -> APPLY bleed 2"
   },
   {
     "slot": "feet",
@@ -5065,7 +5065,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY mark 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET brittle -> APPLY bleed 2"
   },
   {
     "slot": "feet",
@@ -5093,7 +5093,7 @@
     "class": "wizard",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD focus 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET rattle -> APPLY burn 2"
   },
   {
     "slot": "feet",
@@ -5121,7 +5121,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 10,
-    "modifier": "WHILE -> RANK b-scar 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-w5 1"
   },
   {
     "slot": "feet",
@@ -5149,7 +5149,7 @@
     "class": "barbarian",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "feet",
@@ -5177,7 +5177,7 @@
     "class": "warrior",
     "defenseMin": 1,
     "defenseMax": 1,
-    "modifier": "WHILE -> RANK w-flowing 1"
+    "modifier": "ONMATERIAL ONCE -> RANK w-f2 1"
   },
   {
     "slot": "feet",
@@ -5205,7 +5205,7 @@
     "class": "warrior",
     "defenseMin": 7,
     "defenseMax": 9,
-    "modifier": "WHILE -> SETCOUNT 1"
+    "modifier": "ONMATERIAL ONCE -> AMPLIFY SETS 25%"
   },
   {
     "slot": "feet",
@@ -5233,7 +5233,7 @@
     "class": "barbarian",
     "defenseMin": 6,
     "defenseMax": 8,
-    "modifier": "ONMATERIAL EVERY 2 -> APPLY stagger 1"
+    "modifier": "ONMATERIAL IF haste>=3 -> SPEND haste 3 THEN APPLY brittle 2"
   },
   {
     "slot": "feet",
@@ -5261,7 +5261,7 @@
     "class": "barbarian",
     "defenseMin": 5,
     "defenseMax": 7,
-    "modifier": "ONMATERIAL EVERY 3 -> APPLY brittle 1 THEN ADD haste 1"
+    "modifier": "ONMATERIAL EVERY 2 IF TARGET expose -> APPLY burn 2"
   },
   {
     "slot": "feet",
@@ -5289,7 +5289,7 @@
     "class": "warrior",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "feet",
@@ -5317,7 +5317,7 @@
     "class": "warrior",
     "defenseMin": 9,
     "defenseMax": 13,
-    "modifier": "WHILE IF TAG duelist -> TAGAS spellblade"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD fortify 3"
   },
   {
     "slot": "feet",
@@ -5345,7 +5345,7 @@
     "class": "barbarian",
     "defenseMin": 14,
     "defenseMax": 20,
-    "modifier": "ONTAKEHIT -> COUNTAS ONCOMBO"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "feet",
@@ -5373,7 +5373,7 @@
     "class": "barbarian",
     "defenseMin": 14,
     "defenseMax": 20,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 5 -> ADD harden 3"
   },
   {
     "slot": "feet",
@@ -5401,7 +5401,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "WHILE IF TARGET brittle -> EXEMPT STREAK"
+    "modifier": "ONMATERIAL IF TARGET mark>=2 -> APPLY mark 2"
   },
   {
     "slot": "feet",
@@ -5429,7 +5429,7 @@
     "class": "barbarian",
     "defenseMin": 13,
     "defenseMax": 17,
-    "modifier": "WHILE IF TAG ravager -> TAGAS status"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "slot": "feet",
@@ -5457,7 +5457,7 @@
     "class": "wizard",
     "defenseMin": 15,
     "defenseMax": 21,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD haste 3"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "feet",
@@ -5485,7 +5485,7 @@
     "class": "warrior",
     "defenseMin": 11,
     "defenseMax": 15,
-    "modifier": "ONCRITICAL IF TAG spellblade -> APPLY slow 2"
+    "modifier": "ONMATERIAL IF TARGET stagger>=2 -> APPLY stagger 2"
   },
   {
     "slot": "feet",
@@ -5513,7 +5513,7 @@
     "class": "rogue",
     "defenseMin": 2,
     "defenseMax": 2,
-    "modifier": "ONMISS -> COUNTAS ONCRITICAL"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5541,7 +5541,7 @@
     "class": "barbarian",
     "defenseMin": 8,
     "defenseMax": 12,
-    "modifier": "ONCRITICAL IF TAG ragecaller -> APPLY brittle 2"
+    "modifier": "ONMATERIAL EVERY 4 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5569,7 +5569,7 @@
     "class": "rogue",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "ONMATERIAL EVERY 5 -> ADD focus 3"
+    "modifier": "ONMATERIAL EVERY 5 -> NEXTROLL 18"
   },
   {
     "slot": "feet",
@@ -5597,7 +5597,7 @@
     "class": "wizard",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "WHILE -> RANK z-age1 1; WHILE -> RANK z-clarity 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY weaken 1; ONMATERIAL IF TARGET weaken>=3 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5625,7 +5625,7 @@
     "class": "rogue",
     "defenseMin": 14,
     "defenseMax": 18,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK r-cut 1"
+    "modifier": "ONMATERIAL ONCE -> RANK r-p5 1; ONMATERIAL EVERY 3 IF RANK:r-p5>=2 -> APPLY expose 1"
   },
   {
     "slot": "feet",
@@ -5653,7 +5653,7 @@
     "class": "rogue",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE IF TAG finisher -> TAGAS hexblade; ONCONNECT EVERY 2 IF TAG hexblade -> APPLY mark 1"
+    "modifier": "ONMATERIAL -> ADD focus 1; ONMATERIAL IF focus>=2 -> APPLY brittle 2"
   },
   {
     "slot": "feet",
@@ -5681,7 +5681,7 @@
     "class": "barbarian",
     "defenseMin": 17,
     "defenseMax": 23,
-    "modifier": "WHILE -> RANK b-trance 1; WHILE -> RANK b-blood 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY brittle 1; ONMATERIAL IF TARGET brittle>=3 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5709,7 +5709,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "ONSTATUSAPPLY:expose -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY expose 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   },
   {
     "slot": "feet",
@@ -5737,7 +5737,7 @@
     "class": "barbarian",
     "defenseMin": 10,
     "defenseMax": 14,
-    "modifier": "WHILE -> SETCOUNT 1; WHILE -> RANK b-age1 1"
+    "modifier": "ONMATERIAL ONCE -> RANK b-bruiser 1; ONMATERIAL EVERY 3 IF RANK:b-bruiser>=2 -> APPLY expose 1"
   },
   {
     "slot": "feet",
@@ -5765,7 +5765,7 @@
     "class": "rogue",
     "defenseMin": 3,
     "defenseMax": 3,
-    "modifier": "WHILE -> RANK r-draught 1; WHILE -> RANK r-insight 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY mark 1; ONMATERIAL IF TARGET mark>=3 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5793,7 +5793,7 @@
     "class": "barbarian",
     "defenseMin": 20,
     "defenseMax": 26,
-    "modifier": "WHILE IF TAG status -> TAGAS bludgeon; ONCONNECT EVERY 2 IF TAG bludgeon -> APPLY stagger 1"
+    "modifier": "ONMATERIAL -> ADD harden 1; ONMATERIAL IF harden>=2 -> APPLY stagger 2"
   },
   {
     "slot": "feet",
@@ -5821,7 +5821,7 @@
     "class": "warrior",
     "defenseMin": 12,
     "defenseMax": 16,
-    "modifier": "WHILE -> RANK w-hitagi 1; WHILE -> RANK w-march 1"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY rattle 1; ONMATERIAL IF TARGET rattle>=3 -> RETRIGGER next"
   },
   {
     "slot": "feet",
@@ -5849,6 +5849,6 @@
     "class": "warrior",
     "defenseMin": 13,
     "defenseMax": 17,
-    "modifier": "ONSTATUSAPPLY:stagger -> ADD fortify 1; ONMATERIAL IF fortify>=2 -> APPLY stagger 2"
+    "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1; ONMATERIAL IF TARGET bleed>=3 -> ADD haste 2"
   }
 ]

@@ -1,5 +1,16 @@
 [
   {
+    "action": "BRUTE SWING",
+    "description": "A plain hit.",
+    "tier": 1,
+    "rarity": "COMMON",
+    "numberOfHits": "1",
+    "damage": "160%",
+    "speed": "1.40",
+    "block": "100",
+    "tags": "startingweapon, mace, weapon_basic, required, class, barbarian, payoff"
+  },
+  {
     "action": "CRUSH",
     "description": "Stagger 1. Close: Stagger 3 instead.",
     "tier": 1,
@@ -8,7 +19,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "startingweapon, mace, weapon_basic, required, class, barbarian, payoff",
+    "tags": "startingweapon, mace, weapon_basic, class, barbarian, payoff",
     "rules": "-> APPLY stagger 1; IF SLOTSLEFT=0 -> APPLY stagger 2"
   },
   {
@@ -129,15 +140,15 @@
     "rules": "ONCOMBOEND -> RETRIGGER opener"
   },
   {
-    "action": "BRUTE SWING",
+    "action": "LONG CUT",
     "description": "A plain hit.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
-    "damage": "160%",
-    "speed": "1.40",
+    "damage": "150%",
+    "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, mace, weapon_basic, class, barbarian, payoff"
+    "tags": "startingweapon, sword, weapon_basic, required, class, warrior, payoff"
   },
   {
     "action": "STRIKE",
@@ -148,7 +159,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "180",
-    "tags": "startingweapon, sword, weapon_basic, required, class, warrior, payoff",
+    "tags": "startingweapon, sword, weapon_basic, class, warrior, payoff",
     "rules": "-> ADD harden 1; IF SLOTSLEFT=0 -> ADD harden 2"
   },
   {
@@ -269,15 +280,15 @@
     "rules": "ONCOMBO IF SLOT=1 -> RETRIGGER finisher; ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener"
   },
   {
-    "action": "LONG CUT",
+    "action": "GUT STAB",
     "description": "A plain hit.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
     "damage": "150%",
-    "speed": "1.30",
+    "speed": "1.20",
     "block": "100",
-    "tags": "startingweapon, sword, weapon_basic, class, warrior, payoff"
+    "tags": "startingweapon, dagger, weapon_basic, required, class, rogue, payoff"
   },
   {
     "action": "STAB",
@@ -288,7 +299,7 @@
     "damage": "50%",
     "speed": "0.70",
     "block": "100",
-    "tags": "startingweapon, dagger, weapon_basic, required, class, rogue, payoff",
+    "tags": "startingweapon, dagger, weapon_basic, class, rogue, payoff",
     "rules": "-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2"
   },
   {
@@ -409,15 +420,15 @@
     "rules": "-> APPLY bleed 1; ONKILL -> APPLY bleed 3 RANDOM"
   },
   {
-    "action": "GUT STAB",
+    "action": "ARCANE BLAST",
     "description": "A plain hit.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
     "damage": "150%",
-    "speed": "1.20",
+    "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, dagger, weapon_basic, class, rogue, payoff"
+    "tags": "startingweapon, wand, weapon_basic, required, class, wizard, payoff"
   },
   {
     "action": "BOLT",
@@ -428,7 +439,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "startingweapon, wand, weapon_basic, required, class, wizard, payoff",
+    "tags": "startingweapon, wand, weapon_basic, class, wizard, payoff",
     "rules": "-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2"
   },
   {
@@ -547,17 +558,6 @@
     "block": "100",
     "tags": "class, wizard, wand, setup, engine, sigil",
     "rules": "-> APPLY burn 1 ALL"
-  },
-  {
-    "action": "ARCANE BLAST",
-    "description": "A plain hit.",
-    "tier": 1,
-    "rarity": "COMMON",
-    "numberOfHits": "1",
-    "damage": "150%",
-    "speed": "1.30",
-    "block": "100",
-    "tags": "startingweapon, wand, weapon_basic, class, wizard, payoff"
   },
   {
     "action": "IRONHIDE",

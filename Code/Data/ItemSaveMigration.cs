@@ -92,10 +92,12 @@ namespace RPGGame
         /// </summary>
         public static void RefreshCatalogModifier(Item item)
         {
-            if (item == null || string.IsNullOrWhiteSpace(item.ImplicitRule))
+            if (item == null)
                 return;
             var template = RPGGame.Data.ItemGeneration.BaseModifierRoller.CatalogModifierFor(item.BaseName);
-            if (string.IsNullOrWhiteSpace(template) || RuleShape(template) == RuleShape(item.ImplicitRule))
+            // A piece saved with no modifier (Commons before 2026-11-30) gets its base's one.
+            if (string.IsNullOrWhiteSpace(template)
+                || (!string.IsNullOrWhiteSpace(item.ImplicitRule) && RuleShape(template) == RuleShape(item.ImplicitRule)))
                 return;
             if (RPGGame.Data.ItemGeneration.BaseModifierRoller.FromCatalog(template, new Random(Seed(item))) is { } fromCatalog)
                 item.ImplicitRule = fromCatalog.Rule;

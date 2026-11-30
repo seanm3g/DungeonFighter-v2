@@ -451,13 +451,11 @@ MODIFIER_STATUSES = {"barbarian": ["bleed", "burn"], "warrior": ["bleed"], "rogu
                      "wizard": ["burn", "acid"]}
 # Synergy pass (2026-11-16, Documentation/SYNERGY_PASS_2026-11-16.md): bases from tier 2 up name a tag (class, hybrid or
 # theme tag, so one base pulls toward a family of actions instead of one action), then change what those actions do.
-# Foe statuses a class's bases apply, self resources they grant, and the material stores they mint:
+# Foe statuses a class's bases apply and self resources they grant:
 MODIFIER_FOE_STATUS = {"barbarian": ["stagger", "brittle", "expose"], "warrior": ["stagger", "rattle", "slow"],
                        "rogue": ["brittle", "mark", "expose"], "wizard": ["rattle", "weaken", "brittle"]}
 MODIFIER_SELF_STATUS = {"barbarian": ["harden", "haste"], "warrior": ["haste", "fortify"],
                         "rogue": ["haste", "focus"], "wizard": ["focus", "haste"]}
-MODIFIER_MINTS = {"barbarian": ["RAGE", "CRISIS", "TRIUMPH"], "warrior": ["BEAT", "DRAG", "STREAK"],
-                  "rogue": ["GRAZE", "SWING", "TROPHY"], "wizard": ["CHAIN", "LENS", "CONTACT"]}
 # Shapes per tier, dealt round-robin across the bases of one class x tier cell. A tuple is (kind, stat, lo, hi[, second]).
 MODIFIER_SHAPES = {
     # User 2026-11-17: a base modifier changes or enhances another system (an action, a tag, a status, a store, a class
@@ -465,23 +463,15 @@ MODIFIER_SHAPES = {
     # percent left is POTENCY, which strengthens a status rather than the hero. Tier 1 touches one action or the class,
     # tier 2 a tag or a status chain, tier 3 the skill tree / set / store systems, tier 4 bends a rule (combo, events,
     # tags), tier 5 is a pair whose halves feed each other.
-    1: [("action-apply",), ("action-tagas",), ("class-dot",), ("potency",), ("action-mint",)],
-    2: [("tag-apply",), ("tag-add",), ("status-chain",), ("class-tagas",)],
-    3: [("rank",), ("setcount",), ("tag-mint",), ("cash-apply",)],
-    4: [("exempt",), ("countas",), ("full-add",), ("tag-tagas",), ("crit-apply",)],
-    5: [("tagas-apply",), ("rank-pair",), ("chain-mint",), ("setcount-rank",)],
+    # User 2026-11-30: every base modifier is a trigger whose WHEN is the piece's material (ONMATERIAL: Bone = take a
+    # hit, Glass = crit, Willow = combo, ...), so no WHILE passives and no swing-card conditions (ACTION / TAG / CLASS
+    # read the swinging card, which a take-hit or combo event may not have).
+    1: [("foe-apply",), ("self-add",), ("dot-apply",), ("class-dot",)],
+    2: [("status-chain",), ("store-gate",), ("step-add",), ("apply-then-add",)],
+    3: [("rank",), ("amplify-sets",), ("spend-apply",), ("dot-chain",)],
+    4: [("retrigger",), ("nextroll",), ("full-add",), ("status-grow",)],
+    5: [("own-feeds-foe",), ("foe-feeds-retrigger",), ("dot-feeds-own",), ("rank-feeds-foe",)],
 }
-# Event aliases a class's tier-4 bases can grant (COUNTAS: the first event also counts as the second for triggers).
-MODIFIER_COUNTAS = {"barbarian": [("ONTAKEHIT", "ONCOMBO")], "warrior": [("ONMISS", "ONCONSECUTIVEATTACK")],
-                    "rogue": [("ONMISS", "ONCRITICAL")], "wizard": [("ONCOMBOEND", "ONCOMBO")]}
-# Combo / streak exemptions (EXEMPT): what is protected and when.
-MODIFIER_EXEMPT = {"barbarian": [("COMBO", "HP<50"), ("STREAK", "TARGET stagger")],
-                   "warrior": [("STREAK", "STEP>=3"), ("COMBO", "TARGET rattle")],
-                   "rogue": [("COMBO", "TARGET mark"), ("STREAK", "TARGET brittle")],
-                   "wizard": [("COMBO", "STEP>=3"), ("STREAK", "focus>=1")]}
-BASIC_ACTION_TAGS = {"startingweapon", "weapon_basic", "required", "unique", "enemy"}
-CLASS_WEAPON_TAG = {"barbarian": "mace", "warrior": "sword", "rogue": "dagger", "wizard": "wand"}
-
 
 SUBJECT_NAMES = {"verb": "Verbal", "status": "Affliction", "store": "Hoarder", "swift": "Swift", "action": "Action"}
 
@@ -495,23 +485,19 @@ class ModifierAssigner:
     """Deals each base a fixed modifier; deterministic for a given catalog + Actions.json."""
 
     def __init__(self, gd):
-        actions = load(gd, "Actions.json")
-        self.actions = {}
-        for c in CLASSES:
-            names = []
-            for a in actions:
-                tags = {t.strip().lower() for t in (a.get("tags") or "").split(",") if t.strip()}
-                if tags & BASIC_ACTION_TAGS or a.get("materialScale") or not a.get("action"):
-                    continue
-                if tags & {c, CLASS_WEAPON_TAG[c]}:
-                    names.append(a["action"].strip())
-            self.actions[c] = sorted(set(names))
-        mods = load(gd, "BaseModifiers.json")
-        self.tags = {c: list(mods.get("tags", {}).get(c) or mods.get("tags", {}).get("*") or ["verb"]) for c in CLASSES}
         self.cursor = Counter()
         self.by_name = {}
         # Class skill nodes a RANK modifier can deepen: ranked rule nodes (their amounts scale by rank), per class tree.
-        trees = load(gd, "SkillTrees.json")["trees"]
+        # The active card set's trees when one is set (GeneralSettings "cardSet"), so RANK names a node that exists.
+        trees_path = os.path.join(gd, "SkillTrees.json")
+        settings_path = os.path.join(gd, "GeneralSettings.json")
+        set_id = os.environ.get("DF_CARD_SET")
+        if not set_id and os.path.exists(settings_path):
+            set_id = ((load(gd, "GeneralSettings.json") or {}).get("gameSettings") or {}).get("cardSet")
+        if set_id and os.path.exists(os.path.join(gd, "CardSets", set_id, "SkillTrees.json")):
+            trees_path = os.path.join(gd, "CardSets", set_id, "SkillTrees.json")
+        with open(trees_path, encoding="utf-8-sig") as f:
+            trees = json.load(f)["trees"]
         self.nodes = {}
         for c in CLASSES:
             tree = next((t for t in trees if t["classKey"].lower() == c), {"nodes": []})
@@ -534,18 +520,9 @@ class ModifierAssigner:
                 ctx[key] = self._next((key, cls), options)
             return ctx[key]
 
-        tag = lambda: pick("tag", self.tags[cls])
         foe = lambda: pick("foe", MODIFIER_FOE_STATUS[cls])
         own = lambda: pick("own", MODIFIER_SELF_STATUS[cls])
         dot = lambda: pick("status", MODIFIER_STATUSES[cls])
-        store = lambda: pick("mint", MODIFIER_MINTS[cls])
-        action = lambda: pick("action", self.actions[cls] or ["Strike"])
-        act = lambda: action().replace(" ", "_")
-
-        def other_tag(avoid=None):
-            # A different tag than the one the rule reads (and never the class itself): aliases cross families.
-            skip = {avoid or tag(), cls}
-            return pick("tag2", [x for x in self.tags[cls] if x not in skip] or [x for x in self.tags[cls] if x != cls])
 
         def node():
             used = ctx.setdefault("nodes", [])
@@ -554,59 +531,54 @@ class ModifierAssigner:
             used.append(picked[0])
             return picked
 
-        if kind == "action-apply":
-            return f"ONCONNECT EVERY 2 IF ACTION {act()} -> APPLY {foe()} 1", title(action())
-        if kind == "action-tagas":
-            return f"WHILE IF ACTION {act()} -> TAGAS {other_tag(cls)}", title(action())
-        # Material triggers (2026-11-29): material currencies are off; these shapes fire on the piece's material event
-        # (ONMATERIAL: Bone = take a hit, Glass = crit, ...) instead of minting a currency.
-        if kind == "action-mint":
-            return f"ONMATERIAL EVERY 2 -> ADD {own()} 1", title(own())
+        M = "ONMATERIAL"
+        # Tier 1: one status or resource.
+        if kind == "foe-apply":
+            return f"{M} EVERY 2 -> APPLY {foe()} 1", title(foe())
+        if kind == "self-add":
+            return f"{M} EVERY 2 -> ADD {own()} 1", title(own())
+        if kind == "dot-apply":
+            return f"{M} EVERY 2 -> APPLY {dot()} 1", title(dot())
         if kind == "class-dot":
-            return f"ONCONNECT EVERY 3 IF CLASS {cls} -> APPLY {dot()} 1", title(dot())
-        if kind == "potency":
-            return f"WHILE -> POTENCY {dot()} {{10-20}}%", title(dot())
-        if kind == "tag-apply":
-            return f"ONCONNECT EVERY 2 IF TAG {tag()} -> APPLY {foe()} 1", title(foe())
-        if kind == "tag-add":
-            return f"ONCOMBO EVERY 2 IF TAG {tag()} -> ADD {own()} 1", title(own())
+            return f"{M} EVERY 3 IF {cls.upper()}>=1 -> APPLY {dot()} 1", title(dot())
+        # Tier 2: a condition on a status, a store or the combo.
         if kind == "status-chain":
-            return f"ONSTATUSAPPLY:{dot()} EVERY 2 -> APPLY {foe()} 1", title(foe())
-        if kind == "class-tagas":
-            return f"WHILE IF CLASS {cls} -> TAGAS {other_tag(cls)}", title(other_tag(cls))
+            return f"{M} IF TARGET {dot()} -> APPLY {foe()} 1", title(foe())
+        if kind == "store-gate":
+            return f"{M} IF {own()}>=2 -> APPLY {foe()} 1", title(foe())
+        if kind == "step-add":
+            return f"{M} EVERY 2 IF STEP>=2 -> ADD {own()} 1", title(own())
+        if kind == "apply-then-add":
+            return f"{M} EVERY 3 -> APPLY {foe()} 1 THEN ADD {own()} 1", title(foe())
+        # Tier 3: the skill tree, sets and stores.
         if kind == "rank":
             nid, name = node()
-            return f"WHILE -> RANK {nid} 1", name
-        if kind == "setcount":
-            return "WHILE -> SETCOUNT 1", "Paired"
-        if kind == "tag-mint":
-            return f"ONMATERIAL EVERY 2 -> APPLY {foe()} 1", title(foe())
-        if kind == "cash-apply":
-            return f"ONMATERIAL EVERY 3 -> APPLY {foe()} 1 THEN ADD {own()} 1", title(foe())
-        if kind == "exempt":
-            what, cond = self._next(("exempt", cls), MODIFIER_EXEMPT[cls])
-            return f"WHILE IF {cond} -> EXEMPT {what}", "Unbroken" if what == "COMBO" else "Steady"
-        if kind == "countas":
-            src, dst = self._next(("countas", cls), MODIFIER_COUNTAS[cls])
-            return f"{src} -> COUNTAS {dst}", "Echo"
+            return f"{M} ONCE -> RANK {nid} 1", name
+        if kind == "amplify-sets":
+            return f"{M} ONCE -> AMPLIFY SETS 25%", "Paired"
+        if kind == "spend-apply":
+            return f"{M} IF {own()}>=3 -> SPEND {own()} 3 THEN APPLY {foe()} 2", title(foe())
+        if kind == "dot-chain":
+            return f"{M} EVERY 2 IF TARGET {foe()} -> APPLY {dot()} 2", title(dot())
+        # Tier 4: bends a rule (replays, dice, big grants).
+        if kind == "retrigger":
+            return f"{M} EVERY 4 -> RETRIGGER next", "Echo"
+        if kind == "nextroll":
+            return f"{M} EVERY 5 -> NEXTROLL 18", "Loaded"
         if kind == "full-add":
-            return f"ONMATERIAL EVERY 5 -> ADD {own()} 3", title(own())
-        if kind == "tag-tagas":
-            return f"WHILE IF TAG {tag()} -> TAGAS {other_tag()}", title(tag())
-        if kind == "crit-apply":
-            return f"ONCRITICAL IF TAG {tag()} -> APPLY {foe()} 2", title(foe())
-        if kind == "tagas-apply":
-            return (f"WHILE IF TAG {tag()} -> TAGAS {other_tag()}; "
-                    f"ONCONNECT EVERY 2 IF TAG {other_tag()} -> APPLY {foe()} 1"), title(other_tag())
-        if kind == "rank-pair":
-            (a, name), (b, _) = node(), node()
-            return f"WHILE -> RANK {a} 1; WHILE -> RANK {b} 1", name
-        if kind == "chain-mint":
-            return (f"ONSTATUSAPPLY:{foe()} -> ADD {own()} 1; "
-                    f"ONMATERIAL IF {own()}>=2 -> APPLY {foe()} 2"), title(foe())
-        if kind == "setcount-rank":
+            return f"{M} EVERY 5 -> ADD {own()} 3", title(own())
+        if kind == "status-grow":
+            return f"{M} IF TARGET {foe()}>=2 -> APPLY {foe()} 2", title(foe())
+        # Tier 5: two lines on the material event, the first feeding the second (gains resolve first).
+        if kind == "own-feeds-foe":
+            return f"{M} -> ADD {own()} 1; {M} IF {own()}>=2 -> APPLY {foe()} 2", title(foe())
+        if kind == "foe-feeds-retrigger":
+            return f"{M} EVERY 2 -> APPLY {foe()} 1; {M} IF TARGET {foe()}>=3 -> RETRIGGER next", title(foe())
+        if kind == "dot-feeds-own":
+            return f"{M} EVERY 2 -> APPLY {dot()} 1; {M} IF TARGET {dot()}>=3 -> ADD {own()} 2", title(dot())
+        if kind == "rank-feeds-foe":
             nid, name = node()
-            return f"WHILE -> SETCOUNT 1; WHILE -> RANK {nid} 1", name
+            return f"{M} ONCE -> RANK {nid} 1; {M} EVERY 3 IF RANK:{nid}>=2 -> APPLY {foe()} 1", name
         raise ValueError(kind)
 
     def assign(self, row, cls):

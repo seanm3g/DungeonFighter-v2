@@ -87,14 +87,16 @@ def build_cards():
     for cls, (weapon, _) in CLASSES.items():
         d = load(os.path.join(DRAFT, f"{cls}.json"))
         cs = [e for e in d if e["category"] == "card"]
+        # The plain hit is the L1 card (the weapon's required basic); the class starter unlocks with slot 2 (user 2026-11-30).
+        name, dmg, speed = PLAIN[cls]
+        cards.append(plain_row(name, dmg, speed, 1, "100",
+                               ["startingweapon", weapon, "weapon_basic", "required", "class", cls, "payoff"]))
         for i, c in enumerate(cs):
-            if i == 0:  # the starter
-                tags = ["startingweapon", weapon, "weapon_basic", "required", "class", cls, "payoff"]
+            if i == 0:  # the class starter
+                tags = ["startingweapon", weapon, "weapon_basic", "class", cls, "payoff"]
             else:
                 tags = ["class", cls, weapon] + role_tags(c["role"]) + [c["archetype"]]
             cards.append(card_row(c, tags))
-        name, dmg, speed = PLAIN[cls]
-        cards.append(plain_row(name, dmg, speed, 1, "100", ["startingweapon", weapon, "weapon_basic", "class", cls, "payoff"]))
     for e in load(os.path.join(DRAFT, "hybrids.json")):
         if e["category"] == "card":
             title, a, b, _ = HYBRIDS[e["archetype"]]
