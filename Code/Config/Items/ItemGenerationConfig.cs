@@ -68,6 +68,12 @@ namespace RPGGame
         /// </summary>
         public bool CommonsArePlain { get; set; } = true;
 
+        /// <summary>
+        /// Chance a Common rolls no lines at all: just its material and base (user 2026-11-30). The rest roll the
+        /// rarity's usual line count (RarityTable MinLines / MaxLines / Explode).
+        /// </summary>
+        public double BareCommonChance { get; set; } = 0.5;
+
         /// <summary>Action lines every item gets before the weighted lines (they count toward the rarity's line count).</summary>
         public int GuaranteedActionLines { get; set; } = 1;
 
@@ -163,6 +169,7 @@ namespace RPGGame
             if (SuffixKinds == null || SuffixKinds.Count == 0)
                 SuffixKinds = DefaultSuffixKinds();
             PoeticSuffixChance = Math.Clamp(PoeticSuffixChance, 0, 1);
+            BareCommonChance = Math.Clamp(BareCommonChance, 0, 1);
             ItemLevelRollUp ??= new RollUpRule(0.10, 0.5, 5);
             RarityRollUp ??= new RollUpRule(0.02, 1.0, 5);
             WeaponSpeedPerTier = Math.Clamp(WeaponSpeedPerTier, 0, 0.2);

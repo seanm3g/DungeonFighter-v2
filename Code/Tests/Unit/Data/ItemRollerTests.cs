@@ -137,7 +137,9 @@ namespace RPGGame.Tests.Unit.Data
                     bool hasAction = spec.Lines.Any(l => l.Pool == ModPools.Action);
                     // Rebuild 2.1 (D5.6): actions start at Uncommon; a Common has none.
                     bool common = string.Equals(rarity.Name, "Common", StringComparison.OrdinalIgnoreCase);
-                    if (lines < rarity.MinLines || lines > cap || hasAction == common)
+                    // A bare Common (BareCommonChance, 2026-11-30) has no lines at all.
+                    bool bare = common && lines == 0;
+                    if ((!bare && lines < rarity.MinLines) || lines > cap || hasAction == common)
                     {
                         ok = false;
                         detail = $"{item.Name}: {lines} lines, min {rarity.MinLines}, cap {cap}, action {hasAction}";
@@ -447,9 +449,18 @@ namespace RPGGame.Tests.Unit.Data
         {
             var counts = Roll(new ItemRollRequest { ItemLevel = 30, Rarity = "Common", AllowRollUps = false }, 400)
                 .Select(x => x.Spec.Lines.Count - Math.Max(0, x.Item.MinGeneratedActionBonuses - 1)).ToList();
-            TestBase.AssertTrue(counts.All(c => c is 1 or 2) && counts.Contains(1) && counts.Contains(2),
-                $"Commons roll 1 or 2 lines, both happen ({counts.Count(c => c == 1)} x1, {counts.Count(c => c == 2)} x2)",
+            int bare = counts.Count(c => c == 0);
+            TestBase.AssertTrue(counts.All(c => c is 0 or 1 or 2) && counts.Contains(1) && counts.Contains(2),
+                $"Commons roll 0, 1 or 2 lines ({bare} x0, {counts.Count(c => c == 1)} x1, {counts.Count(c => c == 2)} x2)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
+            // User 2026-11-30: half of Commons are just a material and base, no prefix or suffix.
+            double share = bare / (double)Math.Max(1, counts.Count);
+            TestBase.AssertTrue(share > 0.4 && share < 0.6, $"about half of Commons are bare ({share:P0})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var bareItem = Roll(new ItemRollRequest { ItemLevel = 30, Rarity = "Common", AllowRollUps = false }, 400)
+                .FirstOrDefault(x => x.Spec.Lines.Count == 0).Item;
+            TestBase.AssertTrue(bareItem != null && !string.IsNullOrEmpty(bareItem.Material) && bareItem.StatBonuses.Count == 0,
+                $"a bare Common keeps its material, no suffix ({bareItem?.Name})", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         /// <summary>

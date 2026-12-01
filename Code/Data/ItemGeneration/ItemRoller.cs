@@ -551,6 +551,10 @@ namespace RPGGame.Data.ItemGeneration
             /// <summary>The rarity's <c>MinLines</c>, plus exploding extras up to <c>MaxLines</c>.</summary>
             private int PlanLineCount(RarityData rarity)
             {
+                // A bare Common: material and base only, no prefix or suffix (own stream, so other stages don't shift).
+                if (string.Equals(rarity.Name, "Common", StringComparison.OrdinalIgnoreCase)
+                    && For("bare").NextDouble() < Cfg.BareCommonChance)
+                    return 0;
                 int total = Math.Max(0, rarity.MinLines);
                 var rng = For("explode");
                 int maxLines = Math.Max(total, rarity.MaxLines);
