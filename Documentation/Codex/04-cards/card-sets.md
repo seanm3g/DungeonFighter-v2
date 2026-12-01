@@ -2,121 +2,133 @@
 
 # Card sets
 
-A card set is a folder of content that swaps the game's card catalog (and optionally its skill trees, gear lines and
-enemy / room / dungeon lines) without touching the base files. It lets a redesign live beside the shipped content, be
-played, linted and simulated, and be compared against the base with the same tools. Old card names keep resolving through
-an alias table, so saves, starter tables, enemy kits, skill nodes and material converts still find a card.
+A card set is a content overlay: a named bundle of data that swaps the card catalog (and optionally the skill trees) and
+adds gear lines and enemy / room / dungeon lines on top of the base data. It lets a redesign live beside the shipped
+content and be played, validated and simulated against it. Old card names keep resolving through an alias table, so
+saves, starter tables, enemy kits, skill nodes and material converts still find a card.
 
-**Zoom out:** [Cards](README.md) · **Zoom in:** [CARD_REDESIGN_2026-11-27.md](../../CARD_REDESIGN_2026-11-27.md), [GROUND_UP_CONTENT_2026-11-29.md](../../GROUND_UP_CONTENT_2026-11-29.md), [RULE_WIRING.md §1](../../RULE_WIRING.md) · **Related:** [card-data-model.md](card-data-model.md), [card-text-and-tooltips.md](card-text-and-tooltips.md), [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md), [../09-data-and-config/content-pipeline.md](../09-data-and-config/content-pipeline.md), [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)
+**Zoom out:** [Cards](README.md) · **Related:** [card-data-model.md](card-data-model.md), [card-text-and-tooltips.md](card-text-and-tooltips.md), [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md), [../09-data-and-config/content-pipeline.md](../09-data-and-config/content-pipeline.md), [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)
 
 ## Design intent
 
-- **Content experiments without forks** (2026-11-27). A set is selected at runtime; the base catalog stays as it is, so
-  sims can run both side by side.
-- **Nothing breaks when a card is retired.** Every retired card name maps to the nearest card in the set
-  (`ActionAliases.json`), so old saves and data that name cards load.
-- **The catalog is replaced; the world is added to.** A set's Actions.json and SkillTrees.json replace the base ones; its
-  gear lines, enemy prefixes, room affixes and dungeon lines are added to the base rows.
+- **Content experiments without forks** (2026-11-27). A set is chosen at run start; the base data stays as it is, so sims
+  can run both side by side.
+- **Nothing breaks when a card is retired.** Every retired card name maps to the nearest card in the set.
+- **The catalog is replaced; the world is added to.** A set's Actions and SkillTrees replace the base ones; its gear
+  lines, enemy prefixes, room affixes and dungeon lines are added to the base rows.
 - **Archetypes first** (2026-11-29). The ground-up set is built from 12 archetypes, three per class, each a material branch
-  with a heartbeat event; trees scale an archetype, general cards accent it
-  ([RULE_TAXONOMY_2026-11-29.md](../../RULE_TAXONOMY_2026-11-29.md)).
+  with a heartbeat event; class trees scale an archetype, general cards accent it.
 
 ## How it works
 
 ### Choosing a set
 
-`CardSet.ActiveId` = env `DF_CARD_SET`, else `GameSettings.CardSet` (`cardSet` in GeneralSettings.json); empty or
-`default` = no set. A named set whose folder is missing logs a warning and the base catalog loads.
+The run's set comes from the `DF_CARD_SET` environment value, else the local `cardSet` setting; empty or `default` means
+the base data. A named set that does not exist falls back to the base data with a warning. Which set a machine plays by
+default is a local setting.
+
+### What a set may carry, and how each file merges
+
+| Set file | Merge | Effect |
+|---|---|---|
+| Actions | replace | the whole card catalog |
+| ActionAliases | add | retired name → set card, on top of the built-in renames |
+| SkillTrees | replace | the skill trees and their node lines |
+| Modifications | append | item-line templates |
+| ItemMods | append if new | a family joins only if no base family has its name; families may carry a `materials` filter |
+| EnemyPrefixes | add / replace by name | a same-named prefix replaces the base row |
+| RoomAffixes | add / append by name | a same-named affix appends its `enemyRules` / `heroRules` (`a; b`) |
+| EnemyAffixes (`dungeons`) | append by theme | each row appends its `heroRules` to the base dungeon theme, or adds the theme |
+| rules-bot | replace | the sim bot's card lists (and skill order, when given) |
 
 ```mermaid
 flowchart LR
-    ENV["DF_CARD_SET<br/>or cardSet setting"] --> ID["CardSet.ActiveId"]
-    ID --> DIR["GameData/CardSets/id/"]
-    DIR -->|"replaces"| A["Actions.json"]
-    DIR -->|"replaces"| T["SkillTrees.json"]
-    DIR -->|"aliases"| AL["ActionAliases.json"]
-    DIR -->|"adds"| M["Modifications.json<br/>ItemMods.json"]
-    DIR -->|"adds / merges"| W["EnemyPrefixes.json<br/>RoomAffixes.json<br/>EnemyAffixes.json"]
-    DIR -->|"bot"| B["rules-bot.json"]
+    SEL["Set id<br/>env or local setting"] --> SET["Set data"]
+    BASE["Base data"] --> MERGE["Merge per file"]
+    SET --> MERGE
+    MERGE -->|"replaced"| CARDS["Card catalog,<br/>skill trees"]
+    MERGE -->|"appended"| LINES["Item-line templates<br/>and families"]
+    MERGE -->|"added / joined"| WORLD["Enemy prefixes,<br/>room affixes, dungeon lines"]
+    MERGE -->|"aliases"| NAMES["Name lookup"]
 ```
 
-### What each file does
+### Shipped sets
 
-| File | Effect while the set is active | Read by |
-|---|---|---|
-| `Actions.json` | replaces the card catalog | `ActionLoader` (`CardSet.ActionsPath`) |
-| `ActionAliases.json` | retired name → set card, on top of the built-in aliases | `ActionLoader.RegisterActionNameAliases` |
-| `SkillTrees.json` | replaces the skill trees | `SkillTreesConfig.TryLoadFromGameDataFile` |
-| `Modifications.json` | appends item line templates | `LootDataCache` |
-| `ItemMods.json` | appends families whose name is free | `ItemModTable` |
-| `EnemyPrefixes.json` | adds prefixes; a same-named row replaces the base one | `EnemyPrefixLoader` |
-| `RoomAffixes.json` | adds room affixes; a same-named one appends its `enemyRules` / `heroRules` | `AffixDataLoader` |
-| `EnemyAffixes.json` | each `dungeons` row appends its `heroRules` to the base theme (or adds the theme) | `AffixDataLoader` |
-| `rules-bot.json` | the sim bot's card lists (and skill order, when given) | `PlaythroughRulesPolicy` |
+| Set | Contents |
+|---|---|
+| (base) | 221 cards, the base skill trees, item lines and world data |
+| `redesign-2026-11-27` | 37 redesigned cards + 5 enemy-only cards (42 rows), 198 aliases, item reaction lines, bot card lists |
+| `groundup-2026-11-29` | 84 hero cards (12 per class, 12 hybrid, 24 general) + 5 enemy-only (89 rows), 198 aliases, 10 skill trees (4 class trees of 33 nodes, 6 hybrid trees of 9; 186 nodes), gear-line families with `materials` filters, 30 enemy counters as prefixes, 3 room lines, 3 dungeon lines on 12 themes, bot card lists |
 
-Rules lines join with `CardSet.JoinRules` (`a; b`).
-
-### Sets in the repo
-
-| Set | Built by | Contents |
-|---|---|---|
-| `redesign-2026-11-27` | `Scripts/build-card-set.py` | 37 cards from CARD_REDESIGN_2026-11-27.md + 5 enemy-only cards (42 rows), 198 aliases, item reaction lines, bot lists |
-| `groundup-2026-11-29` | `Scripts/build-groundup-set.py` from `Documentation/groundup/*.json` | 84 hero cards (12 per class, 12 hybrid, 24 general) + 5 enemy-only (89 rows), 198 aliases, 10 trees (4 class trees of 29 nodes, 6 hybrid trees), gear-line families with `materials` filters, enemy counters as prefixes, room lines, dungeon lines |
+The redesign set gives each role a body: setup 70% damage / 0.70 speed, sequence 60% / 0.70, payoff 130% / 1.40. Both
+sets keep the same five enemy-only cards (swarm and jam cards).
 
 The ground-up set uses most of the rule language (ONMATERIAL, state events, tallies, FOE reads, MUTE, THEN, rooms and
-dungeons) and is not balanced: RULE_WIRING records L13 clear 27–55% by class against about 50% on the base set. RULELINT
-reports 0 errors and 0 warnings on it.
+dungeons). It validates clean (0 errors, 0 warnings) and is not balanced: dungeon clear at L13 is 27–55% by class against
+about 50% on the base data.
 
-### Build scripts
+### The ground-up template
 
-| Script | Does |
+| Part | Per class |
 |---|---|
-| `Scripts/build-card-set.py` | writes the redesign set (cards as tuples: name, owner, role, tier, rules, body, description); role bodies: setup 70% / 0.70, sequence 60% / 0.70, payoff 130% / 1.40; also defines the enemy-only cards both sets keep |
-| `Scripts/build-groundup-set.py` | writes the ground-up set: cards, aliases (each old name to its nearest new card), trees, gear lines, bot lists, enemy / room / dungeon rows; warns when a description lacks a value from its rules (`missing_numbers`) |
-| `Scripts/groundup-gen-*.py` | generate the ground-up drafts and the design doc |
-| `Scripts/convert-card-rules.py` | one-time move of card effect columns into `rules` (2026-11-24) |
-| `Scripts/rules-bot-mine.py ... --actions-only --out GameData/CardSets/<id>/rules-bot.json` | mines a set's bot card lists from smart-bot shards |
+| Starting kit | one plain hit (BRUTE SWING 160% / 1.40, LONG CUT 150% / 1.30, GUT STAB 150% / 1.20, ARCANE BLAST 150% / 1.30) plus starter cards |
+| Class cards | 12, spread over the three archetypes |
+| Class tree | 33 nodes: Core, three material branches, Rite |
+| Gear | 5 lines per material, firing on ONMATERIAL |
+| Enemy counters | 2 per archetype |
 
-Drafts are checked before a build with `DF.exe RULECHECK Documentation/groundup/<file>.json`
-([../03-rules/rule-tooling.md](../03-rules/rule-tooling.md)).
+The archetypes and their heartbeat events:
 
-## Architecture
-
-| File / class | Role |
+| Class | Archetypes (material: event) |
 |---|---|
-| `Code/Data/CardSet.cs` | `ActiveId`, `ActionsPath`, `FilePath(name)`, `Overlay<T>(name)`, `Aliases`, `JoinRules` |
-| `Code/Game/GameSettings.cs` | `CardSet` setting |
-| `Code/Data/ActionLoader.cs` | loads the set's catalog, merges aliases, drops aliases whose both ends are missing |
-| `Code/Config/SkillTreesConfig.cs`, `Code/Data/LootDataCache.cs`, `Code/Data/ItemGeneration/ItemModTable.cs`, `Code/Data/EnemyPrefixLoader.cs`, `Code/Data/AffixDataLoader.cs` | the overlay readers |
-| `Code/Game/Tuning/PlaythroughRulesPolicy.cs` | the set's `rules-bot.json` |
-| `Code/Combat/Rules/RuleLint.cs` | lints the set's copies too |
+| Barbarian | Wrath (Bone: ONTAKEHIT), Executioner (Iron: ONHEALTHTHRESHOLD), Victor (Steel: ONCOMBOEND) |
+| Warrior | Cadence (Bronze: ONTURN), Bulwark (Gold: ONSLOW), Flow (Mithril: ONCONSECUTIVEATTACK) |
+| Rogue | Precision (Glass: ONCRITICAL), Shade (Shadow: ONATTACK), Bounty (Obsidian: ONKILL) |
+| Wizard | Weave (Willow: ONCOMBO), Lens (Silver: ONFOCUS), Sigil (Crystal: ONCONNECT) |
 
-**Extension point: a new set.** Write a folder under `GameData/CardSets/<id>/` with at least `Actions.json` and
-`ActionAliases.json` (every card name in the base catalog should map to a set card), add the optional files, then run
-`DF_CARD_SET=<id> DF.exe RULELINT` and `DF.exe CARDSNAP`. A loader that should read the set needs a
-`CardSet.FilePath` / `Overlay` call.
+Hybrids (Warbrute, Ravager, Ragecaller, Duelist, Spellblade, Hexblade) each join one archetype of each parent class.
+
+### Authoring a set
+
+Sets are generated from content drafts (one entry per card, node, gear line, counter, room or dungeon line, each with its
+owner and rule line). Drafts are validated with RULECHECK before a set is built, and the built set with RULELINT under that
+set ([../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md#design-intent)). The build warns when a card's
+description lacks a value from its rules ([card-text-and-tooltips.md](card-text-and-tooltips.md)).
+
+## System flow
+
+| State | Lifetime |
+|---|---|
+| Active set id | per run (read at load) |
+| Merged catalog, trees, item lines, world rows | per run; reloaded with the data |
+
+Reads: the set id, the base data, the set's files. Writes: the merged data every content system loads. Raises no events.
+Base-content checks that name base cards and nodes do not apply under a set.
+
+```mermaid
+flowchart LR
+    ID["Set id"] --> LOAD["Content load"]
+    LOAD --> CAT["Card catalog"]
+    LOAD --> TREES["Skill trees"]
+    LOAD --> ITEMS["Item lines"]
+    LOAD --> WORLD["Enemies, rooms, dungeons"]
+    LOAD --> BOT["Sim bot card lists"]
+```
 
 ## Data and knobs
 
-- `DF_CARD_SET` (env) / `cardSet` (GeneralSettings.json, gitignored, per machine).
-- `GameData/CardSets/<id>/` as above. Base-content unit tests check base card and node names, so they do not apply to a
-  set (RULE_WIRING §12).
+- `DF_CARD_SET` (environment), `cardSet` (local settings).
+- Set files: Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyPrefixes, RoomAffixes, EnemyAffixes,
+  rules-bot (all optional except Actions and ActionAliases).
 
 ## Connections
 
-- The catalog it replaces: [card-data-model.md](card-data-model.md).
-- Trees it can replace: [../05-heroes/skill-trees.md](../05-heroes/skill-trees.md); gear lines it adds:
-  [../06-items/base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md); enemy / room / dungeon lines:
-  [../07-world/enemy-affixes-and-prefixes.md](../07-world/enemy-affixes-and-prefixes.md),
+- The catalog a set replaces: [card-data-model.md](card-data-model.md).
+- Trees: [../05-heroes/skill-trees.md](../05-heroes/skill-trees.md); gear lines:
+  [../06-items/base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md); materials:
+  [../06-items/materials-and-sets.md](../06-items/materials-and-sets.md).
+- Enemy, room and dungeon lines: [../07-world/enemy-affixes-and-prefixes.md](../07-world/enemy-affixes-and-prefixes.md),
   [../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md).
-- Sims and bots on a set: [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md).
-
-## Loose ends
-
-- The local `GameData/GeneralSettings.json` has `"cardSet": "groundup-2026-11-29"`, so the game on this machine runs the
-  unbalanced ground-up set by default. The file is gitignored; other checkouts run the base catalog.
-- `Scripts/build-groundup-set.py`'s docstring says enemy counters and room / dungeon lines "are not written here"; its
-  `build_world` does write `EnemyPrefixes.json`, `RoomAffixes.json` and `EnemyAffixes.json`.
-- `CardSet`'s class summary lists only Actions.json and ActionAliases.json; sets also carry trees, gear lines, world rows
-  and bot lists.
-- CLAUDE.md names only the redesign set as built; the ground-up set is the newer one.
+- Content data and settings: [../09-data-and-config/gamedata-catalog.md](../09-data-and-config/gamedata-catalog.md),
+  [../09-data-and-config/content-pipeline.md](../09-data-and-config/content-pipeline.md); sims on a set:
+  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md).

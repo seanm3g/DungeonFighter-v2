@@ -2,73 +2,56 @@
 
 # Items
 
-Items are the hero's second axis of growth after levels. Every piece is rolled by one pipeline from the item level,
-carries a material (which decides **when** its lines fire), a base modifier (which decides **what** happens), and
-rolled lines whose count comes from rarity. Worn pieces join the hero's rule book, count toward material sets, add
-stats and cards, and change what the next drops look like.
+Items are the hero's second axis of growth after levels. Every piece is rolled by one sequence from an item level. It
+carries a material (which decides **when** its lines fire), a base modifier (which decides **what** happens), and rolled
+lines whose count comes from rarity. Worn pieces join the hero's rule book, count toward material sets, add stats and
+cards, and change what the next drops look like.
 
 ```mermaid
 flowchart LR
-    DROP["Dungeon reward<br/>trade-up · new game"] --> ROLL["ItemRoller<br/>12 steps"]
-    ROLL --> ITEM["Item<br/>base · material · modifier · lines · cards"]
-    ITEM --> REVEAL["Loot reveal<br/>Equip / Keep"]
-    REVEAL --> BAG["Bag"]
-    BAG --> EQ["Equipped<br/>5 slots"]
-    EQ --> RB[("Rule book")]
-    EQ --> SET["Material sets"]
-    EQ --> STAT["Stats, strip cards"]
+    ASK["who asks:<br/>dungeon reward · trade-up ·<br/>new-game bonus · tools"] --> ROLL["item roll<br/>12 steps"]
+    ROLL --> ITEM["item<br/>base · material · modifier · lines · cards"]
+    ITEM --> REVEAL["loot reveal<br/>Equip / Keep"]
+    REVEAL --> BAG["bag"]
+    BAG --> EQ["equipped<br/>5 slots"]
+    EQ --> RB[("rule book")]
+    EQ --> SET["material sets"]
+    EQ --> STAT["stats, strip cards"]
     EQ -.->|"DROP / LOOTLEVEL / FIND"| ROLL
-    SAVE["Save file"] -->|"ItemSaveMigration"| BAG
+    SAVE[("hero save")] -->|"brought up to current rules"| BAG
 ```
 
 ## Pages
 
 | Page | Covers |
 |---|---|
-| [item-generation.md](item-generation.md) | the 12-step roll, its decisions, knobs and callers (summary of ITEM_GENERATION_WIRING.md) |
-| [base-modifiers-and-lines.md](base-modifiers-and-lines.md) | base modifiers (tiers 1–5), ItemMods.json families and pools, suffix kinds, affix templates, animal packs, Commons |
-| [materials-and-sets.md](materials-and-sets.md) | the 12 set materials and the class-less ones, material triggers, set counts, Leather, the currency switch |
-| [equipment-and-inventory.md](equipment-and-inventory.md) | the `Item` model, slots, equip / unequip, requirements, bag, trade-up, starter gear, save migration, loot reveal, consumables |
+| [item-generation.md](item-generation.md) | the full 12-step roll: inputs, decisions, data, knobs, streams, roll-ups, influence, callers, worked example, after the drop |
+| [base-modifiers-and-lines.md](base-modifiers-and-lines.md) | base modifiers (tiers 1–5), mod families and pools, suffix kinds, line templates, affix templates, animal packs, Commons |
+| [materials-and-sets.md](materials-and-sets.md) | the 12 set materials and the class-less ones, material events, set counts, set bonuses, Leather, the currency switch |
+| [equipment-and-inventory.md](equipment-and-inventory.md) | the item record, slots, equipping, requirements, bag, trade-up, starter kit, loading old items, loot reveal, consumables |
 
 ## Key design decisions
 
 | Date | Decision |
 |---|---|
-| 2026-11-14 | Item level drives everything; rarity decides how many lines, not which; mods are D2-style families with tiers; material first; one pipeline (`ItemRoller`). |
-| 2026-11-15 | Base modifiers are fixed per base, only values roll; three suffix kinds (descriptor, animal, poetic); animal packs. |
+| 2026-11-14 | Item level drives everything; rarity decides how many lines, not which; mods are families with tier ladders; material first; one roll sequence. |
+| 2026-11-15 | Base modifiers are fixed per base, only values roll; three suffix kinds (descriptor, animal, poetic phrase); animal packs. |
 | 2026-11-17 | A base modifier changes another system and never grants a % stat bonus. |
-| 2026-11-18 | Items carry no trigger bundles; the item-trigger path is deleted. |
+| 2026-11-18 | Items carry no trigger bundles; all item effects are rule lines. |
 | 2026-11-29 | Materials are triggers: `ONMATERIAL` lines fire on the piece's material event; material currencies are off. |
 | 2026-11-30 | Every item, Commons and starters included, carries its base modifier, and every modifier is an `ONMATERIAL` trigger. |
 
-## Code roots
+## Data sets owned
 
-| Path | Holds |
+| Data set | Holds |
 |---|---|
-| `Code/Data/ItemGeneration/` | `ItemRoller`, `ItemRollRequest`, `BaseModifierRoller`, `ItemModTable`, `AnimalPacks` |
-| `Code/Data/` | `LootGenerator`, `LootTierCalculator`, `LootContext`, `LootBonusApplier`, `ItemMaterialRules`, `ItemSaveMigration`, `StarterCatalogItems`, `MaterialBuildData` |
-| `Code/Items/` | `Item`, `CommonItemRules`, `AffixTemplates`, `ListenerAffix`, `AttributeRequirement`, legacy `InventoryManager` |
-| `Code/Combat/` | `MaterialSetController`, `LeatherSetBonus`, `Rules/MaterialTrigger.cs` |
-| `Code/Entity/` | `EquipmentManager`, `CharacterEquipment`, `EquipmentBonusCalculator` |
-| `Code/Game/Handlers/Inventory/`, `Code/Game/LootReveal/` | inventory screen handlers, trade-up, the end-of-dungeon reveal |
-| `Code/Config/Items/ItemGenerationConfig.cs` | every roll knob (`lootSystem.itemGeneration`) |
-
-## Data roots
-
-| File | Holds |
-|---|---|
-| `GameData/Weapons.json` (200 rows), `GameData/Armor.json` (209 rows) | bases: class, tier, ranges, slots, tags, `modifier` |
-| `GameData/ItemMods.json` | 94 mod families with tier ladders (generated by `Scripts/build-item-mods.py`) |
-| `GameData/Modifications.json`, `GameData/PrefixMaterialQuality.json`, `GameData/StatBonuses.json` | line templates; material and Quality rows; suffix templates |
-| `GameData/MaterialBuilds.json` | 18 materials: class, trigger event, convert card |
-| `GameData/RarityTable.json`, `GameData/TierDistribution.json` | rarity weights and line counts; tier odds per level |
-| `GameData/BaseModifiers.json` | fallback modifiers for saves whose base is gone; class tag lists |
-| `GameData/CardSets/<id>/ItemMods.json`, `Modifications.json` | a card set's extra families (ground-up: 92) |
-
-## Deep docs (L3)
-
-- [ITEM_GENERATION_WIRING.md](../../ITEM_GENERATION_WIRING.md): every roll step, request field and knob.
-- [ITEM_GENERATION_REDESIGN_2026-11-14.md](../../ITEM_GENERATION_REDESIGN_2026-11-14.md): design rationale and decisions.
-- [BASE_MODIFIERS_2026-11-17.md](../../BASE_MODIFIERS_2026-11-17.md): the base-modifier ladder and its verbs.
-- [AFFIX_PASS_2026-11-15.md](../../AFFIX_PASS_2026-11-15.md): affix vocabulary, suffix kinds, packs.
-- [RULE_WIRING.md](../../RULE_WIRING.md): the rule language lines are written in, and `ONMATERIAL`.
+| Weapons (200 rows), Armor (209 rows) | bases: class, tier, ranges, slots, tags, requirements, `modifier` |
+| ItemMods | 94 mod families with tier ladders |
+| Modifications | 79 prefix line templates (rules, stat effects, DoTs, affix templates) |
+| PrefixMaterialQuality | 18 material rows and 11 Quality rows |
+| StatBonuses | suffix line templates |
+| MaterialBuilds | 18 materials: class, trigger event, convert card |
+| RarityTable, TierDistribution | rarity weights and line counts; tier odds per level |
+| BaseModifiers | fallback modifier pools for a saved item whose base is gone; class tag lists |
+| StartingGear, Consumables, Charms | starter fallback (empty), room-search consumables, charms (switched off) |
+| Card set ItemMods / Modifications | a card set's extra families and templates (ground-up: 92) |

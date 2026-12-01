@@ -2,149 +2,171 @@
 
 # Combat display
 
-How a fight looks: the hero's action strip (the combo cards) with their tooltips, the combat board that is the default
-combat view, the sequence HUD that shows each swing's math as it plays, the combat log in its mechanical and narrative
-forms, health bars, the status HUD, and the hover details behind all of them. The combat engine resolves a swing at
-once; the display replays it in beats so the player can follow it.
+How a fight looks: the hero's action strip (the combo cards) and their tooltips, the combat board (the default view),
+the sequence HUD that shows each swing's math as it plays, the combat log in mechanical and narrative forms, health
+bars, status lines and the hover details behind them. Combat resolves a swing at once; the display replays it in beats
+so the player can follow it.
 
-**Zoom out:** [UI](README.md) · **Zoom in:** [ARCHITECTURE.md](../../ARCHITECTURE.md) (`Code/Combat/Sequence/`, F7 notes), [COMBAT_LOG_SPACING_STANDARD.md](../../COMBAT_LOG_SPACING_STANDARD.md) · **Related:** [turn-and-swing.md](../02-combat/turn-and-swing.md), [combo-strip.md](../02-combat/combo-strip.md), [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md), [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md), [statuses-and-stores.md](../02-combat/statuses-and-stores.md)
+**Zoom out:** [UI](README.md) · **Related:** [turn-and-swing.md](../02-combat/turn-and-swing.md), [combo-strip.md](../02-combat/combo-strip.md), [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md), [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md), [statuses-and-stores.md](../02-combat/statuses-and-stores.md)
 
 ## Design intent
 
-- The combo is the thing to watch. The board puts both strips, both health bars and the last / now / next cards in
-  one view; lit cards escalate per link as a chain walks toward its finisher (`ComboBoardModel`, `ComboTension`),
-  louder for the hero than the enemy.
-- One swing, three beats: the log's setup line, then the HUD playing the math column by column, then the log's
-  punchline. HP bars hold their pre-swing value until the DAMAGE / HEAL beat (`HealthBarDisplayHold`), so the bar never
-  drops before the roll is shown.
-- Mechanics first, prose on request. The mechanical log is the default; the F7 narrative log rewrites each attacker's
-  swings as one typed paragraph, and hovering a prose line for 1200 ms shows the mechanical block behind it
-  (`CombatLogActionHoverState.ShowDelayMs`).
-- The strip cards show odds as a ladder, not text: after the 2026-11-21 playtest they stopped printing
-  "needs 16+ · 25%" (`ComboBoardModel`); the board's roll ruler shows the d20 bands with the roll marked.
-- Every number on a card or tooltip comes from the same calculators the swing uses (`CombatActionStripBuilder`
-  converts the swing's damage % to flat damage against the current defender), so the display cannot disagree with the
-  result.
-- Speed is the player's: Page Up / Page Down walk 0 → 0.25 → 0.5 → 1 → 2 → 3 → 4 → 5 → 10 → 20 → no delay
-  (`DeveloperModeState`), and F10 skips delays outright.
+- The combo is the thing to watch. The board puts both strips, both health bars and the previous / now / next cards in
+  one view; lit cards escalate per link as a chain walks toward its finisher, louder for the hero than for the enemy.
+- One swing, three beats: the log's setup line, the HUD playing the math column by column, the log's punchline. HP bars
+  hold the pre-swing value until the DAMAGE / HEAL beat, so a bar never drops before the roll is shown.
+- Mechanics by default, prose on request: the F7 narrative log rewrites each attacker's swings as one typed paragraph;
+  hovering a prose line for 1200 ms shows the mechanical block behind it.
+- Odds are shown as a ladder, not text: after the 2026-11-21 playtest the strip cards stopped printing
+  "needs 16+ · 25%"; the board's roll ruler shows the d20 bands with the roll marked.
+- Every number on a card or tooltip comes from the same calculation the swing uses (damage % converted to flat damage
+  against the current defender), so display and result never disagree.
+- Speed belongs to the player: Page Up / Page Down walk 0 → 0.25 → 0.5 → 1 → 2 → 3 → 4 → 5 → 10 → 20 → no delay; F10
+  skips delays outright.
 
 ## How it works
 
-**Views.** F9 toggles the combat board (`CombatBoardLayout.Enabled`, default on); F7 cycles board → mechanical log →
-narrative log. With the board on in Combat, the center column holds the enemy strip on top, the turn timeline under it,
-enemy health, the hero's previous → now → next cards with the turn queue, hero health, and the hero strip at the bottom;
-clicking between the health bars swaps the middle between combo cards and the log. With the board off, the action strip
-sits at the top of the center column, the sequence HUD under it, and the framed combat log below.
+### Views
+
+F9 toggles the board (default on); F7 cycles board → mechanical log → narrative log.
+
+| View | Center column, top to bottom |
+|---|---|
+| Board (in Combat) | enemy strip; turn timeline; enemy health; the hero's previous → now → next cards beside the turn queue (hero, enemy, room in speed order); hero health; hero strip at the bottom. Clicking between the health bars swaps the middle between combo cards and the log. Between fights in a run an interlude box holds the log. |
+| Log | action strip (11 rows, 5 card slots); sequence HUD (2 rows + 1 gap); framed combat log |
+
+**Timeline.** A row of small cards under the enemy strip: the two turns before the last (grayed, behind a divider), the
+current slot over NOW, and the next turns projected as if every roll landed its combo action. It is rebuilt each paint
+from the live schedule, so a miss (combo reset), a speed change or a reordered turn reshuffles it, and cards slide to
+their new slots. A change an act makes is held until that act has played and flown back up, then plays as its own beat.
+
+**Turn banner.** A double-line box with block letters "YOUR TURN", "ENEMY'S TURN" or "ROOM'S TURN" and the turn number
+unrolls from its center line when the turn changes hands and rolls up before it ends; a name too wide for block letters
+is written plainly. On the board it grows out of the NOW card. A kill shows VICTORY over the fallen enemy's name.
+
+### A swing on screen
+
+```mermaid
+sequenceDiagram
+    participant C as Combat
+    participant L as Log
+    participant H as Sequence HUD
+    participant B as Health bars
+    participant S as Strip
+    C->>L: setup line (rows reserved for the block)
+    C->>H: recorded steps
+    H->>H: play columns, one beat each
+    H->>B: DAMAGE / HEAL beat releases HP
+    H->>L: punchline lines typed in place
+    L->>S: flash: Miss / Hit / ComboComplete
+```
+
+**Sequence HUD.** A framed two-row panel (titles over results) with 8 fixed columns:
+
+| ATTACKER | ROLL | OUTCOME | ACTION | DEFENSE | TARGET | EFFECTS | DAMAGE |
+|---|---|---|---|---|---|---|---|
+| who swings | the d20 and modifiers | hit band (miss, hit, combo, crit, crit miss) | the card | damage reduction % only | who the next EFFECTS lands on | status lines | damage or heal |
+
+DEFENSE, TARGET and EFFECTS stay visible when empty. Statuses land before the damage number, matching the board's beat
+order; a swing with several effects plays several TARGET / EFFECTS pairs. Each column plays its formula pieces as
+beats. Each beat waits `MessageDelayMs × SequenceHudDelayMultiplier` = 250 × 1.5 = 375 ms (× speed). The band is
+reserved only from dungeon select through combat and in the Action Lab; leaving drops any leftover swing. The console,
+muted combat and instant mode skip the HUD but keep setup and punchline. In the narrative log the HUD reveals each
+column when its matching prose sentence appears instead of playing left to right. Narrative-only beats (critical,
+critical miss, stance, tempo) are not HUD columns.
+
+### Combat log
+
+**Mechanical log.** Each swing is one block: action line, roll info, indented status lines and narratives, spaced by
+block type ([color-and-text.md](color-and-text.md#how-it-works)). The block's follow-up rows are reserved with the setup
+line, so later lines fill in place instead of scrolling the block up. Each line types in character by character within
+one `MessageDelayMs` (250 ms), with a sentence → word → character budget.
+
+**Narrative log (F7).** Each attacker's swings grow one prose paragraph from the narrative banks: sentences planned
+once, typed character by character within `ParagraphTargetMs` (8000 ms) plus `SentencePauseMs` (250 ms) per sentence,
+re-budgeted when the paragraph grows, scaled by speed; four-space first-line indent; a blank line when the attacker
+changes; enemy paragraphs stay left-justified like a book. Prose names fortune, impact and wound severity instead of numbers. Environment hazards play as their own
+paragraph. Every buffered swing keeps both forms, so F7 converts the existing log without re-running combat. Hovering a
+prose line for 1200 ms shows that swing's mechanical block as an opaque tip; a click dismisses it until the pointer
+leaves and returns.
+
+**Log actions.** Mouse wheel and Up / Down (Shift / Ctrl for pages) scroll; Ctrl+C copies the log as plain text;
+right-click saves a combat scene record and copies it.
+
+### Strip and cards
+
+Each strip slot shows a card panel: name, swing damage and speed (flat or %), AMP, combo role (opener, finisher,
+position), metadata, description and modifier tail. The strip has 5 fixed display slots. After a swing the card's
+border flashes Miss, Hit or ComboComplete. A combo-tension value (0 on the opener, 1 when the finisher is next) drives
+the card states, an accelerating glow around the next card and a vignette; a miss resets it to 0. A red vignette shows
+while the hero is at or below 20% HP. Dragging cards to reorder works only outside a dungeon run.
+
+### Hovers and tooltips
+
+Hover shows a short tooltip; holding Alt shows the long form. Tooltips draw as an opaque box over the grid.
+
+| Hover | Shows |
+|---|---|
+| Strip card or action in a list | damage, speed, AMP calculation, combo role, description, every rule line of the card in player text |
+| Item | base, rolled lines, base modifier, set membership, comparison with the worn piece |
+| Left panel stat / threshold / set / gear / class tag | how the number is built; threshold changes; set progress |
+| Status row | what it does, how it ticks or stacks, its live numbers on this actor, what applied it, how it ends, and for enemies any tag immunity / weakness / resistance |
+| Narrative prose line | the swing's mechanical block |
+
+### Health and status
+
+HP bars show current / max; the change animates as a delta (about 60 frames per second) once the DAMAGE / HEAL beat
+releases it. Under each bar a d20 bar shows the outcome bands as colored segments with dividers. Status lines list each
+status with stacks and turns, the hero's in the left panel and the enemy's in the right panel, each with a one-color
+icon per status.
+
+## System flow
+
+| Owns | Lifetime |
+|---|---|
+| HUD steps, active column, reveal state | per swing |
+| held HP values | per swing, until the DAMAGE / HEAL beat |
+| log buffer with dual forms per swing | per dungeon run (cleared by menu screens unless kept) |
+| combo tension, strip flash, banner, timeline cards | per fight |
+| view mode, speed step | session |
+
+Reads: the resolved swing (attacker, roll, band, card, defense, statuses, damage), the turn schedule, both combo strips
+and steps, HP, statuses, narrative banks, TextDelayConfig, speed. Writes nothing back to combat. Hears: swing resolved,
+turn change, kill, combo step and reset, HP threshold crossed, fight start and end. Order per swing: setup line → HUD
+beats → HP release → punchline → strip feedback → turn banner if the turn changes hands.
 
 ```mermaid
 flowchart LR
-    EX["Swing resolved<br/>ActionExecutionResult"] --> SB["CombatSequenceBuilder<br/>record steps"]
-    EX --> BLK["BlockDisplayManager<br/>action block"]
-    BLK --> SET["Log: setup line"]
-    SET --> PRES["CombatSequencePresenter<br/>HUD beats"]
-    SB --> PRES
-    PRES -->|"DAMAGE / HEAL beat"| HP["HealthBarDisplayHold<br/>release HP"]
-    PRES --> PUN["Log: punchline<br/>(typewriter)"]
-    PUN --> FB["Strip feedback<br/>hit / miss / combo"]
+    SW["Swing result"] --> STEPS["HUD steps"]
+    SW --> BLOCK["Log block<br/>mechanical + prose"]
+    SCHED["Turn schedule"] --> TL["Timeline"]
+    STRIP["Combo strips + step"] --> CARDS["Strip cards,<br/>tension"]
+    HPS["HP, statuses"] --> BARS["Health bars,<br/>status lines"]
+    STEPS -->|"DAMAGE beat"| BARS
+    DELAYS[("TextDelayConfig,<br/>speed")] --> STEPS
+    DELAYS --> BLOCK
+    BANKS[("FlavorText<br/>narrative banks")] --> BLOCK
 ```
-
-**Sequence HUD.** A framed two-row panel (titles over results) under the action strip, reserved only in the dungeon run
-and the Action Lab (`CombatSequenceHudState.ShouldReserveBand`). Columns (`CombatSequenceHudLayout.ColumnTitles`):
-ATTACKER, ROLL, OUTCOME, ACTION, DEFENSE, TARGET, EFFECTS, DAMAGE. Step kinds (`CombatSequenceStepKind`) also include
-Heal, and the narrative-only Critical, CriticalMiss, Stance and Tempo beats. Each beat waits `MessageDelayMs ×
-SequenceHudDelayMultiplier` (250 ms × 1.5 in `TextDelayConfig.json`); the presenter posts paints to the UI thread. In
-the F7 narrative log the HUD reveals each column when its matching prose sentence appears instead of playing left to
-right. The console, a muted combat and the instant log skip the HUD and keep setup and punchline.
-
-**Combat log.** `BlockDisplayManager.DisplayActionBlock` collects an action line, roll info, status lines and
-narratives into one block (`BlockMessageCollector`), spaces it by `TextSpacingSystem.BlockType`, and writes it to the
-center buffer. `SetupPunchlineReservation` reserves the block's follow-up rows with the setup line so later lines fill
-in place instead of scrolling. `CombatLogLineTypewriter` types each mechanical line character by character within one
-`MessageDelayMs`. The narrative log (`CombatSequenceFlavorPresenter`) types one paragraph per attacker from
-`FlavorText.json` banks, within `CharacterRevealRhythm.ParagraphTargetMs` (8000 ms) plus `SentencePauseMs` (250 ms) per
-sentence. Each buffered swing keeps both forms (`CombatLogDualView`), so F7 converts the existing log without re-running
-combat. Ctrl+C copies the log; right-click saves a combat scene JSON to `GameData/CombatLogs/`.
-
-**Strip and cards.** `CombatActionStripBuilder.BuildPanelData` builds one `ActionPanelInfo` per strip slot (5 fixed
-display slots, `ACTION_INFO_STRIP_FIXED_SLOT_COUNT`): name, swing damage and speed (flat or %, `ActionStripDamageLineMode`),
-AMP, combo role, metadata, description and modifier tail lines. `ActionInfoStripLayout` holds the panel geometry.
-After a swing, `HeroActionStripFeedback` flashes the card's border (Miss, Hit, ComboComplete); `ComboTension` drives
-card states, a glow around the next card and a vignette; a red vignette shows while the hero is at or below 20% HP
-(`ActionEventPublisher.LowHealthThreshold`). `CombatTurnBanner` unrolls a "YOUR TURN" / "ENEMY'S TURN" / "ROOM'S
-TURN" box (VICTORY on a kill). The board's timeline (`DungeonRenderer.CombatTimeline`) shows the two turns before the
-last, NOW, and the projected next turns, re-projected every paint from the live schedule.
-
-**Tooltips and hovers.** Hover state lives in small static classes (`ActionStripHoverState`, `LeftPanelHoverState`,
-`RightPanelActionHoverState`, `CombatLogActionHoverState`, `FighterRosterHoverState`, `TravelMapHoverState`); holding
-Alt switches to the long form (`HoverTooltipDetailState`). Sources:
-
-| Hover | Builder |
-|---|---|
-| Strip card / action in a list | `CombatActionStripBuilder.BuildColoredActionTooltipLines*`, `BuildActionTooltipLines`; card rule lines via `CardRuleLines` and `RuleText` |
-| Item | `ItemTooltipFormatter`, `ModifierTooltipFormatter`, `ItemTriggerBundleDisplay` |
-| Left panel stat / threshold / set / gear | `LeftPanelTooltipBuilder`, `StatTooltipFormatter`, `ThresholdModificationTooltipBuilder` |
-| Status row | `StatusEffectHoverDetails` (what it does, live numbers, source, how it ends, enemy affinities), `HoverEffectCopy` |
-| Combat-log prose (F7) | `CombatLogProseHoverMap` → `CombatLogProseHoverInfo` |
-
-Tooltips are drawn by `HoverTooltipDrawing` / `HoverTooltipColoredDrawing` as an opaque box over the grid.
-
-**Health and status.** HP bars are `CanvasProgressBar`s; `HealthTracker` keeps the previous values so the canvas can
-animate the damage delta (16 ms timer). The d20 threshold bar under each health bar is `D20ThresholdBarRenderer`
-(bands from `DiceRollThresholdResolver`). `StatusEffectDisplayLines` builds the status HUD for the hero (left panel)
-and the enemy (right panel); icons come from `GameData/StatusArt/<effect>.png` (`StatusArt`, loaded once, missing
-files remembered).
-
-## Architecture
-
-| File / class | Role |
-|---|---|
-| `Code/UI/CombatActionStripBuilder*.cs` (5 partials) | strip panel data, swing lines, tooltip lines (plain and colored), sequence summary |
-| `Code/UI/ComboBoardModel.cs` | the numbers the board draws (ladder, roll ruler), testable |
-| `Code/UI/Avalonia/Layout/CombatBoardLayout.cs`, `ActionInfoStripLayout.cs` | board and strip geometry, F9 state |
-| `Code/UI/Avalonia/Renderers/DungeonRenderer.*.cs` | room and combat screen, board, timeline, completion and death |
-| `Code/Combat/Sequence/CombatSequenceBuilder.cs`, `CombatSequencePresenter.cs`, `CombatSequenceHudRenderer.cs`, `CombatSequenceHudState.cs`, `CombatSequenceHudLayout.cs` | sequence HUD: record, play, draw, state, columns |
-| `Code/Combat/Sequence/CombatSequenceFlavorPresenter.cs`, `CombatSequenceFlavorTokens.cs`, `CombatSequenceNarrativeEmphasis.cs` | F7 narrative paragraphs |
-| `Code/Combat/UI/HealthBarDisplayHold.cs` | HP hold until the damage beat |
-| `Code/UI/BlockDisplayManager.cs`, `Code/UI/BlockDisplay/` | action blocks, collector, typewriter, punchline reservation, renderer per backend |
-| `Code/UI/CombatLogDualView.cs`, `CombatLogProseHoverMap.cs`, `CombatLogActionHoverState.cs` | F7 dual view and prose hovers |
-| `Code/UI/Avalonia/Feedback/` | strip flash, combo tension, turn banner, turn spotlight, transition wipe, threshold bar feedback, Esc menu |
-| `Code/UI/Avalonia/Layout/StatusEffectDisplayLines.cs`, `Code/UI/StatusEffectHoverDetails.cs`, `Code/UI/HoverEffectCopy.cs` | status HUD and its hovers |
-| `Code/UI/Avalonia/HealthTracker.cs`, `Layout/D20ThresholdBarRenderer.cs` | HP delta, d20 band bar |
-
-**Extension points.**
-
-- To show a new swing value in the HUD: record it as a `CombatSequenceStep` in `CombatSequenceBuilder` and map its kind
-  to a column in `CombatSequenceHudLayout.ColumnIndexFor`.
-- To add a line to a card: extend `CombatActionStripBuilder.BuildPanelData` / the tooltip builders; take numbers from the
-  calculators, never recompute them in the UI.
-- To give a status its hover text: add its copy to `StatusEffectHoverDetails` / `HoverEffectCopy` and its icon to
-  `GameData/StatusArt/`.
 
 ## Data and knobs
 
-| Source | Key | Default |
+| Source | Key | Value |
 |---|---|---|
-| `GameData/TextDelayConfig.json` → `CombatDelays` | `ActionDelayMs`, `MessageDelayMs`, `SequenceHudDelayMultiplier`, `TutorialCombatDelayMultiplier` | 3000, 250, 1.5, 1.5 |
-| `GameData/TextDelayConfig.json` → `CharacterRevealRhythm` | `ParagraphTargetMs`, `SentencePauseMs`, char delay min / max | 8000, 250, 1–40 ms |
-| `GameData/FlavorText.json` | `combatNarratives.sequence*` banks | narrative sentences |
-| `GameData/UIConfiguration.json` | `addBlankLines*`, `combatLogSidePaddingPercent`, `beatTiming` | log spacing and padding |
-| `DeveloperModeState` | combat speed, F7 narrative, F10 instant | 1×, off, off (not persisted) |
+| TextDelayConfig `CombatDelays` | `ActionDelayMs`, `MessageDelayMs`, `SequenceHudDelayMultiplier`, `TutorialCombatDelayMultiplier` | 3000, 250, 1.5, 1.5 |
+| TextDelayConfig `CombatDelays` | `NarrativeCharRevealMs`, `NarrativeCharRevealRampChars`, `NarrativeCharRevealMaxMs`, `NarrativeSentencePauseMs` | 1, 200, 40, 250 |
+| TextDelayConfig `CharacterRevealRhythm` | `ParagraphTargetMs`, `SentencePauseMs`, char delay min / max, word / sentence scale ranges | 8000, 250, 1–40 ms |
+| FlavorText | `combatNarratives.sequence*` banks | narrative sentences |
+| UIConfiguration | `combatLogSidePaddingPercent`, `beatTiming`, `addBlankLines*` | log layout |
+| Speed ladder | steps 0, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 20, no delay | starts at 1 |
+| Low-HP vignette | hero HP ≤ 20% | fixed |
+| Prose hover delay | 1200 ms | fixed |
 
 ## Connections
 
-- The swing being shown: [turn-and-swing.md](../02-combat/turn-and-swing.md), [dice-and-rolls.md](../02-combat/dice-and-rolls.md),
+- The swing shown: [turn-and-swing.md](../02-combat/turn-and-swing.md), [dice-and-rolls.md](../02-combat/dice-and-rolls.md),
   [damage-and-defense.md](../02-combat/damage-and-defense.md); the strip's rules: [combo-strip.md](../02-combat/combo-strip.md).
 - Log wording and narrative banks: [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md).
-- Card text and tooltip style: [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md); item tooltips read
+- Card and tooltip text: [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md); item lines:
   [base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md).
-- Statuses shown in the HUD: [statuses-and-stores.md](../02-combat/statuses-and-stores.md).
-- The Action Lab reuses this display with manual stepping: [labs.md](../10-tools/labs.md).
-
-## Loose ends
-
-- The ARCHITECTURE.md sequence-HUD note lists the columns as ATTACKER / ROLL / OUTCOME / ACTION / DEFENSE / DAMAGE /
-  EFFECTS; the code has eight columns with TARGET, and EFFECTS before DAMAGE.
-- `GameConstants.NarrativeCharRevealMs` is 3 while `TextDelayConfig.json` sets 1; the constant is only the fallback
-  `TextDelayLoader` uses when the config value is missing or 0.
-- `CombatActionStripBuilder.LegacyLines.cs` (`BuildLines`, `BuildActiveModifierLines`) is the pre-board text strip;
-  only tests call it.
+- Statuses: [statuses-and-stores.md](../02-combat/statuses-and-stores.md).
+- Colors, spacing and delays: [color-and-text.md](color-and-text.md); regions: [screens-and-input.md](screens-and-input.md).

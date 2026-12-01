@@ -2,23 +2,22 @@
 
 # Rule anatomy
 
-A rule is one line of text: when something happens (or while something holds), check some gates and conditions, then do
+A rule is one line of text: when something happens (or while something holds), check some conditions and gates, then do
 one thing, optionally scaled, aimed and followed by a second thing. Every owner in the game writes in this one grammar, so
-a designer learns it once and the engine parses it once (`CrossWireRule.Parse`). This page is the shape of a line and the
-object it parses into; the full keyword tables live in [RULE_WIRING.md](../../RULE_WIRING.md).
+a designer learns it once and the engine reads it one way. This page is the shape of a line and what a parsed line
+carries; every keyword is on [rule-vocabulary.md](rule-vocabulary.md).
 
-**Zoom out:** [Rules](README.md) · **Zoom in:** [RULE_WIRING.md §1–7](../../RULE_WIRING.md), [RULES_REFERENCE.md](../../RULES_REFERENCE.md) · **Related:** [owners-and-rule-book.md](owners-and-rule-book.md), [events-and-resolution.md](events-and-resolution.md), [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md), [../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md)
+**Zoom out:** [Rules](README.md) · **Related:** [rule-vocabulary.md](rule-vocabulary.md), [owners-and-rule-book.md](owners-and-rule-book.md), [events-and-resolution.md](events-and-resolution.md), [../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md), [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md)
 
 ## Design intent
 
 - **One language for every owner.** Cards, items, base modifiers, skill nodes, enemies, rooms and dungeons all write the
-  same lines. What differs per owner is what it can hear and do (`RuleCapabilities`), not the grammar.
+  same lines; what differs per owner is what it can hear and do.
 - **Express new content with existing parts first.** A new effect is a new line; a new verb, key or event is a last
-  resort and must then be decided for every owner in the rule grid ([rule-tooling.md](rule-tooling.md)).
-- **One spelling per idea.** GRANT is the one timed-bonus verb (2026-11-28); NEXT and BUFF still parse but the linter
-  flags them. MINT reads as ADD (retired 2026-11-23), ONBEAT[:n] as `ONTURN EVERY n`.
-- **Every number is on the card.** Rule amounts are the values players read; card text follows
-  [CARD_TEXT_STYLE.md](../../CARD_TEXT_STYLE.md) ([../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md)).
+  resort and must then be decided for every owner (allowed, or a recorded reason why not).
+- **One spelling per idea.** GRANT is the one timed-bonus verb (2026-11-28); NEXT and BUFF read as GRANT spans.
+- **Every number is on the card.** Rule amounts are the values players read
+  ([../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md)).
 - **Rules write store ids, cards write names.** `harden` in a rule is **Guard** on a card.
 
 ## How it works
@@ -30,49 +29,21 @@ EVENT[:arg] [gates] [IF conditions] -> VERB what amount [extras] [PER source [di
 WHILE [IF conditions] -> PASSIVE stat amount [PER source]
 ```
 
+Lines are separated by `;`.
+
 | Part | What it is | Examples |
 |---|---|---|
 | Event | what makes a triggered line fire; `:arg` narrows it | `ONCONNECT`, `ONSTATUSAPPLY:bleed`, `ONHPBELOW:30`, `ONMATERIAL` |
 | Gates | rate and chance limits, triggered lines only | `EVERY 2`, `ONCE`, `ONCE PER TURN`, `COOLDOWN 2`, `LIMIT 3`, `AFTER 1`, `CHANCE 50%` |
-| Conditions | state checks joined by AND; `NOT` negates one; OR binds tighter than AND | `IF HP<50`, `IF TARGET bleed>=3`, `IF TAG setup AND NEXT payoff`, `IF STR>AGI` |
+| Conditions | state checks joined by AND; NOT negates one; OR binds tighter than AND | `IF HP<50`, `IF TARGET bleed>=3`, `IF TAG setup AND NEXT payoff`, `IF STR>AGI` |
 | Verb | the one effect | `ADD harden 1`, `APPLY burn 2`, `GRANT DAMAGE 30% FOR rolls 1`, `CASH FULLEST 100` |
-| PER | multiplies the amount by a count (divided by div, whole steps) | `PER TARGET bleed`, `PER MISSINGHP 10`, `PER WORN bone`, `PER TAGS wizard` |
+| PER | multiplies the amount by a count (÷ div, whole steps) | `PER TARGET bleed`, `PER MISSINGHP 10`, `PER WORN bone` |
 | Target word | who an APPLY / DAMAGE / PURGE / STEAL / PASS reaches | `ALL`, `RANDOM`, `LOWEST` |
 | Span | how long a grant, mute or immunity lasts | `FOR fight`, `FOR dungeon`, `FOR turns 2`, `FOR slots 3` |
 | THEN | a second effect that lands only if the first took effect | `-> PAY 5 THEN APPLY bleed 2` |
 
 A passive (`WHILE`) line has no event and no gates: it holds while its conditions hold and is read where the stat is
-computed (damage, armor, speed, roll bands, attributes, max HP, loot).
-
-### Card shorthand
-
-A card line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` has no event written and reads as `ONCONNECT`
-(`ActionRules.WithDefaultEvent`, marked `Bare`). Items and skills always name their event.
-
-### Value placeholders
-
-| Placeholder | Owner | Filled with |
-|---|---|---|
-| `{n}` | item RULE line (`crossWire` in Modifications.json) | the line's rolled value |
-| `{lo-hi}` | base modifier (`modifier` in Weapons.json / Armor.json) | a value rolled in that range when the item drops |
-| `{rank}` | enemy affix / region family | the family's rank (region cycle) |
-
-Skill-node amounts are multiplied by rank × node power at book build (`CrossWireRule.Scale`); NEXTROLL and SPEND read
-their written number.
-
-### Verb families
-
-The full verb list with owners is [RULE_WIRING.md §7](../../RULE_WIRING.md). Grouped by what they touch:
-
-| Family | Verbs |
-|---|---|
-| Stores and statuses | ADD, APPLY, SPEND, CLEANSE, PURGE, STEAL, PASS, CASH, DETONATE |
-| HP and damage | HEAL, REFLECT, DAMAGE, PAY |
-| Timed bonuses | GRANT, SWING, RELEASE, NEXTROLL, CRITFACE |
-| Strip | STRIP, RETRIGGER, PLAY |
-| Other rules | RANK, AMPLIFY, CHARGE, MUTE, REWRITE, SHUFFLE, COUNTAS |
-| World | NEXTROOM, SKIPROOM |
-| Passive | DAMAGE, ARMOR, SPEED, HIT, COMBO, CRIT, AMP, MULTIHIT, STR..INT, TAKEN, MAXHP, IMMUNE, CONVERT, MUTE, TAGAS, RANK, SETCOUNT, EXEMPT, DROP, MINTBONUS, POTENCY, FIND, LOOTLEVEL, STRIPSLOT |
+computed (damage, armor, speed, roll bands, attributes, max HP, loot, strip length).
 
 ### Reading a line
 
@@ -80,68 +51,94 @@ The full verb list with owners is [RULE_WIRING.md §7](../../RULE_WIRING.md). Gr
 ONSTATUSAPPLY:bleed EVERY 2 CHANCE 50% IF TARGET bleed>=3 AND PREV setup -> APPLY burn 1 PER RANK:z-kindle
 ```
 
-Every second time you apply Bleed, on a 50% roll, if the target has 3+ Bleed and the previous swing was a setup card:
-apply 1 Burn per rank in the Kindle node. A PER of 0 skips the rule entirely.
+When you apply Bleed: if the target has 3+ Bleed and the previous swing was a setup card, count the match; every second
+counted match, roll 50%; then apply 1 Burn per rank in the Kindle node. A PER of 0 skips the line.
 
-## Architecture
+Check order for every triggered line: owner not muted → event matches → conditions → gates (EVERY counts, ONCE / COOLDOWN
+/ LIMIT checked, CHANCE rolled) → AFTER (delay the rest) → PER → verb. Because conditions come first, EVERY counts only
+matches whose conditions held, and CHANCE is not rolled when a condition fails.
 
-| File / class | Role |
+### Card shorthand
+
+A card line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` has no event written and reads as `ONCONNECT`
+("when this card lands"). Items and skills always name their event.
+
+### Value placeholders
+
+| Placeholder | Owner | Filled with |
+|---|---|---|
+| `{n}` | item line (`crossWire` on a Modifications row) | the line's rolled value |
+| `{lo-hi}` | base modifier (`modifier` on a Weapons / Armor row) | a value rolled in that range when the item drops |
+| `{rank}` | enemy region family / affix | the family's rank (the region cycle) |
+
+### Amounts
+
+| Step | Rule |
 |---|---|
-| `Code/Combat/CrossWires.cs` · `CrossWireRule` | the parsed line: `When`, `Every`, `Once` / `OncePer`, `Cooldown`, `Limit`, `After`, `Chance`, `Conditions`, `Verb`, `Store`, `Amount`, `Percent`, `Per`, `TargetMode`, `Scope`, `Turns`, `Timing`, `Then`, `Scale`, `Source`, `Text`; flags `IsPassive`, `Bare`, `Flat`, `CardStatus`; `Coded` / `CodedPhase` for coded skill rules; `SetBuild` / `Listener` for set earn rules |
-| `CrossWires.cs` · `CrossWireRule.Parse` | splits on `->`; peels THEN, ONCE PER / COOLDOWN / LIMIT / AFTER and the target word, then `ParseCore` (event, EVERY, ONCE, CHANCE, IF, verb); GRANT goes to `ParseGrant` |
-| `CrossWires.cs` · `RuleCondition` | one IF clause: `Subject` (self, target, prefix, weapon, action, tag, class, prev, next, foe, room...), `Key`, `Op`, `Value`, `Not`, `Or`, `RefSubject` / `RefKey` (value-to-value) |
-| `CrossWires.cs` · `RulePer` | `Kind` (self, target, worn, tags, quality, foe), `Arg`, `Div` |
-| `CrossWires.cs` · `CrossWires.Describe` | player text for a line ("On crit: heal 10 HP"), used by tooltips and item cards |
-| `Code/Combat/Rules/ActionRules.cs` · `WithDefaultEvent`, `ParseWritten` | the card shorthand and the per-card parse cache |
-| `Code/Combat/Rules/RuleLint.cs` · `Dump` | every parsed field on one line (RULEPARSE) |
-| `Code/Data/CadenceTiming.cs` | the GRANT timing options a `FOR rolls` / `FOR slots` grant carries |
+| Written amount | the number on the line; `%` marks a percent (of max HP, of the hit, of the event amount, by verb) |
+| Skill scaling | a skill node's amounts × rank × node power (temporary and worn ranks count); NEXTROLL and SPEND read the written number |
+| PER | × the PER count (÷ div, floored); 0 skips the line |
+| Crit | inside a crit, × the crit amplifier, except HEAL n% and REFLECT / DAMAGE n% that read off the hit |
+| AMPLIFY | × (1 + the sum of AMPLIFY percents on the line's owner) |
+| Whole units | stacks and HP round down; the fraction is a chance for one more (0.5 = half the time) |
 
-**Parse caching.** Item lines parse once per text and source (`CrossWires.RuleFromText` / `Cached`), card lines once
-per card text (`ActionRules.Written`), and the hero's whole book is cached until its gear, ranks or trees change
-([owners-and-rule-book.md](owners-and-rule-book.md)). A line that does not parse is logged (`WriteCombatDebug`) and left
-out; the linter is what surfaces it.
+CASH, DETONATE and RELEASE lines take one store word and one number (plus `INTO payout`) and no PER; a line with more
+words does not parse.
 
-**GRANT lowers onto older engines.** `ParseGrant` keeps one verb in data but compiles to the engine each span needs:
-`FOR swing` → SWING, `FOR rolls k` (the default) → NEXT (a TURN grant), `FOR slots k` → an ACTION grant deposited like a
-card cadence bundle, `FOR fight | dungeon | turns k` → BUFF. See [../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md).
+### What a parsed line carries
 
-**Extension points.**
-- New self key: add it to `CrossWireRule.SelfKeys`, read it in `CrossWires.SelfValue`, describe it in
-  `RuleCapabilities.SelfKeys`, then run `DF.exe RULEREF`.
-- New verb: add it to `TriggeredVerbs` or `PassiveStats`, handle it in `CrossWires.FireCore` (and `ActionRules` for card
-  differences), add a row to `RuleCapabilities.Verbs` and a sample to `RuleGrid.Triggered` / `Passive`, then decide every
-  "no" cell in `RuleGrid.Decisions`. `RuleWiringTests` fails until the grid is decided and the reference regenerated.
+| Field | Holds |
+|---|---|
+| Event, arg | canonical event token (all spellings fold to one) and its narrowing argument |
+| Gates | every n, once (and its span), cooldown, limit, after, chance |
+| Conditions | a list of clauses: subject (self, target, foe, prefix, action, tag, class, weapon, prev, next, room, dungeon, region), key, op, value or a second value, NOT flag, OR alternatives |
+| Verb, store, amount | the effect, what it acts on, how much; percent / flat flags |
+| PER | kind (self, target, foe, worn, tags, quality), argument, divisor |
+| Target word, span, count | ALL / RANDOM / LOWEST; fight, dungeon, turns, rolls, slots, swing; k |
+| Timing | grant timing options (shape, slot, delay, every, per-slot, slot-if, until-miss, if-tag, per-tag) |
+| THEN | the follow-up line |
+| Scale, source, text | skill scaling factor, owner name, the original text (gate counters key on source + text) |
+| Passive flag | WHILE lines |
+
+## System flow
+
+Parsing is pure: text in, parsed line out. Item and card lines are parsed once per distinct text and cached for the run;
+a hero's parsed lines are gathered into the rule book ([owners-and-rule-book.md](owners-and-rule-book.md)). A line that
+does not parse is left out of play; content validation reports it.
+
+```mermaid
+flowchart LR
+    TXT["Line text<br/>from data"] --> SPLIT["Split on ;"]
+    SPLIT --> DEF["Card shorthand<br/>bare line = ONCONNECT"]
+    DEF --> P["Parse: THEN, gates,<br/>target word, event,<br/>conditions, verb, PER, span"]
+    P -->|"ok"| LINE["Parsed line<br/>cached"]
+    P -->|"fails"| SKIP["Left out of play"]
+    LINE --> BOOK["Owner's rule book"]
+    LINE --> TIP["Describe text<br/>tooltips, item cards"]
+```
+
+GRANT is stored by span onto the engine that serves it: `FOR swing` as a this-swing bonus, `FOR rolls k` (default) as a
+next-rolls grant, `FOR slots k` as a strip-slot grant, `FOR fight | dungeon | turns k` as a standing bonus (turns: taken
+back after k of the holder's turns). See [../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md).
 
 ## Data and knobs
 
-| Where lines are written | Column |
+| Where lines are written | Field |
 |---|---|
-| Cards | `rules` in Actions.json (and a card set's Actions.json) |
-| Item lines | `crossWire` in Modifications.json, rolled through an ItemMods.json family |
-| Base modifiers | `modifier` in Weapons.json / Armor.json (written by `Scripts/build-item-mods.py`) |
-| Skill nodes | `crossWire` in SkillTrees.json |
-| Enemies, rooms, dungeons | `rules`, `enemyRules`, `heroRules` (see [owners-and-rule-book.md](owners-and-rule-book.md#data-and-knobs)) |
+| Cards | `rules` on Actions rows (and a card set's Actions) |
+| Item lines | `crossWire` on Modifications rows, rolled through ItemMods families |
+| Base modifiers | `modifier` on Weapons / Armor rows |
+| Skill nodes | `crossWire` on SkillTrees nodes |
+| Enemies, rooms, dungeons | `rules` (EnemyAffixes, EnemyPrefixes), `enemyRules` / `heroRules` (RoomAffixes), `heroRules` (EnemyAffixes dungeons) |
 
-Knobs read by verbs: `combat.statusMaxStacks` (4), `combat.statusExtraMaxStacks` (5), `combat.statusHardenDefensePerStack`
-(0.20), `combat.cashIntoPerUnit` (CASH payout rates), `combat.verbStatusCashPercentPerUnit` (8).
+Knobs read by verbs: `combat.statusMaxStacks` 4, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack`
+0.20, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
 
 ## Connections
 
-- Reads: stores and statuses ([../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md)), rolls
-  ([../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md)), the strip ([../02-combat/combo-strip.md](../02-combat/combo-strip.md)),
-  skill ranks ([../05-heroes/skill-trees.md](../05-heroes/skill-trees.md)), rooms and dungeons
-  ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)).
-- Read by: the rule book and engine ([owners-and-rule-book.md](owners-and-rule-book.md),
-  [events-and-resolution.md](events-and-resolution.md)), tooltips ([../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md)),
-  item hovers ([../06-items/base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md)), the sim bots
-  ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)).
-
-## Loose ends
-
-- The `CrossWireRule` class summary in `CrossWires.cs` still documents the 2026-11-16 grammar (MINT, BUFF, Effect
-  CROSSWIRE); the field list and the parser are current.
-- `RulePer`'s summary mentions `STAT STR`; `PER STAT INT` reads as `PER INT` since 2026-11-23.
-- `STRIPSLOT n` (passive, items and skills: strip slots past the level cap) is in the parser, `RuleCapabilities` and the
-  grid but is missing from RULE_WIRING.md §7.
-- A CASH / DETONATE / RELEASE line takes no PER (RULE_WIRING §12); the parser rejects extra words rather than reading
-  them as a scale.
+- Every keyword: [rule-vocabulary.md](rule-vocabulary.md).
+- Stores and statuses the lines read and write: [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md);
+  rolls: [../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md); the strip: [../02-combat/combo-strip.md](../02-combat/combo-strip.md).
+- Skill ranks: [../05-heroes/skill-trees.md](../05-heroes/skill-trees.md); item lines and base modifiers:
+  [../06-items/base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md).
+- Describe text on cards: [../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md).

@@ -2,159 +2,144 @@
 
 # Content pipeline
 
-How content gets into `GameData/`: by hand or in a Settings editor, from the Google Sheet (pull, and push back), or from
-a generator script that builds files from design tables and drafts. After any change, the linters and tests check that
-every rule line parses and every card does what its text says.
+How content gets into the data sets: authored by hand or in a Settings editor, synced both ways with the shared
+spreadsheet, or rebuilt by content generators from design tables and drafts. Card sets carry experimental content
+beside the base. Before content ships, validation rules check that every rule line parses, is legal for its owner, and
+that card text states what the card does.
 
-**Zoom out:** [Data and config](README.md) · **Zoom in:** [GOOGLE_SHEETS_INTEGRATION.md](../../GOOGLE_SHEETS_INTEGRATION.md), [ITEM_GENERATION_WIRING.md](../../ITEM_GENERATION_WIRING.md), [BASE_MODIFIERS_2026-11-17.md](../../BASE_MODIFIERS_2026-11-17.md) · **Related:** [gamedata-catalog.md](gamedata-catalog.md), [card-sets.md](../04-cards/card-sets.md), [rule-tooling.md](../03-rules/rule-tooling.md), [testing.md](../10-tools/testing.md)
+**Zoom out:** [Data and config](README.md) · **Related:** [gamedata-catalog.md](gamedata-catalog.md), [card-sets.md](../04-cards/card-sets.md), [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md), [rule-anatomy.md](../03-rules/rule-anatomy.md), [configuration-and-patches.md](configuration-and-patches.md)
 
 ## Design intent
 
-- The repo's JSON is the source of truth for the game; the Sheet is an authoring and review surface. A pull rewrites
-  local files from the Sheet; a push writes local files to the Sheet.
-- Generated content is rebuilt, not patched: a script owns its output file (or columns), and edits go into the script's
-  tables or its input drafts (`Documentation/groundup/*.json`, design docs).
-- Content experiments live in card sets, not in the base files: a set folder under `GameData/CardSets/` replaces or adds
-  to the base content and is switched on with `DF_CARD_SET` (2026-11-27).
-- Every rule line in the data must parse and be legal for its owner before it ships (`RULELINT`, `RuleWiringTests`), and
-  card text must state every rule value (`CARD_TEXT_STYLE.md`, `GroundUpCardTests`).
-- Express new content with existing rules and verbs first; new mechanics are the last resort (2026-11-11).
+- The repository's data sets are the truth the game runs on; the spreadsheet is an authoring and review surface. A pull
+  overwrites local sets from the sheet; a push writes local sets to the sheet.
+- A generated set is owned by its generator: edits go into the generator's tables or its input drafts, then it is
+  rebuilt.
+- Experiments live in card sets, not in the base content (2026-11-27): a set replaces or adds to base sets and is
+  switched on per machine.
+- New content uses existing rules, verbs and stores first; a new mechanic is the last resort (2026-11-11).
+- Nothing ships with a rule line that fails to parse or that its owner may not use, and card text states every rule
+  value ("Close: Bleed 3 instead.").
 
 ## How it works
 
+### Spreadsheet sync
+
+One spreadsheet, one tab per data set. The sheet links hold one CSV or edit URL per tab (other tabs can be derived from
+the ACTIONS URL plus each tab's id). A pull downloads each linked tab as CSV and converts it to the set's fields; a push
+writes local sets to their tabs through an authorized account, creating missing tabs first. One set of per-tab flags
+selects tabs for both directions.
+
+| Tab | Pull writes | Push reads |
+|---|---|---|
+| ACTIONS (two-row header) | Actions: the **active card set's** Actions when a set is on, otherwise the base Actions | Actions |
+| WEAPONS, ARMOR | Weapons, Armor (the whole set, generated columns included) | same |
+| PREFIX | Modifications and PrefixMaterialQuality (one tab, split on pull) | same |
+| SUFFIXES | StatBonuses | same |
+| ENEMIES, ENVIRONMENTS, DUNGEONS | Enemies, Rooms, Dungeons | same |
+| CONSUMABLES, MATERIAL BUILDS, CHARMS | Consumables, MaterialBuilds, Charms | same |
+| CLASS ACTIONS | ClassActions (kept unchanged if the tab yields no rules) | same |
+| Class Upgrades | SkillTrees | same |
+| CLASSES | `classPresentation` merged into the **active balance patch** | the patch's `classPresentation` |
+| VARIABLES | every scalar leaf merged into the **active balance patch** | every scalar leaf of the patch except `classPresentation` |
+| flavor | — (never pulled) | FlavorText as a long table (section, bank, key, text) |
+| card model | — | each card's body and rules on its own tab |
+
+Regions, ItemMods and RarityTable tabs can sync but have no link configured, so a pull skips them. After a pull every
+cached set is dropped and reread. Pulls and pushes run from the command line (PULL_SHEETS, PUSH_SHEETS, PUSH_ACTIONS,
+PUSH_ACTION_MODEL, UPDATE_ACTIONS, PARSE) and from Settings → Spreadsheet Import (developer build, with a tab picker).
+
 ```mermaid
 flowchart LR
-    SHEET[("Google Sheet<br/>ACTIONS, WEAPONS, PREFIX,<br/>ARMOR, ENEMIES, ...")] -->|"PULL_SHEETS<br/>CSV export"| GD[("GameData/*.json")]
-    GD -->|"PUSH_SHEETS / PUSH_ACTIONS<br/>OAuth"| SHEET
-    TABLES["Script tables<br/>+ source JSON"] -->|"build-item-mods.py"| GD
-    DRAFTS["Documentation/groundup/*.json"] -->|"build-groundup-set.py"| SET[("CardSets/&lt;id&gt;/")]
-    SETTINGS["Settings editors"] --> GD
-    GD --> CHECK["RULELINT, RULECHECK,<br/>tests, CARDSNAP"]
-    SET --> CHECK
+    SHEET[("Spreadsheet")] -->|"pull: CSV per tab"| CONV["Convert to set fields"]
+    CONV --> SETS[("Content sets")]
+    CONV -->|"CLASSES, VARIABLES"| PATCH[("Active balance patch")]
+    CONV -->|"ACTIONS, set active"| CS[("Active card set")]
+    SETS -->|"push"| SHEET
+    PATCH -->|"push VARIABLES, CLASSES"| SHEET
+    FT[("FlavorText")] -->|"push only"| SHEET
 ```
 
-**Google Sheet.** One spreadsheet, one tab per file. `GameData/SheetsConfig.json` holds the CSV or edit URL per tab
-(`actionsSheetUrl`, `weaponsSheetUrl`, ...; the Spreadsheet Import panel can derive them from the Actions URL plus tab
-gids). Pull downloads each tab as CSV (`GoogleSheetsUrlHelper` turns `edit?gid=` into `export?format=csv`) and converts
-it (`JsonArraySheetConverter`, `SpreadsheetActionJsonGenerator` for ACTIONS):
+### Content generators
 
-| Tab | Pull writes |
+| Generator (by function) | Rebuilds | From |
+|---|---|---|
+| Item data builder | ItemMods (families and tier ladders); Weapons and Armor columns `class`, damage / defense range, `modifier`; RarityTable `MinLevel`, `MinLines`, `MaxLines`, `Explode` | its ladder tables + StatBonuses, Modifications, PrefixMaterialQuality, Actions, BaseModifiers. A base-modifiers-only mode rewrites only the Weapons / Armor modifiers and keeps a hand-edited ItemMods |
+| Redesign card set builder | card set `redesign-2026-11-27` (cards + aliases for every retired name) | the 2026-11-27 redesign card tables |
+| Ground-up draft generators | per-class, hybrid and general draft lists (cards, nodes, gear lines, enemy counters) and the ground-up design document | archetype tables |
+| Ground-up card set builder | card set `groundup-2026-11-29`: cards, aliases, four class trees (29 nodes each) and six hybrid trees, gear line templates and families (material lines carry a `materials` filter) | the ground-up drafts |
+| Currency-to-trigger migration | rule lines across content | rewrites lines that read or pay a material currency onto that currency's trigger event (2026-11-29, currencies off) |
+| Card rules converter | Actions `rules` | moves legacy effect columns (verb, scale, bundles) into rule lines |
+| Tag appliers | `tags` on Actions, Enemies, Rooms, Weapons / Armor, Modifications / PrefixMaterialQuality | the shared tag vocabulary |
+| Mod-trade card generator | mod-trade rows in Actions | its catalog |
+| Combo jingle generator | combo finisher sounds 1–7 | the combo step sample pitched up a major scale |
+| Bot list miner | the rules bot's skill order and card lists (base or per card set) | smart-bot DUNGEONSIM runs |
+
+### Card sets
+
+A card set is a folder of data sets named by id. When active (`DF_CARD_SET` or the `cardSet` setting), its Actions and
+SkillTrees replace the base, its ActionAliases map every retired card name to a set card (saves, starter tables, enemy
+kits and skill nodes keep resolving), and its Modifications, ItemMods, EnemyPrefixes, RoomAffixes and EnemyAffixes add
+to the base (a same-named row replaces or extends). Details: [card-sets.md](../04-cards/card-sets.md).
+
+### In-game editors
+
+Settings panels (developer build) edit content directly: Actions, Items, Item Affixes, Enemies, Material Builds, Flavor
+Text, Appearance (colors), Text & Animation (delays, presets). Game Variables, Status Effects, Combat Tuning, Classes
+and Item Generation write the active balance patch.
+
+### Validation rules
+
+| Rule | When | Checks |
+|---|---|---|
+| Rule lint (RULELINT) | on demand; fails on any error | every card, item line, base modifier, skill node, enemy, room and dungeon rule parses and is legal for its owner |
+| Rule check (RULECHECK) | on draft lists | the same for drafts before they become content |
+| Rule reference (RULEREF) | regenerated | the rule keyword reference, the owner × capability grid and the effect corpus; a stale copy fails the wiring checks |
+| Card text | test run | each card's description states every value its rule lines use |
+| Card behaviour | test run | each card swung through the real swing with a fixed die, condition on vs off |
+| Card snapshot (CARDSNAP) | before / after an edit | which cards' behaviour or tooltip changed |
+| Data validation | test run | actions, weapons, armor, enemies, rooms, dungeons, and references between sets |
+| Sheet action rows | on PARSE | mechanics columns of spreadsheet actions |
+| Actions load | every load | empty names and duplicates (warnings) |
+
+## System flow
+
+| Owns | Lifetime |
 |---|---|
-| ACTIONS | `Actions.json` (the path `ActionLoader.ResolveActionsFilePath` returns) |
-| WEAPONS, ARMOR | `Weapons.json`, `Armor.json` |
-| PREFIX (modifications) | `Modifications.json` and `PrefixMaterialQuality.json` (split) |
-| SUFFIXES | `StatBonuses.json` |
-| ENEMIES, ENVIRONMENTS, DUNGEONS | `Enemies.json`, `Rooms.json`, `Dungeons.json` |
-| CONSUMABLES, MATERIAL BUILDS, CHARMS | `Consumables.json`, `MaterialBuilds.json`, `Charms.json` |
-| CLASS ACTIONS, Class Upgrades | `ClassActions.json`, `SkillTrees.json` |
-| CLASSES, VARIABLES | merged into the active balance patch (`classPresentation`; scalar leaves) |
-| flavor | push only; pull never rewrites `FlavorText.json` |
+| sheet links, per-tab flags | shared links; local push settings and credentials |
+| generator tables and drafts | design-time, versioned |
 
-Regions, ItemMods and Rarity tabs are supported by the code but have no URL in `SheetsConfig.json`, so they are skipped.
-The push / pull tab flags in `SheetsPushConfig.json` (`pushActionsTab`, `pushWeaponsTab`, ...) select tabs for both
-directions. Push uses the Sheets API with an OAuth desktop client (`GoogleSheetsOAuthCredentialProvider`; client
-secrets and the token store are gitignored), checks tabs first (`SheetsPushPreflight`), and creates missing tabs.
+Reads: the spreadsheet, generator inputs, the active card set and balance patch (pull targets). Writes: content sets,
+card sets, the active balance patch (CLASSES, VARIABLES pulls), the spreadsheet (push). Order for a content change:
+author or generate → lint and check → snapshot compare → measure balance if numbers moved
+([balance-pipeline.md](../10-tools/balance-pipeline.md)).
 
-| Command (`DF.exe` / `dotnet run --project Code --`) | Script | Does |
-|---|---|---|
-| `PULL_SHEETS` | `Scripts/pull-sheets.ps1` | pull every configured tab |
-| `PUSH_SHEETS` | `Scripts/push-sheets.ps1` | push actions and the optional tabs |
-| `PUSH_ACTIONS` | `Scripts/push-actions-to-sheets.ps1`, `push-actions.bat` | push `Actions.json` only |
-| `PUSH_ACTION_MODEL [tab] [actionsJson] [pushConfig]` | — | push the card model (body + rules) to its own tab |
-| `UPDATE_ACTIONS [url] [out]` | `Scripts/update-actions-from-sheets.ps1`, `update-actions.bat` | pull the ACTIONS tab only |
-| `PARSE [csv or url] [out]`, `AUDIT_ACTIONS_HEADERS` | `Scripts/parse-from-google-sheets.ps1`, `run-parser.ps1` | parse an actions CSV; check its headers |
-
-Settings → Spreadsheet Import (`BalanceTuningSettingsPanel`, dev build) runs the same pull and push with a tab picker.
-
-**Generator scripts** (in `Scripts/`; run with `python -I`):
-
-| Script | Writes | From |
-|---|---|---|
-| `build-item-mods.py [--modifiers-only]` | `ItemMods.json`; `Weapons.json` / `Armor.json` generated columns (`class`, damage / defense range, `modifier`); `RarityTable.json` columns | its ladders + `StatBonuses.json`, `Modifications.json`, `PrefixMaterialQuality.json`, `Actions.json`, `BaseModifiers.json`; `--modifiers-only` rewrites only the base modifiers and keeps a hand-edited `ItemMods.json` |
-| `build-card-set.py` | `CardSets/redesign-2026-11-27/` (Actions, ActionAliases) | `CARD_REDESIGN_2026-11-27.md` tables |
-| `groundup-gen-classes.py`, `groundup-gen-shared.py` | `Documentation/groundup/<class>.json`, `hybrids.json`, `general.json` (RULECHECK corpus format) | archetype tables in the scripts |
-| `groundup-gen-doc.py` | `GROUND_UP_CONTENT_2026-11-29.md` | the same drafts |
-| `build-groundup-set.py` | `CardSets/groundup-2026-11-29/` (Actions, ActionAliases, SkillTrees, Modifications, ItemMods) | `Documentation/groundup/*.json` |
-| `migrate-currencies-to-triggers.py [--dry-run]` | rule lines in the data files | rewrites currency reads / spends onto the currency's trigger event (2026-11-29) |
-| `convert-card-rules.py --families ...` | an `Actions.json` with effect columns moved into `rules` | the card-rules migration (CARD_RULES_PLAN_2026-11-23.md) |
-| `apply-action-tags.py`, `apply-enemy-tags.py`, `apply-environment-tags.py`, `apply-gear-tags.py`, `apply-prefix-tags.py` | tags in Actions, Enemies, Rooms, Weapons / Armor, Modifications / PrefixMaterialQuality | the tag registry |
-| `generate_mod_trade_actions.py` | mod-trade rows in `Actions.json` | its catalog |
-| `gen-combo-jingles.py` | `Audio/SFX/combo_finish1..7.wav` | `combo_step1.wav` |
-| `rules-bot-mine.py ... --out` | `TuningProfiles/rules-bot.json` or a set's `rules-bot.json` | smart-bot shard runs |
-
-**In-game editors.** Settings panels (dev build) write data files directly: Actions, Items, Item Affixes (prefixes,
-suffixes), Enemies, Material Builds, Flavor Text, Appearance (colors), Text & Animation (delays, presets). Game
-Variables, Status Effects, Combat Tuning, Classes and Item Generation write the active balance patch instead
-([configuration-and-patches.md](configuration-and-patches.md)). The `ActionEditor` / `CreateAction` / `EditAction` game states edit actions on the canvas.
-
-**Checks.**
-
-| Check | Run | Catches |
-|---|---|---|
-| `DF.exe RULELINT` | exit 1 on errors | every card, item line, base modifier, skill node, enemy and room rule that fails to parse or is illegal for its owner |
-| `DF.exe RULECHECK <corpus.json>` | drafts | the same, for draft files (`Documentation/groundup/*.json`) |
-| `DF.exe RULEREF` | regenerates | `RULES_REFERENCE.md`, `RULE_GRID.md`, `rule-corpus.json` (stale copies fail `RuleWiringTests`) |
-| `GroundUpCardTests`, `GroundUpCardLiveTests` | test suite | card text vs rule lines; each card's real swing, condition on / off |
-| `DF.exe CARDSNAP --compare <summary>` | tool | which cards' behaviour changed after a data edit |
-| `GameDataValidator` (`Code/Data/Validation/`) | test suite (`DataSystemTestRunner`) | actions, weapons, armor, enemies, rooms, dungeons, cross-file references |
-| `ActionMechanicsSheetSync.ValidateAllAndWarn` | on PARSE | sheet action rows with bad mechanics columns |
-| `ActionLoader.ValidateLoadedActions` | every load | empty names, duplicates (warnings) |
-
-## Architecture
-
-| File / class | Role |
-|---|---|
-| `Code/Game/Program.cs` | the sheet commands and RULELINT / RULECHECK / RULEREF / CARDSNAP entry points |
-| `Code/Data/GameDataSheetsPullService.cs` | pull every tab; reload caches after |
-| `Code/Data/GameDataSheetsPushService.cs`, `ActionSheetsPushService.cs`, `ActionModelSheetPush.cs`, `ActionSheetsAnnotationPush.cs` | push |
-| `Code/Data/SheetsConfig.cs`, `SheetsPushConfig.cs`, `SheetsCsvFetch.cs`, `GoogleSheetsUrlHelper.cs`, `GoogleSheetsOAuthCredentialProvider.cs`, `SheetsPushPreflight.cs` | URLs, tab flags, fetch, OAuth |
-| `Code/Data/JsonArraySheetConverter/`, `JsonArraySheetSchemas.cs`, `GameDataTabularSheetKind.cs` | CSV ↔ JSON per tab kind |
-| `Code/Data/Spreadsheet*.cs`, `ActionUpdateService.cs`, `SpreadsheetParserRunner.cs` | the ACTIONS tab (two-row header) |
-| `Code/Data/Validation/` | `GameDataValidator` + per-file validators, `ReferenceValidator` |
-| `Code/Combat/Rules/RuleLint.cs`, `RuleCorpus.cs`, `RuleReference.cs` | rule checks and generated references |
-| `Code/Game/GameDataGenerator.cs`, `GameDataGenerationOrchestrator.cs`, `Code/Game/ItemGenerators/` | legacy Armor / Weapons generator from `itemScaling` (see Loose ends) |
-| `Code/UI/Avalonia/Managers/Settings/PanelHandlers/BalanceTuningPanelHandler.cs` | Spreadsheet Import panel |
-
-**Extension points.**
-
-- To add a sheet-backed file: a `GameDataTabularSheetKind`, a schema in `JsonArraySheetSchemas`, a URL field in
-  `SheetsConfig`, a tab name and flag in `SheetsPushConfig`, and pull / push blocks in the two services.
-- To add a generator: a script in `Scripts/` with a module docstring naming what it writes and from what (the existing
-  ones follow this), plus a row in [gamedata-catalog.md](gamedata-catalog.md).
-- To add a card set: see [card-sets.md](../04-cards/card-sets.md).
+```mermaid
+flowchart LR
+    DESIGN["Design tables,<br/>drafts"] --> GEN["Generators"]
+    GEN --> CONTENT[("Content sets")]
+    GEN --> SETS[("Card sets")]
+    SHEET[("Spreadsheet")] <--> CONTENT
+    EDIT["Settings editors"] --> CONTENT
+    CONTENT --> VAL["Validation rules"]
+    SETS --> VAL
+    VAL --> SHIP["Ships"]
+```
 
 ## Data and knobs
 
-| File | Keys |
+| Data | Fields |
 |---|---|
-| `GameData/SheetsConfig.json` | `spreadsheetEditUrl`, `<tab>SheetUrl` per tab |
-| `GameData/SheetsPushConfig.json` (template tracked) | `spreadsheetId`, `<tab>SheetTabName`, `push<Tab>Tab` flags, `pushVariablesTab`, `pushFlavorTab`, `oauthClientSecretsPath`, `oauthTokenStorePath`, `previewRowCount` |
-| Environment | `DF_CARD_SET`, `DF_GAMEDATA_DIR` (run checks against scratch data) |
+| Sheet links | `spreadsheetEditUrl`, `<tab>SheetUrl` for actions, weapons, modifications, armor, classPresentation, classActions, skillTrees, enemies, environments, dungeons, statBonuses, consumables, materialBuilds, charms, variables, flavor |
+| Sheet push settings | `spreadsheetId`, `<tab>SheetTabName`, `push<Tab>Tab` flags (default on), `pushVariablesTab`, `pushFlavorTab`, `previewRowCount`, OAuth client and token locations |
+| Switches | `DF_CARD_SET`, `cardSet`, `DF_GAMEDATA_DIR` (run checks against scratch data) |
 
 ## Connections
 
-- What the files mean: [gamedata-catalog.md](gamedata-catalog.md) and its owner pages; the rule language every
-  `rules` / `crossWire` / `modifier` column uses: [rule-anatomy.md](../03-rules/rule-anatomy.md).
-- Item data the generator writes: [item-generation.md](../06-items/item-generation.md),
+- What each set holds: [gamedata-catalog.md](gamedata-catalog.md).
+- The rule language every rule field uses: [rule-anatomy.md](../03-rules/rule-anatomy.md),
+  [rule-vocabulary.md](../03-rules/rule-vocabulary.md), [owners-and-rule-book.md](../03-rules/owners-and-rule-book.md).
+- Card text style: [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md); card sets: [card-sets.md](../04-cards/card-sets.md).
+- Item data the builder writes: [item-generation.md](../06-items/item-generation.md),
   [base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md).
-- Card text rules: [card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md); linters and references:
-  [rule-tooling.md](../03-rules/rule-tooling.md); test runners: [testing.md](../10-tools/testing.md).
-- Balance values are not content: [configuration-and-patches.md](configuration-and-patches.md).
-
-## Loose ends
-
-- **Pull follows the card set.** `ActionLoader.ResolveActionsFilePath` returns the active card set's `Actions.json`
-  when a set is on, so pulling the ACTIONS tab with `cardSet` set (the local GeneralSettings currently names
-  `groundup-2026-11-29`) overwrites the set's generated file instead of `GameData/Actions.json`.
-- **Pull vs generator.** A pull rewrites `Weapons.json`, `Armor.json` and `Modifications.json`, whose generated columns
-  come from `build-item-mods.py`; re-run the generator (`--modifiers-only` for the bases) after a pull.
-- **Pull writes the active balance patch** (CLASSES, VARIABLES tabs) without `LegacyTuningWriteGuard`.
-- **Legacy generator.** `GameDataGenerator` / `GameDataGenerationOrchestrator` regenerate `Armor.json` / `Weapons.json`
-  from the old `itemScaling` config (enemies disabled), overwriting the generated columns; only
-  `GameDataGeneratorTest` calls it, and no test runner invokes that test. `Scripts/generate-data.bat` runs `dotnet run --project Code generate-data`, a mode `Program` does not
-  have (it falls through to the GUI).
-- GOOGLE_SHEETS_INTEGRATION.md still maps the CLASSES tab to `TuningConfig.json` and lists a `triggers` tab →
-  `Triggers.json`; the triggers file and the item-trigger path were deleted 2026-11-18, and CLASSES now merges into the
-  active balance patch. `triggersSheetUrl` and `pushTriggersTab` remain in the config files.
-- `GameDataValidator` runs only from the test runner; there is no `VALIDATE` command or load-time validation of whole
-  files.
+- Balance values are patches, not content: [configuration-and-patches.md](configuration-and-patches.md).

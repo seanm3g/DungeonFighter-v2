@@ -2,179 +2,213 @@
 
 # Enemy affixes and prefixes
 
-Affixes are the named modifiers an enemy carries: its home region's element family, its home dungeon's signature
-affix when Rare, a random spawn prefix (Giant, Undead, Venomous, ...), and for the final boss the Demon build. They make
-a Fire region feel like fire and a dungeon's Rares and boss feel like its culmination, using only levers the combat
-already has: on-hit statuses, starting statuses, HP / damage / speed scaling, damage taken, evasion, lifesteal and an
-extra action.
+Affixes are the named modifiers an enemy carries: its home region's element family, its home dungeon's affix when it
+is Rare, a random spawn prefix (Giant, Undead, Venomous, ...), and for the final boss the Demon build. They make a Fire
+region feel like fire and a dungeon's Rares and boss feel like its culmination, using only levers combat already has:
+on-hit statuses, starting statuses, HP / damage / speed scaling, damage taken, evasion, lifesteal and an extra action.
 
-**Zoom out:** [World](README.md) · **Zoom in:**
-[ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md](../../ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md),
-[RULE_WIRING.md](../../RULE_WIRING.md) (enemy rule lines) · **Related:** [enemies.md](enemies.md),
+**Zoom out:** [World](README.md) · **Related:** [enemies.md](enemies.md),
 [dungeons-regions-rooms.md](dungeons-regions-rooms.md), [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md),
-[../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md)
+[../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md), [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md)
 
 ## Design intent
 
 - **No new combat mechanics.** Every affix is a lever (`onhit`, `start`, `hp`, `damage`, `speed`, `lifesteal`,
-  `taken`, `evasion`, `extraaction`); trigger levers run as enemy-owned rules on the one rule engine.
+  `taken`, `evasion`, `extraaction`) or written rule lines; trigger levers run as enemy-owned rules on the one rule
+  engine (2026-11-20).
 - **Complexity ladder.** Uncommon enemies carry 1 affix (region), Rare enemies 2 (region + dungeon), the Demon 3 and a
-  phase (region a rank up, dungeon affix, Demonic mark).
+  phase (region one rank up, dungeon affix, Demonic mark). Prefixes stack on top for room enemies.
 - **Home identity travels.** A wandering enemy keeps its home region family (at the current region's rank) and its
   home dungeon affix if Rare: a Fire enemy that turns up in the Den still Kindles.
-- **Region rank is the cycle.** Regions cycle Forest → Water → Fire → Air every 5 levels; the nth time an element comes
-  round its family is rank n (Rooted I at L1-5, Rooted II at L21-25, ... Rooted V at L81-85).
-- **Prefixes are tags with teeth.** A prefix renames the enemy ("Giant Wolf"), adds tags read by `StatusAffinity`
-  (Undead: poison / bleed immune) and adds its effects as affixes (2026-11-12; before that prefixes were tags only).
-- **Counters are rule lines.** Since 2026-11-28 affixes, families and prefixes can carry written `rules`; the
-  ground-up set uses them for archetype counters (Opportunist, Mercy Killer, ...).
+- **Region rank is the cycle.** Regions cycle Forest → Water → Fire → Air every 5 levels; the nth pass of an element
+  is rank n (Rooted I at L1-5, Rooted II at L21-25, ... Rooted V at L81-85).
+- **Prefixes are tags with teeth.** A prefix renames the enemy ("Giant Wolf"), adds tags that change status
+  affinities (Undead: poison and bleed immune) and adds its effects as affixes (2026-11-12).
+- **Counters are rule lines** (2026-11-28 / 11-29). Affixes, families and prefixes can carry written `rules`. The
+  groundup-2026-11-29 card set uses this for two counters per hero archetype: a Common one that tests the archetype's
+  heartbeat and a Rare one (L15+) that shuts it off for a while, so a one-loop build needs a second hook.
 
 ## How it works
 
 ```mermaid
 flowchart TD
     SPAWN["room enemy spawned"] --> FAM["region family<br/>at region rank"]
-    FAM --> RARE{"Rare or<br/>Lair room?"}
+    FAM --> RARE{"Rare, or<br/>Lair room?"}
     RARE -->|yes| DUN["+ dungeon affix"]
     RARE -->|no| MAT
     DUN --> MAT["weapon material = dungeon's"]
-    MAT --> LEV["static levers: HP x dungeonScale, lifesteal"]
-    LEV --> PFX{"prefix roll<br/>12% + 0.2%/lvl"}
-    PFX -->|hit| ADDP["prefix name, tags, effects"]
+    MAT --> LEV["HP x dungeonScale, lifesteal"]
+    LEV --> PFX{"prefix roll"}
+    PFX -->|hit| ADDP["name, tags, effects"]
     PFX -->|miss| DONE["enemy ready"]
     ADDP --> DONE
-    DONE -->|"final boss"| DEMON["Demonic prefix<br/>MakeDemon"]
+    DONE -->|"final boss"| DEMON["Demonic prefix,<br/>Demon build"]
 ```
 
-**Region families** (EnemyAffixes.json `regionFamilies`; the name gets a Roman rank, "Kindled III"):
+**Region families** (EnemyAffixes `regionFamilies`; the affix name gets a Roman rank, "Kindled III"):
 
-| Family | Region | Lever | Per rank (I → V) |
+| Family | Element | Lever | Per rank (I → V) |
 |---|---|---|---|
-| Rooted | Forest | hp | +5% max HP (+25% at V) |
-| Undertow | Water | onhit slow | 10% chance (50% at V) |
-| Kindled | Fire | onhit burn | 10% chance (50% at V) |
-| Windswept | Air | speed | +4% speed (+20% at V) |
+| Rooted | Forest | `hp` | +5% max HP (+25% at V) |
+| Undertow | Water | `onhit` slow | 10% chance (50% at V) |
+| Kindled | Fire | `onhit` burn | 10% chance (50% at V) |
+| Windswept | Air | `speed` | +4% speed (+20% at V) |
 
-Rank comes from the current region id (`forest` = 1, `fire-3` = 3; `EnemyAffixRuntime.RegionRank`); outside a region
-it is `(level − 1) / 20 + 1`. General wanderers (no home region) take the current region's family.
+Rank = the current region's cycle number (`forest` and `forest-2` → 1 and 2; the first Fire region is `lava`, rank 1).
+Outside any region the rank is `(level − 1) / 20 + 1`, capped 1..5. The home region is the enemy's `region` field;
+General wanderers (`region` "n/a") take the current region's family.
 
-**Dungeon identities** (`dungeons`, 12 rows: theme, region, material, 3 signature templates, Demon title, affix). The
-affix goes on Rare enemies, on every enemy in a Lair room, and on the Demon:
+**Dungeon identities** (EnemyAffixes `dungeons`, 12 rows). The `affix` goes on Rare enemies, on every enemy in a Lair
+room, and on the Demon; `signature` is the dungeon's template kit; `material` dyes the enemies' weapons:
 
-| Dungeon | Affix | Lever | Signature kit | Material |
+| Dungeon (region) | Affix | Lever | Signature kit | Material |
 |---|---|---|---|---|
-| Den | Bloodscent | 25% Bleed on hit | REND, FRENZY, CRUSH | Bone |
-| Labyrinth | Turnabout | 25% disrupt (combo reset) | DISRUPT, HEX, CONCUSS | Shadow |
-| Dense Brush | Overgrowth | +8% HP | VENOM, ENSNARE, MEND | Willow |
-| Mirror Pond | Leeching | 25% lifesteal | ENSNARE, DRAIN, PIERCE | Silver |
-| Spring | Mineral | 25% Acid on hit | ENSNARE, SCORCH, MEND | Crystal |
-| Water Temple | Bulwark | starts with 2 Fortify | SUNDER, SHELL, CRUSH | Mithril |
-| Ashen Land | Smolder | 25% Weaken on hit | SCORCH, REND, HEX | Obsidian |
-| Fire Temple | Zealot | +25% damage below 50% HP | SCORCH, SHELL, SUNDER | Steel |
-| Lava Cave | Molten Shell | starts with 2 Harden | SCORCH, DRAIN, SHELL | Iron |
-| Desert | Glare | 25% Expose on hit | PIERCE, ENSNARE, DRAIN | Glass |
-| Pyramids | Embalmed | 25% Poison on hit (0.25% max HP per tick) | CURSE, VENOM, MEND | Gold |
-| Mountains | Thunderhead | 10% Stun on hit | CRUSH, CONCUSS, FRENZY | Bronze |
+| Den (Forest) | Bloodscent | 25% bleed on hit | REND, FRENZY, CRUSH | Bone |
+| Labyrinth (Forest) | Turnabout | 25% disrupt (combo reset) on hit | DISRUPT, HEX, CONCUSS | Shadow |
+| Dense Brush (Forest) | Overgrowth | +8% max HP | VENOM, ENSNARE, MEND | Willow |
+| Mirror Pond (Water) | Leeching | lifesteal 25% | ENSNARE, DRAIN, PIERCE | Silver |
+| Spring (Water) | Mineral | 25% acid on hit | ENSNARE, SCORCH, MEND | Crystal |
+| Water Temple (Water) | Bulwark | starts with 2 fortify | SUNDER, SHELL, CRUSH | Mithril |
+| Ashen Land (Fire) | Smolder | 25% weaken on hit | SCORCH, REND, HEX | Obsidian |
+| Fire Temple (Fire) | Zealot | +25% damage below 50% HP | SCORCH, SHELL, SUNDER | Steel |
+| Lava Cave (Fire) | Molten Shell | starts with 2 harden | SCORCH, DRAIN, SHELL | Iron |
+| Desert (Air) | Glare | 25% expose on hit | PIERCE, ENSNARE, DRAIN | Glass |
+| Pyramids (Air) | Embalmed | 25% poison on hit, 0.25% max HP per tick | CURSE, VENOM, MEND | Gold |
+| Mountains (Air) | Thunderhead | 10% stun on hit | CRUSH, CONCUSS, FRENZY | Bronze |
 
-**Prefixes** (EnemyPrefixes.json). Roll chance `roomRoll.chance` 0.12 + `chancePerLevel` 0.002 × level, capped at
-`maxChance` 0.35 (×2 in a Haunted room); then one eligible prefix by `weight`. Eligibility: not `bossOnly`, level ≥
-`minLevel`, all `requiresTags` present, no `excludesTags`. An enemy never takes two prefixes.
+**Prefixes** (EnemyPrefixes). A room enemy rolls one prefix with chance
+`min(roomRoll.maxChance 0.35, roomRoll.chance 0.12 + roomRoll.chancePerLevel 0.002 × level)` (12.2% at L1, 16% at L20),
+× the room's `prefixChanceMultiplier` (Haunted: 2), capped at 100%. Then one eligible prefix by `weight`. Eligible:
+not `bossOnly`, weight above 0, level ≥ `minLevel`, has all `requiresTags`, has none of `excludesTags`. An enemy never
+takes a second prefix.
 
-| Prefix | Weight | Effect |
+| Prefix | Weight | Gates | Effect |
+|---|---|---|---|
+| Undead | 3 | living; not undead, elemental, plant | +15% HP; tags undead, risen (poison / bleed immune, burn ×1.5) |
+| Skeleton | 2 | living, has_legs; not undead, elemental, plant, tiny | takes −25% from swords and daggers, +30% from maces; undead tags |
+| Ghost | 2 | living; not undead, elemental, giant | takes −30% from maces, swords and daggers; undead tags |
+| Giant | 2 | not giant, tiny, minion | +30% HP, +20% damage, −15% speed |
+| Tiny | 2 | not tiny, giant, boss | −25% HP, +20% speed, evasion 1 (hero's hit threshold +1) |
+| Feral | 3 | living; not undead, elemental, plant | +30% speed below 50% HP |
+| Armored | 2 | not elemental, plant, incorporeal | starts with 3 fortify; acid ×2 |
+| Ancient | 1 | L35+; not young, minion | +10% HP, one more signature action |
+| Corrupted | 2 | L20+ | 25% weaken on hit |
+| Blazing | 2 | not water, plant | 30% burn on hit; burn immune |
+| Frozen | 2 | not fire | 30% slow on hit; takes +15%; burn ×2 |
+| Venomous | 2 | living; not undead, elemental | 30% poison on hit (0.25%); poison immune |
+| Hallowed | 1 | not undead, demon | +15% HP, starts with 1 harden; weaken immune |
+| Cursed | 1 | L10+ | 25% expose on hit |
+| Demonic | boss only | — | tags demon, fiend, infernal; the final-boss mark |
+
+**The Demon.** The final boss always takes `Demonic` (`bossPrefix`), replacing any room prefix's name, and is rebuilt:
+
+1. Affixes cleared; region family of the dungeon's region at rank + `demon.regionRankBonus` (1); the dungeon affix.
+2. Weapon material = the dungeon's.
+3. Signature templates become "Infernal" actions ("Infernal Rend", "Infernal Frenzy"); the first two lead the pool,
+   then the merged room actions, capped at `demon.maxActions` (5). The third is held.
+4. Second phase: when a hit leaves it at or below `demon.phaseAtHealth` (50%) HP, the held action joins its sequence
+   and its region affix's chance (or value) is × `demon.phaseRegionMultiplier` (2). The combat log announces it.
+5. The dungeon title ("Demon of the Den") is data only; the name shows the `Demonic` prefix.
+
+**How each lever resolves**
+
+| Lever | Resolves | When |
 |---|---|---|
-| Undead | 3 | +15% HP; undead tags (poison / bleed immune, Burn ×1.5) |
-| Skeleton | 2 | takes −25% from swords / daggers, +30% from maces |
-| Ghost | 2 | takes −30% from maces, swords, daggers |
-| Giant | 2 | +30% HP, +20% damage, −15% speed |
-| Tiny | 2 | −25% HP, +20% speed, evasion 1 (hero needs 1 higher to hit) |
-| Feral | 3 | +30% speed below 50% HP |
-| Armored | 2 | starts with 3 Fortify |
-| Ancient (L35+) | 1 | +10% HP, one more signature action |
-| Corrupted (L20+) | 2 | 25% Weaken on hit |
-| Blazing | 2 | 30% Burn on hit; burn immune |
-| Frozen | 2 | 30% Slow on hit; takes +15% |
-| Venomous | 2 | 30% Poison on hit (0.25%); poison immune |
-| Hallowed | 1 | +15% HP, starts with 1 Harden |
-| Cursed (L10+) | 1 | 25% Expose on hit |
-| Demonic | boss only | the final-boss mark |
+| `hp` | max HP × (1 + sum) × `dungeonScale[home].health`, rescaled when affixes change | spawn |
+| `lifesteal` | every action's lifesteal raised to at least the value | spawn |
+| `extraaction` | adds an unused signature template (Crush when the dungeon has none) | spawn |
+| `damage` (`belowHealth` gate) | outgoing damage × (1 + sum) | each swing |
+| `speed` (`belowHealth` gate) | swing time × 1 / (1 + sum) | each swing |
+| `taken` (`weapons` filter on the attacker's weapon type) | incoming damage × (1 + sum), at least 0.1 | each hit taken |
+| `evasion` | the hero's hit threshold + stacks | each hero swing |
+| `onhit` | rule `ONCONNECT [CHANCE c%] -> APPLY status [n]` on whoever it hit | on connect |
+| `start` | rule `ONFIGHTSTART -> ADD status n` on itself | fight start |
+| `rules` | written lines in its rule book (`{rank}` = family rank) | their events |
 
-**The Demon** (`EnemyAffixRuntime.MakeDemon`, `demon` block): the final boss gets the `Demonic` prefix
-(`bossPrefix`), its region family at rank + `regionRankBonus` (1), the dungeon affix, the dungeon's material, and two
-signature templates up front as "Infernal Rend", "Infernal Frenzy". The merged room actions follow, the pool capped at
-`maxActions` (5). The third signature waits: at `phaseAtHealth` (50%) HP the Demon enters its second phase, the held
-action joins its sequence and its region affix's chance or value is multiplied by `phaseRegionMultiplier` (2). The
-title ("Demon of the Den") stays in data and is not shown.
+**Written enemy lines.** Enemy books can use the verbs ADD, APPLY, HEAL, REFLECT, SPEND, NEXTROLL, CRITFACE,
+RETRIGGER, CHARGE, SWING, NEXT, BUFF, GRANT, CASH, DETONATE, MUTE, PURGE, STEAL, PASS, PLAY, REWRITE, SHUFFLE,
+NEXTROOM, DAMAGE, PAY, CLEANSE, IMMUNE; passive `WHILE` lines DAMAGE, ARMOR, SPEED, HIT, CRIT, IMMUNE, CONVERT, MUTE,
+TAKEN. `FOE` keys read the hero. Full grammar: [../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md).
 
-**How levers resolve**
+**Counters in the groundup-2026-11-29 card set** (30 prefixes added to EnemyPrefixes while the set is active; tags
+`counter` plus the archetype):
 
-| Lever | Resolved by | When |
+| Archetype | Common (weight 1, L1+) | Rare (weight 0.5, L15+) |
 |---|---|---|
-| `hp` | `ApplyStaticLevers` (× `dungeonScale[home].health`) | at spawn, rescaled when affixes change |
-| `lifesteal` | raises every action's lifesteal % | at spawn |
-| `damage` (`belowHealth` gate) | `DamageMultiplier` in `DamageCalculator` | each swing |
-| `speed` (`belowHealth` gate) | `AttackTimeMultiplier` in `SpeedCalculator` | each swing |
-| `taken` (`weapons` filter) | `DamageTakenMultiplier` in `DamageCalculator` | each hit taken |
-| `evasion` | `ActionExecutionFlow.Selection` raises the hero's hit threshold | each hero swing |
-| `extraaction` | adds an unused signature template | at spawn |
-| `onhit` | `EnemyRules.For` → `ONCONNECT [CHANCE c%] -> APPLY status [n]` | on connect |
-| `start` | `EnemyRules.For` → `ONFIGHTSTART -> ADD status n` | fight start |
-| `rules` (written) | `EnemyRules.Written` → the enemy's rule book | its events |
+| wrath | Opportunist `ONENEMYACT IF FOE HP<50 -> APPLY weaken 1` | Mercy Killer `WHILE IF FOE HP<50 -> MUTE SKILLS` |
+| executioner | Steady `ONSUFFER:stagger EVERY 3 -> CLEANSE stagger` | Last Stand `ONHPBELOW:25 ONCE -> HEAL 15 THEN ADD ward 2` |
+| victor | Braced `ONENEMYACT IF FOE STEP>=3 -> ADD harden 2` | Disrupter `ONFIRSTHIT -> MUTE TAG:payoff FOR turns 2` |
+| cadence | Drummer `ONTURN EVERY 2 -> APPLY stagger 1` | Stopwatch `WHILE IF FOE haste>=2 -> MUTE SKILLS` |
+| bulwark | Sunderer `ONTURN IF FOE harden>=3 -> PURGE harden 2` | Unslowable `WHILE -> IMMUNE slow` |
+| flow | Jarring `ONTAKEHIT EVERY 3 -> APPLY rattle 1` | Spoiler `ONENEMYACT IF FOE HITSTREAK>=4 -> MUTE ITEMS FOR turns 2` |
+| precision | Tempered `ONSUFFER:brittle -> CLEANSE brittle` | Hardened Shell `WHILE IF FOE CRITS>=2 -> TAKEN -30%` |
+| shade | Plated `WHILE -> ARMOR 10%` | Barbed `ONEACHHITTAKEN -> REFLECT 3` |
+| bounty | Clotting `ONSUFFER:bleed EVERY 2 -> CLEANSE bleed` | Antivenom `WHILE -> IMMUNE poison` |
+| weave | Interrupter `ONENEMYACT IF FOE STEP>=4 -> APPLY rattle 1` | Silencer `ONFIRSTHIT -> MUTE CARDS FOR turns 1` |
+| lens | Mind Thief `ONENEMYACT IF FOE focus>=3 -> STEAL focus 1` | Null Field `WHILE IF FOE focus>=4 -> MUTE SKILLS` |
+| sigil | Fireproof `ONSUFFER:burn EVERY 2 -> CLEANSE burn` | Salamander `WHILE -> IMMUNE burn` |
 
-## Architecture
+Hybrid counters (weight 0.8, L8+): Unshakeable `WHILE -> IMMUNE stun` (warbrute), Survivor
+`ONHPBELOW:25 ONCE -> ADD ward 3` (ravager), Patient `WHILE IF FOE HP<50 -> TAKEN -20%` (ragecaller), Fencing Master
+`WHILE -> MUTE TAG:duelist` (duelist), Ward Breaker `ONTURN EVERY 3 -> PURGE ward all` (spellblade), Purifier
+`ONSUFFER EVERY 3 -> CLEANSE all` (hexblade). The base data carries no written enemy lines.
 
-| File / class | Role |
-|---|---|
-| `Code/Data/AffixDataLoader.cs` | Loads EnemyAffixes.json / RoomAffixes.json (`EnemyAffixDef`, `EnemyRegionFamily.AtRank`, `EnemyDungeonIdentity`, `EnemyDemonConfig`); joins an active card set's `heroRules` / `enemyRules` |
-| `Code/Data/EnemyPrefixLoader.cs` | Loads EnemyPrefixes.json (card-set rows added; same name replaces) |
-| `Code/World/EnemyAffixRuntime.cs` | `ApplyHome`, `ApplyPrefixEffects`, `MakeDemon`, `CheckPhase`, stat-lever readers |
-| `Code/World/EnemyPrefixRoller.cs` | `TryApplyRoomPrefix`, `ApplyBossPrefix`, eligibility |
-| `Code/Combat/Rules/EnemyRules.cs` | Trigger levers and written lines as enemy / room rules; `EnemyVerbs`, `EnemyPassiveVerbs` |
-| `Code/Combat/CombatEffectsSimplified.cs` | Calls `EnemyRules.OnHit`, `CheckPhase`, `OnFightStart` |
-| `Code/World/AffixFeatures.cs` | Tool switches (`region`, `dungeon`, `prefix`, `room`, `terrain`, `wander`, `demon`, `kits`) for `DUNGEONSIM --features-off` |
-| `Code/Combat/RoomStatusEffects.cs` | HUD rows for affixes and the Demon phase |
+## System flow
 
-Enemy rule books are ordered: affixes in the order received (`RuleBook.EnemyOrder` + i), then the prefix's lines
-(+50), then the room's (`RoomOrder`). What enemy lines can hear and do is in
-[../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md) and [RULE_WIRING.md](../../RULE_WIRING.md).
+**Owns.** Each enemy's affix list, region affix name, home dungeon theme, wanderer flag, prefix name and tags, the
+held Demon action and the second-phase flag, and the HP multiplier already applied. Lifetime: the enemy (one room).
 
-**Extension points**
+**Reads.** The current region (rank, element) and dungeon theme from the dungeon generator; the room's rolled affix
+(Lair forces the dungeon affix, Haunted doubles the prefix chance, Garrisoned adds a start status); the enemy's
+`region`, `biome`, `rarity` and tags; EnemyAffixes, EnemyPrefixes and StatusAffinities; `enemySystem.dungeonScale`;
+an active card set's prefix rows.
 
-- New prefix: an EnemyPrefixes.json row with `weight`, tag gates, `effects` (levers) and / or `rules`; add a
-  StatusAffinities.json row if its tags should change status affinities.
-- New dungeon affix: edit the identity's `affix`; a written counter goes in its `rules`.
-- Region family strength: `valuePerRank` / `chancePerRank`; `{rank}` in a family's `rules` is the rank.
+**Produces.** HP and lifesteal changes at spawn; damage, speed, damage-taken and evasion multipliers read each swing by
+the damage, speed and roll systems; enemy-owned rules for the rule engine (on-hit, start, written lines); affix rows
+for the combat display.
+
+**Events.** Its rules hear ONCONNECT (on-hit levers), ONFIGHTSTART (start levers and the room's start status) and
+whatever written lines name. The Demon phase checks after each hit the boss takes.
+
+**Order.** Rule book order inside an enemy: its affixes in the order received, then its prefix's lines, then the
+room affix's lines. On connect, the matching on-hit rules roll their chances in that order. At fight start, written
+ONFIGHTSTART lines resolve first, then the start statuses.
+
+```mermaid
+flowchart LR
+    DGEN["Dungeon generator"] -->|"region, theme"| AFX["Affix system"]
+    ROOM["Room affix"] -->|"Lair, Haunted, Garrisoned"| AFX
+    DATA[("EnemyAffixes, EnemyPrefixes,<br/>StatusAffinities")] --> AFX
+    AFX -->|"HP, lifesteal, extra action"| EN["Enemy"]
+    AFX -->|"damage, speed, taken, evasion"| COMBAT["Damage / speed / rolls"]
+    AFX -->|"onhit, start, written lines"| RULES["Rule engine"]
+    COMBAT -->|"boss HP below 50%"| AFX
+    AFX -->|"affix rows"| UI["Combat display"]
+```
 
 ## Data and knobs
 
-| Data / key | Default | Effect |
+| Data / knob | Value | Effect |
 |---|---|---|
-| EnemyAffixes.json `wander.enemyChance` / `roomChance` | 0.1 / 0.1 | wandering enemies and rooms |
-| `regionFamilies[].valuePerRank` / `chancePerRank` | 0.05 HP, 0.04 speed, 0.1 chance | family strength per rank |
-| `demon.regionRankBonus` / `maxActions` / `phaseAtHealth` / `phaseRegionMultiplier` | 1 / 5 / 0.5 / 2.0 | Demon build |
-| EnemyPrefixes.json `roomRoll` | 0.12 + 0.002/level, max 0.35 | prefix chance |
-| `bossPrefix` | `Demonic` | final-boss mark |
-| `enemySystem.dungeonScale` | per theme | HP and damage by home dungeon |
-| StatusAffinities.json | tag × status rows | immunities and DoT multipliers |
-| `CardSets/groundup-2026-11-29/EnemyPrefixes.json` | 30 counter prefixes | two per archetype (Common and Rare, Rare at L15+) |
+| EnemyAffixes `wander.enemyChance` / `roomChance` | 0.1 / 0.1 | wandering enemies and rooms |
+| EnemyAffixes `regionFamilies` | `theme`, `name`, `lever`, `status`, `valuePerRank` (hp 0.05, speed 0.04), `chancePerRank` (0.1), `rules`, `description` | family strength |
+| EnemyAffixes `dungeons` | `theme`, `region`, `material`, `signature`, `demon`, `affix`, `heroRules` | dungeon identities |
+| affix fields | `name`, `lever`, `status`, `chance`, `stacks`, `value`, `belowHealth`, `weapons`, `rules`, `description` | one affix |
+| EnemyAffixes `demon` | `regionRankBonus` 1, `maxActions` 5, `phaseAtHealth` 0.5, `phaseRegionMultiplier` 2 | Demon build |
+| EnemyPrefixes `roomRoll` | `chance` 0.12, `chancePerLevel` 0.002, `maxChance` 0.35 | prefix chance |
+| EnemyPrefixes `bossPrefix` | `Demonic` | final-boss mark |
+| EnemyPrefixes rows | `name`, `weight`, `minLevel`, `bossOnly`, `requiresTags`, `excludesTags`, `tags`, `effects`, `rules`, `description` | one prefix |
+| StatusAffinities | rows for venomous, armored, frozen, holy and the base tags | prefix immunities and weaknesses |
+| `enemySystem.dungeonScale` | see [enemies.md](enemies.md#data-and-knobs) | HP and damage by home dungeon |
 
 ## Connections
 
-- Reads: [enemies.md](enemies.md) (the spawned enemy and its kit), [dungeons-regions-rooms.md](dungeons-regions-rooms.md)
-  (region rank, Lair / Haunted / Garrisoned room affixes).
+- Reads: [enemies.md](enemies.md), [dungeons-regions-rooms.md](dungeons-regions-rooms.md) (region rank, room affixes),
+  [../04-cards/card-sets.md](../04-cards/card-sets.md) (set prefix rows).
 - Runs on: [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md),
   [../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md),
   [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md).
 - Read by: [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md),
-  [../08-ui/combat-display.md](../08-ui/combat-display.md) (purple affix rows, `eafx:N` hovers),
-  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md) (`--features-off`, enemy-env report).
-
-## Loose ends
-
-- CLAUDE.md calls the boss prefix "Demon"; the data and code use `Demonic` (`bossPrefix`), and the design doc's prefix
-  table still says "Demon".
-- The design doc counts 16 prefixes and says Lair makes enemies "roll as Rare"; the data has 14 rolled prefixes plus
-  `Demonic`, and Lair only forces the dungeon affix (`forceDungeonAffix`).
-- The design doc gives Ancient +20% HP in one place and +10% in another; the data is +10%.
-- No base affix, family or prefix carries `rules` yet; written enemy lines exist only in the ground-up card set.
-- Region ids are `forest`, `water`, `lava`, `air`, then `forest-2` ...: the first Fire region's id is `lava`, which
-  `RegionRank` reads as rank 1 only because it has no dash.
+  [../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md) (evasion),
+  [../08-ui/combat-display.md](../08-ui/combat-display.md) (one purple row per affix, hover text),
+  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md) (feature switches, enemy reports).

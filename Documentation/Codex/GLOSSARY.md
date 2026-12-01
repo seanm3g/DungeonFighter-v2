@@ -3,13 +3,13 @@
 # Glossary
 
 The game's own words, one line each, with the page that owns the idea. Rule ids are lower-case as written in data
-(`harden`); card text uses the card name (**Guard**), see [CARD_TEXT_STYLE.md](../CARD_TEXT_STYLE.md).
+(`harden`); card text uses the card name (**Guard**), see [card text and tooltips](04-cards/card-text-and-tooltips.md).
 
 ## Run and progression
 
 | Term | Meaning | Owner |
 |---|---|---|
-| Hero | The player character (`Character`). | [character model](05-heroes/character-model.md) |
+| Hero | The player's combatant: stats, gear, strip, skill ranks, HP and level. | [character model](05-heroes/character-model.md) |
 | Dungeon | A run of rooms at a level, with a theme and an identity; cleared to earn loot, XP and a full heal. | [dungeons, regions, rooms](07-world/dungeons-regions-rooms.md) |
 | Dungeon select | The one pre-run decision: the matchup between the build and what the dungeon tests. | [dungeon run](01-game-flow/dungeon-run.md) |
 | Halfway choice | The only in-dungeon decision: stay or leave at the midpoint. | [dungeon run](01-game-flow/dungeon-run.md) |
@@ -17,7 +17,6 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Band | A 5-level slice of the curve, measured at its midpoint (L3, L8, L13, L18). | [balance pipeline](10-tools/balance-pipeline.md) |
 | Room | One fight (or event) in a dungeon; may carry a room affix and terrain tags. | [dungeons, regions, rooms](07-world/dungeons-regions-rooms.md) |
 | Clear rate | Share of heroes that clear a real dungeon; the main balance measure. | [balance pipeline](10-tools/balance-pipeline.md) |
-| Stable | Several saved heroes running dungeons side by side. | [state machine](01-game-flow/state-machine.md) |
 
 ## Combat
 
@@ -36,7 +35,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Defense / DR | Armor turned into damage reduction, `effective / (effective + K)`. | [damage and defense](02-combat/damage-and-defense.md) |
 | Status | Something put on the target (Bleed, Expose, Rattle, ...). | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Resource | Something put on yourself (`harden` / **Guard**, focus, haste, temp HP, ward, resist). | [statuses and stores](02-combat/statuses-and-stores.md) |
-| Store | Any status, resource, counter or currency read and spent through `Stores`. | [statuses and stores](02-combat/statuses-and-stores.md) |
+| Store | Any status, resource, counter or currency, read, added and spent the same way by rules. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | DoT | Damage over time: poison, burn, bleed, acid ticks. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Tempo status | Brittle, Stagger, Haste, Rattle: statuses that bend timing or the next roll. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Sequence HUD | The framed panel that plays one swing's columns (attacker, roll, outcome, action, defense, damage, effects). | [combat display](08-ui/combat-display.md) |
@@ -47,21 +46,20 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 |---|---|---|
 | Rule / line | One `EVENT [gates] [IF ...] -> VERB ...` or `WHILE -> PASSIVE ...` string. | [rule anatomy](03-rules/rule-anatomy.md) |
 | Owner | What carries a rule: card, item, base modifier, skill node, material set, enemy, room, dungeon. | [owners and rule book](03-rules/owners-and-rule-book.md) |
-| Rule book | A hero's (or enemy's) ordered list of rules from every owner (`RuleBook.For`). | [owners and rule book](03-rules/owners-and-rule-book.md) |
+| Rule book | A hero's (or enemy's) ordered list of rules from every owner. | [owners and rule book](03-rules/owners-and-rule-book.md) |
 | Event | A WHEN token: combat (ONCONNECT, ONCRITICAL...), hub (ONSTATUSAPPLY, ONGAIN...), state, per-hit, flow. | [events and resolution](03-rules/events-and-resolution.md) |
-| Gate | EVERY, ONCE [PER], COOLDOWN, LIMIT, AFTER, CHANCE. | [rule anatomy](03-rules/rule-anatomy.md) |
+| Gate | EVERY, ONCE [PER], COOLDOWN, LIMIT, AFTER, CHANCE. | [rule vocabulary](03-rules/rule-vocabulary.md) |
 | PER | A scale: multiplies the amount by a key, status or tag count. | [rule anatomy](03-rules/rule-anatomy.md) |
-| Verb | What a rule does: ADD, APPLY, GRANT, CASH, PLAY, RETRIGGER, ... | [rule anatomy](03-rules/rule-anatomy.md) |
+| Verb | What a rule does: ADD, APPLY, GRANT, CASH, PLAY, RETRIGGER, ... | [rule vocabulary](03-rules/rule-vocabulary.md) |
 | Passive | A `WHILE` rule: a standing bonus while its conditions hold. | [rule anatomy](03-rules/rule-anatomy.md) |
 | Chain | One rule's effect raising an event that fires another; stops when a rule would fire twice. | [events and resolution](03-rules/events-and-resolution.md) |
-| CrossWires | The parser and evaluator of the rule language (historic name). | [rule anatomy](03-rules/rule-anatomy.md) |
-| RULELINT | `DF.exe RULELINT`: checks every rule in the data. | [rule tooling](03-rules/rule-tooling.md) |
+| RULELINT | Headless mode that checks every rule in the data parses and suits its owner. | [rule vocabulary](03-rules/rule-vocabulary.md) |
 
 ## Cards
 
 | Term | Meaning | Owner |
 |---|---|---|
-| Card / action | One `Action` row: body (damage, length, hits) plus rule lines. | [card data model](04-cards/card-data-model.md) |
+| Card / action | One Actions record: body (damage, length, hits) plus rule lines. | [card data model](04-cards/card-data-model.md) |
 | Body | A card's plain stats, priced against its rule lines. | [card data model](04-cards/card-data-model.md) |
 | Card set | An alternate card catalog (and trees, gear lines, enemy lines) loaded by `DF_CARD_SET`. | [card sets](04-cards/card-sets.md) |
 | Gear action pool | The cards that can roll on items, sorted by class / hybrid / neutral. | [card data model](04-cards/card-data-model.md) |
@@ -120,12 +118,10 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 
 | Term | Meaning | Owner |
 |---|---|---|
-| GameConfiguration | The singleton holding every tuning value (`GameConfiguration.Instance`). | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
+| Configuration | Every tuning value the game reads, loaded from settings and the active balance patch. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | Balance patch | A versioned JSON of knob values (bal-v91, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | Knob | One config value a patch can set (`lootSystem.itemGeneration.poolWeights`). | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | DUNGEONSIM | Headless mode: real dungeons at a fixed level, HP carried between fights. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | Rules bot / synergy bot / smart bot | The sim players: fast priority lists / plus set and skill synergy (default) / simulation picks. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | bo-solve | Bayesian band solve of a knob against targets. | [balance pipeline](10-tools/balance-pipeline.md) |
-| Spark | The remote sim worker (`--spark`). | [balance pipeline](10-tools/balance-pipeline.md) |
 | MCP server | The game exposed as tools for an AI player and balance jobs. | [MCP server](10-tools/mcp-server.md) |
-| Action Lab | Developer sandbox: stepped combat with forced actions and a fixed d20. | [labs](10-tools/labs.md) |

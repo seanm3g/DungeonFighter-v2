@@ -2,145 +2,438 @@
 
 # Item generation
 
-Every rolled item comes out of one pipeline, `ItemRoller`, in twelve steps from an item level to a named piece. Callers
-(dungeon rewards, trade-up, the new-game bonus, tools) only pass constraints; nothing builds a random item another
-way. This page is the summary; every step, request field and table is in
-[ITEM_GENERATION_WIRING.md](../../ITEM_GENERATION_WIRING.md).
+Every rolled item comes out of one twelve-step sequence, from an item level to a named piece in the bag. Whoever asks
+for an item (a dungeon reward, a trade-up, the new-game bonus, a tool) only passes constraints; there is no other way
+to make a random item. This page is the full reference: each step's inputs, decision, data, knobs and random stream.
 
-**Zoom out:** [Items](README.md) · **Zoom in:** [ITEM_GENERATION_WIRING.md](../../ITEM_GENERATION_WIRING.md),
-[ITEM_GENERATION_REDESIGN_2026-11-14.md](../../ITEM_GENERATION_REDESIGN_2026-11-14.md) · **Related:**
-[base-modifiers-and-lines.md](base-modifiers-and-lines.md), [materials-and-sets.md](materials-and-sets.md),
-[../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md), [../10-tools/labs.md](../10-tools/labs.md)
+**Zoom out:** [Items](README.md) · **Related:** [base-modifiers-and-lines.md](base-modifiers-and-lines.md),
+[materials-and-sets.md](materials-and-sets.md), [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md),
+[../05-heroes/attributes-and-classes.md](../05-heroes/attributes-and-classes.md), [../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md)
 
 ## Design intent
 
-- **Item level drives everything**: tier odds, armor scaling, which mod tiers can roll. Over-levelled heroes get lower
-  loot: loot level = dungeon level − (hero level − dungeon level).
-- **Rarity decides how many lines, not which.** A line count from the rarity's min, plus an exploding chance per extra
-  line, up to its max.
-- **Mods are families with tiers** (Diablo 2 style): each tier has its own keyword, value range, item level and rarity cap.
-- **Material first**: the material is picked before any line, because it decides when the piece's lines fire and which
+- **Item level drives everything**: tier odds, armor scaling, which mod tiers can roll. An over-levelled hero gets
+  lower loot, an under-levelled one higher.
+- **Rarity decides how many lines, not which**: a minimum count, an exploding chance per extra line, a maximum.
+- **Mods are families with tier ladders**: each tier has its own keyword, value range, item level and rarity cap.
+- **Material first**: the material is set before any line, because it decides when the piece's lines fire and which
   material-locked families can roll.
 - **Everything rolled tilts what comes next** (influence), so a piece drifts toward a theme.
-- **Class lean, not class lock**: 40% of drops come from the hero's classes; a weapon's material is its family's 90%
-  of the time; any class wears anything.
-- **Reproducible**: one item seed, one RNG stream per stage, so a change to one stage never shifts another's results.
+- **Class lean, not class lock**: 40% of drops come from the hero's classes; a weapon is its family's material 90% of
+  the time; any class wears anything.
+- **Reproducible**: one item seed, one random stream per stage. Adding a roll to one stage never shifts another
+  stage's results, so seeded runs stay comparable.
 
 ## How it works
 
+### The sequence
+
 ```mermaid
 flowchart LR
-    REQ["ItemRollRequest"] --> S1["1 item level<br/>+ roll-up"]
-    S1 --> S2["2 slot<br/>weapon 4 : armor 1 each"]
-    S2 --> S3["3 class<br/>40% hero's"]
-    S3 --> S4["4 tier<br/>TierDistribution"]
-    S4 --> S5["5 base<br/>catalog row"]
-    S5 --> S6["6 rarity<br/>+ roll-up"]
-    S6 --> S7["7 material"]
-    S7 --> S8["8 base modifier<br/>+ influence"]
-    S8 --> S9["9 line count<br/>+ suffixes"]
-    S9 --> S10["10 weighted lines<br/>stat · material · action"]
-    S10 --> S11["11 cards"]
-    S11 --> S12["12 finish<br/>Common strip, name"]
+    REQ["request<br/>hero, levels, pins"] --> IL["1 item level"]
+    IL --> TIER["4 tier"]
+    REQ --> SLOT["2 slot"]
+    REQ --> CLS["3 class"]
+    SLOT --> BASE["5 base"]
+    CLS --> BASE
+    TIER --> BASE
+    IL --> BASE
+    IL --> RAR["6 rarity"]
+    BASE --> MAT["7 material"]
+    RAR --> MAT
+    BASE --> MOD["8 base modifier"]
+    MOD --> INF[("influence tokens")]
+    MAT --> INF
+    BASE --> INF
+    RAR -->|"item rarity: line count, kinds"| SUF["9 suffixes"]
+    RAR -->|"drop rarity: tier gates"| LINES["10 weighted lines"]
+    IL -->|"tier level gates"| LINES
+    MAT -->|"material-locked families"| LINES
+    INF -->|"tilt"| SUF
+    INF -->|"tilt"| LINES
+    INF -->|"tilt"| ACT["11 cards"]
+    SUF --> LINES --> ACT --> FIN["12 finish + name"]
+    LINES -.->|"each line adds tags"| INF
+    ACT -.->|"card tags"| INF
 ```
 
-| # | Step | Decides | Main default |
-|---|---|---|---|
-| 1 | Item level | loot level, then a roll-up | roll-up 10% per step, decay 0.5, max 5 |
-| 2 | Slot | weapon or one armor slot | weapon 4, head / chest / legs / feet 1 (half of drops are weapons) |
-| 3 | Class | which class's bases | 40% an even pick of the hero's class tags, else the other classes |
-| 4 | Tier | 1–5 | L1 93% T1 / 7% T2; even at L12 |
-| 5 | Base | catalog row (same tier and class, relaxed if none) | weapon damage in the row's range, 4% faster per tier; armor defense scaled by item level |
-| 6 | Rarity | drop rarity, then a roll-up | Common 90%, Uncommon 8.5%, Rare 1.2%, Epic 0.25%, Legendary 0.05%, Mythic 0.005%; roll-up 2% per step |
-| 7 | Material | the piece's material | weapon 90% its family; armor 50% its class's, else by rarity rank; DROP rules swap |
-| 8 | Base modifier | the base's `ONMATERIAL` rule, values rolled | always present |
-| 9 | Lines + suffixes | count; descriptor / animal / poetic suffix | Common 1–2, Uncommon 2–4, Rare 4–6, ..., Mythic 6–10 |
-| 10 | Weighted lines | pool, family, tier, value per line | pools stat 50, material 25, action 15, mechanic 0 |
-| 11 | Cards | the cards the piece grants | 1 guaranteed (0 on a Common); weapons 70% own-class cards |
-| 12 | Finish | tags, requirements, Common rules, name | `[Uncanny] [prefix] [Material] Base [suffixes]` |
+| # | Step | Decides | Data | Knobs (`lootSystem.itemGeneration`) | Stream |
+|---|---|---|---|---|---|
+| 1 | Item level | loot level, then a roll-up | — | `itemLevelRollUp` | `ilvl` |
+| 2 | Slot | weapon / head / chest / legs / feet | — | `slotWeights` | `base` |
+| 3 | Class | which class's bases | hero class paths | `heroClassShare` | `base` |
+| 4 | Tier | 1–5 | TierDistribution | — | `tier` |
+| 5 | Base | the catalog row; damage / defense / slots | Weapons, Armor | `weaponSpeedPerTier`, `attributePerItemLevel` | `base` |
+| 6 | Rarity | drop rarity, then a roll-up | RarityTable | `rarityRollUp`, `itemAffixByRarity.rarityWeights` | `rarity`, `rarity-up` |
+| 7 | Material | the piece's material and so its `ONMATERIAL` event | PrefixMaterialQuality material rows, MaterialBuilds | `weaponClassMaterialShare`, `armorClassMaterialShare` | `material` |
+| 8 | Base modifier | the built-in rule, values rolled | the base's `modifier` | — | `implicit` |
+| 9 | Line count + suffixes | how many lines; descriptor / animal / poetic suffix | RarityTable, ItemMods | `suffixKinds`, `poeticSuffixChance` | `explode`, `suffixes`, `lines` |
+| 10 | Weighted lines | each remaining line's pool, family, tier, value | ItemMods, Modifications, StatBonuses | `poolWeights`, `influenceAffinity`, `influenceCap`, `tierRollUp`, `hybridPartShare` | `pools`, `lines` |
+| 11 | Cards | the cards the piece grants | Actions (gear-rollable cards) | `guaranteedActionLines`, `weaponActionClassShare` | `lines` |
+| 12 | Finish | tags, requirements, Common strip, name | — | `commonsArePlain` | — |
 
-**Rarity has two readings.** The rolled-up rarity (`Item.Rarity`) sets line count, suffix kinds, name, Common rules and
-the armor material pool; the drop rarity (`Item.DropRarity`) sets which mod tiers can roll (`maxRarity` gates).
+**Streams.** One item seed (from the request, else the loot random source) feeds a separate random stream per stage:
+the stage's stream = hash(seed, stage name). Steps 2, 3 and 5 share `base`; step 9's suffix lines, 10 and 11 share
+`lines`.
 
-**Influence.** Tokens from the base modifier, base, slot event family and material start a set; each line and card adds
-its tags. A pick's weight × `min(influenceCap, 1 + influenceAffinity × matching tags)` (cap 3, affinity 0.5).
+**Roll-ups.** After a ranked roll: a `chance` to step up one rank; each success rolls again at `chance × decay`, at
+most `max` steps. Every chance is × (1 + magic find / 100 × `magicFindRollUpScale`).
 
-**Every decision is recorded** in an `ItemRollSpec` (`LootGenerator.Roll(request, out spec)`), read by the Item
-Generation lab, `LootStatsRunner` and `ItemRollerTests`.
+```mermaid
+flowchart LR
+    S["steps = 0<br/>p = chance × magic-find scale"] --> Q{"steps < max<br/>and d100 < p?"}
+    Q -->|yes| U["steps + 1<br/>p = p × decay"] --> Q
+    Q -->|no| R["return steps"]
+```
 
-**Callers**
+| Roll-up | Chance | Decay | Max | Step |
+|---|---|---|---|---|
+| `itemLevelRollUp` | 10% | 0.5 | 5 | 1 |
+| `rarityRollUp` | 2% | 1.0 | 5 | 6 |
+| `tierRollUp` | 8% | 0.5 | 2 | each prefix / suffix line, 9–10 |
 
-| Caller | Entry | Pins |
-|---|---|---|
-| Dungeon reward (`RewardManager`) | `LootGenerator.GenerateLoot(heroLevel, dungeonLevel, hero, theme)` | none |
-| New-game bonus armor (`GameInitializer`, only with `FirstSixtySeconds.RandomStartingArmor`) | `GenerateNewGameBonusLoot(hero)` | dungeon level 1, armor, no starters |
-| Trade-up | `GenerateTradeUp(tier, ilvl, weapon, rarity, hero)` | item level, tier, rarity, slot kind; no roll-ups |
-| Labs, MCP, sims | `Roll(request)` | anything; `ForcedMaterial` / `ForcedAffix` |
+### Who asks for an item
 
-Not rolled: starter gear and Action Lab pieces are built from their catalog row and only get the base modifier
+| Asker | Constraints passed |
+|---|---|
+| Dungeon reward | hero, hero level, dungeon level; everything else rolls |
+| New-game bonus armor (only while random starting armor is switched on; it is off) | dungeon level 1, armor only, no starter bases |
+| Trade-up | fixed item level, tier, rarity, weapon or armor; no roll-ups |
+| Tools (sims, balance runs, the MCP loot tools) | anything; a forced material or forced line |
+
+Not rolled: starter gear is built straight from its catalog row and only gets its base modifier and material
 ([equipment-and-inventory.md](equipment-and-inventory.md)).
 
-## Architecture
+**Request constraints**
 
-| File / class | Role |
+| Constraint | Effect |
 |---|---|
-| `Code/Data/ItemGeneration/ItemRoller.cs` | the whole sequence; `Stream(seed, stage)` |
-| `Code/Data/ItemGeneration/ItemRollRequest.cs` | request fields and the `ItemRollSpec` record |
-| `Code/Data/LootGenerator.cs` | entry points |
-| `Code/Data/LootTierCalculator.cs` | step 4 |
-| `Code/Data/LootContext.cs` | hero class tags, DROP rules |
-| `Code/Data/ItemMaterialRules.cs`, `Code/Data/LootBonusApplier.cs` | material families, applying the material prefix |
-| `Code/Data/ItemGeneration/BaseModifierRoller.cs` | step 8 |
-| `Code/Data/ItemGeneration/ItemModTable.cs` | ItemMods.json families, tiers, pools, suffix kinds |
-| `Code/Items/CommonItemRules.cs` | step 12 Common strip (also on load) |
-| `Code/Data/ItemGenerator.cs` (`ComposeRolledItemName`) | the name |
-| `Code/Config/Items/ItemGenerationConfig.cs` | every knob |
+| hero level, dungeon level | the loot-level formula (step 1) |
+| item level | overrides the formula; also turns off the item-level roll-up and LOOTLEVEL rules |
+| hero | class paths (step 3), DROP rules (step 7), LOOTLEVEL rules (step 1), magic find (roll-ups) |
+| slot / weapon or not / weapon type | pin the slot; a weapon type also pins the class and the base's type |
+| class, tier, rarity | pin that step (a pinned rarity has no roll-up) |
+| allow roll-ups | false turns off all three roll-ups |
+| exclude starters | skip `starter`-tagged bases when anything else fits |
+| magic find | 0–100, overrides the hero's |
+| forced material, forced line | tool overrides (step 7, after step 11) |
+| seed | the item seed |
 
-**Extension points.** A new constraint is a new `ItemRollRequest` field read by one step, not a new pipeline. A new
-roll gets its own stream name so seeded runs stay comparable. New families go in ItemMods.json via
-`Scripts/build-item-mods.py` ([base-modifiers-and-lines.md](base-modifiers-and-lines.md)).
+### Step 1: item level
+
+```
+loot level = clamp(1, 100,  dungeon level − (hero level − dungeon level)  + LOOTLEVEL rules)
+item level = loot level + item-level roll-up            (capped at 100)
+```
+
+A worn `WHILE -> LOOTLEVEL n` adds levels. A pinned item level is used as is.
+
+### Step 2: slot
+
+Weights: weapon 4, head / chest / legs / feet 1 each, so half of all drops are weapons. A pinned slot wins; a pinned
+weapon type or "weapon" forces weapon; "not weapon" drops weapon from the weights.
+
+### Step 3: class
+
+1. A pinned weapon type → its class (Mace barbarian, Sword warrior, Dagger rogue, Wand wizard).
+2. A pinned class → that class.
+3. The hero's class paths (the top path, plus the second when it has points; with no points, the equipped weapon's
+   class). With 40% (`heroClassShare`) an even pick among them, else an even pick among the other classes. No hero,
+   or a hero on all four paths → an even pick of the four.
+
+### Step 4: tier
+
+The TierDistribution row for the item level gives Tier1..Tier5 percents. L1 is 93.1% tier 1 / 6.9% tier 2; they are
+even at L12 and tier 2 leads from L13.
+
+### Step 5: base
+
+The catalog (Weapons for a weapon, else Armor rows of that slot) is filtered: a pinned weapon type keeps only that
+type; "exclude starters" drops starter rows if others remain; then rows of **this tier and this class**; none → this
+tier, any class (recorded as relaxed: class); none → the nearest tier (lower wins a tie), this class first, then any
+(relaxed: tier). An even pick among the rest; the item's class becomes the row's class.
+
+- **Weapon**: damage = a whole number in the row's `damageMin..damageMax` (the tier is in the range; item level does
+  not scale it). Swing time = `attackSpeed × (1 − 0.04 × (tier − 1))` (`weaponSpeedPerTier`). Extra strip slots roll in
+  `extraActionSlotsMin..Max` (else the fixed `extraActionSlots`).
+- **Armor**: defense rolls in `defenseMin..defenseMax` (else the fixed `armor`), then scales by slot, item level and
+  tier. Catalog STR / AGI / TEC / INT × (1 + 0.02 × (item level − 1)) (`attributePerItemLevel`). Hit / combo / crit,
+  catalog attack speed and `minActionBonuses` (heads: at least one card) are copied; extra slots roll as for weapons.
+
+Both keep the row's `tags`, attribute requirements and `modifier` template.
+
+### Step 6: rarity
+
+RarityTable rows unlocked at the item level (`MinLevel`; all are 1 today), picked by `Weight` (a patch's
+`itemAffixByRarity.rarityWeights` replaces a row's weight):
+
+| Rarity | Weight | Share | Lines (min–max) | Explode |
+|---|---|---|---|---|
+| Common | 90000 | 90% | 1–2 | 0.5 |
+| Uncommon | 8500 | 8.5% | 2–4 | 0.3 |
+| Rare | 1200 | 1.2% | 4–6 | 0.35 |
+| Epic | 250 | 0.25% | 5–7 | 0.4 |
+| Legendary | 45 | 0.05% | 6–8 | 0.45 |
+| Mythic | 5 | 0.005% | 6–10 | 0.5 |
+
+The first pick is the **drop rarity**; the roll-up (2% per step, no decay, up to 5, stopping at a rarity not yet
+unlocked) gives the **item rarity**. A pinned rarity is both, with no roll-up.
+
+| Reads the item rarity | Reads the drop rarity |
+|---|---|
+| line count, suffix kinds, the name, the Common rules, the armor material pool | which mod tiers can roll (`maxRarity` gates) |
+
+So a Common that rolls up to Uncommon gets Uncommon's line count but can still roll the common-only "Uncanny" tiers.
+
+### Step 7: material
+
+| Piece | Rule |
+|---|---|
+| Weapon | 90% (`weaponClassMaterialShare`): one of its weapon family's three materials, evenly; else any of the 12 set materials |
+| Armor | 50% (`armorClassMaterialShare`): one of its class's three; else an even pick among the material rows (PrefixMaterialQuality, category MATERIAL) whose rank is at or below the item rarity. Common rank: the 12 set materials, Stone, Wood, Cloth (15); Uncommon adds Unknown, Rare Strange, Epic Celestial. Then each worn `WHILE -> DROP <class> n%` rolls its chance to swap in one of that class's three |
+| Forced | a forced material overrides all of the above |
+
+Families: Mace / barbarian Bone, Steel, Iron; Sword / warrior Bronze, Gold, Mithril; Dagger / rogue Glass, Obsidian,
+Shadow; Wand / wizard Willow, Silver, Crystal. A DROP rule names a class; a material name in a DROP rule changes
+nothing. The material replaces any material prefix on the piece; what it gives is its flat attribute, its set count
+and **which event `ONMATERIAL` means** on the piece ([materials-and-sets.md](materials-and-sets.md)).
+
+### Step 8: base modifier and influence
+
+The base's `modifier` template becomes the piece's built-in rule: each `{lo-hi}` becomes a whole number in range; the
+text never changes. Every item gets it, Commons and starters included; every one is an `ONMATERIAL` trigger
+(Bludgeon: `ONMATERIAL EVERY 2 -> APPLY stagger 1`). A template that does not parse gives no modifier. Catalog
+modifiers do not scale with item level. Tiers 1–5 are in [base-modifiers-and-lines.md](base-modifiers-and-lines.md).
+
+**Influence** is a token set describing the piece; later picks lean toward families, pools and cards whose tags match.
+
+| Source | Tokens |
+|---|---|
+| Base modifier | statuses / stores it applies, adds or boosts; tags, classes, targets and weapons in its conditions; the tags of a card it names |
+| Base | the class, the slot, the weapon type |
+| Slot event family | every listenable event of the slot (weapon hit, head dice, body defense, legs combo, feet time) |
+| Material | the material, its MaterialBuilds keyword, event and class |
+
+Each rolled line adds its family name and tags; each card adds its tags. Tokens compare lower-case with spaces, `_` and
+`-` removed.
+
+```
+tilt(tags) = min(influenceCap, 1 + influenceAffinity × matching tags)      (cap 3, affinity 0.5)
+```
+
+### Step 9: line count and suffixes
+
+Line count = the rarity's `MinLines`, then, while below `MaxLines`, an `Explode` chance to add one more (stream
+`explode`). Everything after fills it:
+
+```
+line count = cards (reserved)  +  suffixes  +  weighted lines
+```
+
+```mermaid
+flowchart TD
+    L0["line count = MinLines<br/>+1 per Explode hit, up to MaxLines"] --> L1{"Common?"}
+    L1 -->|yes| L2["cards = 0"]
+    L1 -->|no| L3["cards = 1 (guaranteedActionLines)"]
+    L2 --> L4["suffix kinds for the item rarity,<br/>trimmed to lines left, highest kind first"]
+    L3 --> L4
+    L4 --> L5["each kind: family by weight × tilt,<br/>up to 3 tries"]
+    L5 --> L6["weighted = count − cards − suffixes"]
+    L6 --> L7{"weighted lines left?"}
+    L7 -->|yes| L8{"any open pool?"}
+    L8 -->|"no: line lost"| L7
+    L8 -->|yes| L9["pool by poolWeights × pool tilt"]
+    L9 -->|action| L10["cards + 1"] --> L7
+    L9 -->|"stat / material"| L11["roll a line"]
+    L11 -->|rolled| L7
+    L11 -->|failed| L12["pool fails + 1;<br/>3 fails close it"] --> L8
+    L7 -->|no| L13["cards = max(cards, base minActionBonuses)<br/>(not on Commons)"]
+```
+
+| Suffix kind | What | Example | Pool | Rarities |
+|---|---|---|---|---|
+| common | descriptor | of Might | stat (single stat) | Common, Mythic |
+| uncommon | animal (pack-able) | of the Bear | stat (single stat or hybrid creature) | Uncommon, Legendary, Mythic |
+| rare | poetic phrase | Tasted of Blood | mechanic (rule lines, Extra Action Slot) | Rare, Epic, Legendary, Mythic |
+
+One of each kind at most, out of the line count. `poeticSuffixChance` (0) gives other rarities a chance at a phrase;
+a Common never gets one. The **mechanic pool is reached only through the poetic suffix** (its pool weight is 0), so
+mechanic lines appear on Rare and up, and a mechanic-pool **prefix** family never rolls.
+
+### Step 10: weighted lines
+
+Each remaining line in turn (so each tilts the next):
+
+| Pool | Weight | Holds |
+|---|---|---|
+| stat | 50 | prefixes Brutality (damage), Aim, Menace (crit), Poise, Swiftness, Flurry, Amplify, Quality; hybrids Savage, Flowing, Precise, Echoing |
+| material | 25 | rule prefixes: Listening, Attuned, Charged-Up, Doubled, Grim, Resonant, ...; a card set adds material-locked ones |
+| action | 15 | one more card (rolled in step 11) |
+| mechanic | 0 | rare suffixes only |
+
+Open pools: weight > 0, not closed, something eligible left (a Common: stat only). Pick by weight × pool tilt (the best
+tilt among the pool's eligible families; action's tilt is 1). Then a family of that pool by `weight × tilt` (suffix
+families never roll here).
+
+**Allowed family**: not already on the item; its `slots` allow the slot; its `materials` (if any) include the item's
+material; and by kind:
+
+| Kind | Extra rule |
+|---|---|
+| `stat` | one line per stat: a descriptor and an animal of the same stat never share an item |
+| `mod` | its template exists; a listener needs the slot to have an event family; one Quality line per item |
+| `suffix` | its StatBonuses template exists |
+| `hybrid` | every part exists and is itself allowed (a hybrid and its own single stat never share an item) |
+| `slots` | always |
+
+**Eligible tier**: tier `level` (or `slotLevel[slot]`) ≤ item level, its `slots` allow the slot, and the drop rarity ≤
+its `maxRarity`.
+
+```mermaid
+flowchart TD
+    F0["eligible families"] --> F1["family by weight × tilt"]
+    F1 --> F2["eligible tiers"]
+    F2 --> F3["tier by tier weight"]
+    F3 --> F4{"tier roll-up?<br/>8%, decay 0.5, max 2"}
+    F4 -->|hit| F5["up the family's ladder,<br/>ignoring item level"] --> F6
+    F4 -->|miss| F6["value uniform in min..max<br/>whole if integer, else 2 decimals"]
+    F6 --> K{"kind"}
+    K -->|stat| K1["stat line of statType"]
+    K -->|suffix| K2["StatBonuses template copy"]
+    K -->|mod| K3["Modifications template copy;<br/>a listener rolls its event"]
+    K -->|slots| K4["+n strip slots"]
+    K -->|hybrid| K5["each part, same tier, 60% of its range"]
+```
+
+Tier weights usually rise with tier (100 / 140 / 180). A `mod` line's rolled value is `{n}` in its rule text. Each
+line records its pool, family, tier, prefix or suffix, keyword, rolled-up flag and suffix kind; combat, saves,
+tooltips and the name read it.
+
+### Step 11: cards
+
+Cards = reserved + action-pool picks, raised to the base's `minActionBonuses` (not on a Common). Each: candidates are
+gear-rollable cards (not starters, unique rows or set converts) not already on the piece. A weapon picks from its own
+class's cards (class or hybrid tags) 70% of the time (`weaponActionClassShare`), else from the rest; other slots use
+the whole pool. Pick by `max(1, weight) × tilt(card tags)`; the card's tags join the influence. A weapon also always
+grants its type's basic card, outside the line count, so a Common weapon never leaves the strip empty.
+
+### Step 12: finish
+
+1. A forced line (tools): `mod:Name` replaces one line of that family's pool; `mod:-` strips stat prefixes;
+   `stat:TYPE` adds that stat; `stat:-` strips stat suffixes; `stat:-TYPE` both.
+2. Material prefix tags and animal tags join the item's tags.
+3. Attribute requirements are recomputed from the base plus every line.
+4. Roll-ups are recorded (`ilvl+n`, `rarity>X`, `tier:Family+n`).
+5. **Common rules** (`commonsArePlain`): a Common keeps stats, material and base modifier and loses its cards
+   (starters keep theirs) and any mechanic prefix.
+6. **Name**: `[Uncanny] [best prefix keyword] [Material] Base [common suffix] [animal suffix] [poetic suffix]`. "Best"
+   is the highest-tier prefix (first rolled wins ties). Any common-only line puts "Uncanny" in front, once. A hybrid's
+   parts share one keyword.
+
+### The roll record
+
+Every roll yields a record: seed, loot level, item level, slot, class, tier, base, rarity, drop rarity, material, base
+modifier and its first value, every line (pool, family, tier, keyword, value, rolled up, re-routed from which pool),
+every roll-up, and any loosened base filter (relaxed: class, tier). Balance tools and loot statistics read it.
+
+### Worked example
+
+Illustrative (numbers from the real tables, not one seed). A level 8 Barbarian clears a level 8 dungeon:
+
+| Step | Roll | Result |
+|---|---|---|
+| 1 | 8 − (8 − 8) = 8; item-level roll-up misses | item level 8 |
+| 2 | weapon 4 / 8 | weapon |
+| 3 | 40% own class hits | barbarian |
+| 4 | L8 row: 78% / 22% | tier 1 |
+| 5 | T1 barbarian weapons → Bludgeon (Mace, 7–11, 1.07 s) | damage 9, swing 1.07 s |
+| 6 | Uncommon (8.5%); roll-up misses | Uncommon |
+| 7 | 90% Mace family → Bone / Steel / Iron | Steel |
+| 8 | `ONMATERIAL EVERY 2 -> APPLY stagger 1` | every 2nd Steel event (chain end) staggers the foe |
+| | influence | barbarian, weapon, mace, attack-family events, steel, Steel's keyword and event, stagger |
+| 9 | Uncommon: 2 lines, explode 30% hits once, then misses | 3 lines = 1 card + 1 animal suffix + 1 weighted |
+| | animal suffix: Strength (tags str, strength, barbarian → tilt 1.5) | "of the Bear" (tier 3, L6), +24% STR |
+| 10 | stat 50 × tilt vs material 25 × tilt vs action 15 | stat → Brutality (barbarian tag), "Heavy" (L6) |
+| 11 | weapon: 70% barbarian cards, by weight × tilt | one barbarian card |
+| 12 | name | **Heavy Steel Bludgeon of the Bear** |
+
+### After the drop
+
+| When | What |
+|---|---|
+| Equipped | the base modifier and every rule line join the hero's rule book in slot order (Weapon → Feet) |
+| Equipped | `ONMATERIAL` on the piece means its material's event |
+| Equipped | material set counts (2-piece bonuses; `SETCOUNT n` lines count extra) |
+| Equipped | animal packs: 2 worn pieces with the same animal family → those lines × 2 |
+| Equipped | `WHILE -> DROP` / `LOOTLEVEL` / `FIND` lines change the next rolls (steps 1 and 7) |
+| Loaded | material names normalized; a modifier whose rule shape (numbers ignored) differs from its base's current one re-rolls from the base, seeded by item name + base; a piece without one gets its base's |
+| Loaded | a Common is made plain again |
+| Loaded | a base no longer in the catalog rolls a fallback modifier from BaseModifiers |
+
+## System flow
+
+```mermaid
+flowchart LR
+    HERO["hero: level, class paths,<br/>DROP / LOOTLEVEL / magic find"] --> REQ["roll request"]
+    DUN["dungeon: level"] --> REQ
+    REQ --> ROLL["item roll"]
+    CAT[("Weapons, Armor, TierDistribution,<br/>RarityTable, ItemMods, Modifications,<br/>PrefixMaterialQuality, StatBonuses,<br/>MaterialBuilds, Actions")] --> ROLL
+    CFG[("lootSystem.itemGeneration")] --> ROLL
+    ROLL --> ITEM["item"]
+    ROLL --> SPEC["roll record"]
+    ITEM --> BAG["loot reveal → bag"]
+```
+
+- **Owns**: nothing persistent; per roll, the influence set, open / closed pools and used families.
+- **Reads**: the request, the hero (class paths, worn DROP / LOOTLEVEL rules, magic find), the catalogs and knobs.
+- **Writes**: one item and its roll record.
+- **Events**: none raised; rolls happen outside combat (dungeon end, trade-up, new game).
+- **Order**: steps 1–12 as above; the material is fixed before any line; cards roll last but are counted in step 9.
 
 ## Data and knobs
 
-All under `lootSystem.itemGeneration` (defaults in `ItemGenerationConfig`; the active patch matches them):
+| Data set | Feeds |
+|---|---|
+| Weapons / Armor | step 5 bases (`class`, `tier`, `damageMin/Max`, `attackSpeed`, `defenseMin/Max`, attributes, `extraActionSlots*`, `minActionBonuses`, `tags`, `attributeRequirements`) and step 8 `modifier` |
+| TierDistribution | step 4, one row per level (`Level`, `Tier1`..`Tier5`) |
+| RarityTable | step 6 (`Name`, `Weight`, `MinLevel`), step 9 (`MinLines`, `MaxLines`, `Explode`) |
+| ItemMods | steps 9–10: families (`family`, `pool`, `affix`, `kind`, `suffixKind`, `template` / `statType` / `parts`, `weight`, `tags`, `slots`, `materials`, `integer`) and tiers (`keyword`, `min`, `max`, `level`, `slotLevel`, `weight`, `maxRarity`, `slots`) |
+| Modifications | `mod` templates (`Effect`, `crossWire` rule text) |
+| PrefixMaterialQuality | step 7 material rows (`Name`, `ItemRank`, `Effect`, `MinValue`) and the Quality family's rows |
+| StatBonuses | `suffix` templates |
+| MaterialBuilds | material keyword, event and class for influence |
+| Actions | step 11 candidates (tags, weight) |
+| BaseModifiers | fallback modifiers for loaded items whose base is gone |
+| Card set ItemMods / Modifications | extra families join when their name is free. The ground-up set adds 92: 78 material-locked material-pool prefixes (Etched Bone, Bound Iron, ...) and 14 mechanic-pool families (13 prefixes such as Steady, Deep, Warded, which never roll, and the rare suffix "of Long Reach") |
 
-| Knob | Default | Step |
+| Knob (`lootSystem.itemGeneration`) | Value | Step |
 |---|---|---|
-| `slotWeights` | weapon 4, armor 1 each | 2 |
+| `slotWeights` | weapon 4, head / chest / legs / feet 1 | 2 |
 | `heroClassShare` | 0.40 | 3 |
-| `weaponSpeedPerTier`, `attributePerItemLevel` | 0.04, 0.02 | 5 |
-| `itemLevelRollUp` / `rarityRollUp` / `tierRollUp` | 10%·0.5·5 / 2%·1.0·5 / 8%·0.5·2 | 1 / 6 / 10 |
+| `weaponSpeedPerTier` | 0.04 | 5 |
+| `attributePerItemLevel` | 0.02 | 5 |
+| `itemLevelRollUp` | 0.10 · 0.5 · 5 | 1 |
+| `rarityRollUp` | 0.02 · 1.0 · 5 | 6 |
+| `tierRollUp` | 0.08 · 0.5 · 2 | 10 |
 | `magicFindRollUpScale` | 1.0 | roll-ups |
-| `weaponClassMaterialShare`, `armorClassMaterialShare` | 0.9, 0.5 | 7 |
-| `guaranteedActionLines`, `weaponActionClassShare` | 1, 0.7 | 9, 11 |
-| `suffixKinds`, `poeticSuffixChance` | Common common; Uncommon uncommon; Rare / Epic rare; Legendary uncommon + rare; Mythic all; 0 | 9 |
+| `weaponClassMaterialShare` / `armorClassMaterialShare` | 0.9 / 0.5 | 7 |
+| `guaranteedActionLines` | 1 | 9, 11 |
+| `suffixKinds` | Common [common]; Uncommon [uncommon]; Rare, Epic [rare]; Legendary [uncommon, rare]; Mythic [common, uncommon, rare] | 9 |
+| `poeticSuffixChance` | 0 | 9 |
 | `poolWeights` | stat 50, material 25, action 15, mechanic 0 | 10 |
-| `influenceAffinity`, `influenceCap` | 0.5, 3.0 | 8–11 |
+| `influenceAffinity` / `influenceCap` | 0.5 / 3.0 | 8–11 |
 | `hybridPartShare` | 0.6 | 10 |
+| `weaponActionClassShare` | 0.7 | 11 |
 | `commonsArePlain` | true | 12, load |
+| `animalPackPieces` / `animalPackMultiplier` | 2 / 2.0 | equip |
+| `implicitPercentPerItemLevel` | 0.01 | fallback modifier only |
 
-Rarity weights: `itemAffixByRarity.rarityWeights` (else RarityTable.json `Weight`). Data files: Weapons.json,
-Armor.json, TierDistribution.json, RarityTable.json, ItemMods.json, Modifications.json, PrefixMaterialQuality.json,
-StatBonuses.json, MaterialBuilds.json, Actions.json.
+Rarity weights: `itemAffixByRarity.rarityWeights` (else RarityTable `Weight`).
 
 ## Connections
 
-- Reads: the hero's class tags and worn DROP / LOOTLEVEL / FIND rules ([attributes-and-classes.md](../05-heroes/attributes-and-classes.md),
-  [../03-rules/rule-anatomy.md](../03-rules/rule-anatomy.md)), gear-rollable cards ([../04-cards/card-data-model.md](../04-cards/card-data-model.md)).
-- Read by: dungeon rewards ([../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md)), the loot reveal and bag
-  ([equipment-and-inventory.md](equipment-and-inventory.md)), sims and the Item Generation lab
-  ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md), [../10-tools/labs.md](../10-tools/labs.md)).
-
-## Loose ends
-
-ITEM_GENERATION_WIRING.md §8 lists the known ones (stale `CommonsArePlain` and `ArmorData.Modifier` comments, `DROP Bone`
-doing nothing, unread `DungeonTheme`). Found while writing this page:
-
-- The wiring doc says material rows are Modifications.json rows; they live in `PrefixMaterialQuality.json` (18
-  MATERIAL rows), which the loot cache loads with Modifications.json. Wood and Cloth are Common rank too, so the
-  Common armor pool holds 15 materials, not 12 + Stone.
-- The wiring doc says the ground-up set adds "92 material-locked prefix families"; 78 are material-locked, 14 are
-  mechanic-pool rule families. Of those, 13 are prefixes (Steady, Deep, Last Breath, Unwavering, Tactician's,
-  Vampiric (ground-up), ...): the mechanic pool weight is 0 and only suffixes reach it, so they never roll.
-- `ItemRarity` (the enum in `Item.cs`) stops at Legendary; items carry rarity as a string, so Mythic works, but code
-  that parses into the enum cannot represent it.
+- Reads: [../05-heroes/attributes-and-classes.md](../05-heroes/attributes-and-classes.md) (class paths),
+  [../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md) (DROP, LOOTLEVEL, FIND),
+  [../04-cards/card-data-model.md](../04-cards/card-data-model.md) (gear-rollable cards).
+- Read by: [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md), [equipment-and-inventory.md](equipment-and-inventory.md),
+  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md), [../10-tools/mcp-server.md](../10-tools/mcp-server.md).

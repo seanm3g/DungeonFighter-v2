@@ -2,162 +2,199 @@
 
 # Enemies
 
-An enemy is a `Character` with a flavor name, an archetype, a tempo, two flavor actions that run one of 15 mechanic
-templates, and a stack of affixes. It exists to give each dungeon a recognisable threat (bleeding pack predators in the
-Den, armored guards in the Water Temple) while every enemy at a level still costs the hero about the same HP: identity
-mode redistributes threat between speed, hit size and HP instead of adding it.
+An enemy is a fighter with a flavor name, an archetype, a tempo, two flavor actions that each run one of 15 mechanic
+templates, and a stack of affixes. Enemies give each dungeon a recognisable threat (bleeding pack predators in the Den,
+armored guards in the Water Temple) while every enemy at a level costs the hero about the same HP: identity mode moves
+threat between speed, hit size and HP instead of adding it.
 
-**Zoom out:** [World](README.md) · **Zoom in:** [ENEMY_MECHANICS.md](../../ENEMY_MECHANICS.md),
-[ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md](../../ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md) · **Related:**
-[enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md), [dungeons-regions-rooms.md](dungeons-regions-rooms.md),
-[../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md),
+**Zoom out:** [World](README.md) · **Related:** [enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md),
+[dungeons-regions-rooms.md](dungeons-regions-rooms.md), [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md),
 [../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md), [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md)
 
 ## Design intent
 
-- **Kits change how a fight is lost, not how often.** Every flavor action ("Toxic Dart") runs one of 15 templates
-  (Venom, Scorch, Rend, Crush, ...), and each template names the hero's answer (Crush: armor, Harden, Fortify). The
-  identity calibration is re-solved after kit changes so per-level HP cost stays flat (2026-10-12).
-- **One home, one identity.** A regional enemy belongs to one region and one dungeon (`region`, `biome` in
-  Enemies.json); its two actions come from its dungeon's three signature templates (`kit`), and its weapon is made of
-  the dungeon's material (no loot effect).
-- **Shape, not strength.** Identity mode starts every enemy from the same reference HP curve; tempo and archetype
-  stretch swing time while hit damage scales the other way (`HitDamage = AttackTime ÷ Health`), so a `heavy` enemy
-  swings ~3 times a fight for big hits and a `swarm` ~20 times for small ones.
+- **Kits change how a fight is lost, not how often.** Every flavor action ("Toxic Dart") runs one of 15 templates, and
+  each template has a player answer (Crush: armor, **Guard**, Fortify). After kit changes the per-enemy calibration is
+  re-solved so per-level HP cost stays flat (2026-10-12).
+- **One home, one identity.** A regional enemy belongs to one region and one dungeon theme; its two action slots run
+  two of its dungeon's three signature templates, chosen by archetype, and its weapon is made of the dungeon's
+  material (cosmetic: enemies drop no material).
+- **Shape, not strength.** Identity mode starts every enemy from the same reference HP and damage. Tempo and archetype
+  stretch or shrink swing time while hit damage scales the other way (hit damage = attack time ÷ HP shape), so damage
+  per second stays put: a `heavy` enemy swings about 3 times in a typical fight for big hits, a `swarm` enemy about 20
+  times for small ones.
+- **Archetype picks the slot templates.** Brute, Knight and Warlord take the heavy or defensive template (CRUSH, SHELL,
+  SUNDER); Assassin, Acrobat and Berserker the fast one (REND, FRENZY, PIERCE, VENOM); Sage, Trickster and Duelist the
+  control one (HEX, DISRUPT, ENSNARE, CURSE, MEND, DRAIN).
 - **The boss is the dungeon's culmination.** The final room merges into one boss that runs every room enemy's actions
   and becomes the dungeon's Demon ([enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md#how-it-works)).
-- Decisions: 2026-11-12 signature kits per dungeon and the Demon; 2026-11-12 poison pass (Venom 0.5% → 0.25% max HP
-  per tick); 2026-11-30 softer final boss (`bossDamageMultiplier` 0.8, `bossHealthMultiplier` 0.75).
+- Decisions: 2026-11-12 signature kits per dungeon and the Demon; 2026-11-12 poison pass (Venom 0.5% → 0.25% of max HP
+  per tick; Tomb Creeper and Living Wall Crawler moved off Venom; Tomb Creeper tempo fast → normal); 2026-11-30 softer
+  final boss (`bossDamageMultiplier` 0.8, `bossHealthMultiplier` 0.75).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    ROW["Enemies.json row"] --> STATS["EnemyStatCalculator<br/>HP, attributes, identity"]
-    STATS --> NEW["new Enemy<br/>tags, pack bodies, rarity reward"]
-    NEW --> WPN["common weapon"]
-    WPN --> ACT["actions: kit template<br/>else Actions.json<br/>else alias template"]
-    ACT --> HOME["home affixes<br/>(EnemyAffixRuntime)"]
+    ROW["Enemies row<br/>+ level"] --> STATS["HP, attributes,<br/>identity shape"]
+    STATS --> TAGS["tags, pack bodies,<br/>rarity reward"]
+    TAGS --> WPN["common weapon"]
+    WPN --> ACT["action slots:<br/>kit template / card / alias / plain attack"]
+    ACT --> HOME["home affixes"]
     HOME --> PFX["prefix roll"]
-    PFX --> ROOM["room's enemy list"]
-    ROOM -->|"last room"| BOSS["merge into boss<br/>Demonic + Demon build"]
+    PFX -->|"final room"| BOSS["merge into boss,<br/>Demonic, Demon build"]
 ```
 
-1. **Level.** `room level ± enemySystem.levelVariance` (1), clamped to the dungeon's min/max. Dungeons are created with
-   min = max (one rolled level), so every enemy in a dungeon is at the dungeon level.
-2. **HP.** Identity mode (`enemySystem.identity.enabled`, true): base `baselineStats.health` (125) grown by
-   `identity.referenceHealthGrowthPercent` (4.29% of base per level) through `EnemyProgressionCurveEvaluator` with
-   `progressionScales` (`healthGrowthScale` 2.8, pivot L10), times the identity health shape, times the
-   GeneralSettings `enemyHealthMultiplier` slider, times `enemySystem.healthCurve` at the level (bands; L1 is floored at
-   `levelOneHealthMultiplierFloor` 0.2). Affix HP and `enemySystem.dungeonScale[home].health` apply at spawn.
-3. **Attributes.** `baseAttributes` + `growthPerLevel` normalised to `attributeGrowthBudgetPerLevel` (6 per level
-   summed), × `progressionScales.attributeGrowthScale` (1.25); STR / TEC / INT × `attributeScale` (0.8). In identity mode
-   attribute damage is replaced by a reference enemy's (`ReferenceAttributeDamage`).
-4. **Identity shape** (`EnemyIdentity.Resolve`): swing time from the AGI:STR growth ratio (`speedExponent` 0.3),
-   the archetype's attack time, and the tempo label at full strength from L1 (`swarm` 0.55, `fast` 0.75, `normal` 1,
-   `slow` 1.6, `heavy` 3.5). Shape intensity ramps from `intensityAtLevel1` 0.5 to 1 at `fullIntensityLevel` 50.
-   A per-enemy `identity.calibration` anchor list multiplies its damage by level.
-5. **Damage per swing** (`DamageCalculator.GetEnemyDamageScaling`): `damageCurve` at the enemy level × identity hit
-   damage × calibration × `EncounterDamageMultiplier` (boss) × affix damage × `dungeonScale[home].damage`. The base is
-   reference attribute damage + the enemy's weapon. Mitigation is the hero's side
-   ([../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md)).
-6. **Actions** (`EnemyActionManager.AddActionsToEnemy`), per action slot: the slot's `kit` template under the flavor
-   name (when `enemySystem.actionKits` is on and the `kits` feature is on); else a real Actions.json card; else the
-   flavor name's alias in EnemyActions.json; else a plain attack. Environment-tagged actions are skipped.
-7. **Packs.** Rats (7), Giant Ants (5) and Bats (3) are packs: `PackCombat.BodiesAtLevel` scales the authored size by
-   `enemySystem.packSizeCurve` (0.2 at L1 to 1.0 from L11), never below 2; a pack swings once per living body.
-8. **Rewards.** Gold `progression.enemyGoldBase + level × enemyGoldPerLevel`, XP by level, both × the rarity's
-   `enemySystem.rarityRewardMultipliers` (empty in the active patch). A merged boss sums the room's gold and XP.
-9. **Final room.** With `dungeonScaling.bossMergesRoom` (true) the highest-level enemy absorbs the others: their actions
-   join its sequence, HP = room sum × `bossHealthMultiplier` (0.75), swings × `bossDamageMultiplier` (0.8). The boss is
-   moved last, takes the boss prefix and is built into the Demon.
+**Level.** Room level ± `enemySystem.levelVariance` (1), clamped to the dungeon's level range. A dungeon has one rolled
+level, so every enemy in it is at the dungeon level.
 
-**Roster** (Enemies.json, 128 rows): 108 regional enemies, 27 per region (9 per dungeon: 6 `uncommon`, 3 `Rare`), plus
-20 General wanderers (`region` "n/a", `common`). Archetypes: Assassin 26, Trickster 24, Sage 19, Brute 16, Acrobat 15,
+**HP** (identity mode on, `enemySystem.identity.enabled` true):
+
+```
+base   = baselineStats.health (125)
+growth = 125 × referenceHealthGrowthPercent (4.29%) per level, through progressionScales
+         (healthGrowthScale 2.8, attributeGrowthScale 1.25, progressionShape 0.5, pivot level 10)
+HP     = levelScaled × identity HP shape × enemyHealthMultiplier (GeneralSettings, 1)
+         × healthCurve(level)   (L1 floored at levelOneHealthMultiplierFloor 0.2)
+then at spawn: × (1 + affix HP) × dungeonScale[home dungeon].health
+```
+
+**Attributes.** Row `baseAttributes` plus `growthPerLevel`, with growth normalised so STR + AGI + TEC + INT growth sums
+to `attributeGrowthBudgetPerLevel` (6) per level (missing columns share the remainder), × `attributeGrowthScale`
+(1.25). STR, TEC and INT are then × `attributeScale` (0.8). The highest becomes the primary attribute. In identity mode
+attribute damage is replaced by a reference enemy's: `floor(2 × refAttr × combat.attributeDamageScale)`, where
+`refAttr = referenceBaseAttribute (3) + (level − 1) × 6 / 4 × 1.25`.
+
+**Identity shape** (per enemy and level):
+
+| Part | Formula |
+|---|---|
+| Intensity | `intensityAtLevel1` (0.5) at L1 rising linearly to 1 at `fullIntensityLevel` (50) |
+| Attack time | `clamp((AGI growth + 0.5) / (STR growth + 0.5) / 2.15, 0.25, 4) ^ (−0.3 × intensity)` × archetype attack time ^ intensity × tempo |
+| Tempo (full strength from L1) | `swarm` 0.55, `fast` 0.75, `normal` 1, `slow` 1.6, `heavy` 3.5 |
+| HP shape | `(archetype HP × healthPercent/100 × healthGrowthPercent / 4.29) ^ intensity`, at least 0.1 before the power |
+| Hit damage | attack time ÷ HP shape |
+| Calibration | per-enemy anchor list in `identity.calibration` (level → multiplier), interpolated by level |
+
+**Damage per swing.** Base = reference attribute damage + the enemy's weapon damage. Scale =
+`damageCurve(level)` × hit damage × calibration × encounter multiplier (the boss's 0.8) × (1 + affix damage) ×
+`dungeonScale[home].damage`. The action's own damage % (template) applies on top. Hero mitigation is
+[../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
+
+**Action slots**, in order per slot: the slot's signature template under the flavor name (when `enemySystem.actionKits`
+is on and the row has a `kit` entry for that slot); else a real card from the Actions data set; else the flavor name's
+alias template in EnemyActions; else a plain single-target attack named after the flavor. Environment-tagged cards are
+skipped.
+
+**Templates** (EnemyActions `templates`, 15 rows in the Actions row format, enemy-only, never hero loot):
+
+| Template | Damage | Length | Effect | Player answer |
+|---|---|---|---|---|
+| VENOM | 85% | 1.0 | on connect: poison 0.25% of max HP per tick | kill fast or out-heal |
+| SCORCH | 85% | 1.0 | on connect: burn | kill fast; **Guard** / Fortify |
+| REND | 85% | 1.0 | on connect: bleed (ticks when you act) | fewer, bigger actions |
+| CRUSH | 170% | 1.6 | none | armor, **Guard**, Fortify |
+| SUNDER | 90% | 1.0 | expose 1 | Fortify, kill before it stacks |
+| HEX | 80% | 1.0 | weaken 1 | cheap openers, multi-slot strips |
+| ENSNARE | 85% | 1.0 | slow 1 | speed, AGI |
+| DISRUPT | 90% | 1.0 | combo resets to 1 | short strips |
+| SHELL | 70% | 1.0 | harden 1 on itself | pierce, expose |
+| DRAIN | 90% | 1.0 | lifesteal 50% | burst, weaken |
+| FRENZY | 40% | 1.0 | 3 hits per swing | armor (applies per hit) |
+| MEND | 60% | 1.0 | lifesteal 100% | steady pressure |
+| CURSE | 80% | 1.0 | expose 1 | kill it first; Fortify |
+| CONCUSS | 105% | 1.0 | on crit: stun | crit-threshold debuffs |
+| PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing, Fortify |
+
+`aliases` (232) map flavor names to templates; a name with no keyword match uses its archetype's default template.
+
+**Packs.** Rats (7), Giant Ants (5) and Bats (3) are packs. Bodies = `round(authored × packSizeCurve(level))`, at least
+2, at most authored (`packSizeCurve` 0.2 at L1, 0.27 L2, 0.36 L3, 0.48 L4, 0.65 L5, rising to 1 from L11). A pack swings
+once per living body; damage goes to the front body.
+
+**Statuses.** Enemy tags, plus prefix tags, set status affinities from StatusAffinities (tag × status → multiplier):
+0 = immune (never applied), below 1 = resists DoT ticks, above 1 = weak. Examples: `undead` immune to poison and bleed,
+burn ×1.5; `elemental` immune to poison and bleed; `plant` burn ×2, poison and bleed ×0.5; `fire` immune to burn;
+`water` burn ×0.5. Every enemy gets `living` or `undead` from its `isLiving` field.
+
+**Rewards.** Gold `progression.enemyGoldBase + level × enemyGoldPerLevel`; XP by level; both × the rarity's
+`enemySystem.rarityRewardMultipliers` entry (empty: ×1).
+
+**The final room's boss** (`dungeonScaling.bossMergesRoom` true, more than one room): the highest-level enemy absorbs
+the others. Their actions join its sequence in room order (names it already has are skipped), HP = room sum ×
+`bossHealthMultiplier` (0.75), gold and XP are summed, its swings × `bossDamageMultiplier` (0.8), it becomes one body.
+It is moved to the end of the room, takes the `Demonic` prefix and the Demon build.
+
+**Roster** (Enemies, 128 rows): 108 regional (27 per element, 9 per dungeon theme: 6 `uncommon` and 3 `Rare`) and 20
+General wanderers (`region` "n/a", `common`). Archetypes: Assassin 26, Trickster 24, Sage 19, Brute 16, Acrobat 15,
 Knight 13, Berserker 10, Duelist 3, Warlord 2. Tempo: fast 44, normal 42, heavy 26, slow 12, swarm 4.
 
-**Templates** (EnemyActions.json `templates`, 15): VENOM, SCORCH, REND, CRUSH, SUNDER, HEX, ENSNARE, DISRUPT, SHELL,
-DRAIN, FRENZY, MEND, CURSE, CONCUSS, PIERCE. Each is a row in the Actions.json format; DoTs and stuns are
-`triggerBundlesJson` with `ONCONNECT`. 232 aliases map flavor names to templates. Per-template numbers are in
-[ENEMY_MECHANICS.md](../../ENEMY_MECHANICS.md).
+## System flow
 
-**Statuses.** Enemy tags (plus prefix tags) drive `StatusAffinity` (StatusAffinities.json): `undead` is immune to
-poison and bleed and takes Burn ×1.5, `plant` takes Burn ×2, `fire` is immune to Burn, and so on. An immune status is
-never applied.
+**Owns.** The enemy's stats, identity profile, action pool and sequence, tags and prefix tags, affix list, pack bodies,
+boss flag, Demon phase state and encounter damage multiplier. Lifetime: one room; enemies are generated with the
+dungeon and discarded when it ends. Nothing is saved.
 
-## Architecture
+**Reads.** Its Enemies row; `enemySystem` and `dungeonScaling` from the active balance patch; the GeneralSettings
+`enemyHealthMultiplier`; EnemyActions and the Actions data set; StatusAffinities; the weapon catalog (one common
+weapon); home affixes and prefix from the affix system; the room and dungeon level from the dungeon generator.
 
-| File / class | Role |
-|---|---|
-| `Code/Entity/Enemy.cs` | `Enemy : Character`: archetype, identity profile, rarity, tags / prefix tags, affixes, pack bodies, `AbsorbAsBoss`, `MarkAsFinalBoss`, Demon phase fields |
-| `Code/Data/EnemyLoader.cs` | Loads Enemies.json; `CreateEnemy(name, level)` = factory + weapon + actions |
-| `Code/Data/Enemy/EnemyFactory.cs` (`EnemyDataFactory`) | Stats → `Enemy`; runtime tags (`living` / `undead`), pack size, rarity reward |
-| `Code/Config/Enemy/EnemyStatCalculator.cs` | HP, attributes, armor, primary attribute from the row and `enemySystem` |
-| `Code/Config/Enemy/EnemyIdentity.cs`, `EnemyTempo.cs` | Identity profile (attack time, HP shape, hit damage, calibration); tempo multipliers |
-| `Code/Game/Tuning/EnemyProgressionCurveEvaluator.cs` | Level-scaled HP and the final HP multipliers (slider, `healthCurve`) |
-| `Code/Data/Enemy/EnemyActionManager.cs`, `EnemyActionCatalog.cs` | Action slots; template + alias catalog (EnemyActions.json) |
-| `Code/Data/Enemy/EnemyWeaponGenerator.cs` | A common-tier weapon per enemy |
-| `Code/Data/Enemy/EnemySpawnFilter.cs` | Placement filter and tier roll for rooms with no enemy list (legacy path) |
-| `Code/Data/Enemy/EnemyRarityRewardHelper.cs` | Rarity reward and loot magic-find multipliers |
-| `Code/World/EnemyGenerationManager.cs` | Per-room spawn: count, home vs wander pick, affixes, prefix |
-| `Code/Entity/ArchetypeManager.cs` | Archetype profiles; `enemySystem.archetypeCombat` overrides |
-| `Code/Combat/PackCombat.cs` | Pack bodies and hit counts |
-| `Code/Combat/StatusAffinity.cs` | Tag × status immunities and DoT multipliers |
-| `Code/Config/EnemyConfig.cs` | `EnemySystemConfig` (every `enemySystem` knob) |
+**Produces.** A fighter for the turn system (swing time from identity and tempo), damage scale for the damage system,
+status affinities for the status system, gold and XP for rewards, and an enemy rule book (affix and prefix lines) for
+the rule engine.
 
-**Extension points**
+**Events.** Raises the combat events of its own swings (ONATTACK, ONCONNECT, ONCRITICAL, ONMISS, ...), ONTAKEHIT and
+ONEACHHITTAKEN when hit, ONTURN on its turn, ONENEMYACT to the hero's book when it is about to act, ONFIGHTSTART and
+ONDEATH. Hears the same set through its own rule book ([../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md)).
 
-- New enemy: add an Enemies.json row (via the ENEMIES sheet) with `region` / `biome` matching a dungeon identity, a
-  `kit` of that dungeon's signature templates, and list it in a Rooms.json room's `enemies` with a `weight`.
-- New mechanic: add a template row to EnemyActions.json `templates` and point aliases or `kit` entries at it; then
-  re-run `Scripts/enemy-calibrate.py`.
-- Enemy rule lines (counters, passives) go on affixes or prefixes as `rules`, not on the enemy row
-  ([enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md#architecture)).
+**Order.** Stats → tags, pack, rarity reward → weapon → action slots → home affixes (HP and lifesteal applied) → prefix
+(effects applied) → room list → (final room) boss merge → boss prefix → Demon build.
+
+```mermaid
+flowchart LR
+    DATA[("Enemies, EnemyActions,<br/>StatusAffinities")] --> EN["Enemy system"]
+    PATCH[("enemySystem,<br/>dungeonScaling")] --> EN
+    DGEN["Dungeon generator"] -->|"level, room list"| EN
+    AFX["Affix system"] -->|"affixes, prefix, Demon"| EN
+    EN -->|"swing time"| TURN["Turn system"]
+    EN -->|"damage scale"| DMG["Damage system"]
+    EN -->|"affinities"| ST["Status system"]
+    EN -->|"rule lines"| RULES["Rule engine"]
+    EN -->|"gold, XP"| REW["Rewards"]
+```
 
 ## Data and knobs
 
-| Data / key | Default (active patch bal-v91) | Effect |
+| Data / knob | Value (bal-v91) | Effect |
 |---|---|---|
-| Enemies.json | 128 rows | name, archetype, tempo, attributes, growth, `healthPercent`, `actions`, `kit`, tags, `resolvedPackSize` |
-| EnemyActions.json | 15 templates, 232 aliases | enemy-only mechanics |
-| `enemySystem.identity.*` | enabled, 0.5 → 1 by L50 | identity mode and per-enemy calibration anchors |
-| `enemySystem.baselineStats.health` | 125 | reference HP |
-| `enemySystem.healthCurve` / `damageCurve` | per-band multipliers | the solved HP and damage curves (bands follow regions) |
-| `enemySystem.progressionScales` | healthGrowthScale 2.8, attributeGrowthScale 1.25, pivot 10 | level growth |
+| Enemies | 128 rows | `name`, `region`, `biome`, `location`, `rarity`, `archetype`, `baseAttributes`, `growthPerLevel`, `healthPercent`, `healthGrowthPercent`, `tempo`, `actions`, `kit`, `isLiving`, `resolvedPackSize`, `tags`, `description` |
+| EnemyActions | 15 `templates`, 232 `aliases` | enemy mechanics |
+| StatusAffinities | `tag`, `status`, `multiplier` rows | immunities, DoT multipliers |
+| `enemySystem.identity` | enabled; intensity 0.5 → 1 by L50; `speedExponent` 0.3; `referenceAgilityStrengthRatio` 2.15; `referenceHealthGrowthPercent` 4.29; `referenceBaseAttribute` 3 | identity mode and `calibration` anchors |
+| `enemySystem.baselineStats` | health 125, attributes 5, armor 0, weaponDamage 2 | reference stats |
+| `enemySystem.progressionScales` | baseHealthScale 1, healthGrowthScale 2.8, attributeGrowthScale 1.25, combatTempoScale 1, progressionShape 0.5, pivot 10 | level growth |
+| `enemySystem.healthCurve` | L1 0.38, L2 0.60, L3-5 0.55, L6-10 1.60, L11-15 2.21, L16-20 2.50, ... L96-100 1388 | HP by band |
+| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3-5 2.65, L6-10 2.13, L11-15 3.55, L16-20 6.99, ... L96-100 2947 | damage by band |
+| `enemySystem.levelOneHealthMultiplierFloor` | 0.2 | L1 HP floor |
 | `enemySystem.attributeScale` / `armorScale` | 0.8 / 1 | final attribute and armor scale |
-| `enemySystem.archetypeCombat` | e.g. Sage 1.63, Berserker 0.72 damage | per-archetype damage overrides |
-| `enemySystem.packSizeCurve` | 0.2 at L1 → 1 at L11 | pack bodies by level |
-| `enemySystem.dungeonScale` | e.g. Pyramids 0.5 / 0.5, Desert 1.59 / 1.43 | damage / HP by home dungeon (`Scripts/dungeon-calibrate.py`) |
+| `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |
+| `enemySystem.archetypeCombat` | damage: Knight 1.16, Assassin 1.03, Berserker 0.72, Acrobat 0.73, Brute 1.13, Warlord 1.57, Sage 1.63, Duelist 0.89, Trickster 0.96 | per-archetype damage |
+| `enemySystem.packSizeCurve` | 0.2 at L1 → 1 from L11 | pack bodies |
+| `enemySystem.dungeonScale` (damage / health) | Den 0.78/1, Labyrinth 1.62/1.07, Dense Brush 0.80/0.5, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.12/1, Ashen Land 0.72/1, Fire Temple 1.47/1, Lava Cave 0.95/1, Desert 1.59/1.43, Pyramids 0.5/0.5, Mountains 1.33/1.36 | per home dungeon |
 | `enemySystem.actionKits` | true | flavor names run templates |
-| `enemySystem.levelVariance` | 1 | enemy level spread (clamped away in banded dungeons) |
+| `enemySystem.levelVariance` | 1 | enemy level spread (clamped to the dungeon level) |
+| `enemySystem.rarityRewardMultipliers` | empty | gold / XP by rarity |
 | `dungeonScaling.bossMergesRoom` / `bossDamageMultiplier` / `bossHealthMultiplier` | true / 0.8 / 0.75 | final-room boss |
-| GeneralSettings `enemyHealthMultiplier` | 1 | difficulty slider; every sim inherits it |
+| GeneralSettings `enemyHealthMultiplier` | 1 | difficulty slider; sims inherit it |
 
 ## Connections
 
-- Reads: [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md) (enemy damage and hero mitigation),
-  [../04-cards/card-data-model.md](../04-cards/card-data-model.md) (templates use the Actions.json row format),
-  [../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md) (`enemySystem`).
-- Spawned by: [dungeons-regions-rooms.md](dungeons-regions-rooms.md) (room enemy lists),
-  [enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md) (home affixes, prefixes, Demon).
-- Read by: [../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md) (tempo, swing time),
-  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md) (enemy rule books),
-  [../10-tools/balance-pipeline.md](../10-tools/balance-pipeline.md) (curve and calibration solves),
-  [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md) (fights and rewards).
-
-## Loose ends
-
-- `EnemyStatCalculator.CalculateStats` computes a `runtimeHealthMult` it never uses; the slider is applied inside
-  `ApplyFinalHealthMultipliers`.
-- `enemySystem.archetypes` (non-identity stat multipliers) lists Berserker, Guardian, Assassin, Brute, Mage, Acrobat;
-  Knight, Sage, Trickster, Warlord and Duelist (60 rows) are missing and fall back to Berserker. With identity mode on
-  only the attribute baselines read it.
-- `enemySystem.levelVariance` has no effect in normal play: dungeons are built with min level = max level, so the
-  clamp pins every enemy to the dungeon level.
-- `enemySystem.spawnTierWeights` and the per-settlement tier weights only apply on the legacy path (a room without an
-  `enemies` list); all 36 regional rooms have one.
-- `EnemyGenerationManager.WandererFitsRegion` (element-tagged wanderers stay in their element's regions) is only
-  called by a test; the 10% wander pick does not use it, so a Fire Elemental can wander into the Den.
-- The legacy theme map in `EnemyGenerationManager.GetThemeAppropriateEnemies` (Crypt, Steampunk, Astral, ...) names
-  enemies that are not in Enemies.json; it is a last fallback only.
-- [ENEMY_MECHANICS.md](../../ENEMY_MECHANICS.md) still describes WRSOLVE (removed 2026-11-04) and `overnight-v2`.
+- Reads: [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md),
+  [../04-cards/card-data-model.md](../04-cards/card-data-model.md) (template rows),
+  [../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md) (`enemySystem`),
+  [enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md), [dungeons-regions-rooms.md](dungeons-regions-rooms.md).
+- Read by: [../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md),
+  [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md),
+  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md),
+  [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md),
+  [../10-tools/balance-pipeline.md](../10-tools/balance-pipeline.md).

@@ -3,170 +3,186 @@
 # Turn and swing
 
 A fight is a loop over a shared clock: the actor whose next action time comes first takes a turn, and a turn is one
-swing plus any free combo swings it earns. A swing is the unit everything else hangs on: it picks a card, rolls, lands
-or misses, deals damage, applies statuses, raises events for the rule engine and writes one log block. Heroes and
-enemies run the same pipeline (`Enemy : Character`); a hostile room acts on its own slow clock.
+swing plus any free combo swings it earns. The swing is the unit everything else hangs on: it picks a card, rolls,
+lands or misses, deals damage, applies statuses, raises events for the rule engine and produces one log beat. Heroes
+and enemies use the same swing; a hostile room acts on its own slow clock.
 
-**Zoom out:** [Combat](README.md) · **Zoom in:** [CORE_DESIGN_PASS_2026-11-17.md](../../CORE_DESIGN_PASS_2026-11-17.md) (D2.8–D2.12) · **Related:** [dice-and-rolls.md](dice-and-rolls.md), [combo-strip.md](combo-strip.md), [events-and-resolution.md](../03-rules/events-and-resolution.md), [enemies.md](../07-world/enemies.md), [dungeon-run.md](../01-game-flow/dungeon-run.md)
+**Zoom out:** [Combat](README.md) · **Related:** [dice-and-rolls.md](dice-and-rolls.md), [combo-strip.md](combo-strip.md), [events-and-resolution.md](../03-rules/events-and-resolution.md), [enemies.md](../07-world/enemies.md), [dungeon-run.md](../01-game-flow/dungeon-run.md)
 
 ## Design intent
 
-- Speed is tempo, not extra actions per round: a faster actor's clock comes round sooner (AGI's job, D2.4).
-- The turn is the chain (D2.8): a combo roll fires a strip card and earns a free roll at the next slot, before anyone
-  else acts. The chain stops on a failed roll, at the end of the strip (no loop by default, D2.11) or on a stun.
-- A chain costs less time than its swings added up: avg swing × (1 + 0.25 × (n − 1)) (D2.12, `comboChainGrowth`).
-- A crit miss costs a turn's worth of recovery: the swing's time doubles (D2.5).
-- Nothing in a fight asks the player for input; the strip is locked while an encounter runs.
+- Speed is tempo: a faster actor's turn comes round sooner (AGI's job, D2.4).
+- The turn is the chain (D2.8): a combo roll fires a strip card and earns a free roll at the next slot before anyone
+  else acts. The chain stops on a failed roll, at the end of the strip (no loop unless a card loops it, D2.11) or on a
+  stun.
+- A chain costs less time than its swings added up: avg swing × (1 + 0.25 × (n − 1)) (D2.12).
+- A crit miss costs recovery: that swing's time doubles (D2.5).
+- Nothing in a fight asks the player for input; the strip cannot be reordered while an encounter runs.
 
 ## How it works
 
-**The clock.** `ActionSpeedSystem` keeps a `NextActionTime` per entity on the `GameTicker` combat clock. Each loop step
-picks the live entity with the lowest `NextActionTime` at or before now (ties by name); if none is ready, the clock
-advances to the next ready time. All entities start ready at 0; a surprise or a first strike from exploration puts
-one side at 0.0 and the other at 1.0. The hero and enemy join with their swing time; a hostile room joins with a
-fixed 15 s base. One call of `AdvanceSingleTurnAsync` gives up after 1000 loop steps (or 100 empty picks) without a
-turn, as a guard against a stuck clock.
+**The clock.** Each actor has a next-action time on the fight's combat clock (seconds). Each step picks the living
+actor with the lowest next-action time at or before now (ties go to the alphabetically first name); if none is ready,
+the clock jumps to the next ready time. Everyone starts ready at 0; a surprise or first strike from exploration puts
+the opener at 0 and the other side at 1. The room joins only when hostile, with a fixed 15 s base time. A turn search
+gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard against a stuck clock.
 
-**Swing time** (`SpeedCalculator.GetBreakdown`, seconds):
+**Swing time** (seconds):
 
-| Actor | Formula | bal-v91 values |
+| Actor | Formula | bal-v91 |
 |---|---|---|
-| Hero | max(floor, base × AGI factor × weapon factor × slow ÷ (1 + set speed %) ÷ (1 + rule SPEED %)) | base 8 (`combat.baseAttackTime`), floor 2 (`minimumAttackTime`); AGI factor 1.0 at AGI 10 to 0.3 at AGI 300, curve exponent 0.8 (`agilityMin/Max`, `agility*SpeedMultiplier`, `agilitySpeedCurveExponent`); hero AGI above 130 counts at 10% (`heroAgilitySpeedSoftCap`, set AGI exempt); weapon `attackSpeed` spread 0.7, clamp 0.5–1.5, ÷ (1 + 10% × weapon speed points) |
-| Enemy | base × AGI factor (identity reference AGI) × weapon × archetype / identity attack time × region speed affix × slow × enemy tempo ÷ (1 + rule SPEED %) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`): enemies swing 2.5× slower and hit harder through the damage curve |
+| Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed %) ÷ (1 + rule SPEED %)) | base 8 (`combat.baseAttackTime`), floor 2 (`combat.minimumAttackTime`) |
+| Enemy | base × AGI factor (its identity's reference AGI) × weapon factor × archetype attack time × region speed affix × slow factor × enemy tempo ÷ (1 + rule SPEED %) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
+| Room | 15 × action length | fixed |
 
-A hero whose raw swing is below the floor turns the excess into damage: × (1 + 0.75 × (floor ÷ raw − 1))
-(`speedOverflowDamageEfficiency`). Per swing, `ActionSpeedSystem.ComputeDuration` multiplies the swing time by the
-card's `length` (×2 on a crit miss), divides by (1 + this swing's SPEED_MOD % + `CrossWires.ActionSpeedPercent`), then
-applies Stagger (+15% per stack, spent) and Haste (÷ 1.10 per stack, one stack falls). The unnamed normal attack has
-length 1.0.
+- AGI factor: AGI clamped to [10, 300] (`combat.agilityMin` / `agilityMax`), progress p = (AGI − 10) / 290, factor =
+  1.0 − 0.7 × p^0.8 (`agilityMinSpeedMultiplier` 1.0, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent`
+  0.8). Hero AGI above 130 counts at 10% (`heroAgilitySpeedSoftCap`, `heroAgilitySpeedOverCapEfficiency` 0.1); AGI from
+  material sets is exempt (`heroAgilitySoftCapExemptsSets` true). Each hero AGI above 300 makes the swing 1% faster
+  (`agilityOverflowSpeedPerPoint` 0.01).
+- Weapon factor: the weapon's `attackSpeed` pulled toward 1 by `weaponSpeedSpread` (0.7), clamped to [0.5, 1.5], ÷ (1 +
+  10% × weapon speed points) (`weaponSpeedPercentPerPoint`). Unarmed = 1.0.
+- Slow factor: 1 ÷ 0.8 while slowed. Rule SPEED is floored at −50%.
+- A hero whose raw swing is below the floor turns the excess into damage: × (1 + 0.75 × (floor ÷ raw − 1))
+  (`speedOverflowDamageEfficiency`).
 
-**A turn** (`CombatTurnHandlerSimplified`):
+**One swing's duration** = swing time × the card's length (the unnamed normal attack is 1.0) × 2 on a crit miss ÷
+(1 + this swing's speed bonus %), then × (1 + 0.15 × Stagger stacks) (Stagger spent) and ÷ (1 + 0.10 × Haste stacks)
+(one Haste stack falls). The actor's next-action time moves forward by that much and the clock advances with it.
+
+**A turn**:
 
 ```mermaid
 flowchart TD
-    R{"ready actor"} -->|hero / enemy| S{"stunned?"}
-    S -->|yes| SK["StunProcessor: log the skip,<br/>decay timers, clock + one swing time"]
-    S -->|no| SW["swing (ExecuteAction)"]
-    SW --> T["ActionSpeedSystem.ExecuteAction<br/>opens the chain"]
-    T --> F{"combo advanced the strip<br/>and did not wrap?"}
-    F -->|yes| FS["free swing at the next slot<br/>ExecuteChainedAction adds only the chain's extra cost"] --> F
+    R{"ready actor"} -->|hero or enemy| S{"stunned?"}
+    S -->|yes| SK["log the skip, tick timers,<br/>next turn after one swing time"]
+    S -->|no| SW["swing"]
+    SW --> T["charge the swing's duration<br/>(opens a chain)"]
+    T --> F{"combo roll advanced the strip<br/>without wrapping?"}
+    F -->|yes| FS["free swing at the next slot;<br/>charge only the chain's extra cost"] --> F
     F -->|no| END["after the turn"]
     SK --> END
-    END --> B["holder's Bleed ticks"]
-    B --> H{"hero turn?"}
-    H -->|yes| HR["state events, gear HP regen"]
-    H -->|no| DT["state events, poison / burn / acid<br/>tick on both sides (5 s gate)"]
-    R -->|hostile room| ENV["room acts if it wants to, else +1 s"]
+    END --> B["the actor's Bleed ticks"]
+    B --> H{"hero?"}
+    H -->|yes| HR["state events; gear HP regen"]
+    H -->|no| DT["state events; poison, burn, acid tick<br/>on both sides if 5 s passed"]
+    END --> RT{"die showed the room's<br/>trigger face?"}
+    RT -->|yes| RB["room takes a bonus action"]
+    R -->|hostile room| ENV["room acts if it chooses to,<br/>else waits 1 s"]
 ```
 
-Free swings stop at `strip length − 1` or 20 (`MaxFreeComboActionsPerTurn`), on a failed roll, on a wrap to slot 1,
-on a stun, or when either side falls. After every hero or enemy turn the room takes a bonus action if that turn's die
-showed the room's trigger face (`Environment.TriggerRoll`). `TurnManager.RecordAction` counts every hero swing as one
-turn (free swings included); rules read it as `TURN`.
+- Chain cost: after n swings the actor has paid avg(swing durations) × (1 + 0.25 × (n − 1)) (`comboChainGrowth`);
+  each free swing charges only the increase.
+- Free swings stop at strip length − 1 or 20, on a failed roll, on a wrap back to slot 1, on a stun, or when either
+  side falls.
+- Poison, burn and acid tick only in the after-turn step of an enemy turn, and only if 5 s of combat clock passed
+  since that type last ticked; a long hero chain delays them to the enemy's next turn.
+- Every hero swing (free swings included) counts as one turn for the turn counter rules read as `TURN`.
 
-**Fight start** (`CombatManager.RunCombat`): reset the clock and both combos, create the `BattleNarrative` and a new
-`ActionSpeedSystem` (`TurnManager.InitializeBattle`), reset standing stance, persistence carry-overs and fight
-counters, add the entities, point both sides' hub targets at each other, apply the enemy's and room's `ONFIGHTSTART`
-lines, then raise `ONFIGHTSTART` for the hero.
+**Fight start**, in order: reset the clock and both actors' combo step; start the fight narrative; reset standing
+stance, carried-over stores and the hero's per-fight rule state; add the actors to the clock (with first-strike
+offsets); make each side the other's target; the enemy's and room's `ONFIGHTSTART` lines run; the hero's
+`ONFIGHTSTART` is raised.
 
-**Fight end**: raise `ONFIGHTEND` if the hero won, end the narrative (`Persistence.OnFightEnd`, summary), clear both
-actors' thresholds, reset the combo and wipe the hero's encounter statuses (`ClearEncounterTempEffects`). No healing
-happens here; see [dungeon-run.md](../01-game-flow/dungeon-run.md).
+**Fight end**: `ONFIGHTEND` is raised if the hero won; the kill gets its moment on the board; the fight narrative
+closes (carry-over stores saved, end summary shown); both actors' thresholds and the hero's combo reset; the hero's
+encounter statuses are wiped. HP is not restored ([dungeon-run.md](../01-game-flow/dungeon-run.md)).
 
 **One swing**:
 
 ```mermaid
 sequenceDiagram
-    participant TH as TurnHandler
-    participant AX as ActionExecutor
-    participant FL as ActionExecutionFlow
-    participant SEL as ActionSelector
-    participant TM as ThresholdManager
-    participant DC as DamageCalculator
-    participant FX as CombatEffectsSimplified
-    participant RU as ActionRules / RuleEngine
-    participant SP as ActionSpeedSystem
-    TH->>AX: ExecuteActionWithStatusEffectsColored
-    AX->>FL: Execute(source, target)
-    FL->>FL: enemy hooks (ONENEMYACT, ONTURN), decay timers
-    FL->>TM: reset, TEC milestones, gear HIT/COMBO/CRIT
-    FL->>SEL: d20 picks strip card or normal attack
-    FL->>TM: cadence, passive, room and action shifts
-    FL->>FL: advantage, roll bonus, hit / combo / crit flags
-    FL->>RU: BeginSwing (card hears hub events)
+    participant TC as Turn clock
+    participant SR as Swing resolver
+    participant DI as Dice
+    participant DM as Damage
+    participant ST as Status
+    participant RE as Rule engine
+    participant CL as Combat log
+    TC->>SR: actor and target
+    SR->>RE: enemy turn hooks (ONTURN, ONENEMYACT)
+    SR->>ST: tick the actor's timers
+    SR->>DI: build thresholds, roll d20, pick card
+    DI-->>SR: band, hit / combo / crit / crit miss
+    SR->>RE: open the card's swing scope
     alt hit
-        FL->>RU: SWING rules (pre-damage)
-        FL->>DC: CalculateDamage (each hit of a multi-hit)
-        FL->>FL: ApplyDamage, ONEACHHIT, lifesteal
-        FL->>FX: ApplyStatusEffects(hit event)
-        FX->>RU: card rules, enemy rules, mints, rule chains
-        FL->>FL: kill / milestone events, advance ComboStep
+        SR->>RE: SWING rules (before damage)
+        SR->>DM: damage per hit
+        DM-->>SR: HP lost, ward, lifesteal
+        SR->>RE: ONEACHHIT per hit
+        SR->>ST: statuses (×2 on crit)
+        SR->>RE: card rules, enemy rules, material triggers
+        SR->>RE: kill, health milestone, ONSTATUSAPPLY
+        SR->>SR: advance combo step
     else miss
-        FL->>FX: ApplyStatusEffects(miss event)
-        FL->>RU: up-next card's ONMISS, chain ended
+        SR->>ST: miss-time effects
+        SR->>RE: up-next card's ONMISS, chain ended
     end
-    FL->>FL: retrigger (depth 1), clear consumed mods
-    FL->>FL: Rattle, Weaken / Focus tick, state events
-    FL-->>AX: ActionExecutionResult
-    AX->>AX: log block, sequence steps, stance reset on target
-    AX-->>TH: text
-    TH->>SP: ExecuteAction / ExecuteChainedAction (duration)
+    SR->>SR: replay queued strip card (one level)
+    SR->>ST: spend Rattle, Weaken, Focus; state events
+    SR->>CL: swing result
+    SR->>TC: duration (or chain extra)
 ```
 
-**Enemy turns** run the same code. The enemy picks its strip card or a non-combo action from its kit
-([enemies.md](../07-world/enemies.md)); before the roll its written lines hear `ONTURN` and its next-swing grants
-apply (`EnemyRules.OnTurnStart`, `EnemyBonuses.BeginSwing`), and the hero's rules hear `ONENEMYACT`. Enemies earn free
-combo swings too.
+**Enemy turns** run the same swing. The enemy picks its strip card or a non-combo action from its kit
+([enemies.md](../07-world/enemies.md)); before the roll its own lines hear `ONTURN`, its next-swing grants apply and
+the hero's lines hear `ONENEMYACT`. Enemies earn free combo swings too.
 
-## Architecture
+## System flow
 
-| File / class | Role |
+| Owns | Lifetime |
 |---|---|
-| `Code/Combat/CombatManager.cs` | `RunCombat` (fight start / end), `AdvanceSingleTurnAsync` (one actor turn; the Action Lab steps it) |
-| `Code/Combat/CombatStateManager.cs` | per-fight state: narrative, `TurnManager`, `FunMomentTracker`, entity setup |
-| `Code/Combat/TurnManager.cs` | owns the `ActionSpeedSystem`, hero turn counter, last hero action, DoT entry |
-| `Code/Combat/CombatTurnHandlerSimplified.cs` | hero / enemy / room turns, free combo swings, after-turn ticks |
-| `Code/Actions/ActionSpeedSystem.cs` | readiness times, swing duration, chain cost |
-| `Code/Combat/Calculators/SpeedCalculator.cs` | swing time breakdown (combat, tooltips and item screens share it) |
-| `Code/Combat/StunProcessor.cs` | stun skip: log, `UpdateTempEffects`, `AdvanceOwnTimeline` by one swing time |
-| `Code/Actions/ActionExecutor.cs` | swing entry, formats the result, queues sequence steps |
-| `Code/Actions/Execution/ActionExecutionFlow*.cs` | the swing: `Execute`, `SelectActionAndResolveRoll`, `ApplyHitOutcome`, `ApplyMissOutcome` |
-| `Code/Actions/Execution/MultiHitProcessor.cs` | multi-hit damage ticks |
-| `Code/Combat/CombatTurnQueue.cs` | the board's turn-order preview |
+| Each actor's next-action time, the combat clock | per fight |
+| The open chain (swings, time charged) | per turn |
+| Turn counter, last hero card | per fight |
+| The swing result (card, rolls, flags, damage, status lines, replays) | per swing |
 
-**Extension points.** A new per-swing hook goes in `ActionExecutionFlow.Execute` (pre-roll or post-outcome) or, for
-effects, behind `CombatEffectsSimplified.ApplyStatusEffects`. Prefer a rule event over new code
-([events-and-resolution.md](../03-rules/events-and-resolution.md)). Anything that changes time goes through
-`ActionSpeedSystem.ComputeDuration` so the board preview and the clock agree.
+- **Reads**: swing time inputs from heroes, gear and enemies; the strip and step ([combo-strip.md](combo-strip.md));
+  thresholds and flags ([dice-and-rolls.md](dice-and-rolls.md)); damage ([damage-and-defense.md](damage-and-defense.md));
+  stun, Stagger, Haste ([statuses-and-stores.md](statuses-and-stores.md)).
+- **Produces**: HP changes, statuses, combo step changes, the swing result for the log, the actor's next turn time.
+- **Raises**: `ONFIGHTSTART`, `ONFIGHTEND`, `ONENEMYACT`, `ONTURN`, and every swing event (see
+  [events-and-resolution.md](../03-rules/events-and-resolution.md)).
+- **Order inside a swing**: pre-roll hooks → timers → thresholds → d20 and card → flags → card swing scope opens →
+  hit or miss outcome → replay → spend own-action statuses → log beat → duration charged.
+
+```mermaid
+flowchart LR
+    HERO["Hero / enemy stats, gear"] -->|"swing time"| CLK["Turn clock"]
+    ST["Status stores"] -->|"stun, Stagger, Haste, slow"| CLK
+    CLK -->|"actor"| SW["Swing resolver"]
+    STRIP["Combo strip"] -->|"card"| SW
+    SW --> DI["Dice"]
+    SW --> DM["Damage"]
+    SW --> ST
+    SW -->|"events"| RE["Rule engine"]
+    SW -->|"result"| LOG["Combat log"]
+    SW -->|"duration"| CLK
+    CLK -->|"after enemy turn"| DOT["DoT ticks"]
+    DOT --> ST
+```
 
 ## Data and knobs
 
-| Knob | bal-v91 | Code default |
-|---|---|---|
-| `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 | 8 / 0.1 |
-| `combat.enemyAttackTimeMultiplier` | 2.5 | 1.0 |
-| `combat.speedOverflowDamageEfficiency` | 0.75 | 0 |
-| `combat.heroAgilitySpeedSoftCap` / `heroAgilitySpeedOverCapEfficiency` | 130 / 0.1 | off |
-| `combat.weaponSpeedSpread` / `weaponSpeedPercentPerPoint` | 0.7 / 10 | 1.0 / 10 |
-| `comboSystem.freeActionOnComboHit` | true | true |
-| `comboSystem.comboChainGrowth` | 0.25 | 0.25 |
-| `statusEffects.effects.Stun.skipTurns` | 0 (falls back to 1) | — |
+| Knob | bal-v91 |
+|---|---|
+| `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 |
+| `combat.enemyAttackTimeMultiplier` | 2.5 |
+| `combat.agilityMin` / `agilityMax` / `agilityMinSpeedMultiplier` / `agilityMaxSpeedMultiplier` / `agilitySpeedCurveExponent` | 10 / 300 / 1.0 / 0.3 / 0.8 |
+| `combat.heroAgilitySpeedSoftCap` / `heroAgilitySpeedOverCapEfficiency` / `heroAgilitySoftCapExemptsSets` | 130 / 0.1 / true |
+| `combat.agilityOverflowSpeedPerPoint` | 0.01 |
+| `combat.weaponSpeedSpread` / `weaponAttackTimeClampMin` / `Max` / `weaponSpeedPercentPerPoint` | 0.7 / 0.5 / 1.5 / 10 |
+| `combat.speedOverflowDamageEfficiency` | 0.75 |
+| `comboSystem.freeActionOnComboHit` / `comboChainGrowth` | true / 0.25 |
+| `poison.tickInterval` | 5 s (0 in the patch means 5) |
+| `statusEffects.effects.Stun.skipTurns` | 1 (0 in the patch means 1) |
 
 ## Connections
 
-- Reads: the strip ([combo-strip.md](combo-strip.md)), the ladder ([dice-and-rolls.md](dice-and-rolls.md)), cards
-  ([card-data-model.md](../04-cards/card-data-model.md)), enemy kits and tempo ([enemies.md](../07-world/enemies.md)),
-  rooms ([environment-and-travel.md](../07-world/environment-and-travel.md)).
-- Calls into: the rule engine ([events-and-resolution.md](../03-rules/events-and-resolution.md)), damage
-  ([damage-and-defense.md](damage-and-defense.md)), statuses ([statuses-and-stores.md](statuses-and-stores.md)).
-- Read by: the dungeon loop ([dungeon-run.md](../01-game-flow/dungeon-run.md)), sims
-  ([simulation-and-bots.md](../10-tools/simulation-and-bots.md)), the board ([combat-display.md](../08-ui/combat-display.md)).
-
-## Loose ends
-
-- `TurnManager.DetermineTurnOrder`, `ExecuteTurn` and `ProcessRegeneration` have no callers in the live loop
-  (`CombatTurnHandlerSimplified` does the work).
-- The room's 15 s base speed is hard-coded in `CombatStateManager.InitializeCombatEntities`, not a knob.
-- DoTs only tick after an enemy turn (`ProcessEnemyTurnAsync`), gated by 5 s of clock per type; a long hero chain
-  delays every poison / burn / acid tick until the enemy's next turn.
-- `CombatConfig.EnemyEnrageThresholdPercent` / `EnemyEnrageDamageMult` are read by nothing.
+- Reads: [combo-strip.md](combo-strip.md), [dice-and-rolls.md](dice-and-rolls.md),
+  [card-data-model.md](../04-cards/card-data-model.md), [enemies.md](../07-world/enemies.md),
+  [environment-and-travel.md](../07-world/environment-and-travel.md), [attributes-and-classes.md](../05-heroes/attributes-and-classes.md).
+- Calls into: [events-and-resolution.md](../03-rules/events-and-resolution.md), [damage-and-defense.md](damage-and-defense.md),
+  [statuses-and-stores.md](statuses-and-stores.md), [combat-log-and-narrative.md](combat-log-and-narrative.md).
+- Read by: [dungeon-run.md](../01-game-flow/dungeon-run.md), [simulation-and-bots.md](../10-tools/simulation-and-bots.md),
+  [combat-display.md](../08-ui/combat-display.md).

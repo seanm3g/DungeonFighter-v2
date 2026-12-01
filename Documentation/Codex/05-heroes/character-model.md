@@ -2,133 +2,150 @@
 
 # Character model
 
-Every combat participant is an `Actor`. The hero is a `Character`, which builds itself from small components (stats,
-effects, equipment, progression, actions, health, combat math) behind one facade. Enemies are `Character`s too, so
-damage, statuses, rules and the strip read one model for both sides; an enemy adds its spawn data on top.
+A hero is a state record: attributes, class points, skill ranks, equipment, a bag, a combo strip, HP, level and XP,
+plus the statuses and resources a fight puts on it. Heroes and enemies share one combatant model, so a status, a rule
+or a damage formula written for one side works on the other. This page lists what a hero holds, how long each piece
+lives, and how levelling changes it.
 
-**Zoom out:** [Heroes](README.md) · **Zoom in:** [CLAUDE.md](../../../CLAUDE.md) (Entity Hierarchy) · **Related:**
-[attributes-and-classes.md](attributes-and-classes.md), [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md),
+**Zoom out:** [Heroes](README.md) · **Related:** [attributes-and-classes.md](attributes-and-classes.md),
+[skill-trees.md](skill-trees.md), [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md),
 [../07-world/enemies.md](../07-world/enemies.md), [../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md)
 
 ## Design intent
 
-- One body model for hero and enemy: a status, a rule or a damage formula written for one side works on the other.
+- One combatant model for hero and enemy. An enemy is a combatant with a kit of cards and affixes; it has no gear
+  choice, no class points and no skill tree.
 - The hero grows in three ways only: levels (attributes, HP, a class point), gear, and skill nodes bought with class
-  points. Nothing grows from hidden class multipliers (retired 2026-11-30).
-- Level-up heals to full; there is no post-fight heal (full heal on level, dungeon clear or leaving).
-- Gear is locked inside a dungeon (Rebuild 2.3, D5.8): equip and unequip refuse while a run is in progress.
+  points. Classes add no hidden multipliers (2026-11-30).
+- Level-up heals to full. There is no heal after a fight: HP carries from fight to fight inside a dungeon, and a full
+  heal comes only on a level-up, a dungeon clear or leaving a dungeon.
+- Gear is locked inside a dungeon: the only choice after picking a dungeon is to leave at the halfway point.
 
 ## How it works
 
+### What a hero holds
+
+| Field | Contents | Lifetime |
+|---|---|---|
+| Identity | name, current region, optional dungeon difficulty anchor level | saved |
+| Level, XP | level 1–100, XP toward the next level | saved |
+| Base attributes | STR, AGI, TEC, INT before gear and buffs | saved (grow on level-up) |
+| Class points | lifetime points on each path: Barbarian, Warrior, Rogue, Wizard | saved; never spent down |
+| Skill ranks | learned rank per skill node id | saved |
+| Equipment | weapon, head, body, legs, feet (a charm slot exists and is switched off) | saved; locked during a dungeon |
+| Bag | unequipped items | saved |
+| Combo strip | the ordered cards the hero plays, and the pool of cards it can choose from | order saved; pool rebuilt from weapon, gear, class and tree on load |
+| Max HP / current HP | max from level and the health curve, plus gear; current HP | saved; current HP carries between fights |
+| Session statistics | kills, damage dealt and taken, items equipped, levels gained this play session | per session |
+| Room-search potion buffs, dungeon grants | attribute and threshold buffs, `GRANT ... FOR dungeon`, `ONCE PER DUNGEON` gates | per dungeon |
+| Statuses | poison, burn, acid, bleed, stun, weaken, rattle, expose, mark, stagger, brittle, ... | per fight |
+| Resources | harden (**Guard**), fortify, focus, haste, temp HP, ward, resist, charges | per fight (a Persistence node may carry some into the next fight) |
+| Fight counters | `EVERY n` counts, tallies (HITS, CRITS, KILLS ...), Lucky rolls used, hybrid accumulation, fight cadence grants | per fight |
+| Swing state | combo step, the current strip slot, pending next-action and `FOR swing` grants, temporary stat bonuses with a turn count | per swing / per few turns |
+
+Statuses and resources are described in [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md);
+grants and their spans in [../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md).
+
+### Effective attributes
+
+Every reader of an attribute uses the **effective** value: base + gear lines and material flat stats + room-search
+potions + fight and dungeon grants + standing skill rules (`WHILE -> STR n`) + material set per-piece attributes.
+Formulas are in [attributes-and-classes.md](attributes-and-classes.md#how-it-works).
+
+### Level-up
+
 ```mermaid
 flowchart TD
-    A["Actor (abstract)<br/>ActionPool, every status field"] --> C["Character : Actor"]
-    C --> E["Enemy : Character<br/>prefix, affixes, archetype, rewards"]
-    C --> F["CharacterFacade<br/>public API"]
-    F --> S["CharacterStats"]
-    F --> EF["CharacterEffects"]
-    F --> EQ["CharacterEquipment"]
-    F --> P["CharacterProgression"]
-    F --> AC["CharacterActions"]
-    C --> H["CharacterHealthManager"]
-    C --> CC["CharacterCombatCalculator"]
-    C --> EM["EquipmentManager"]
-    C --> LU["LevelUpManager"]
-    C --> SS["SessionStatistics"]
+    A["XP crosses the bar"] --> B["level + 1"]
+    B --> C["attributes: +3 primary of the weapon,<br/>+1 to the other three (no weapon: +2 each)"]
+    C --> D["max HP + one health-curve step"]
+    D --> E["current HP = max (full heal)"]
+    E --> F["+1 class point on the weapon's path"]
+    F --> G{"new class tier?"}
+    G -->|yes| H["+1 strip slot, title word"]
+    G -->|no| I
+    H --> I["class cards refresh"]
+    I --> J["ONLEVELUP rules fire<br/>(amount = new level)"]
 ```
 
-**Actor.** Holds the weighted `ActionPool` (`SelectAction()` picks by weight) and every status as a plain field: DoT
-intensities (poison as % max HP, burn / acid / bleed with pending-from-hit queues and `DotPotency`), stun, weaken,
-roll penalty, harden, fortify, focus, expose, the tempo statuses, mark and the rest. `UpdateTempEffects(actionLength)`
-decays them. Status semantics live in [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md).
+The XP bar is paced in dungeon runs: about 1 at-level run at L1, 2 at L5, then one more run every 15 levels (3 at L20,
+4 at L35). `progression.baseXPToLevel2` rescales the whole curve; `progression.xpScalingFactor` multiplies it.
 
-**Character.** Adds the components below, the per-run buffs (`DungeonSearchBuffs`, `FightCadenceBuffs`,
-`DungeonCadenceBuffs`), the current region, and a few combat flags (`StandingBlockPercent`, `ReplacedStripSlot`). The
-`ActionLab*` fields are sandbox overrides.
+### Hero HP
 
-**Enemy.** Adds gold / XP rewards, `Archetype` and `AttackProfile`, `Identity` (identity-mode combat shape), rarity,
-tags, a spawn `Prefix` with `PrefixTags`, and its `Affixes`. Lab enemies with `UsesDirectCombatStats()` read their
-damage straight from STR. Enemy pages: [../07-world/enemies.md](../07-world/enemies.md).
+```
+T(L)          = (playerBaseHealth + healthPerLevel × (L − 1)) × healthCurve(L)
+HP gained at L = max(1, round(T(L)) − round(T(L − 1)))
+```
 
-**Level-up** (`LevelUpManager.LevelUpWithInfo`), in order:
+With base 100, +42 per level and the active curve (per-level bands to L10, then 5-level bands: L11–15 ×1.85, L16–20
+×1.79, L21–25 ×3.60, L26–30 ×3.56, L31–35 ×4.26, ...), a hero has about:
 
-1. `CharacterProgression.AddXP` raises the level (the bar is dungeon-paced: about 1 at-level run at L1, 2 at L5, 3 at
-   L20, 4 at L35; `GetXpRequiredToAdvanceFromLevel`).
-2. Attributes grow by the equipped weapon type: +3 primary, +1 to the other three (`attributes.playerPrimaryStatPerLevel`
-   3, `playerSecondaryStatPerLevel` 1); no weapon: +2 each.
-3. Max HP grows by one step of the health curve (below), then current HP = effective max (a full heal).
-4. One class point on the equipped weapon's path (`AwardClassPoint`); a new class tier adds a strip slot.
-5. Class actions refresh, the damage cache clears, system unlocks refresh, and the hero's `ONLEVELUP` rules fire with
-   the new level as the amount.
+| Level | 1 | 2 | 5 | 8 | 10 | 11 | 15 | 20 |
+|---|---|---|---|---|---|---|---|---|
+| Max HP (no gear) | 100 | 142 | 268 | 453 | 464 | 963 | 1275 | 1611 |
 
-`LevelDownWithInfo` reverses one level (Action Lab).
+The curve keeps hero HP on the same growth as enemy HP. Gear that raises max HP adds the gained amount to current HP;
+gear that lowers it keeps the same percentage.
 
-**Hero HP.** `T(L) = (playerBaseHealth + healthPerLevel × (L − 1)) × healthCurve(L)`; each level adds
-`max(1, round(T(L)) − round(T(L−1)))` (`LevelUpManager.GetHealthIncreaseForLevelStep`). Active patch (bal-v91, from
-bal-v77): base 100, +42 per level, curve bands per level to L10 then per 5 levels (L11–15 ×1.85, L16–20 ×1.79,
-L21–25 ×3.60, ...). That gives about 100 HP at L1, 464 at L10, 963 at L11 and 1611 at L20. The curve exists to keep
-hero HP on the enemy HP growth (hero / enemy HP parity, 2026-11-07).
+### What an enemy shares and adds
 
-## Architecture
-
-| File / class | Role |
+| Shared with the hero | Enemy only |
 |---|---|
-| `Code/Entity/Actor.cs` | abstract base: action pool, all status fields, DoT ticks, temp-effect decay |
-| `Code/Entity/Character.cs` | composition root; delegating properties (`CurrentHealth`, `MaxHealth`, ...); `IComboMemory` |
-| `Code/Entity/CharacterFacade.cs` | public API: effective attributes (gear + buffs + skill + set bonus), primary attribute, damage multipliers, combo add/remove, XP |
-| `Code/Entity/CharacterStats.cs` | base STR / AGI / TEC / INT, temp bonuses, per-level growth by weapon type |
-| `Code/Entity/CharacterEffects.cs`, `CharacterEffectsState.cs` | combo step, shields, rerolls, pending action bonuses, cadence grants |
-| `Code/Entity/CharacterEquipment.cs`, `EquipmentSlotManager.cs`, `EquipmentBonusCalculator.cs` | slots (Head, Body, Legs, Feet, Weapon, Charm), bag, gear stat sums |
-| `Code/Entity/CharacterProgression.cs` | level, XP, class points per path, learned skill ranks, class tier slot bonus |
-| `Code/Entity/CharacterActions.cs` (+ `Managers/`) | action pool and combo sequence: class, gear, default, environment actions |
-| `Code/Entity/CharacterHealthManager.cs` | current / max HP, flat armor DR, damage, heal, pack enemies' shared HP |
-| `Code/Entity/CharacterCombatCalculator.cs` | AMP from INT, attack speed, total damage, armor, magic find |
-| `Code/Entity/EquipmentManager.cs` | `TryEquipItem` / `UnequipItem` and the action-pool rebuild after a gear change |
-| `Code/Entity/LevelUpManager.cs` | level up / down, HP step, class point, `ONLEVELUP` |
-| `Code/Entity/SessionStatistics.cs` | per-run counters (kills, damage dealt / taken, items equipped, levels) |
-| `Code/Entity/Enemy.cs`, `EnemyBuilder.cs`, `EnemyData.cs` | enemy model and construction |
-| `Code/Entity/Services/CharacterSaveService.cs`, `CharacterSerializer.cs` | JSON save / load in `GameData/` |
+| attributes, HP, armor as flat damage reduction | rarity, gold and XP rewards |
+| the full status and resource set, statuses decaying per action length | a kit of cards instead of a chosen strip |
+| an action pool with weights | an archetype attack profile (speed and damage shape) |
+| its own rule book (affix, prefix and room lines) | a spawn prefix (Giant, Undead, ...) with tags, region and dungeon affixes |
+| | packs: several enemies sharing one HP pool |
 
-**Effective attributes.** `CharacterFacade.ExtraAttributeBonus` adds, per attribute: gear (`GetEquipmentStatBonus`),
-room-search potions, fight and dungeon cadence grants, standing skill rules (`SkillEffectRouter.GetSkillAttributeBonus`
-= passive `WHILE -> STR n` rules) and material set per-piece attributes. Every reader goes through
-`GetEffectiveStrength()` and its siblings.
+Enemy details: [../07-world/enemies.md](../07-world/enemies.md).
 
-**Saves.** `Character.SaveCharacter()` → `CharacterFacade` → `CharacterSaveService` → `character_{First}_{Last}_{Level}_{hash}_save.json`.
-On load (`CharacterSerializer`) a learned node no longer in the trees is dropped (its points come back), ranks above a
-node's `maxRank` are clamped, and free roots are re-granted. Items migrate in `ItemTypeConverter`
-([../06-items/equipment-and-inventory.md](../06-items/equipment-and-inventory.md)).
+## System flow
 
-**Extension points.**
-- A new status: add its field on `Actor`, then follow [../02-combat/statuses-and-stores.md](../02-combat/statuses-and-stores.md) (`Stores`).
-- A new per-hero bonus source for an attribute: add it in `CharacterFacade.ExtraAttributeBonus`, nowhere else.
-- Never reach past `Character` into a component from outside `Code/Entity/`; go through the facade.
+```mermaid
+flowchart LR
+    SAVE[("Hero save")] --> HERO["Hero state"]
+    DUN["Dungeon run"] -->|"XP, loot, full heal on clear"| HERO
+    HERO -->|"effective attributes, HP"| FIGHT["Combat"]
+    FIGHT -->|"damage, statuses, resources, tallies"| HERO
+    GEAR["Equipment"] -->|"stats, cards, rules"| HERO
+    TREE["Skill trees"] -->|"ranks → rules, cards"| HERO
+    HERO -->|"rule owners"| RB["Rule book"]
+    HERO --> SAVE
+```
+
+- **Owns**: everything in the table above, with those lifetimes.
+- **Reads**: worn items (stats, cards, rules), learned ranks (rules, cards, attribute passives), the balance patch
+  (HP curve, growth).
+- **Writes**: effective attributes, max HP and strip length for combat; rule owners (items, sets, skills) for the
+  rule book.
+- **Events raised**: `ONLEVELUP` after a level is gained (after the dungeon's rewards); the combat events and hub events
+  of every fight ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
+- **Order at fight start**: fight counters, resources and statuses reset; Persistence carries restore; Lucky rolls
+  refill; `ONFIGHTSTART` fires. **At fight end**: `ONFIGHTEND`, Persistence snapshot, fight state cleared.
+- **On load**: a learned node no longer in the trees is dropped (its points come back), ranks above a node's max rank
+  are clamped, free roots are re-granted, and every item is brought up to the current item rules
+  ([../06-items/equipment-and-inventory.md](../06-items/equipment-and-inventory.md)).
 
 ## Data and knobs
 
-| Key | Default (active patch) | Effect |
+| Knob | Value | Effect |
 |---|---|---|
 | `character.playerBaseHealth` | 100 | L1 max HP |
-| `character.healthPerLevel` | 42 | linear HP step before the curve |
-| `character.healthCurve` | bands to L100 | HP multiplier per level |
+| `character.healthPerLevel` | 42 | linear HP per level before the curve |
+| `character.healthCurve` | bands to L100 (above) | HP multiplier per level |
 | `attributes.playerBaseAttributes` | 10 / 10 / 10 / 10 | starting STR / AGI / TEC / INT |
 | `attributes.playerPrimaryStatPerLevel` / `playerSecondaryStatPerLevel` | 3 / 1 | growth on level-up |
-| `progression.baseXPToLevel2`, `xpScalingFactor` | patch | XP bar scale |
+| `progression.baseXPToLevel2`, `progression.xpScalingFactor` | patch | XP bar scale |
+
+Each hero has its own save, keyed by name, level and a short hash; a dead hero's record is kept separately.
 
 ## Connections
 
-- Reads: equipment ([../06-items/equipment-and-inventory.md](../06-items/equipment-and-inventory.md)), skill ranks
-  ([skill-trees.md](skill-trees.md)), config ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
-- Read by: the swing pipeline ([../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md)), damage
-  ([../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md)), the rule book
-  ([../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md)), the HUD ([../08-ui/combat-display.md](../08-ui/combat-display.md)).
-
-## Loose ends
-
-- The `Character` constructor sets max HP linearly (`base + (level − 1) × perLevel`) without the health curve, and
-  falls back to 60 HP / +3 per level when config is zero; a hero built straight at level > 1 (tools) matches the curve
-  only if `PlayerTuningApplier` (which sums `GetHealthIncreaseForLevelStep`) runs on it afterwards. `CharacterStats` falls back to base attributes 3 while
-  `AttributesConfig.EnsureValidPlayerBaseStatDefaults` uses 10.
-- `CharacterStats.GetStatIncreaseMessage` hard-codes "+3 / +1" instead of reading the two growth knobs.
-- `CharacterConfig.HealthCurve`'s comment still multiplies the step by a class factor; the class HP multiplier is
-  retired and `GetLinearHealthIncreasePerLevel` ignores it.
+- Reads: [../06-items/equipment-and-inventory.md](../06-items/equipment-and-inventory.md),
+  [skill-trees.md](skill-trees.md), [../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
+- Read by: [../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md),
+  [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md),
+  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md),
+  [../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md),
+  [../08-ui/combat-display.md](../08-ui/combat-display.md).

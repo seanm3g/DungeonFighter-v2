@@ -2,149 +2,176 @@
 
 # Equipment and inventory
 
-How an item lives after it exists: the `Item` model and its saved shape, the five equipment slots, what equipping
-changes on the hero, attribute requirements, the bag and trade-up, the starter kit, how a saved item is brought up to
-the current rules, and the end-of-dungeon loot reveal.
+How an item lives after it exists: the item record, the five equipment slots, what equipping changes on the hero,
+attribute requirements, the bag and trade-up, the starter kit, how a saved item is brought up to the current rules,
+the end-of-dungeon loot reveal, and room-search consumables.
 
-**Zoom out:** [Items](README.md) · **Zoom in:** [ITEM_GENERATION_WIRING.md](../../ITEM_GENERATION_WIRING.md) (§5 After
-the drop) · **Related:** [item-generation.md](item-generation.md), [../05-heroes/character-model.md](../05-heroes/character-model.md),
-[../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md), [../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)
+**Zoom out:** [Items](README.md) · **Related:** [item-generation.md](item-generation.md),
+[../05-heroes/character-model.md](../05-heroes/character-model.md), [../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md),
+[../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)
 
 ## Design intent
 
-- **No input inside a dungeon**: gear is locked once a run starts (Rebuild 2.3, D5.8); equip, unequip and auto-equip
-  refuse with "Your gear is locked inside a dungeon". The loot moment is at the end of the dungeon.
+- **No input inside a dungeon**: gear is locked once a run starts. Equip, unequip and auto-equip refuse with "Your gear
+  is locked inside a dungeon. Change it after you leave." The loot moment is at the end of the dungeon.
 - **Swapping never destroys**: the replaced piece goes back to the bag.
-- **Requirements gate, not class**: any class can wear anything whose attribute gates it meets.
-- **A new hero starts with a full kit**: a class weapon with its starter card and four Leather armor pieces (Lucky).
-- **Saves follow the rules**: a loaded item is migrated to the current base modifier and Common rules, so old saves
-  never carry retired mechanics.
+- **Requirements gate, not class**: any class wears anything whose attribute gates it meets.
+- **A new hero starts with a full kit**: a class weapon with its starter card and four Leather armor pieces.
+- **Saves follow the rules**: a loaded item is brought up to the current base modifier and Common rules.
 
 ## How it works
 
-### The item
+### The item record
 
-| Group | Fields (`Code/Items/Item.cs`) |
+| Group | Fields |
 |---|---|
-| Identity | `Name`, `Type` (Head, Chest, Legs, Feet, Weapon, Consumable, Charm), `BaseName`, `ItemClass`, `Tier`, `Level` (item level), `Rarity`, `DropRarity`, `RollUps` |
-| Base | `BaseStrength`..`BaseIntelligence`, `BaseHit` / `BaseCombo` / `BaseCrit`, `ExtraActionSlots`, `CatalogAttackSpeed`, `DefenseRolled`; weapons: `WeaponType`, damage, attack speed; armor: `Armor` |
-| Rules | `Material`, `ImplicitRule` (the base modifier), `Modifications` (prefix lines, material and Quality rows), `StatBonuses` (suffix lines), each with `ModLine` (pool, family, tier, keyword, rolled up, suffix kind) |
-| Cards | `GearAction`, `ActionBonuses`, `MinGeneratedActionBonuses` |
-| Gates and flags | `AttributeRequirements`, `CatalogAttributeRequirements`, `Tags` (`starter`, material, class, animal), `ExcludeFromTradeUp` |
-| Consumables | `RoomSearchConsumableKind`, `ConsumableHealAmount`, `ConsumablePotionPotency` |
+| Identity | name, type (head, chest, legs, feet, weapon, consumable, charm), base name, item class, tier, item level, rarity, drop rarity, roll-ups |
+| Base | base STR / AGI / TEC / INT, base hit / combo / crit, extra strip slots, catalog attack speed; weapon: weapon type, damage, attack speed; armor: defense |
+| Rules | material, base modifier, prefix lines (incl. material and Quality rows), suffix lines; each rolled line keeps pool, family, tier, prefix / suffix, keyword, rolled-up flag, suffix kind |
+| Cards | gear card, rolled cards, minimum card count |
+| Gates and flags | attribute requirements, catalog requirements, tags (`starter`, material, class, animal), trade-up lock |
+| Consumables | food or potion kind, heal amount, potion potency |
 
-Saves use a `$itemType` discriminator (`head`, `chest`, `legs`, `feet`, `weapon`, `charm`) so subtype fields survive.
+Saved items carry their type so slot-specific fields survive.
 
 ### Slots and equipping
 
-Slots: `weapon`, `head`, `body` (chest), `legs`, `feet`, plus `charm` (off: `lootSystem.charmsEnabled` false;
-`TryEquipItem` refuses with "Charms are off for now").
+Slots: weapon, head, body (chest), legs, feet. A charm slot exists but charms are switched off
+(`lootSystem.charmsEnabled` false): equipping a charm is refused with "Charms are off for now."
 
 ```mermaid
 flowchart TD
-    A["TryEquipItem(item, slot)"] --> B{"charm and charms off?"}
-    B -->|yes| X["refuse"]
-    B -->|no| C{"requirements met?<br/>GetEquipBlockedReason"}
-    C -->|no| X2["refuse: Requires X n (you have m)"]
-    C -->|yes| D["slot swap → replaced item"]
-    D --> E["HP: + the added max HP,<br/>or same % of a lower max"]
-    E --> F["actions: drop old piece's cards,<br/>re-add class cards, add new piece's cards"]
-    F --> G["restore strip by card names,<br/>trim to strip max, default strip if empty"]
-    G --> H["convert + animal cards sync,<br/>roll bonuses, reroll charges"]
-    H --> I["damage cache cleared;<br/>rule book rebuilds on next read"]
+    A["equip item in slot"] --> L{"inside a dungeon?"}
+    L -->|yes| X0["refused: gear locked"]
+    L -->|no| B{"charm?"}
+    B -->|yes| X["refused: charms off"]
+    B -->|no| C{"requirements met?"}
+    C -->|no| X2["refused: Requires X n (you have m)"]
+    C -->|yes| D["swap; old piece → bag"]
+    D --> E["HP: + any added max HP,<br/>or same % of a lower max"]
+    E --> F["card pool: drop old piece's cards,<br/>re-add class cards, add new piece's cards"]
+    F --> G["strip restored by card names,<br/>trimmed to strip length,<br/>default strip if empty"]
+    G --> H["set counts, convert and animal cards,<br/>roll bonuses, reroll charges"]
+    H --> I["rule book rebuilds on next read"]
 ```
 
-Inventory screen (`InventoryItemActionHandler.ConfirmEquipItem`): the new piece leaves the bag, the replaced piece goes
-in; a note lists strip cards the change pruned. `AutoEquipEmptySlots` fills empty slots from the bag in order.
+The equip message lists strip cards the change pruned. Auto-equip fills only empty slots from the bag, in bag order,
+with the same requirement gate.
 
-What a worn piece does (details on the linked pages): its base modifier and rule lines join the rule book in slot
-order Weapon → Feet ([../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md)); `ONMATERIAL` binds to
-its material ([materials-and-sets.md](materials-and-sets.md)); it counts toward its set; stat lines add through
-`EquipmentBonusCalculator` (suffix lines are a percent of a reference total, packs × 2); its cards join the pool; its
-extra slots lengthen the strip; DROP / LOOTLEVEL / FIND lines change the next drops.
+What a worn piece does: its base modifier and rule lines join the rule book in slot order Weapon → Feet; `ONMATERIAL`
+binds to its material's event; it counts toward its material set; stat lines add to effective attributes (suffix lines
+as a percent of a reference total, animal packs × 2); its cards join the pool; extra-slot lines lengthen the strip;
+DROP / LOOTLEVEL / FIND lines change the next drops.
 
 ### Attribute requirements
 
-`AttributeRequirements` maps a key to a minimum. Keys: `strength`, `agility`, `technique`, `intelligence`, the dynamic
-`primary` / `secondary` / `neglected` / `weakness` (resolved per hero), and hybrid attributes (`body`, `finesse`, ...).
-They are recomputed from the base row plus every line (`RecomputeAttributeRequirementsIncludingModifications`); each
-set material adds a 10 in its attribute. Starter gear has its requirements cleared (`ClearStarterEquipRequirements`).
+A requirement maps a key to a minimum: `strength`, `agility`, `technique`, `intelligence`, the per-hero categories
+`primary`, `secondary`, `neglected`, `weakness`, or a hybrid attribute (`body`, `prowess`, `will`, `finesse`, `wits`,
+`mind`). They are recomputed from the base plus every line; each of the twelve set materials adds 10 in its attribute.
+The check uses effective attributes; the first unmet key is reported. Starter gear has no requirements.
 
 ### Bag and trade-up
 
-The bag is `CharacterEquipment`'s inventory list. Trade-up (`InventoryTradeUpHandler`): 5 items of one rarity
-(non-consumable, not locked with `ExcludeFromTradeUp`) become 1 item of the next rarity (Common → ... → Mythic) at
-their average tier and item level, a weapon if 3+ of the 5 are weapons, rolled by `LootGenerator.GenerateTradeUp`
-with no roll-ups. The screen shows a preview item, then confirms.
+The bag has no size limit. Items can be discarded or locked against trade-up. **Trade-up**: 5 items of one rarity
+(not consumables, not locked) become 1 item of the next rarity (Common → Uncommon → Rare → Epic → Legendary → Mythic) at
+their average tier and item level, a weapon if 3 or more of the 5 are weapons. It is rolled with those pins and no
+roll-ups ([item-generation.md](item-generation.md)). The screen shows a preview item first, then asks to confirm.
 
-### Starter gear
+### Starter kit
 
 ```mermaid
 flowchart LR
-    W["Weapons.json rows tagged starter<br/>Log Mace · Branch Sword · Twig Dagger · Stick Wand"] --> M["weapon menu<br/>one per type, class order"]
-    M --> SW["catalog weapon + base modifier<br/>+ family's Common material"]
-    A["Armor.json rows tagged starter<br/>Helmet · Armor · Pants · Boots"] --> SA["first per slot + base modifier<br/>stamped Leather"]
+    W["Weapons rows tagged starter:<br/>Log Mace · Branch Sword · Twig Dagger · Stick Wand"] --> M["weapon menu:<br/>one per type, class order"]
+    M --> SW["weapon + base modifier<br/>+ family's first material"]
+    A["Armor rows tagged starter:<br/>Helmet · Armor · Pants · Boots"] --> SA["first per slot + base modifier,<br/>Leather"]
     SW --> H["new hero"]
     SA --> H
 ```
 
-`StarterCatalogItems` builds both from catalog rows (not rolled). `StartingGear.json` (empty `armor` list) is the
-fallback when no armor row is tagged `starter`. Random bonus armor at creation only with
-`FirstSixtySeconds.RandomStartingArmor`. Starters keep their card even as Commons.
+| Starter | Base modifier |
+|---|---|
+| Log (Mace) | `ONMATERIAL EVERY 2 -> ADD haste 1` |
+| Branch (Sword) | `ONMATERIAL EVERY 2 -> APPLY stagger 1` |
+| Twig (Dagger) | `ONMATERIAL EVERY 2 -> ADD haste 1` |
+| Stick (Wand) | `ONMATERIAL EVERY 2 -> ADD focus 1` |
+| Helmet | `ONMATERIAL EVERY 2 -> APPLY burn 1` |
+| Armor | `ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY acid 1` |
+| Pants | `ONMATERIAL EVERY 2 -> APPLY bleed 1` |
+| Boots | `ONMATERIAL EVERY 2 -> ADD haste 1` |
+
+Starters are built from their catalog rows, not rolled. Starter weapons wear Bone / Bronze / Glass / Willow, so their
+modifier fires on that material's event. Starter armor is Leather, which has no material event, so its modifiers fire
+on every connect; four Leather pieces form the Lucky set (4 rolls per fight). Starters keep their card even as
+Commons. No random bonus armor is added at creation. StartingGear is only a fallback when no armor row is tagged
+`starter` (its armor list is empty).
 
 ### Loading a saved item
 
-`ItemTypeConverter` runs, per item: `ItemSaveMigration.Migrate` (legacy material names remapped; an old implicit
-trigger becomes its base's modifier; a modifier whose rule shape, numbers ignored, differs from the catalog's re-rolls,
-seeded by item name + base; a piece with no modifier gets its base's), then `CommonItemRules.MakePlain`. A base no
-longer in the catalog rolls a fallback from `BaseModifiers.json`. Old `triggerBundles` / `equipEffects` are ignored.
+For each item, in order:
 
-### Loot reveal and consumables
+1. Legacy material names are normalized (Damascus → Iron, MITHIRL → Mithril, upper case → title case).
+2. An old built-in trigger becomes its base's current modifier.
+3. If the base modifier's rule shape (numbers ignored) differs from the base's current template, or the piece has
+   none, it re-rolls from the template, seeded by item name + base, so the result is stable across loads.
+4. A base no longer in the catalog gets a fallback modifier from BaseModifiers.
+5. A Common is made plain again ([base-modifiers-and-lines.md](base-modifiers-and-lines.md#how-it-works)).
 
-At dungeon end `LootRevealBuilder` orders the drops Commons first (revealed fast, as a batch), the best last. Each
-entry has staged beats (the drop, what it is, the comparison, its card, its modifier, its rule), a verdict (Upgrade,
-Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or empty slot, else Keep (Salvage is off,
-`LootRevealSession.SalvageEnabled` false).
+Old saved trigger bundles and equip effects are ignored.
 
-Consumables are room-search food and potions (`Consumables.json`, `RoomSearchConsumableGenerator`); they apply when
-found and cannot be equipped ([../07-world/environment-and-travel.md](../07-world/environment-and-travel.md)).
+### Loot reveal
 
-## Architecture
+At the end of a dungeon the drops reveal in order: Commons first (fast, as one batch), then by rarity, the best last.
+Each entry shows staged beats (the drop, what it is, how it compares with what is worn, its card, its modifier, its
+rule), a verdict (Upgrade, Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or an empty slot,
+else Keep. Salvage is switched off.
 
-| File / class | Role |
-|---|---|
-| `Code/Items/Item.cs` | `Item` and subclasses, `Modification`, `StatBonus`, `ItemModLineInfo`, requirement helpers |
-| `Code/Items/AttributeRequirement.cs` | `AttributeRequirements` dictionary |
-| `Code/Entity/EquipmentManager.cs` | `TryEquipItem` / `UnequipItem`, action-pool rebuild |
-| `Code/Entity/CharacterEquipment.cs`, `EquipmentSlotManager.cs`, `EquipmentBonusCalculator.cs` | slots, bag, gear stat sums |
-| `Code/Game/Handlers/Inventory/` | inventory screen: equip / unequip / discard, comparison, trade-up, combo editing |
-| `Code/Game/LootReveal/LootReveal.cs` | end-of-dungeon reveal |
-| `Code/Data/StarterCatalogItems.cs`, `Code/Game/GameInitializer.cs` | starter kit |
-| `Code/Data/ItemSaveMigration.cs`, `Code/Entity/Save/ItemTypeConverter.cs` | load-time migration |
-| `Code/Items/InventoryManager.cs`, `Code/Items/Inventory/InventoryOperations.cs` | legacy console inventory (tests only) |
+### Consumables
 
-To add a slot-level behaviour on equip, add it to `EquipmentManager.TryEquipItem` / `UnequipItem` (both paths) and
-let the rule book pick up rule changes itself; never mutate catalog `Action` instances.
+Room search finds food and potions (Consumables data set). They apply when found: food heals, potions give a dungeon
+buff (an attribute or threshold). They cannot be equipped
+([../07-world/environment-and-travel.md](../07-world/environment-and-travel.md)).
+
+## System flow
+
+```mermaid
+flowchart LR
+    ROLL["item roll"] --> REVEAL["loot reveal"]
+    REVEAL -->|"Equip / Keep"| BAG[("bag (saved)")]
+    BAG -->|"equip, outside dungeons"| EQ[("equipment (saved)")]
+    EQ -->|"replaced piece"| BAG
+    EQ --> RB["rule book"]
+    EQ --> SETS["set counts"]
+    EQ --> POOL["card pool, strip"]
+    EQ --> ATTR["effective attributes, max HP"]
+    BAG -->|"5 of a rarity"| TU["trade-up"] --> ROLL
+    SAVE[("hero save")] -->|"normalize, refresh modifier,<br/>Common rules"| BAG
+    SAVE --> EQ
+```
+
+- **Owns**: the equipment slots and the bag (saved); per item, everything in the record.
+- **Reads**: effective attributes (requirements), whether a dungeon run is in progress, the catalogs (load-time
+  refresh).
+- **Writes**: on every gear change, the card pool and strip, current HP, set counts, reroll charges; the rule book
+  rebuilds on its next read.
+- **Events**: none raised on equip; worn lines hear combat events.
+- **Order on equip**: lock check → charm check → requirement check → swap → HP → cards → strip → sets and converts →
+  rules.
 
 ## Data and knobs
 
-`lootSystem.charmsEnabled` (false), `lootSystem.itemGeneration.commonsArePlain` (true), `GameData/StartingGear.json`,
-starter tags in `Weapons.json` / `Armor.json`, `GameData/Consumables.json`, `GameData/Charms.json` (unused while charms
-are off).
+| Knob / data | Value |
+|---|---|
+| `lootSystem.charmsEnabled` | false |
+| `lootSystem.itemGeneration.commonsArePlain` | true |
+| Trade-up size | 5 items → 1, weapon when 3+ are weapons (fixed) |
+| Weapons / Armor `tags: starter` | Log, Branch, Twig, Stick; Helmet, Armor, Pants, Boots |
+| StartingGear | `armor: []` |
+| Consumables | food and potion rows |
 
 ## Connections
 
-- Reads: the roller ([item-generation.md](item-generation.md)), lines and modifiers ([base-modifiers-and-lines.md](base-modifiers-and-lines.md)).
-- Read by: the hero's stats and strip ([../05-heroes/character-model.md](../05-heroes/character-model.md),
-  [../02-combat/combo-strip.md](../02-combat/combo-strip.md)), the rule book, the inventory and reveal screens
-  ([../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)), saves ([../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md)).
-
-## Loose ends
-
-- `InventoryManager` / `InventoryOperations` are a console-era path (`Console.ReadLine`) only tests construct; its
-  `EquipItem` **destroys** the replaced item, unlike the real screen, which returns it to the bag.
-- `StarterCatalogItems.LoadStarterArmorItems` and `GameInitializer` comments say the kit is Helmet + Armor + Boots;
-  the catalog has four starter armor rows (Pants too).
-- `StartingGearData`'s weapon list is marked unused; `StartingGear.json` holds only an empty `armor` array.
-- `Item.ImplicitRule`'s comment still describes a passive `WHILE IF ACTION Cleave -> DAMAGE 12%` example; every
-  catalog modifier is an `ONMATERIAL` trigger now.
+- Reads: [item-generation.md](item-generation.md), [base-modifiers-and-lines.md](base-modifiers-and-lines.md),
+  [materials-and-sets.md](materials-and-sets.md), [../05-heroes/attributes-and-classes.md](../05-heroes/attributes-and-classes.md).
+- Read by: [../05-heroes/character-model.md](../05-heroes/character-model.md), [../02-combat/combo-strip.md](../02-combat/combo-strip.md),
+  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md), [../08-ui/screens-and-input.md](../08-ui/screens-and-input.md),
+  [../01-game-flow/progression-and-saves.md](../01-game-flow/progression-and-saves.md), [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md).

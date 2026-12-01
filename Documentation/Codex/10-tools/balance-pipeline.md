@@ -2,155 +2,183 @@
 
 # Balance pipeline
 
-The scripts that measure and tune difficulty: real dungeons simulated by bots, compared with designer targets, solved
-one knob band at a time and kept only when a paired fresh-seed check beats noise. The output is a new balance patch;
-nothing here edits the active patch in place.
+How difficulty is measured and tuned: bots play real dungeons headless, the results are compared with designer
+targets, and enemy curves are solved one band and one knob at a time. A change is kept only when a paired check on
+seeds it never saw shows that it beats noise. The output is a new balance patch layered over the old one. The active
+patch is never edited in place.
 
-**Zoom out:** [Tools](README.md) · **Zoom in:** [BALANCE_PROCESS.md](../../BALANCE_PROCESS.md), [FUN_METRICS.md](../../FUN_METRICS.md) · **Related:** [simulation-and-bots.md](simulation-and-bots.md), [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md), [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)
+**Zoom out:** [Tools](README.md) · **Related:** [simulation-and-bots.md](simulation-and-bots.md), [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md), [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md), [enemies.md](../07-world/enemies.md)
 
 ## Design intent
 
-- Balance is judged on **real dungeon clear rate** (`realClearAnchors`) and **fight length** in hero actions
-  (`heroTurnsAnchors`), measured by DUNGEONSIM: HP carried between fights, no post-fight heal, the bot retreats below
-  50% HP. Single-fight win rate is never a target; the win-rate tuning stack was removed 2026-11-04.
-- Two enemy knobs per 5-level region band: **health bands set fight length**, **damage bands set clear rate**. Regions
-  cycle every 5 levels and differ a lot, so a band is measured at its midpoint (3, 8, 13, ...).
-- Scope (designer, 2026-11-29): balance only to L20, bands 3 / 8 / 13 / 18, until further notice. Later class curves
-  are stale.
-- Class parity comes from visible content (cards, gear, skill trees). The class damage / HP multipliers were retired
-  2026-11-30; there is no per-class knob.
-- Every comparison is paired (base and candidate on the same seeds) and every decision is confirmed on seeds the
-  choice never saw. 2026-11-05 overnight: a 4.0 → 2.85 gain on the confirm seeds read 3.14 → 2.96 held out.
-- Balance is only half the picture: build diversity, material / affix parity and fight shape are judged by the fun
-  metrics ([FUN_METRICS.md](../../FUN_METRICS.md)), not by clear rate.
+- Balance is judged on what a player meets: **real dungeon clear rate** and **fight length** in hero actions per fight.
+  Both come from full dungeon runs in which HP carries between fights, nothing heals after a fight, and the hero
+  retreats below 50% HP.
+- Single-fight win rate is not a target (retired 2026-11-04). A fight starts at full HP only in the first room, so a
+  per-fight win rate hides attrition across a dungeon. For example, a 95% fight win rate over about 8 fights clears
+  only about 66% of dungeons. It also made both an easy-to-play bot and a strong bot look "balanced" at the same time.
+- Each 5-level region band has two enemy knobs: **health sets fight length**, **damage sets clear rate**. Region themes
+  cycle every 5 levels and differ a lot: at equal damage, Air clears about 35 points under Fire and Forest. A band is
+  therefore measured at its midpoint level (3, 8, 13, 18, ...), never at a band edge.
+- Class parity comes from visible content: cards, gear and skill trees. Hidden per-class damage and HP multipliers were
+  retired on 2026-11-30. Class spread is measured and reported, but no knob solves it.
+- Scope (designer, 2026-11-29): balance only L1–20, which is the band midpoints 3 / 8 / 13 / 18, until further notice.
+  Later bands are left as they are.
+- Every decision is paired: the base and the candidate run on the same seeds. Every decision is also confirmed on seeds
+  the choice never saw. In the 2026-11-05 overnight run, a gain of 4.0 → 2.85 on the seeds used to pick a change read
+  only 3.14 → 2.96 on held-out seeds.
+- Difficulty is half the picture. Build variety, material and affix parity, and fight shape are judged separately by
+  the experience metrics below.
 
 ## How it works
 
-The loop is **scan → focus → paired fresh-seed confirm → gate**, driven by the `/balance` command
-(`.claude/commands/balance.md`) or by hand.
+**What is measured.** These numbers come from a level band, with every class and several heroes per class:
+
+| Measure | Definition | Target |
+|---|---|---|
+| Clear rate | dungeons cleared / dungeons entered (a retreat or a death counts as not cleared) | `realClearAnchors`, linear between anchors |
+| Fight length | mean hero actions per fight in real dungeons | `heroTurnsAnchors`, then `heroTurnsTarget` |
+| Class spread | best minus worst class clear rate in the band | ≤ `classParityMaxSpread` (10 points) |
+| Dungeon spread | best minus worst of the band's three dungeon themes | reported |
+| Bot vs median build | the bot's hero actions per fight compared with the median catalog build's turns at that level | within 1/1.33 – 1.33× |
+
+Current anchors: clear 92% at L1, 85% at L10, 65% at L15, 70% at L20 (then 70 / 65 / 30 / 0 at L35 / 50 / 75 / 100).
+Hero actions per fight: 3 at L1 rising to 10 at L10, and 10 after that.
+
+**The loop.** The loop has four stages: wide scan → focus → solve on fresh seeds → paired confirm → gate.
 
 ```mermaid
 flowchart LR
-    SCAN["scan<br/>balance-scan.py<br/>or loop measure"] --> FOCUS["focus<br/>balance-loop solve<br/>(bo-solve per cell)"]
-    FOCUS --> CONF["paired confirm<br/>other fresh seeds"]
-    CONF -->|"beats noise"| OVL["overlay patch<br/>base: previous"]
-    CONF -->|"no gain"| DROP["cell dropped"]
-    OVL --> HOLD["held-out measure"]
-    HOLD --> GATE["gate<br/>balance-check.ps1"]
-    GATE --> ASK["ask, then activate<br/>PatchProfile.json"]
+    SCAN["Scan<br/>every band, all classes"] --> PICK["Focus<br/>bands off target<br/>by > max(floor, 2 SE)"]
+    PICK --> SOLVE["Solve one band, one knob<br/>fresh seeds every round"]
+    SOLVE --> CAND["Candidate overlay"]
+    CAND --> CONF["Paired confirm<br/>base vs candidate<br/>on other seeds"]
+    CONF -->|"gap shrinks beyond noise"| KEEP["Keep cell"]
+    CONF -->|"otherwise"| DROP["Drop cell"]
+    KEEP --> HOLD["Held-out measure"]
+    HOLD --> GATE["Gate"]
+    GATE --> ACT["Designer activates"]
 ```
 
-1. **Measure / scan.** `balance-loop.py measure --patch <p> --ref <old>` runs `dungeon-sim.py` at every level on 4
-   seeds (default 7101–7104, 16 shards × 2 heroes per class per seed) and prints, per band: clear vs target, hero
-   actions vs target, per-class clear, class spread, and per-dungeon clear. `balance-scan.py` is the wider quick look:
-   the median catalog build grid (BUILDLAB) at every matrix level plus 2 heroes × 4 dungeons per class at L8/18/33/48,
-   ranked findings with a focus command each (per enemy, pacing, action variety, identity, strips). Its sample is
-   heroes, not dungeons, so it only catches gross misses.
-2. **Solve.** `balance-loop.py solve --knob damage|health --next <p2>` diagnoses on 4 seeds (8101–8104), picks every
-   band whose gap exceeds max(floor, 2 SE) (floors: 3 clear points, 0.8 hero actions), runs `bo-solve.py` on each, and
-   writes a candidate.
-3. **Paired confirm.** Base and candidate run on 4 other seeds (8201–8204). A cell is kept when its gap to target
-   shrinks by more than max(1 point, 2 SE) (`simstats.beats_noise`; 0.3 for health). Bands no solve touched must read
-   identically on both (determinism check). Kept cells become an overlay patch (`"base": "<p>"`).
-4. **Held-out check.** `measure` the result against the start patch on new seeds; `botcheck` compares the bot's hero
-   actions with the median build's turns (flag outside 1/1.33–1.33×).
-5. **Gate.** `balance-check.ps1 -Patch <candidate>` once, before proposing it. Ask before activating; commit the patch
-   with `git add -f` (the folder is gitignored).
+1. **Scan.** The patch is measured on 4 seeds at every in-scope midpoint, with 32 heroes per class per seed. A wider
+   quick scan can be added. It covers the median catalog build at the matrix levels, a few heroes per class in real
+   dungeons, and findings for single enemies, pacing, action variety, class identity and strip use. Its sample is
+   heroes, not dungeons, so it catches only gross misses.
+2. **Focus.** A band is solved when its gap to target is larger than max(floor, 2 standard errors). The floors are
+   3 clear points for damage and 0.8 hero actions for health. Health goes first, because fight length changes clear
+   rate. Damage goes second.
+3. **Solve.** One knob of one band is solved at a time. For damage, the clear rate `p` as a function of the band's
+   scale `s` is modelled as `logit p(s) = logit(target) + slope × (ln s − ln s*)`, with an exact posterior over
+   (`s*`, `slope`) on a grid.
+   - Each round runs one batch of fresh-seed dungeons at the scale that shrinks the uncertainty on `s*` the most.
+   - The solve stops when the 90% interval on `s*` is within ±10%, or after 12 rounds.
+   - Scales are limited to 0.25–4×. A solve that hits the limit applies the limit value and is reported, so a later
+     pass can go further.
+   - Health is solved the same way, with a log-log fit of hero actions against scale.
+   - On 2026-11-04 at L10, five solves landed within 5.5% of a 2,879-dungeon reference while using 530–780 dungeons.
+     Bisection on one fixed seed set had been up to 27% off.
+4. **Paired confirm.** The base and the candidate are measured on 4 seeds that neither the scan nor the solve used.
+   - A solved cell is kept when its per-seed gap to target shrinks by more than max(1 point, 2 SE). For health the
+     minimum is 0.3 actions.
+   - Bands that no solve touched must read exactly the same on both runs, because seeded runs are deterministic.
+   - The kept cells are written as an overlay patch on top of the base patch.
+5. **Chain and hold out.** Steps can run back to back, for example health then damage. Each step runs on the previous
+   step's patch with its own fresh seeds. The final patch is measured against the start patch on held-out seeds that no
+   step used, and the bot-vs-median check is repeated.
+6. **Gate.** One full check runs before the patch is proposed. It covers:
+   - median-build fight length per level and per enemy,
+   - survival from L1 to L10 across many playthroughs per class (target 97%),
+   - real clear at each band midpoint above L10,
+   - the Rare share of drops (1.5–3.5%).
 
-`balance-chain.py --start <p> --first <N> --steps health,damage` runs solves back to back (each on the last step's
-patch, fresh seeds `--seed-base 8000 + 200 × step`), then a held-out measure on 9901–9904 and a botcheck. It refuses
-held-out seeds that a step also used. The 2026-11-30 lunch chain ran `--levels 3,8,13,18` with patch prefix `bal-v`.
+   A row whose value misses the target but whose 95% interval still reaches it reads UNSURE, not FAIL. Activating the
+   patch is the designer's decision.
 
-**bo-solve.** One band of one curve: clear rate is modelled as `logit p(s) = logit(target) + slope × (ln s − ln s*)`
-with an exact grid posterior over (s*, slope). Each round runs one fresh-seed `dungeon-sim.py` batch at the scale that
-shrinks the uncertainty on s* most, and stops when the 90% interval is within `--tolerance` (0.10) or after
-`--max-rounds` (12). Health uses a log-log fit to hero actions. Checked 2026-11-04 at L10: five solves within 5.5% of
-a 2,879-dungeon reference at 530–780 dungeons; the old bisection (`dungeon-sim.py --solve`) was up to 27% off.
+**Noise and sample size.**
+- A hero's dungeons share its gear, skills and seed, so dungeons are not independent samples.
+- Rate intervals are t intervals over per-shard or per-hero rates. They are never narrower than the Wilson interval on
+  the pooled dungeon count.
+- Comparisons between patches use per-seed paired differences.
+- Practical sizes:
+  - Class gaps need at least 16 heroes per class. With 8 heroes per class a read moves about ±10 points between seeds,
+    and 12-hero samples swung ±20 points.
+  - Use about 32 heroes per class per seed for measurement.
+  - Start with a ~20-second single-level probe before spending a full run.
+- Before any measurement, check the player difficulty sliders. `enemyHealthMultiplier` other than 1 scales every
+  simulated result.
 
-**Statistics** (`simstats.py`, shared by every script): a shard's dungeons share heroes, so rate intervals are t
-intervals over cluster (shard or hero) rates, never narrower than the Wilson interval on the pooled count; patch
-comparisons are paired per-seed differences. A 16-hero-per-class read still moves ±10 points between seeds.
+**Statistical stand-in.** A learned model of the dungeon sim can screen what-ifs in milliseconds. It is gradient-boosted
+trees trained on thousands of single-hero runs under randomly scaled knobs, cross-validated by run, and it predicts
+clear rate, deaths and fight shape. Its limits:
+- It is for screening only. Gaps under about 6 points are noise, and the model reads about +2 points optimistic.
+- Any change to rules, items, bots or the base patch makes it stale.
+- The loop does not use it, and nothing enters a patch on its word.
 
-**Surrogate.** `surrogate-data.py` runs DUNGEONSIM shards on patch copies whose knobs (`KNOBS`) are scaled at random
-(each moves with probability 0.5, log-uniform) and appends to `GameData/TuningRuns/surrogate/dataset.jsonl`;
-`surrogate.py train|predict|sweep|solve|check` fits LightGBM per base patch (`model-<patch>.pkl`). Screening only:
-gaps under ~6 points are noise, and any code, item, bot or patch change makes it stale. The loop does not use it, and
-`bo-solve --prior surrogate` is unvalidated.
+**What a solve changes.** Enemy curves are step bands of `{from, to, multiplier}`, one per 5-level region band:
+`enemySystem.damageCurve` and `enemySystem.healthCurve`. A solve rewrites one band's multiplier in an overlay patch
+whose `base` names the previous patch. Overlays chain, and the active patch is the one named in the patch profile.
 
-**Fun metrics.** `diversity-report.py report|grid` reads raw shards (`dungeon-sim.py --keep DIR`) for build diversity,
-material and affix balance, choice quality and fight dynamics. Forced grids price one material (`--material X`) or
-affix (`--affix stat:X` / `mod:Y`) per run; `feature-test.py` prices enemy / room affix features with paired
-`--features-off` runs.
+**Experience metrics.** These are computed from the fight rows of the same runs. "eff" is the inverse Simpson effective
+count: 1 means one option is used everywhere; N means N options are used evenly.
 
-**Compute.** Every script takes `--spark` (default `auto`): 18 slots on the DGX Spark when `ssh spark` answers, else 0
-(`DF_SPARK=0` forces local, `DF_SPARK=N` forces N). `simpool.py` gives each shard the first free slot, republishes the
-linux-arm64 build to `~/df/app` when `Code/` changed, and uploads the session's scratch GameData; with
-`DF_GAMEDATA_DIR` set, seeded shards are bit-identical on both machines (checked 2026-11-04, 80 shards).
-
-## Architecture
-
-| File | Role |
+| Group | Metrics (first-pass targets, 2026-11-08) |
 |---|---|
-| `Scripts/balance-loop.py` | `measure`, `solve`, `botcheck`, `export`; writes `GameData/TuningRuns/balance-loop/<run>/` (log, per-seed sim JSON, `simcache.json` reusing identical seeded sims by patch content) |
-| `Scripts/balance-chain.py` | sequence of `solve` steps + held-out `measure` + `botcheck` |
-| `Scripts/bo-solve.py` | Bayesian band solve, one `dungeon-sim.py` pool per solve |
-| `Scripts/dungeon-sim.py` | shards DUNGEONSIM on a scratch GameData copy; `--anchor`, `--material`, `--affix`, `--features-off`, `--keep`, `--overlay` |
-| `Scripts/balance-scan.py` | quick wide look; builds into `Code/bin/ScanTools`; `--compare`, `--from` re-analysis |
-| `Scripts/balance-check.ps1` | gate: median build check, PLAYTODEATHBATCH survival to L10, dungeon clear rows, ITEMSTATS rarity; PASS / UNSURE / FAIL |
-| `Scripts/median-curve-solve.py` | median catalog build (BUILDLAB) turns per level; `--check` for the gate and botcheck |
-| `Scripts/simstats.py` | `wilson`, `cluster_interval`, `mean_se`, `paired_gap_change`, `beats_noise` |
-| `Scripts/simpool.py` | local + Spark shard pool, `SIM_SKIP` folders, stale-DLL warning |
-| `Scripts/balancepatch.py` | patch read / write / overlay resolve / band edit for every script |
-| `Scripts/surrogate-data.py`, `surrogate.py` | surrogate data and model |
-| `Scripts/diversity-report.py`, `feature-test.py`, `material-solve.py`, `affix-solve.py`, `dungeon-calibrate.py`, `enemy-env-report.py` | fun metrics and layer solves |
-| `Scripts/balance-dashboard.py` | local page on 127.0.0.1:8765 (launch config `balance-dashboard`) |
-| `Code/MCP/Tools/BalanceSimTools.cs` | the same scripts as MCP background jobs ([mcp-server.md](mcp-server.md)) |
+| Build diversity | effective materials worn ≥ 4; off-class pieces 10–40%; class-less pieces 10–30%; fights with a 2+ piece set ≥ 70% from L18; effective sets, strips, skill sets ≥ 3; mean Jaccard distance between two heroes' builds ≥ 0.6 |
+| Material / affix parity | every drop forced to one material: within-class spread ≤ 15 points, no material > 20 points under the class's best; every piece forced to carry one affix: each family's gain within 0.5–2× the median gain; worn share per material / affix not under 0.5× (dead) or over 2× (must-pick) of its family median |
+| Choice quality | runner-up / best item value per slot 0.6–0.9; slots where the runner-up is within 10% of best 20–50%; gear swaps per hero > 0 in every band |
+| Fight dynamics | close calls (survived dungeons where the hero fell under 25% HP) 5–15%; lead changes > 0.5 per fight; fight length CV ≥ 0.25 and p90/median ≤ 2.5; one-shot fights (≤ 2 hero actions) ≤ 25%; 4+ miss streaks ≤ 10%; effective actions per fight ≥ 2.5; no single damage source (combo / crit / convert) > 70% |
+| Class identity | each class leads the roster on its primary attribute's read: Barbarian hit size, Warrior tempo (hero swings per enemy swing), Rogue crit share, Wizard combo lift; closest class pair kept apart |
 
-**Dashboard.** Starts `dungeon-sim`, `bo-solve`, `balance-scan`, `fun-report`, `material-grid` and `affix-grid` jobs
-(one sim job at a time), builds `Code/bin/BalanceTools`, lists every balance script running on the PC with an ETA,
-shows the Spark's load, build freshness and vLLM container, and a "Balance layers" view (curve, class parity and
-identity, materials, affixes, diversity, fight dynamics, per-enemy findings) read from the newest result file of each
-kind. Logs and results go to `GameData/TuningRuns/dash-<id>.*`.
+Enemy and room affix features are priced the same way: paired runs with one feature switched off against an all-on run
+on the same seeds.
 
-**Extension points.** A new knob family: a curve in `balancepatch.py` (`get_curve`, `set_band`), a target reader and a
-cell rule in `cmd_solve`, a model in `bo-solve.py`. A new scan finding: a reader over DUNGEONSIM's `Fights` rows in
-`balance-scan.py` (the runner writes the fields; [simulation-and-bots.md](simulation-and-bots.md)).
+## System flow
+
+```mermaid
+flowchart LR
+    TGT[("Balance targets<br/>anchors, tolerances,<br/>experience bands")] --> CMP["Compare"]
+    PATCH[("Balance patch<br/>+ overlays")] --> SIM["Dungeon sims<br/>(DUNGEONSIM, seeded)"]
+    SIM --> ROWS[("Run results<br/>outcomes, fight rows")]
+    ROWS --> CMP
+    CMP --> SOLVER["Band solver"]
+    SOLVER -->|"scale per round"| SIM
+    SOLVER --> CANDP[("Candidate overlay")]
+    CANDP --> SIM
+    ROWS --> EXP["Experience metrics"]
+    CMP --> REPORT["Report<br/>clear, actions, spread"]
+    CANDP -->|"kept cells"| NEWP[("New overlay patch")]
+```
+
+- **Owns:** a run folder per pipeline run holding per-seed results, solves, confirms and a log. Seeded results are
+  reused when the same resolved patch content, seed, levels and bot meet again.
+- **Reads:** balance targets, balance patches and their base chain, the player difficulty settings, and DUNGEONSIM and
+  BUILDLAB results.
+- **Produces:** overlay patches, measure / solve / confirm reports, and experience reports. Every result carries the
+  provenance of the runs it came from, and results are comparable only when build, data and patch match.
+- **Order:** measure → pick cells → solve each cell → write candidate → confirm base and candidate on shared fresh seeds
+  → keep cells that beat noise → write overlay → held-out measure → gate.
 
 ## Data and knobs
 
-| File / key | Default | Meaning |
+| Data / knob | Value | Meaning |
 |---|---|---|
-| `GameData/TuningProfiles/balance-targets.json` `realClearAnchors` | L1 92, L10 85, L15 65, L20 70, L35 70, L50 65, L75 30, L100 0 | dungeon clear % target, linear between levels |
-| `heroTurnsAnchors` / `heroTurnsTarget` | L1 3 → L10 10; 10 after | hero actions per fight |
+| `realClearAnchors` | L1 92, L10 85, L15 65, L20 70, L35 70, L50 65, L75 30, L100 0 | clear % target |
+| `heroTurnsAnchors` / `heroTurnsTarget` | L1 3 → L10 10 / 10 | hero actions per fight |
 | `realClearTolerance` / `heroTurnsTolerance` | 4 / 1.5 | gate tolerance |
-| `classParityMaxSpread` | 10 | best vs worst class clear points per band |
-| `retreatBelowHpPercent` | 50 | bot leaves a dungeon below this % HP |
-| `experience` | see file | scan bands: close calls 5–15%, one-shot ≤ 25%, miss streak ≤ 10%, length CV ≥ 0.25, class signatures |
-| `winRateAnchors`, `fightsPerDungeon`, `realClearTarget`, `realClearCheckLevel` | — | legacy; only `realClearCheckLevel` (10) still sets balance-check's playthrough row |
-| `GameData/GeneralSettings.json` `enemyHealthMultiplier` | 1 | every sim inherits it; anything else scales every result |
-| `DF_SPARK`, `DF_SPARK_HOST`, `DF_SPARK_APP_PER_HASH` | auto, `spark`, off | Spark slots, host, per-source-hash app folder |
-
-Patch files, overlays and `PatchProfile.json` are described in
-[configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
+| `perEnemyTurnsTolerance` | 4 | per-enemy fight length tolerance |
+| `classParityMaxSpread` | 10 | class spread limit (points) |
+| `retreatBelowHpPercent` | 50 | bot retreat threshold |
+| `survivalToLevel` / `minSurvivalPercent` | 10 / 97 | fresh-hero survival gate |
+| `rarePercentMin` / `rarePercentMax` | 1.5 / 3.5 | Rare share of drops |
+| `experience` | close calls 5–15, one-shot ≤ 25, miss streak ≤ 10, length CV ≥ 0.25, p90 ≤ 2.5, class signatures | scan bands |
+| `winRateAnchors`, `fightsPerDungeon`, `realClearTarget` | legacy | kept for reference; nothing tunes to them |
+| `enemySystem.damageCurve` / `enemySystem.healthCurve` bands | per patch | the two solved knobs |
+| `enemyHealthMultiplier` (player settings) | 1 | difficulty slider that every sim inherits |
 
 ## Connections
 
-- Runs DUNGEONSIM, BUILDLAB, PLAYTODEATHBATCH and ITEMSTATS: [simulation-and-bots.md](simulation-and-bots.md).
-- Writes balance patches: [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
-- Region bands and dungeon themes it measures: [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md).
-- Enemy curves it tunes: [enemies.md](../07-world/enemies.md).
-- Agents run it over MCP: [mcp-server.md](mcp-server.md).
-
-## Loose ends
-
-- The dashboard's bo-solve job passes `--scope level|band`, which `bo-solve.py` does not define (argparse exits with an
-  error). The flag is `--range lo-hi`.
-- `balance-loop.py --knob class` was removed 2026-11-30, but its docstring and `bo-solve.py --knob class:<Class>` still
-  offer it; `classBalance.<class>.damageCurve` is loaded and never applied (`ClassMultipliers.DamageCurve`), so a class
-  solve moves nothing. `surrogate-data.py` still samples the dead `classHealth` / `classDamage` knobs.
-- `balance-loop.py --levels` defaults to all 15 midpoints (3–73) and `balance-chain.py --prefix` to `fastbot-v`; the
-  L20 scope and `bal-v` naming have to be passed by hand.
-- BALANCE_PROCESS.md states clear 99% → 90% at L1–L10 and 3 → 11 hero actions; the targets file says 92 → 85 and 3 →
-  10 (its `targetNotes` still says 99 → 90). `/balance` says "~11 hero actions from L11".
-- `balance-scan.py`'s docstring says ~3 min; BALANCE_PROCESS.md and CLAUDE.md say ~8.
-- `GameData/TuningProfiles/README.md` does not list `synergy-bot.json`.
+- Dungeon runs and bots it measures with: [simulation-and-bots.md](simulation-and-bots.md).
+- Patches and overlays it writes: [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
+- Region bands and dungeon themes: [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md).
+- Enemy health and damage curves: [enemies.md](../07-world/enemies.md).
+- Agents start the same jobs: [mcp-server.md](mcp-server.md).

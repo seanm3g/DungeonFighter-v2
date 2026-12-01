@@ -2,155 +2,150 @@
 
 # State machine
 
-The game is one state machine: a `GameState` value decides which screen is drawn and which handler gets the next key
-press. `Program.Main` either starts the Avalonia window (one `GameCoordinator`, one `GameStateManager`) or runs a
-headless mode (MCP server, sims, linters, tests) that drives the same handlers without a screen. The state manager also
-keeps a registry of characters, each with its own dungeon / room context, so the Stable can run several heroes at once.
+The game is one state machine: the current game state decides which screen is drawn and which screen gets the next
+key press. The windowed game and every headless mode (agents over MCP, sims, the Stable's background heroes) run the
+same states and transitions; only the screen and the input source differ. The state model also holds a roster of
+heroes, each with its own run context, so several heroes can be mid-dungeon at once.
 
-**Zoom out:** [Game flow](README.md) · **Zoom in:** [ARCHITECTURE.md](../../ARCHITECTURE.md) (older file list; see
-Loose ends) · **Related:** [dungeon-run.md](dungeon-run.md), [../08-ui/screens-and-input.md](../08-ui/screens-and-input.md),
+**Zoom out:** [Game flow](README.md) · **Related:** [dungeon-run.md](dungeon-run.md),
+[progression-and-saves.md](progression-and-saves.md), [../08-ui/screens-and-input.md](../08-ui/screens-and-input.md),
 [../10-tools/mcp-server.md](../10-tools/mcp-server.md), [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)
 
 ## Design intent
 
-- **One state, one screen, one input owner.** Every key press goes to the handler of the current `GameState`; there is
-  no second input channel, except the modal prompts that sit over a state (the run's Esc menu, the continue / leave
-  prompt).
-- **Every transition is allowed.** `GameStateValidator.ValidateStateTransition` returns true for every pair; the flow is
-  enforced by the handlers, not by a transition table.
-- **Developer screens stay out of player builds.** 11 states (Testing, DeveloperMenu, BattleStatistics, VariableEditor,
-  TuningParameters, ActionEditor, CreateAction, EditAction, ViewAction, DeleteActionConfirmation, ActionInteractionLab)
-  can only be entered when `DevBuild.IsEnabled` (env `DF_DEV_BUILD`, else on in Debug builds, off in Release).
-- **Headless and windowed play are the same code.** MCP agents, the sim bots and the Stable's background fighters run the
-  real handlers; only the screen and the input source differ.
-- **Characters own their run.** The current dungeon and room live on the active character's `CharacterContext`, not on
-  the game, so switching characters switches runs.
+- **One state, one screen, one input owner.** Every input goes to the current state. The only exceptions are modal
+  prompts that sit over a state: the run's pause menu and the continue / leave prompt.
+- **Any state can follow any state.** There is no transition table; each screen decides where it goes next.
+- **Developer screens stay out of player builds.** Developer-only states can be entered only in a developer build; a
+  request to enter one otherwise is refused and the state does not change.
+- **Headless and windowed play are the same game.** Agents, sim bots and Stable fighters move through the same states,
+  so what a sim measures is what a player gets.
+- **A hero owns its run.** The current dungeon and room belong to the hero, not the game, so switching heroes switches
+  runs.
 
 ## How it works
 
-**Entry.** `Program.Main(args)` dispatches on `args[0]`:
+**States.** 30 states, grouped by who sees them:
 
-| `args[0]` | Runs |
-|---|---|
-| none | Avalonia GUI (single instance, mutex `DungeonFighter-v2-GUI-SingleInstance`); turns on `FighterHistory.RecordingEnabled` and `StableRosterSync.Enabled` |
-| `MCP` | MCP server on stdout (console text moved to stderr) |
-| `DUNGEONSIM`, `BUILDLAB`, `PLAYTODEATH`, `PLAYTODEATHBATCH`, `RUNLOG`, `FIGHTLOG`, `FUNDMATRIX`, `SEQLAB`, `CARDSNAP`, `ACTIONVALUE`, `SKILLVALUE`, `STATVALUE`, `ITEMSTATS`, `MCPSMOKE` | headless sims and probes ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)) |
-| `RULELINT`, `RULEREF`, `RULEPARSE`, `RULECHECK` | rule tooling ([../03-rules/rule-tooling.md](../03-rules/rule-tooling.md)) |
-| `--run-tests`, `--run-test-filter`, `--list-test-suites`, `TEST` | tests ([../10-tools/testing.md](../10-tools/testing.md)) |
-| `PUSH_SHEETS`, `PULL_SHEETS`, `PUSH_ACTIONS`, `UPDATE_ACTIONS`, `PARSE`, ... | Google Sheets content sync |
-| `TUNESIM`, `WRSOLVE`, ... (retired 2026-11-04) | prints a removal notice |
+| Group | State | Screen and input |
+|---|---|---|
+| Front | Main menu | fighter cards (hotkeys 1-9 for the nine most recent saves), New, All fighters, Overview, History, Settings, Quit |
+| | Load character | the list of loadable saves |
+| | Character select | switch between heroes in the roster |
+| | Stable | one card per hero running dungeons side by side |
+| | Settings | player settings |
+| New game | Training Ground offer | 1 enter the tutorial dungeon, 2 skip, 3 toggle "don't show again" |
+| | Path intro | an interstitial before the weapon pick (skipped) |
+| | Weapon pick | one card per starter weapon |
+| | Character creation | name confirmation; not on the new-game path |
+| Hub | Hub (game loop) | the inventory screen with the hub buttons |
+| | Inventory, Skill tree, Character info | the hub's sub-screens |
+| | Region travel | the region map |
+| | Dungeon pick | the dungeons on offer, custom level, reset level |
+| Run | Dungeon | room entry, exploration, search, the continue / leave prompt |
+| | Combat | a fight is running; input only scrolls the log |
+| | Dungeon completion | summary and loot reveal |
+| | Death | death screen |
+| Developer | Testing, Developer menu, Battle statistics, Variable editor, Tuning parameters, Action editor, Create / Edit / View / Delete action, Action lab | developer build only |
 
-Headless modes turn on fast pacing (`SimulationPacing.EnableFastMode`), accept `--patch <name>` for that run, and print
-a `Provenance:` line. If the balance patch (or a base in its chain) failed to load, a tool run stops with exit code 3
-unless `DF_ALLOW_DEFAULT_CONFIG=1`.
-
-**Window.** `App` builds `MainWindow`, which creates the `GameCoordinator` (`Code/Game/Game.cs`) and hands it the
-`CanvasUICoordinator`. `GameCoordinator.SetUIManager` calls `HandlerInitializationService.Initialize`, which builds
-every screen handler, wires their events to the coordinator's `Show*` methods, and returns the `GameInputRouter`.
-It also registers a best-effort save of the living active hero on window close.
+**Transition.** A request to enter a state: refuse it if it is developer-only and the build is not a developer build;
+otherwise set the new state and announce the change (previous state, new state). Screens listen to the announcement
+for animations, display mode and the side panels. A screen usually changes state first and then draws itself.
 
 ```mermaid
 flowchart TD
-    KEY["key / click"] --> GC["GameCoordinator.HandleInput"]
-    GC -->|"run Esc menu open"| ESC["EscapeKeyHandler"]
-    GC --> IR["GameInputRouter.RouteInput"]
-    IR -->|"switch CurrentState"| H["state handler<br/>(MainMenuHandler, ...)"]
-    H -->|"TransitionToState"| SM["GameStateManager"]
-    SM -->|"DevBuild gate, validator"| SC["StateChanged event"]
-    SC --> UI["UI: animations, display mode,<br/>persistent chrome"]
-    H -->|"Show* callbacks"| GSC["GameScreenCoordinator<br/>renders the screen"]
+    MM["Main menu"] -->|"New"| TGO["Training Ground offer"]
+    TGO -->|"1"| TG["Dungeon: Training Ground"]
+    TGO -->|"2"| WP["Weapon pick"]
+    TG -->|"clear"| WP
+    TG -->|"leave"| TGO
+    WP -->|"pick"| D["Dungeon"]
+    MM -->|"load"| HUB["Hub"]
+    HUB --> DS["Dungeon pick"] --> D
+    HUB --> INV["Inventory / Skill tree /<br/>Region travel / Info"] --> HUB
+    D <-->|"fight start / end"| C["Combat"]
+    D -->|"leave"| HUB
+    D -->|"clear"| DC["Dungeon completion"] --> HUB
+    C -->|"lost"| DEATH["Death"] --> MM
+    HUB -->|"save & quit"| MM
 ```
 
-**States.** `GameState` has 30 values. The player-facing ones, grouped:
+**Input by state.** In Dungeon and Combat the only inputs that act are the continue / leave prompt (keys 1 / 2 or the
+two buttons) and log scrolling; fights take no input, and the strip cannot be reordered while a fight is on (a counted
+lock: nested locks must all release). Every other state hands its input to its own screen, after per-state input
+validation ([../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)).
 
-| Group | States |
+**Hero roster.** The state model holds any number of heroes and one active hero:
+
+| Operation | Effect |
 |---|---|
-| Front | `MainMenu`, `LoadCharacterSelection`, `CharacterSelection`, `Stable`, `Settings` |
-| New game | `TrainingGroundOffer`, `PreWeaponPathIntro` (skipped by default), `WeaponSelection`, `CharacterCreation` (not reached by the new-game flow) |
-| Hub | `GameLoop` (the inventory screen in the window), `Inventory`, `SkillTree`, `CharacterInfo`, `RegionTravel`, `DungeonSelection` |
-| Run | `Dungeon` (rooms, prompts), `Combat` (a fight is running), `DungeonCompletion`, `Death` |
-| Dev | the 11 dev-only states above |
+| Add hero | registers the hero; gives it an id `{Name}_{Level}_{8 hex}` (name made file-safe, spaces to `_`) when it has none; the id names its save |
+| Switch hero | makes that hero active and announces the switch |
+| Remove hero | drops it (after death) |
+| Active run context | per hero: current dungeon, current room, bag snapshot at run start, id, last-active time |
 
-`TransitionToState(newState)`: refuse a dev-only state outside a dev build (logs a warning, returns false) → validator
-(always true) → set `CurrentState` → raise `StateChanged(previous, new)`. Handlers usually transition first and then
-render through `GameScreenCoordinator`. While a fight runs, `EnemyEncounterHandler` moves `Dungeon` → `Combat` and back,
-so UI policy (strip reorder lock) can read the state; `PushComboStripEncounterLock` / `PopComboStripEncounterLock` count
-nested locks on top.
+"Current hero", "current dungeon" and "current room" always mean the active hero's. The dungeon offer is shared.
 
-**Input routing.** `GameInputRouter.RouteInput` switches on `CurrentState` and calls that handler. In `Dungeon` /
-`Combat` the only input that does anything is the continue / leave prompt (`DungeonExitChoiceHandler.IsWaitingForChoice`)
-and log scrolling; fights take no input. `MenuInputRouter` / `MenuInputValidator` add per-state validation rules
-([../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)).
+**The Stable.** Several saved heroes run dungeons at once, each in its own copy of the game flow with no screen. Each
+hero is At hub, Exploring, Awaiting exit (between rooms), Dead or In hand (taken into the main game for gear and
+skills). A hero's continue / leave prompt is answered from the Stable screen while its run waits. Rooms pause 1200 ms
+each so progress can be watched, and fights take as long as a watched fight.
 
-**Characters.** `GameStateManager` holds a `CharacterStateManager` over a `CharacterRegistry`:
+**Headless play.** Launch modes other than the window:
 
-| Call | Does |
+| Mode | Plays |
 |---|---|
-| `AddCharacter(c, id?)` | registers the hero, makes an id `{Name}_{Level}_{8 hex}` when none is given (the save file name), registers the name for keyword coloring |
-| `SwitchCharacter(id)` | makes that hero active, raises `CharacterSwitched` |
-| `GetActiveCharacterContext()` | the active hero's `CharacterContext`: `ActiveDungeon`, `ActiveRoom`, `InventorySnapshot`, `CharacterId`, `LastActive` |
-| `RemoveCharacter(id)` | drops a hero (after death) |
+| MCP | an agent drives the game through tools ([../10-tools/mcp-server.md](../10-tools/mcp-server.md)); the continue / leave prompt answers "stay" unless an exit policy is set |
+| DUNGEONSIM, BUILDLAB, PLAYTODEATH, PLAYTODEATHBATCH, RUNLOG, FIGHTLOG, FUNDMATRIX, SEQLAB, CARDSNAP, ACTIONVALUE, SKILLVALUE, STATVALUE, ITEMSTATS | sims and probes ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)) |
+| RULELINT, RULEREF, RULEPARSE, RULECHECK | rule checks ([../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md)) |
 
-`CurrentPlayer`, `CurrentDungeon` and `CurrentRoom` read and write the active context; the legacy single-character
-fields are only a fallback when the registry is empty. `CurrentInventory` is the active hero's bag. `AvailableDungeons`
-(the dungeon offer) stays on the manager.
+Headless modes run without delays, may name a balance patch for that run (`--patch`), print a provenance line (code,
+data and patch), and stop with exit code 3 when the balance patch or a base in its chain failed to load, unless
+`DF_ALLOW_DEFAULT_CONFIG=1`. The window allows one running copy at a time; only the window writes the fighter history
+and opens Stable heroes.
 
-**The Stable.** `StableManager` runs several saved heroes at once, each in its own headless `GameCoordinator` with its
-own state manager. A fighter is `AtHub`, `Exploring`, `AwaitingExit`, `Dead` or `InHand` (checked out to the main game).
-The continue / leave prompt reaches the Stable screen through `DungeonExitChoiceHandler.BeginScopedExitDecider`, an
-`AsyncLocal` override for that fighter's run.
+## System flow
 
-## Architecture
-
-| File / class | Role |
+| Owns | Lifetime |
 |---|---|
-| `Code/Game/Program.cs` / `Program` | entry, headless dispatch, provenance and patch-load guard, GUI launch |
-| `Code/UI/Avalonia/App.axaml.cs`, `MainWindow.axaml.cs` | window lifetime; creates the coordinator |
-| `Code/Game/Game.cs` / `GameCoordinator` | owns the state manager and every handler; `Show*` screen methods; save on close |
-| `Code/Game/Services/HandlerInitializationService.cs`, `Code/Game/Handlers/HandlerInitializer.cs` | builds and wires the handler graph (e.g. `WeaponSelectionHandler.StartFirstDungeon` → `DungeonSelectionHandler.StartFirstDungeonAsync`) |
-| `Code/Game/GameState.cs` / `GameState` | the state enum |
-| `Code/Game/GameStateManager.cs` / `GameStateManager` | current state, transitions, events, active-character accessors, strip lock |
-| `Code/Game/GameStateValidator.cs` | transition check (allows all) |
-| `Code/Config/DevBuild.cs` / `DevBuild` | dev-only states, `AllowsClone` |
-| `Code/Game/CharacterStateManager.cs`, `CharacterRegistry.cs` | multi-character registry, id generation |
-| `Code/Entity/CharacterContext.cs` | per-character dungeon / room / inventory snapshot |
-| `Code/Game/Input/GameInputRouter.cs`, `EscapeKeyHandler` | per-state input dispatch, Esc menus |
-| `Code/Game/GameScreenCoordinator.cs` | standard screen transitions and renders |
-| `Code/Game/Stable/StableManager.cs`, `StableHandler.cs`, `StableFighter.cs` | the Stable |
+| Current state | session |
+| Hero roster, active hero, each hero's run context | session (heroes persist through their saves) |
+| Dungeon offer | until a run starts or the hero travels |
+| Strip lock count | per fight |
 
-**Extension points.**
+- **Reads:** player settings and the developer-build flag; the active balance patch (through configuration).
+- **Produces:** the state-changed announcement (previous, new) and the hero-switched announcement (old id, new id,
+  hero). Screens, the display mode and the side panels listen to both.
+- **Order:** input arrives → the pause menu, if open, takes it → otherwise the current state's screen handles it →
+  the screen may request a transition → the gate checks developer-only → state changes → announcement → screens draw.
+- **On window close:** the active hero is saved if alive and the state is not Death.
 
-- To add a screen: add a `GameState` value, a handler with `HandleMenuInput`, build it in
-  `HandlerInitializationService`, add a `case` in `GameInputRouter.RouteInput` (and in `GameCoordinator`'s refresh
-  switch if the screen redraws on zoom / resize), and a choice list in `MCP/AgentChoiceBuilder.cs` so agents can use it.
-- To make a screen developer-only: add it to `DevBuild.IsDevOnlyState`.
-- To add a headless tool: a branch in `Program.Main` and its name in `ShouldEnableSimulationFastPacing`.
+```mermaid
+flowchart LR
+    IN["input<br/>(keys, clicks, agent, bot)"] --> ST["Game state"]
+    ST -->|"routes"| SCR["current screen"]
+    SCR -->|"request state"| ST
+    ST -->|"state changed"| UI["display, panels,<br/>animations"]
+    ST --> ROS["Hero roster<br/>run context per hero"]
+    ROS -->|"current hero / dungeon / room"| RUN["Dungeon run"]
+    ROS -->|"hero switched"| UI
+    ROS -->|"close: save living hero"| SAVE[("hero save")]
+```
 
 ## Data and knobs
 
-| Setting | Default | Effect |
+| Setting | Value | Effect |
 |---|---|---|
-| env `DF_DEV_BUILD` | unset (Debug build = on) | `1`/`true`/`yes` or `0`/`false`/`no` overrides the build default |
-| env `DF_ALLOW_DEFAULT_CONFIG` | unset | `1` lets a tool run on default values when the patch failed to load |
+| `DF_DEV_BUILD` (environment) | unset: on in developer builds, off in release | `1`/`true`/`yes` or `0`/`false`/`no` forces it |
+| `DF_ALLOW_DEFAULT_CONFIG` (environment) | unset | `1` lets a headless run continue on default values |
 | `--patch <name>` | active patch | headless runs only |
-| `GameData/PatchProfile.json` | `activeBalancePatch` (gitignored) | which balance patch loads ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
+| PatchProfile `activeBalancePatch` | `bal-v91` | the balance patch loaded at start ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
+| Stable room pause | 1200 ms | per room for Stable heroes |
 
 ## Connections
 
-- Reads: `GameConfiguration` ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
+- Reads: configuration and patches ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
 - Drives: every screen ([../08-ui/screens-and-input.md](../08-ui/screens-and-input.md)), the run
-  ([dungeon-run.md](dungeon-run.md)).
-- Used by: the MCP server's `GameWrapper` ([../10-tools/mcp-server.md](../10-tools/mcp-server.md)), the sim runners
-  ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)), the Stable.
-
-## Loose ends
-
-- `GameStateValidator` allows every transition; its comments list rules that were never added.
-- `GameCoordinator` still constructs a `GameInputHandler` (`Code/Game/GameInputHandler.cs`) in every constructor, but
-  input goes through `GameInputRouter`; the old handler is never called.
-- `GameState.CharacterCreation` and `CharacterCreationHandler` are reachable only through
-  `GameScreenCoordinator.ShowCharacterCreation`, which nothing in the new-game flow calls (Rebuild 1.8 goes from weapon
-  pick straight into the first dungeon).
-- `Code/Game/Game.cs`'s class comment ("orchestrates 10 managers, ~280 lines") is stale: the class is `GameCoordinator`,
-  849 lines. [ARCHITECTURE.md](../../ARCHITECTURE.md) still lists `Code/World/DungeonRunner.cs` (gone) and
-  `character_save.json` (legacy single save).
+  ([dungeon-run.md](dungeon-run.md)), saves ([progression-and-saves.md](progression-and-saves.md)).
+- Used by: agents ([../10-tools/mcp-server.md](../10-tools/mcp-server.md)), sims
+  ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md)).

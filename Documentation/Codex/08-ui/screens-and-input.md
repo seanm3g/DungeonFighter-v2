@@ -2,169 +2,197 @@
 
 # Screens and input
 
-Each `GameState` has one screen and one input handler. A screen is drawn by a render method on `CanvasUICoordinator`;
-input arrives as a short string token from a key or a click, and `GameInputRouter` hands it to the handler for the
-current state. The Settings window, music, and the global hotkeys sit beside that loop.
+The game shows one screen per game state on a grid of character cells, with the hero always visible in a left panel.
+Input arrives as short tokens from keys or clicks and goes to the handler for the current state. This page specifies
+the grid and its regions, every screen and what it shows, how input is routed, the hotkeys and developer toggles, the
+Settings window, music, and what happens without a window.
 
-**Zoom out:** [UI](README.md) · **Zoom in:** [SETTINGS_SYSTEM_ARCHITECTURE.md](../../SETTINGS_SYSTEM_ARCHITECTURE.md), [SETTINGS_UI_GUIDE.md](../../SETTINGS_UI_GUIDE.md) · **Related:** [state-machine.md](../01-game-flow/state-machine.md), [dungeon-run.md](../01-game-flow/dungeon-run.md), [rendering-and-layout.md](rendering-and-layout.md), [labs.md](../10-tools/labs.md)
+**Zoom out:** [UI](README.md) · **Related:** [state-machine.md](../01-game-flow/state-machine.md), [dungeon-run.md](../01-game-flow/dungeon-run.md), [combat-display.md](combat-display.md), [equipment-and-inventory.md](../06-items/equipment-and-inventory.md), [mcp-server.md](../10-tools/mcp-server.md)
 
 ## Design intent
 
-- Keyboard and mouse are equal. Every clickable element carries the same token its key would send
-  (`ClickableElement.Value`), so a click and a key run one code path.
-- The player decides between fights, not during them: after dungeon select nothing changes in a fight, and the only
-  in-run choice is to leave at the halfway prompt (2026-11-29; see [dungeon-run.md](../01-game-flow/dungeon-run.md)).
-  In combat the keys only scroll the log, change speed and switch views.
-- A transition is one protocol. Menu screens change through the same steps in the same order
-  (`ScreenTransitionProtocol`), so no screen inherits the previous screen's clickables, enemy context or log.
-- Developer screens exist only in a dev build (`DevBuild`, D1.5): Testing, DeveloperMenu, BattleStatistics,
-  VariableEditor, TuningParameters, the five action editor states and the Action Lab.
-- Help is always one key away: H toggles the hotkey overlay (`HotkeyHelpCatalog`), and screens draw a "Press H for Help" footer
-  hint (`HelpFooterHintRenderer`).
+- The look is a terminal: monospaced glyphs on fixed cells, colored per character. All layout is in cells.
+- The hero is always on screen. Side panels are persistent; screens change the center column.
+- Keyboard and mouse are equal: every clickable carries the token its key would send, so both run one path.
+- After dungeon select nothing changes inside a fight; the only in-run choice is leave or continue at the halfway prompt
+  (2026-11-29). In combat the keys scroll the log, change speed and switch views.
+- Every screen change follows the same steps, so no screen inherits the last screen's clickables, enemy, room or log.
+- Help is one key away: H toggles a hotkey overlay; screens show a "Press H for Help" footer hint.
+- Developer screens exist only in a developer build (D1.5): Testing, Developer menu, Battle statistics, Variable editor,
+  Tuning parameters, the five action-editor states, the Action Lab.
 
 ## How it works
 
-**States.** `GameState` (`Code/Game/GameState.cs`) has 30 values: MainMenu, WeaponSelection, TrainingGroundOffer,
-PreWeaponPathIntro, CharacterCreation, GameLoop, RegionTravel, Inventory, SkillTree, CharacterInfo, Settings, Testing,
-DeveloperMenu, BattleStatistics, VariableEditor, TuningParameters, ActionEditor, CreateAction, EditAction, ViewAction,
-DeleteActionConfirmation, DungeonSelection, CharacterSelection, LoadCharacterSelection, Stable, Dungeon, Combat,
-ActionInteractionLab, DungeonCompletion, Death. The flow between them is [state-machine.md](../01-game-flow/state-machine.md).
+### The grid
 
-**Showing a screen.** `GameScreenCoordinator.ShowX` (ShowInventory, ShowSkillTree, ShowDungeonSelection,
-ShowDeathScreen, ...) calls `ScreenTransitionProtocol.TransitionToMenuScreen`, which:
+The design grid is **210 × 52 cells** (53 layout rows: rows 0–52), plus one pad column on the right and one pad row at
+the bottom. The font scale fills the window height; the column count follows the width (minimum 75 columns). Zoom
+(Ctrl+/-) scales only the center column's glyphs, per font, and is saved per font in player settings; the side panels
+and the action strip keep their cell sizes. When the window is too narrow the side panels shrink in proportion and
+always leave at least one center column.
 
-1. transitions the state first (so reactive systems see the new state),
-2. damps mouse-wind distortion for about 1.5 s,
-3. suppresses the display-buffer render and clears the buffer unless the context keeps it,
-4. clears clickable elements and loading status,
-5. clears enemy / dungeon / room context when asked,
-6. sets the character,
-7. clears the canvas, then calls the render callback (`ui.RenderInventory(...)`) with `clearCanvas: false`,
-8. forces a refresh.
+| Region | Cells (design size) | Shows |
+|---|---|---|
+| Left panel | x 1, width 40 (floor 16), full height | hero name, level, HP, attributes, defense, d20 threshold bars, statuses, gear, sets and class tags; scrolls with the wheel when it overflows |
+| Center column | from x 42, width = visible width − 40 − 30 − 3 | the current screen: menus, inventory, the combat log or the combat board |
+| Action strip | top 11 rows of the center (floor 5), 5 fixed card slots | the hero's combo cards; moves to the bottom of the center while the combat board owns the center |
+| Sequence HUD band | 2 rows + 1 gap row under the strip | the swing math (8 columns); reserved only during a dungeon run and in the Action Lab |
+| Combat log | the rest of the center, framed; text column = center width − 4 | the scrolling log |
+| Right panel | width 30 (floor 14), at the right edge, full height | location and enemy (name, HP, statuses, thresholds), or inventory actions on the hub |
 
-`CanvasUICoordinator.ScreenRendering.cs` exposes one `RenderX` per screen; `CanvasRenderer` dispatches to the screen
-renderer (`Renderers/Menu/*`, `InventoryRenderer`, `Inventory/*`, `DungeonRenderer.*`, `SkillTreeRenderer`,
-`RegionTravelRenderer`, `DeathScreenRenderer`, `DungeonCompletionRenderer`, ...).
+### Screens
 
-**Keyboard.** `MainWindow.OnKeyDown` checks, in order:
+There are 30 game states; each has one screen ([state-machine.md](../01-game-flow/state-machine.md) owns the flow).
+
+| State | Center shows | Input |
+|---|---|---|
+| MainMenu | title scene, fighter roster cards (hover shows detail), Stable-mode toggle, History / Settings / Quit; History (fallen fighters, newest first, all-time bests on top) replaces the roster in place | 1–9 load roster cards, N new, A all saved fighters, F Stable mode, R history, S settings, Q or 0 quit |
+| WeaponSelection | weapon cards, one per class starter | number / click |
+| TrainingGroundOffer | offer to play the tutorial fight | buttons |
+| PreWeaponPathIntro | path intro text | any key or click advances |
+| CharacterCreation | the new hero | confirm |
+| GameLoop (hub) | hub tabs: inventory, skill tree, dungeon, action sequence, trade-up, settings, main menu, quit | tab tokens `hub:*`, numbers |
+| Inventory | item grid or list, item description, equipment, combo strip editing; F1 detail view | numbers, numpad filters, M material filter, drag on the strip (only outside a dungeon) |
+| SkillTree | the class tree, selected node, status line | arrows / click select, L or Enter learn, T or Tab switch path tree, Page Up / Down scroll |
+| RegionTravel | travel map, route, travel events | destination choice |
+| DungeonSelection | dungeons with level, matchup and theme; custom difficulty, reset level | number, typed level |
+| Dungeon / Combat | room header, the run's log or the combat board; halfway leave / continue prompt | scroll, speed, view toggles; the prompt's choices |
+| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse | continue, scroll |
+| Death | death summary | continue, scroll |
+| CharacterSelection / LoadCharacterSelection | saved heroes | number |
+| Stable | several heroes running dungeons in the background, each waiting on a call | Tab = next fighter waiting |
+| Settings | opens the Settings window (below) | — |
+| Developer states, ActionInteractionLab | tools (developer build only) | — |
+
+### Showing a screen
+
+```mermaid
+flowchart LR
+    A["Change state first"] --> B["Damp mouse distortion<br/>~1.5 s"]
+    B --> C["Stop log rendering;<br/>clear log unless kept"]
+    C --> D["Clear clickables,<br/>loading status"]
+    D --> E["Clear enemy / dungeon /<br/>room context if asked"]
+    E --> F["Set hero"]
+    F --> G["Clear grid, draw screen"]
+    G --> H["Refresh"]
+```
+
+### Input
+
+Keys become tokens: digits `"0"`–`"9"`, `"enter"`, `"space"`, `"up"` / `"down"` (with Shift or Ctrl: `"pageup"` /
+`"pagedown"`), `"left"` / `"right"`, `"backspace"`, `"delete"`, numpad `"+" "-" "*" "/"`, and lowercase letters on
+screens that use them. Ctrl / Cmd chords are kept for zoom and copy.
 
 ```mermaid
 flowchart TD
-    K["Key down"] --> T{"Tutorial coach<br/>popup up?"}
-    T -->|"yes"| TC["Next / skip"]
-    T -->|"no"| G{"Global hotkey?<br/>H, PgUp/PgDn, F10, F7, F9,<br/>F5, F6, F3, F8, Ctrl zoom"}
-    G -->|"yes"| GH["DeveloperModeState / layout toggle"]
+    K["Key"] --> T{"Tutorial coach up?"}
+    T -->|"yes"| TC["Enter / Space / Right / N = next;<br/>Esc = skip tutorial"]
+    T -->|"no"| G{"Global hotkey?"}
+    G -->|"yes"| GH["Toggle / speed / zoom / help"]
     G -->|"no"| TI{"Title screen?"}
     TI -->|"yes"| TE["Enter / Space only"]
     TI -->|"no"| ESC{"Esc?"}
-    ESC -->|"yes"| EK["EscapeKeyHandler<br/>(back one screen, or the run's Esc menu)"]
-    ESC -->|"no"| CONV["KeyInputConverter<br/>key → token"]
-    CONV --> HI["GameCoordinator.HandleInput"]
-    HI --> EM{"Esc menu open?"}
-    EM -->|"yes"| EMH["CombatEscapeMenu takes it"]
-    EM -->|"no"| R["GameInputRouter<br/>switch on GameState"]
-    R --> H["handler.HandleMenuInput(token)"]
+    ESC -->|"yes"| EK["Back one screen;<br/>in a run: Esc menu"]
+    ESC -->|"no"| TOK["Token"]
+    TOK --> EM{"Esc menu open?"}
+    EM -->|"yes"| EMH["Esc menu takes it"]
+    EM -->|"no"| R["Handler for the current state"]
 ```
 
-Tokens from `KeyInputConverter`: digits `"0"`–`"9"`, `"enter"`, `"space"`, `"up"` / `"down"` (Shift or Ctrl makes them
-`"pageup"` / `"pagedown"`), `"left"` / `"right"`, `"backspace"`, `"delete"`, numpad `"+" "-" "*" "/"`, and lowercase
-letters for screens that use them (Skill Tree L / T, WASD). Ctrl / Cmd chords are kept for zoom and copy.
+In Dungeon and Combat, tokens only scroll the log, unless the halfway leave / continue prompt is waiting. On the hub's
+skill tree and dungeon selection tabs, the hub's Esc menu takes every token while open. The run's Esc menu offers
+Resume, Settings, Main Menu, Quit; combat keeps running under it.
 
-`GameInputRouter` (`Code/Game/Input/GameInputRouter.cs`) sends the token to one of 23 handlers
-(`GameInputHandlers`). In Dungeon and Combat it only scrolls the log, unless `DungeonExitChoiceHandler` is waiting for
-the leave / continue choice. The hub's Esc menu takes every input on the Skill Tree and Dungeon Selection screens too.
+**Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, the tutorial coach box, the
+combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
+pointer, whose token is sent as input. Left-panel expanders (thresholds, gear, sets, class tags) open in place. Hover
+drives tooltips; holding Alt shows the long form. The wheel scrolls the hero panel or the combat log. Right-click on
+the log saves a combat scene record; Ctrl+C copies the log as plain text.
 
-**Mouse.** `MouseInteractionHandler` converts the pointer to grid cells, then: the run's Esc menu, the tutorial coach,
-the combat board's middle (swaps combo cards and log), the narrative prose tip, then the `ClickableElement` under the
-pointer. Its `Value` goes to `HandleInput`, except prefixed values handled in place (`lab_` controls, left-panel
-`thresh:` / `gear:` / `set:` / `classtag:` expanders). Hover updates tooltip state (strip panel, left panel, roster
-cards, combat-log prose); Alt held expands item and action tooltips. The wheel scrolls the hero panel or the combat log.
+### Hotkeys and toggles
 
-**Hotkeys** (`Help/HotkeyHelpCatalog.cs`, shown with H):
+| Key | Behaviour | Default |
+|---|---|---|
+| H | hotkey help overlay | — |
+| Esc | back / cancel; in a run, the Esc menu | — |
+| Page Up / Page Down | combat speed ladder: 0 (pause), 0.25, 0.5, **1**, 2, 3, 4, 5, 10, 20, no delay; the skill tree and the lab use them to scroll | 1× |
+| F7 | cycle combat view: board → mechanical log → narrative log | board |
+| F9 | combat board on / off | on |
+| F10 | skip combat, room and travel delays | off |
+| F5 | narrative video under the log; on the title / main menu, replay the intro | off |
+| F6 | glyph distortion (mouse wind, click burst, word pulse) | on |
+| F3 | cycle font: VT323, Noplato Mono, Pixelzone, Bytesized, Courier New | VT323 |
+| Ctrl+/-, Ctrl+0, Ctrl+Shift+0 | center zoom; reset to the font's default; save as default | per font |
+| F8 | ASCII style for room backdrops and item art; on the main menu, open the Action Lab | off |
+| F1, numpad + - * /, M | inventory: detail view, sort, hide unmet requirements, auto-equip, slot filter, material filter | — |
+| Tab | Stable: next fighter waiting | — |
 
-| Key | Does |
+Speed, F7, F10 and F5 are per session and not saved. A speed change tints the center panel.
+
+### Settings window
+
+A separate window with a grouped sidebar of 20 panels. Player: Gameplay, Travel, Audio, Text & Animation, Appearance,
+OpenAI. Developer (developer build): Cheats, Game Variables, Actions, Status Effects, Enemies, Items, Item Affixes,
+Material Builds, Patches, Flavor Text, Spreadsheet Import. Balance (developer build): Combat Tuning, Classes, Item
+Generation. Testing (developer build). About. Each panel loads its values when shown and saves in a fixed order on
+Save; saved values apply to the running game. Player panels write player settings; developer panels write data sets
+or the active balance patch ([configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
+
+### Music and sound
+
+Each game state maps to a music cue (`stateMusicMap` in the audio patch); a state change crossfades to it. Combat events
+and action outcomes fire sound cues (`cueMap`). Volumes, mute and crossfade are player settings. Headless runs play
+nothing.
+
+### Without a window
+
+Output goes to whatever output target the run installs: the window, a text capture (MCP, each Stable fighter), or the
+console (markup rendered as terminal colors). Tool runs zero every delay and mute combat display.
+
+## System flow
+
+| Owns | Lifetime |
 |---|---|
-| Esc | back / cancel; in a run, opens the Esc menu (Resume, Settings, Main Menu, Quit) |
-| Page Up / Page Down | combat speed ladder 0 (pause), 0.25, 0.5, **1**, 2, 3, 4, 5, 10, 20, no delay (Skill Tree and Lab use them to scroll) |
-| F7 | cycle combat view: board → combat log → narrative log |
-| F9 | combat board on / off (default on) |
-| F10 | dev mode: skip combat, room and travel delays |
-| F5 | narrative video overlay; on the title / main menu, replay the intro |
-| F6 | glyph distortion (mouse wind, click burst) |
-| F3, Ctrl+/-, Ctrl+0, Ctrl+Shift+0 | font preset, center zoom, reset zoom, save zoom as default |
-| F8 | ASCII art style; on the main menu, open the Action Lab |
-| F1, numpad + - * /, M | inventory: detail view, sort, hide unmet, auto-equip, slot filter, material filter |
-| Ctrl+C, right-click log | copy the log as text; save a combat scene JSON to `GameData/CombatLogs/` |
-| Tab | Stable: next fighter waiting on you |
+| grid size, font, zoom per font | window session; font and zoom saved in player settings |
+| clickables and hover targets on screen | until the next screen change |
+| last rendered screen, Esc menu, coach popup | session |
+| combat speed step, view mode (board / log / narrative), F5 / F6 / F8 / F10 toggles | session, not saved |
 
-**Settings.** `SettingsMenuHandler` opens `SettingsWindow` (an Avalonia window; `MainWindow` can also show the same
-`SettingsPanel` as an overlay). `SettingsPanelCatalog.AllPanels` lists 20 panels in groups: Player (Gameplay, Travel,
-Audio, Text & Animation, Appearance, OpenAI), Developer (Cheats, Game Variables, Actions, Status Effects, Enemies, Items,
-Item Affixes, Material Builds, Patches, Flavor Text, Spreadsheet Import), Balance (Combat Tuning, Classes, Item
-Generation), Testing, About. Developer, Balance and Testing show only in a dev build. Each panel has an
-`ISettingsPanelHandler` (`WireUp`, `LoadSettings`, `SaveSettings`) or a tab manager; `SettingsSaveOrchestrator` saves in
-a fixed order and `SettingsApplyService` applies the result to the running game.
+Reads: current game state and its transitions, the active hero, inventory, dungeon and room context, player settings,
+the audio patch. Writes: input tokens to the game state's handler; settings changes to player settings, data sets or
+the balance patch. Hears: game state changes (screen, HUD band reservation, music), combat events (sound cues).
 
-**Music.** `MusicController` listens to `GameStateManager.StateChanged` and crossfades to the cue mapped for the new
-state (`stateMusicMap` in the audio patch, `GameData/Patches/Audio/default.json`); `AudioCueDispatcher` plays SFX from
-`CombatEventBus` events and action outcomes. Headless runs use `NullAudioEngine`. Volumes and crossfade live in
-`GeneralSettings.json` → `audioPreferences`.
-
-## Architecture
-
-| File / class | Role |
-|---|---|
-| `Code/Game/GameScreenCoordinator.cs` | one `ShowX` per screen; all transitions go through the protocol |
-| `Code/UI/Avalonia/Transitions/ScreenTransitionProtocol.cs`, `ScreenTransitionContext.cs` | the transition steps |
-| `Code/UI/Avalonia/CanvasUICoordinator.ScreenRendering.cs` | `RenderMainMenu`, `RenderInventory`, `RenderDungeonSelection`, ... |
-| `Code/UI/Avalonia/MainWindow.axaml.cs` | key routing, global hotkeys, pointer events, settings overlay |
-| `Code/UI/Avalonia/Utils/KeyInputConverter.cs`, `Handlers/MainWindowInputHandler.cs` | key → token; text entry for the action editor |
-| `Code/UI/Avalonia/Handlers/MouseInteractionHandler.cs` | clicks, hover, wheel, strip drag-reorder |
-| `Code/UI/CanvasUITypes.cs` (`ClickableElement`) | a clickable cell rect with its token, tooltip key and hover flag |
-| `Code/Game/Game.cs` (`GameCoordinator.HandleInput`, `HandleEscapeKey`) | input entry point |
-| `Code/Game/Input/GameInputRouter.cs`, `EscapeKeyHandler.cs` | per-state routing, Esc behaviour |
-| `Code/Game/*Handler.cs`, `Code/Game/Handlers/`, `Code/Game/Stable/StableHandler.cs` | per-screen input handlers |
-| `Code/UI/Avalonia/Feedback/CombatEscapeMenu.cs`, `TutorialCoachPopup.cs` | modal overlays painted last |
-| `Code/UI/Avalonia/Managers/Settings/` | `SettingsPanelCatalog`, `PanelHandlerRegistry`, handlers, save / apply |
-| `Code/Game/Menu/` | `MenuInputRouter`, `MenuInputValidator`, validation rules, `IMenuHandler` (see Loose ends) |
-| `Code/Audio/` | `AudioBootstrap`, `MusicController`, `AudioCueDispatcher`, `SoundFlowAudioEngine`, `NullAudioEngine` |
-
-**Extension points.**
-
-- To add a screen: add a `GameState`, a handler with `HandleMenuInput(string)`, a case in `GameInputRouter.RouteInput`
-  and a property in `GameInputHandlers`, a `RenderX` on `CanvasUICoordinator`, and a `ShowX` on
-  `GameScreenCoordinator` that uses the protocol. Add its Esc behaviour to `EscapeKeyHandler`.
-- To add a clickable: register a `ClickableElement` whose `Value` is the token the handler already accepts.
-- To add a hotkey: handle it in `MainWindow.OnKeyDown` before the converter, and add a row to `HotkeyHelpCatalog`.
-- To add a settings panel: one `SettingsPanelDescriptor` in `SettingsPanelCatalog.AllPanels` (see SETTINGS_UI_GUIDE.md).
+```mermaid
+flowchart LR
+    IN["Key / click"] --> TOK["Input token"]
+    TOK --> H["State handler"]
+    H --> GS["Game state"]
+    GS -->|"state changed"| SCR["Screen"]
+    GS -->|"state changed"| MUS["Music cue"]
+    HERO["Hero"] --> LP["Left panel"]
+    CTX["Dungeon / room / enemy"] --> RP["Right panel"]
+    SCR --> GRID["Grid"]
+    LP --> GRID
+    RP --> GRID
+    PS["Player settings"] --> GRID
+```
 
 ## Data and knobs
 
-| Source | Key | Default / note |
+| Source | Key | Value |
 |---|---|---|
-| `GameData/Patches/Audio/<patch>.json` | `cueMap`, `stateMusicMap` | active audio patch from `PatchProfile.json` |
-| `GameData/GeneralSettings.json` | `gameSettings.combatSpeed`, `audioPreferences.*`, `uiFontPreferences.*` | player-local |
-| `DeveloperModeState` | combat speed step | index 3 = 1×; not persisted |
-| Environment | `DF_DEV_BUILD` = `1` / `0` | forces dev / player build |
+| Player settings | `uiFontPreferences.activePreset`, `zoomByPreset`, `defaultZoomByPreset` | per player |
+| Player settings | `gameSettings.combatSpeed`, `audioPreferences.*` (master / music / SFX volume and enable, crossfade ms) | per player |
+| Audio patch | `cueMap` (cue → file, volume, rate limit), `stateMusicMap` (state → cue) | active audio patch |
+| UIConfiguration | `dungeonSelectionAnimation.windSway` (+ `emphasisPulse`), `roomBackdrop`, `narrativeVideoOverlay` | effects |
+| TitleAnimationConfig | `FramesPerSecond`, black / fade / pop / hold / settle / final frames, idle palette timing | title |
 
 ## Connections
 
-- State flow and handlers' game logic: [state-machine.md](../01-game-flow/state-machine.md),
+- State flow and what each handler does: [state-machine.md](../01-game-flow/state-machine.md),
   [dungeon-run.md](../01-game-flow/dungeon-run.md), [progression-and-saves.md](../01-game-flow/progression-and-saves.md).
-- Inventory and the hub tabs: [equipment-and-inventory.md](../06-items/equipment-and-inventory.md); the Skill Tree
-  screen: [skill-trees.md](../05-heroes/skill-trees.md).
-- Settings panels write config and patches: [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md);
-  Spreadsheet Import is [content-pipeline.md](../09-data-and-config/content-pipeline.md).
-- MCP drives the same `HandleInput` path: [mcp-server.md](../10-tools/mcp-server.md).
-
-## Loose ends
-
-- The menu framework in `Code/Game/Menu/` is built at startup (`MenuInputFrameworkInitializer`, called from
-  `HandlerInitializationService`) and stored on `GameCoordinator`, but nothing routes through it: no class implements
-  `IMenuHandler`, `MenuInputRouter.RegisterHandler` is never called, and the validator's rules
-  (`WeaponSelectionValidationRules(4)`, `DungeonSelectionValidationRules(4)`, ...) never run. Live routing is the
-  `switch` in `GameInputRouter`. CLAUDE.md describes the framework as the router.
-- `StartNewGameCommand` is the only `IMenuCommand`; `MenuInputResult` is produced only by the unused router.
-- SETTINGS_SYSTEM_ARCHITECTURE.md lists 18 sidebar entries and an Enemy Tuning panel; the catalog now has 20 (OpenAI,
-  Cheats and Material Builds added; Enemy Tuning folded into Combat Tuning).
-- The GameInputRouter comment "Debug: Log input and state" sits above a switch with several empty `else {}` branches.
+- Inventory and hub: [equipment-and-inventory.md](../06-items/equipment-and-inventory.md); skill tree:
+  [skill-trees.md](../05-heroes/skill-trees.md); travel: [environment-and-travel.md](../07-world/environment-and-travel.md).
+- Settings writes: [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md),
+  [content-pipeline.md](../09-data-and-config/content-pipeline.md).
+- The MCP server drives the same input tokens: [mcp-server.md](../10-tools/mcp-server.md).

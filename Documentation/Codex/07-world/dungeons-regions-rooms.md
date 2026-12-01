@@ -3,178 +3,199 @@
 # Dungeons, regions and rooms
 
 The world's shape as data: 20 regions that cycle four elements every 5 levels, three dungeon themes per element, three
-authored rooms per theme, and the room affixes and terrain tags that vary them. This page covers what a dungeon is
-built from and how it is generated; the run through it (rooms, fights, rewards, leaving at halfway) is
+authored rooms per theme, and the terrain tags and rolled room affixes that vary them. This page covers what a dungeon
+is built from and how it is generated; the run through it (rooms in order, fights, rewards, leaving at halfway) is
 [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md).
 
-**Zoom out:** [World](README.md) · **Zoom in:**
-[ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md](../../ENEMY_ROOM_AFFIX_DESIGN_2026-11-12.md),
-[GROUND_UP_CONTENT_2026-11-29.md](../../GROUND_UP_CONTENT_2026-11-29.md) (rooms and dungeons lines),
-[RULE_WIRING.md](../../RULE_WIRING.md) (room and dungeon keys) · **Related:** [enemies.md](enemies.md),
+**Zoom out:** [World](README.md) · **Related:** [enemies.md](enemies.md),
 [enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md), [environment-and-travel.md](environment-and-travel.md),
 [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md), [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md)
 
 ## Design intent
 
-- **Regions are level bands.** Each region covers 5 levels; the element order Forest → Water → Fire → Air repeats five
-  times to L100. The element is the region's enemy family; the cycle number is that family's rank.
-- **A region offers its three dungeons.** Dungeon select shows one dungeon per linked theme, each at a random level in
-  the band; the offer is kept until a run starts or the hero travels.
-- **Every dungeon has a home identity.** 12 themes (Den, Labyrinth, Dense Brush, Mirror Pond, Spring, Water Temple,
-  Ashen Land, Fire Temple, Lava Cave, Desert, Pyramids, Mountains), each with 3 authored rooms, 9 home enemies, a
-  signature kit, a material and an affix.
-- **Most rolls stay home (90%).** 10% of rooms come from another theme, 10% of enemies from anywhere
-  ([enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md#design-intent)).
-- **The last room holds the Demon.** It is always hostile, its enemies merge into one boss.
-- **Rooms vary by data, not code.** Authored terrain tags always apply; one rolled room affix at 40% changes the
-  hazards or the enemies. Rooms and dungeons can also carry rule lines for the hero (`heroRules`) or its enemies
-  (`enemyRules`) since 2026-11-29.
-- No input inside a dungeon: after dungeon select the run plays itself; the only choice is leaving at halfway
-  ([../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md)).
+- **Regions are level bands.** Each region covers 5 levels; Forest → Water → Fire → Air repeats five times to L100. The
+  element sets the enemies' region family; the pass number is that family's rank. Balance work covers L1-20 (the first
+  pass, band midpoints L3, L8, L13, L18).
+- **A region offers its three dungeons.** Dungeon select shows one dungeon per linked theme, each at its own random
+  level in the band; the offer holds until a run starts or the hero travels.
+- **Every dungeon has a home identity.** 12 themes, each with 3 rooms, 9 home enemies, a signature kit, a material and
+  an affix ([enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md#how-it-works)).
+- **Most rolls stay home (90 / 10).** A room is from another theme 10% of the time, an enemy from anywhere 10% of the
+  time. Expected wanderers per 4-room dungeon at L7+: about 0.4 rooms and 0.8 enemies.
+- **The last room holds the Demon.** It is always hostile, and its enemies merge into one boss.
+- **Rooms vary by data.** Authored terrain tags always apply; one rolled room affix at 40% changes the hazards or the
+  enemies. Rooms and dungeons can carry rule lines for the hero (`heroRules`) or the room's enemies (`enemyRules`)
+  (2026-11-29).
+- **No input inside a dungeon.** After dungeon select the run plays itself; the only choice is leaving at halfway.
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    REG["current region<br/>(Regions.json)"] --> OFFER["one dungeon per linked theme<br/>level in band"]
-    OFFER --> GEN["Dungeon.Generate"]
+    REG["current region"] --> OFFER["one dungeon per linked theme<br/>level in band"]
+    OFFER --> GEN["generate dungeon"]
     GEN --> COUNT["room count<br/>0.5 × level, 2..4"]
-    COUNT --> ROOM["per room: hostile 80%<br/>(last always)"]
-    ROOM --> PICK["RoomGenerator: 10% wander<br/>else theme room"]
-    PICK --> LOAD["RoomLoader.CreateRoom<br/>hazards, tags"]
-    LOAD --> AFX["RoomAffixRuntime<br/>terrain + 40% affix"]
-    AFX --> ENEM["enemies spawn<br/>(Crowded / Lair / Haunted)"]
-    ENEM --> BOSS["last room: merge boss<br/>Demonic, MakeDemon"]
-    BOSS --> MAP["DungeonMapGenerator<br/>grid + path"]
+    COUNT --> ROOM["each room: hostile 80%<br/>(last always)"]
+    ROOM --> PICK["10% other theme's room<br/>else this theme's"]
+    PICK --> LOAD["hazards, tags,<br/>terrain, 40% affix"]
+    LOAD --> ENEM["enemies spawn"]
+    ENEM --> BOSS["last room: merge boss,<br/>Demonic, Demon"]
+    BOSS --> MAP["map grid + path"]
 ```
 
-**Regions** (Regions.json, 20 rows): `id`, `displayName`, `theme` (element), `minLevel` / `maxLevel`, map position, and
-`linkedDungeonThemes` (3). Ids run `forest` (L1-5), `water` (6-10), `lava` (11-15, theme Fire), `air` (16-20), then
-`forest-2` (21-25) ... `air-5` (96-100). Balance work is scoped to L1-20 (bands at L3, L8, L13, L18).
+**Regions** (Regions, 20 rows): `id`, `displayName`, `theme` (element), `description`, `minLevel` / `maxLevel`, `mapX` /
+`mapY`, `linkedDungeonThemes` (3).
 
-**Dungeon offer** (`DungeonManagerWithRegistry.RegenerateDungeons`): for a banded region, one Dungeons.json row per
-linked theme, each at `random(minLevel, maxLevel)` of the band. A `Dungeon` is created with min level = max level =
-that roll. Headless sims instead pin the level (`HeadlessFixedDungeonLevel`) or use hero level ±1 clamped to the band
-(`BeginHeadlessHeroRelativeBandLevels`). A region without a level range falls back to three dungeons at anchor −1, 0, +1.
+| Pass | Forest | Water | Fire | Air |
+|---|---|---|---|---|
+| 1 | `forest` L1-5 Whisperledger Wilds | `water` L6-10 | `lava` L11-15 | `air` L16-20 |
+| 2 | `forest-2` L21-25 | `water-2` L26-30 | `fire-2` L31-35 | `air-2` L36-40 |
+| 3-5 | `forest-3` L41-45 ... `forest-5` L81-85 | ... | ... | `air-5` L96-100 |
 
-**Generation** (`Dungeon.Generate`):
+Linked themes: Forest → Den, Labyrinth, Dense Brush; Water → Mirror Pond, Spring, Water Temple; Fire → Ashen Land,
+Fire Temple, Lava Cave; Air → Desert, Pyramids, Mountains.
 
-1. Room count: `level × dungeonScaling.roomCountPerLevel` (0.5); the fraction is the chance of one more room; never
-   below `roomCountBase` (2), never above `maxRoomCount` (4). L1-4 roll 2 rooms, L5 2 or 3, L6 3, L7 3 or 4, L8+ 4.
-2. Each room is hostile with `dungeonGeneration.hostileRoomChance` (0.8); the last room is always hostile.
-3. `RoomGenerator.GenerateRoom`: with `wander.roomChance` (0.1) a room from any other catalog theme (marked
-   `IsWanderer`); else a random room of the theme (uniform, with replacement). Unknown themes fall back to a generated
-   room name and type.
-4. `RoomLoader.CreateRoom`: the authored hazards replace the theme defaults, the authored tags are set, then
-   `RoomAffixRuntime.Apply` (terrain, then the rolled affix) runs before enemies spawn.
-5. Enemies: `ceil(roomLevel / 2)` capped at `dungeonScaling.enemyCountPerRoom` (2), so 1 at L1-2 and 2 from L3;
-   Crowded adds 1 up to `maxEnemies` (3). Home picks use the room's `enemies` weights.
-6. Final room: merge into one boss (`bossMergesRoom`), move it last, give it `Demonic` and build the Demon.
-7. Map: `DungeonMapGenerator.Generate` lays the rooms on a walkable grid (5×5 to 11×11, serpentine path, start and
-   exit cells, optional dead-end spurs; a single room gets a small plus; the Training Ground is 3×3).
+**Dungeon offer.** For the current region: one Dungeons row per linked theme, each at `random(minLevel, maxLevel)` of
+the band. The dungeon's level range is that single level. The offer is kept per hero and region until a run starts.
+Headless sims instead pin a fixed level or use hero level ±1 clamped to the band. A region without a level range offers
+three dungeons at the difficulty anchor −1, 0 and +1.
 
-**Rooms** (Rooms.json, 116 rows; ENVIRONMENTS sheet): `region`, `biome` (= dungeon theme), `location` (the room
-name), `description`, `actions` (hazards with weights), `enemies` (names with spawn weights), `tags`, optional
-`unstableThresholdMod`. 36 rows are the 12 themes × 3; 80 rows are `Legacy` biomes (Crypt, Steampunk, Void, ...).
+**Generation** (seeded when a seed is given):
 
-**Tags** on a room:
+1. **Room count**: `exact = level × dungeonScaling.roomCountPerLevel (0.5)`; low = floor, the fraction is the chance of
+   one more room; clamped to at least `roomCountBase` (2) and at most `maxRoomCount` (4). L1-4: 2 rooms; L5: 2 or 3;
+   L6: 3; L7: 3 or 4; L8+: 4.
+2. **Hostility**: each room is hostile with `dungeonGeneration.hostileRoomChance` (0.8); the last room is always
+   hostile. Room level = the dungeon level.
+3. **Room pick**: with `wander.roomChance` (0.1) a random room of any other dungeon theme (marked wandering, with its
+   own hazards, tags and enemy list); else a random room of this theme matching the hostility (uniform, with
+   replacement). Themes without catalog rooms get a generated room (theme adjective + one of 20 room types).
+4. **Room build**: the room's authored hazards replace the theme defaults; its tags are set (or the theme's fallback
+   tags); its `unstableThresholdMod` is set; terrain tags apply; one room affix rolls; the room picks a trigger face
+   1-20 ([environment-and-travel.md](environment-and-travel.md#how-it-works)).
+5. **Enemies**: count `ceil(roomLevel / 2)` capped at `dungeonScaling.enemyCountPerRoom` (2): 1 at L1-2, 2 from L3.
+   Crowded adds 1, capped at `maxEnemies` (3). Per enemy: 90% the room's `enemies` list by `weight`, 10% any enemy with
+   actions not on that list, of any element ([enemies.md](enemies.md#how-it-works)).
+6. **Boss**: the last room merges into one boss, moved last, `Demonic`, Demon build.
+7. **Map**: rooms are laid on a square grid of side `clamp(2 × rooms + 1, 5, 11)`, odd (5 for 2 rooms, 7 for 3, 9 for
+   4), along a serpentine path (rows alternate direction). The path's first cell is the start, its last the exit; rooms
+   are spaced evenly between, and up to `min(3, rooms)` dead-end spurs are added. A single room sits mid-path on a 5×5
+   grid; the Training Ground is a 3×3 plus with one dummy.
 
-| Tag kind | Tags | Effect |
+**Rooms** (Rooms, 116 rows): `region`, `biome` (the dungeon theme), `location` (room name), `description`, `actions`
+(hazard name + weight), `enemies` (enemy name + spawn weight), `tags`, optional `unstableThresholdMod`. 36 rows are the
+12 themes × 3; 80 rows have `region` "Legacy" and are not offered by any region.
+
+**Room tags**
+
+| Kind | Tags (rooms carrying them) | Effect |
 |---|---|---|
-| Activity | `dormant` / `cycling` / `active` | hazard frequency and acts per fight ([environment-and-travel.md](environment-and-travel.md#how-it-works)) |
-| Structure | `elegant` / `dilapidated` | hero d20 +/− hero level, capped at `combat.roomStructureRollShiftCap` (2) |
-| Terrain | `scorched`, `flooded`, `overgrown` | every hazard also Burns / Slows / Poisons (poison 0.25% max HP per tick) |
-| Terrain | `exposed` (70 rooms) | everyone in the room crits one face lower (`CritShift` 1: 19-20) |
-| Element | `earth`, `fire`, `water`, `air` | flavor and fallback matching |
+| Activity | `dormant` (16), `cycling` (71), `active` (15) | hazard frequency and acts per fight |
+| Structure | `elegant` (44), `dilapidated` (13) | hero d20 + / − hero level, capped at `combat.roomStructureRollShiftCap` (2); both cancel |
+| Terrain | `scorched` (13), `flooded` (11), `overgrown` (17) | every hazard also gets burn / slow / poison (poison 0.25% max HP) |
+| Terrain | `exposed` (70) | everyone in the room crits one face lower (19-20) |
+| Element | `earth`, `fire`, `water`, `air` | flavor |
+| Unstable | `unstableThresholdMod` n | hit, combo, crit and crit-miss thresholds shift by n for every fighter |
 
-**Rolled room affixes** (RoomAffixes.json `affixes`, one per room at `rollChance` 0.4, weight 1 each):
+**Rolled room affixes** (RoomAffixes `affixes`; one per room with `rollChance` 0.4; weight 1 each):
 
-| Affix | Effect |
+| Affix | Fields | Effect |
+|---|---|---|
+| Volatile | `hazardDamage` 1.5, `activityStep` +1 | hazard damage multiplier ×1.5, activity one step up |
+| Smothered | `hazardDamage` 0.5, `activityStep` −1 | ×0.5, one step down |
+| Infused | `hazardStatus` element | hazards gain the region's element status (`elementStatus`: Forest poison, Water slow, Fire burn, Air weaken) |
+| Restless | `extraHazardActs` 1 | +1 hazard act per fight |
+| Sheltered | `hazardTargets` enemies | hazards strike only enemies |
+| Treacherous | `hazardTargets` hero | hazards strike only the hero |
+| Crowded | `extraEnemies` 1 | +1 enemy (cap 3) |
+| Lair | `forceDungeonAffix` | every enemy carries its home dungeon affix |
+| Haunted | `prefixChanceMultiplier` 2 | prefix chance ×2 |
+| Garrisoned | `enemyStartStatus` fortify, `enemyStartStacks` 1 | enemies start with 1 fortify |
+
+Status gains and damage multipliers on hazards take effect as the hazard system applies them
+([environment-and-travel.md](environment-and-travel.md#how-it-works)).
+
+**Rooms and dungeons in the rule language** (per hero, while in a dungeon; outside, every key reads 0):
+
+| Kind | Words |
 |---|---|
-| Volatile | hazards ×1.5 damage, one activity step up |
-| Smothered | hazards ×0.5 damage, one activity step down |
-| Infused | hazards add the region's element status (`elementStatus`: Forest poison, Water slow, Fire burn, Air weaken) |
-| Restless | hazards act one extra time per fight |
-| Sheltered | hazards strike only enemies |
-| Treacherous | hazards strike only the hero |
-| Crowded | +1 enemy (cap 3) |
-| Lair | every enemy carries its dungeon affix |
-| Haunted | prefix chance ×2 |
-| Garrisoned | enemies start with 1 Fortify (a room-owned `ONFIGHTSTART -> ADD fortify 1`) |
+| Keys | `DEPTH` (room number), `ROOMS`, `ROOMSLEFT`, `CLEARED` (rooms cleared), `DLEVEL` (dungeon level) |
+| Conditions | `ROOM x` (room affix, theme, room type or tag), `DUNGEON x` (theme or name), `REGION x` |
+| Events | ONDUNGEONSTART, ONROOMENTER, ONROOMSCLEARED, ONDUNGEONCLEAR |
+| Verbs | `NEXTROOM AFFIX name` (next room takes that affix; its enemies are already rolled), `NEXTROOM ENEMIES -n` (next room loses up to n, at least 1 stays), `SKIPROOM n` (next n rooms passed: no fight, no loot) |
+| Owners | room affix `heroRules` (hero, owner Room), dungeon identity `heroRules` (hero, owner Dungeon), room affix `enemyRules` (every enemy in the room) |
 
-The hazard levers (terrain statuses, Volatile, Smothered, Infused) set fields on the hazard actions; how much of that
-reaches the fight depends on the hazard executor, which today ignores most of it
-([environment-and-travel.md](environment-and-travel.md#loose-ends)).
+The base data carries no room or dungeon lines. The groundup-2026-11-29 card set adds:
 
-**Rooms and dungeons in the rule language** (`DungeonContext`, per hero): keys `DEPTH` (room number), `ROOMS`,
-`ROOMSLEFT`, `CLEARED`, `DLEVEL` (dungeon level); conditions `ROOM x` (affix, theme, room type or tag), `DUNGEON x`,
-`REGION x`; events ONDUNGEONSTART, ONROOMENTER, ONROOMSCLEARED, ONDUNGEONCLEAR; verbs `NEXTROOM AFFIX name`,
-`NEXTROOM ENEMIES -n`, `SKIPROOM n`. A room affix's `heroRules` and the dungeon identity's `heroRules` sit in the hero's
-rule book while the hero is there (owner kinds Room and Dungeon, after skills); a room affix's `enemyRules` go into
-every enemy in the room. Base data carries none; the ground-up card set adds Hallowed / Bloodsoaked / Haunted room
-lines and per-dungeon lines (`WHILE -> STRIPSLOT 1`, `WHILE -> DAMAGE 3% PER CLEARED`, `WHILE -> FIND 10`).
+| Where | Line | Does |
+|---|---|---|
+| Hallowed (room, hero) | `ONFIGHTSTART -> ADD ward 1` | each fight here starts warded |
+| Bloodsoaked (room, hero) | `ONKILL -> HEAL 5` | kills here heal |
+| Haunted (room, its enemies) | `ONTURN EVERY 3 -> APPLY rattle 1` | every third turn the enemies rattle you |
+| Labyrinth, Pyramids, Water Temple, Fire Temple | `WHILE -> STRIPSLOT 1` | one more strip slot in this dungeon |
+| Den, Lava Cave, Mountains, Mirror Pond | `WHILE -> DAMAGE 3% PER CLEARED` | damage per room cleared |
+| Desert, Spring, Dense Brush, Ashen Land | `WHILE -> FIND 10` | magic find |
 
-## Architecture
+## System flow
 
-| File / class | Role |
-|---|---|
-| `Code/World/Dungeon.cs` | `Dungeon`: name, level, theme, rooms; `Generate` (room count, hostility, boss merge, Demon, map) |
-| `Code/World/DungeonData.cs` | Dungeons.json row |
-| `Code/World/DungeonManagerWithRegistry.cs` | Loads Dungeons.json; builds the region's dungeon offer |
-| `Code/World/Travel/TravelModels.cs` (`TravelRegion`, `TravelRegionCatalog`) | Regions.json rows and lookup |
-| `Code/Data/RoomGenerator.cs` | Room pick per theme, room wander |
-| `Code/Data/RoomLoader.cs` (`RoomData`, `RoomEnemyData`) | Rooms.json; `CreateRoom` (hazards, tags, unstable mod, room affix) |
-| `Code/World/DungeonEnvironment.cs` (`Environment : Actor`) | A room: tags, hazards (`ActionPool`), enemies, `RoomAffix`, `HazardTargets`, `CritShift`, `TriggerRoll` |
-| `Code/World/RoomAffixRuntime.cs` | Terrain tags, rolled affix, hazard targets, enemy count |
-| `Code/Data/AffixDataLoader.cs` | RoomAffixes.json and EnemyAffixes.json, card-set joins |
-| `Code/Combat/Rules/DungeonContext.cs` | Per-hero dungeon / room state for rule keys, conditions and room verbs |
-| `Code/Combat/EnvironmentRollModifier.cs` | `elegant` / `dilapidated` shift, `unstableThresholdMod` |
-| `Code/World/DungeonMap/*` | Grid, path, traversal state, Smart / Random strategy |
-| `Code/Config/DungeonConfig.cs` | `DungeonScalingConfig`, `DungeonGenerationConfig` |
+**Owns.** The region catalog and the current dungeon offer (per hero and region, until a run starts or travel); the
+generated dungeon: its level, theme, rooms, map grid, path and traversal position (one run); each room's tags, hazards,
+rolled affix, hazard targets, extra acts, crit shift, trigger face and enemies (one run); the dungeon rule context:
+room number, total rooms, rooms cleared, pending skips (one run, per hero). Nothing here is saved; the hero's current
+region id is saved with the hero.
 
-`DungeonOrchestrator` calls `DungeonContext.Begin`, `EnterRoom`, `RoomCleared`, `TakeSkips` and `Clear` / `End` as the
-run proceeds ([../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md#architecture)).
+**Reads.** The hero's level and current region; Regions, Dungeons, Rooms, RoomAffixes and EnemyAffixes data;
+`dungeonScaling`, `dungeonGeneration` and `combat.roomStructureRollShiftCap`; enemies from the enemy system; an active
+card set's room and dungeon lines.
 
-**Extension points**
+**Produces.** The dungeon offer for dungeon select; a dungeon (rooms, enemies, map) for the run; room state for the
+hazard and roll systems; keys, conditions and owners for the rule engine; the dungeon level for loot.
 
-- New room: a Rooms.json row with `biome` = the theme, hazards that exist in EnvironmentalActions.json, `enemies` with
-  weights, and tags (activity + structure + terrain).
-- New dungeon theme: a Dungeons.json row with `region`, a dungeon identity in EnemyAffixes.json, 3 rooms, enemies with
-  matching `region` / `biome`, and the theme in a region's `linkedDungeonThemes`.
-- New room affix: a RoomAffixes.json row using the hazard / enemy fields, or `heroRules` / `enemyRules` lines.
+**Events.** Raises ONDUNGEONSTART when the run begins (before the first room), ONROOMENTER per room, ONROOMSCLEARED,
+and ONDUNGEONCLEAR on a clear (before rewards). Hears NEXTROOM and SKIPROOM from rules.
+
+**Order.** Offer → pick → generate (count → per room: hostility, pick, build, terrain, affix, enemies → boss → map) →
+run begins (context set, ONDUNGEONSTART) → per room: enter, fight, cleared, pending skips taken → clear
+(ONDUNGEONCLEAR) or leave → context ends.
+
+```mermaid
+flowchart LR
+    DATA[("Regions, Dungeons, Rooms,<br/>RoomAffixes, EnemyAffixes")] --> WORLD["Dungeon generator"]
+    HERO["Hero: level, region"] --> WORLD
+    PATCH[("dungeonScaling,<br/>dungeonGeneration")] --> WORLD
+    WORLD -->|"room, theme, level"| ENEMY["Enemy system"]
+    ENEMY -->|"enemies"| WORLD
+    WORLD -->|"offer"| SELECT["Dungeon select"]
+    WORLD -->|"rooms, map"| RUN["Dungeon run"]
+    RUN -->|"room entered, cleared"| CTX["Dungeon rule context"]
+    CTX -->|"keys, owners, events"| RULES["Rule engine"]
+    RULES -->|"NEXTROOM, SKIPROOM"| CTX
+    WORLD -->|"tags, affix, hazards"| ENV["Hazards and rolls"]
+```
 
 ## Data and knobs
 
-| Data / key | Default (bal-v91) | Effect |
+| Data / knob | Value (bal-v91) | Effect |
 |---|---|---|
-| Regions.json | 20 rows | bands, themes, linked dungeons, map positions |
-| Dungeons.json | 15 rows (12 regional + 3 legacy) | name, theme, `region`, `possibleEnemies` |
-| Rooms.json | 116 rows (36 regional) | hazards, enemies, tags |
-| RoomAffixes.json `rollChance` / `maxEnemies` | 0.4 / 3 | room affix roll, Crowded cap |
+| Regions | 20 rows | bands, element, linked themes, map position |
+| Dungeons | 15 rows: 12 regional (`name`, `theme`, `region`, `minLevel` 1, `maxLevel` 100, `possibleEnemies`), 3 Legacy | dungeon rows |
+| Rooms | 116 rows (36 regional) | hazards, enemies, tags |
+| RoomAffixes | `rollChance` 0.4, `maxEnemies` 3, `elementStatus`, `terrain` (`tag`, `hazardStatus`, `critShift`), `affixes` (`name`, `weight`, `hazardDamage`, `activityStep`, `hazardStatus`, `hazardTargets`, `extraHazardActs`, `extraEnemies`, `forceDungeonAffix`, `prefixChanceMultiplier`, `enemyStartStatus`, `enemyStartStacks`, `heroRules`, `enemyRules`) | terrain and room affixes |
+| EnemyAffixes `wander.roomChance` | 0.1 | wandering rooms |
 | `dungeonScaling.roomCountBase` / `roomCountPerLevel` / `maxRoomCount` | 2 / 0.5 / 4 | rooms per dungeon |
-| `dungeonScaling.enemyCountPerRoom` | 2 | enemies per room cap |
-| `dungeonScaling.bossMergesRoom` | true | final-room boss merge |
-| `dungeonGeneration.hostileRoomChance` | 0.8 | hostile rooms (last is always hostile) |
-| `combat.roomStructureRollShiftCap` | 2 | elegant / dilapidated shift cap |
-| `CardSets/groundup-2026-11-29/RoomAffixes.json`, `EnemyAffixes.json` | room and dungeon lines | rule lines joined onto base rows |
+| `dungeonScaling.enemyCountPerRoom` | 2 | enemies per room |
+| `dungeonScaling.bossMergesRoom` | true | final-room boss |
+| `dungeonScaling.postFightHealPercent` | 0 | no heal between fights |
+| `dungeonGeneration.hostileRoomChance` | 0.8 | hostile rooms |
+| `combat.roomStructureRollShiftCap` | 2 | elegant / dilapidated cap |
 
 ## Connections
 
 - Reads: [enemies.md](enemies.md), [enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md),
-  [environment-and-travel.md](environment-and-travel.md) (hazards, region travel).
-- Read by: [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md) (the run),
-  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md) (room / dungeon owners),
-  [../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md) (crit shift, structure shift),
+  [environment-and-travel.md](environment-and-travel.md), [../04-cards/card-sets.md](../04-cards/card-sets.md).
+- Read by: [../01-game-flow/dungeon-run.md](../01-game-flow/dungeon-run.md),
+  [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md),
+  [../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md),
+  [../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md) (crit shift, structure shift, unstable mod),
   [../06-items/item-generation.md](../06-items/item-generation.md) (dungeon level → loot level),
-  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md) (DUNGEONSIM pins dungeon levels).
-
-## Loose ends
-
-- `dungeonScaling.bossRoomChance`, `trapRoomChance` and `treasureRoomChance` are read only by the variable editor;
-  no generation code uses them. `dungeonGeneration` fields other than `hostileRoomChance` look unused too.
-- The three legacy Dungeons.json rows (Ancient Forest, Lava Caves, Haunted Crypt) and the 80 `Legacy` rooms are not
-  reachable from a banded region; they remain for fallbacks and tools.
-- `EnvironmentRollModifier.GetStructureShift` names its variable `dungeonLevel` but reads the hero's level.
-- `DLEVEL` reads `Dungeon.MinLevel`; it equals the dungeon level only because dungeons are built with min = max.
-- The design doc says the home room pick is "uniform, with replacement"; that is still true for rooms, while home
-  enemies use the room's `weight` values.
+  [../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md) (pinned dungeon levels).

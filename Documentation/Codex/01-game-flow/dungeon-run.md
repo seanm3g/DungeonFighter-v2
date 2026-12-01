@@ -5,27 +5,26 @@
 The core loop: pick a dungeon at the hub, walk its rooms one by one, fight what is in them, and either clear it (XP,
 one rolled item, full heal) or leave early (full heal, nothing else). HP carries from room to room, so a run is a
 resource race decided by the build the hero walked in with. This page follows a run from the new-game screen to the
-completion or death screen; what a dungeon is made of (regions, rooms, enemies) is the world section's.
+completion or death screen; what a dungeon is made of (regions, rooms, enemies) belongs to the world section.
 
-**Zoom out:** [Game flow](README.md) · **Zoom in:** [RULE_WIRING.md](../../RULE_WIRING.md) (run events, `DungeonContext`),
-[CORE_DESIGN_PASS_2026-11-17.md](../../CORE_DESIGN_PASS_2026-11-17.md) (first 60 seconds, dungeon complete) ·
-**Related:** [state-machine.md](state-machine.md), [progression-and-saves.md](progression-and-saves.md),
-[../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md),
+**Zoom out:** [Game flow](README.md) · **Related:** [state-machine.md](state-machine.md),
+[progression-and-saves.md](progression-and-saves.md), [../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md),
 [../07-world/environment-and-travel.md](../07-world/environment-and-travel.md),
-[../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md), [../06-items/item-generation.md](../06-items/item-generation.md)
+[../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md), [../06-items/item-generation.md](../06-items/item-generation.md),
+[../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)
 
 ## Design intent
 
-- **The build is the game.** After dungeon select nothing the player does changes a fight (2026-11-29): no targeting,
-  no strip reorder (the strip is locked in `Combat`), no stances. Fights play out from cards, items and skills.
-- **One decision inside: continue or leave.** Between rooms the hero sees a scouting report and picks CONTINUE or LEAVE.
-  Leaving is safe (full heal) but forfeits the clear's rewards.
+- **The build is the game.** After the dungeon pick nothing the player does changes a fight (2026-11-29): no
+  targeting, no strip reorder, no stances. Fights play out from cards, items and skills.
+- **One decision inside: continue or leave.** After every room except the last the hero sees a scouting report and
+  picks CONTINUE or LEAVE. Leaving is safe (full heal) but forfeits the clear's rewards.
 - **No post-fight heal** (2026-10-12). HP is spent across the whole dungeon; full heal only on a level-up, a clear or
-  leaving (`dungeonScaling.postFightHealPercent` 0).
-- **Rewards come at the end.** A clear pays completion XP and one rolled item, revealed in steps (D4.5). Kills and
-  room entries pay XP as they happen, so a hero can level up (and heal) mid-run.
-- **First fight within a minute** (Rebuild 1.8, D1.1). A new hero goes from the weapon pick straight into the first
-  room of the lowest-level dungeon on offer; the Training Ground tutorial is an opt-in before the weapon pick.
+  leaving.
+- **Rewards at the end, XP on the way.** A clear pays completion XP and one rolled item, revealed in steps. Rooms and
+  kills pay XP as they happen, so a hero can level up (and heal) mid-run.
+- **First fight within a minute** (2026-11-18). A new hero goes from the weapon pick straight into the first room of the
+  lowest-level dungeon on offer; the Training Ground tutorial is an opt-in before the weapon pick.
 - **Death ends the hero.** The save becomes a tombstone the moment the fight is lost.
 
 ## How it works
@@ -34,172 +33,184 @@ completion or death screen; what a dungeon is made of (regions, rooms, enemies) 
 flowchart TD
     NG["New game"] --> TG{"Training Ground offer"}
     TG -->|"1 enter"| TGR["Training Ground run<br/>(no exploration, no rewards)"]
-    TG -->|"2 skip"| WP["WeaponSelection"]
+    TG -->|"2 skip"| WP["Weapon pick"]
     TGR --> WP
-    WP -->|"StartFirstDungeonAsync"| GEN
-    HUB["GameLoop hub"] --> DS["DungeonSelection<br/>3 dungeons in region band"]
-    DS -->|"walk to site"| GEN["Dungeon.Generate"]
-    GEN --> BEGIN["DungeonContext.Begin<br/>ONDUNGEONSTART"]
-    BEGIN --> ROOM["next room"]
-    ROOM --> ENTER["room-entry XP, clear encounter effects<br/>reset combo, ONROOMENTER"]
+    WP --> GEN
+    HUB["Hub"] --> DS["Dungeon pick<br/>3 dungeons in region band"]
+    DS -->|"walk to site"| GEN["generate dungeon"]
+    GEN --> BEGIN["run start<br/>ONDUNGEONSTART"]
+    BEGIN --> ROOM["next room on the map path"]
+    ROOM --> ENTER["room-entry XP, reset encounter state<br/>ONROOMENTER"]
     ENTER --> EXP["exploration d20"]
-    EXP --> FIGHT["fight each living enemy<br/>CombatManager.RunCombat"]
-    FIGHT -->|"lost"| DEATH["Death: tombstone save"]
-    FIGHT -->|"won: kill XP"| SEARCH["search d20 (not last room)"]
+    EXP --> FIGHT["fight each living enemy"]
+    FIGHT -->|"lost"| DEATH["Death"]
+    FIGHT -->|"won: kill XP"| SEARCH["search d20<br/>(not last room)"]
     SEARCH --> MORE{"more rooms?"}
     MORE -->|"yes"| PROMPT["scouting report<br/>CONTINUE / LEAVE"]
     PROMPT -->|"continue"| ROOM
     PROMPT -->|"leave"| LEAVE["full heal, no rewards"] --> HUB
     MORE -->|"no"| CLEAR["ONDUNGEONCLEAR<br/>completion XP, item, full heal"]
-    CLEAR --> DC["DungeonCompletion<br/>loot reveal"] --> HUB
+    CLEAR --> DC["Completion<br/>loot reveal"] --> HUB
 ```
 
-**1. New game.** `MainMenuHandler.StartNewGame` resets state, creates `new Character(null, 1)` (random name), registers
-it, applies `GameSettings.PlayerHealthMultiplier`, and opens the Training Ground offer (1 enter, 2 skip, 3 toggle
-"don't show again", `GameSettings.ShowTrainingGroundOffer`). The path intro is skipped (`FirstSixtySeconds.ShowPathIntro`
-false). The weapon pick shows one card per starter weapon (`Weapons.json` rows tagged `starter`, rerolled each new
-game); `GameInitializationManager.InitializeNewCharacter` equips it, adds its starting cards, the starter armor
-(`Armor.json` rows tagged `starter`, stamped Leather) and the default combo. With `FirstSixtySeconds.StraightIntoFirstDungeon`
-(true) the handler then calls `DungeonSelectionHandler.StartFirstDungeonAsync`: the lowest-level dungeon on offer starts
-at once. `RandomStartingArmor` (false) would add a rolled armor piece instead.
+**1. New game.** A new level-1 hero with a random name is created and added to the roster; the player's
+`PlayerHealthMultiplier` setting scales its HP. The Training Ground offer appears unless `ShowTrainingGroundOffer` is
+off. The tutorial dungeon has no exploration roll, a scripted fight against a training dummy with slower combat text,
+and no rewards; clearing it goes to the weapon pick, leaving it returns to the offer.
 
-**2. Hub and dungeon select.** In the window the `GameLoop` state shows the inventory screen; its buttons open dungeon
-select, skill tree, region travel, trade-up and the main menu. Dungeon select calls
-`DungeonManagerWithRegistry.RegenerateDungeons`: one dungeon per theme linked to the hero's region, each at a random
-level in the region's 5-level band, kept until a run starts or the hero travels
-([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)). Two utility rows follow: **Custom
-difficulty** (type a level 1–100; stored as `DungeonDifficultyAnchorLevel`) and **Reset to default level**. Picking a
-dungeon plays a short walk on the region map (window only), invalidates the offer, calls `Dungeon.Generate` (rooms,
-enemies, map) and starts the run.
+The weapon pick shows one card per starter weapon (Weapons rows tagged `starter`, values re-rolled for every new game).
+Picking one:
 
-**3. Run start** (`DungeonRunnerManager.RunDungeon` → `DungeonOrchestrator.RunDungeon`): store the dungeon on the hero's
-`CharacterContext`, transition to `Dungeon`, clear run-scoped effects (`ClearDungeonRunTempEffects`: dungeon cadence
-buffs, dungeon rule state, search buffs, material keyword bank), reload `Actions.json` and rebuild the hero's cards,
-snapshot the bag, `SessionStats.BeginDungeonRun`, and `DungeonContext.Begin` (DEPTH / CLEARED keys, the dungeon's
-`heroRules`, ONDUNGEONSTART).
+1. equips the weapon with its starting cards (Actions rows tagged `startingWeapon` for that weapon: one card becomes the
+   weapon's action, several become its bonus actions), with any attribute requirement cleared;
+2. applies `earlyGame.startingClassPointsBonus` for that class (0 for all four today);
+3. equips the starter armor (Armor rows tagged `starter`, first per slot: helmet, armor, boots, stamped Leather);
+4. adds default cards and builds the strip after all gear is on;
+5. generates the dungeon offer and starts the lowest-level dungeon on it at once.
 
-**4. Each room** (`RoomProcessor.ProcessRoom`), walked in map order (`DungeonTraversalNavigator.WalkToNextContentAsync`):
+No extra armor piece is rolled; the first items arrive with the first clear.
+
+**2. Hub and dungeon pick.** Between runs the windowed game shows the inventory as the hub. The dungeon pick shows one
+dungeon per theme linked to the hero's region, each at a random level in the region's 5-level band, held until a run
+starts or the hero travels ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)). Two
+utility rows follow: **Custom difficulty** (type a level 1–100; the run uses a theme picked at random from the region's
+dungeons, at that level, and the hero remembers the level as its difficulty anchor) and **Reset to default level**. Picking a dungeon plays a
+short walk on the region map (a d6 per distance step sets hours on the road; any key skips; windowed play only), clears
+the offer, generates the dungeon (rooms, enemies, map path) and starts the run.
+
+**3. Run start.** The dungeon becomes the hero's current dungeon; the state goes to Dungeon. Run-scoped effects are
+cleared (dungeon-long timed bonuses, dungeon rule state and counters, search buffs, banked material keywords). Cards
+are reloaded from the current card data and the strip rebuilt. The bag is snapshotted (to list what the run found), a
+dungeon run is counted in the hero's session statistics, and the run context starts: rule keys `DEPTH`, `ROOMS`,
+`ROOMSLEFT`, `CLEARED`, `DLEVEL` and conditions `ROOM x`, `DUNGEON x`, `REGION x` now read this dungeon; the dungeon
+identity's `heroRules` join the hero's rule book; ONDUNGEONSTART fires.
+
+**4. Each room**, in map-path order:
 
 | Step | What happens | Numbers |
 |---|---|---|
-| Approach | `TraversalStrategyResolver`: d20 + INT ≥ 15 → Smart, else Random | `SmartThreshold` 15 |
-| Enter | `DungeonContext.EnterRoom`; room-entry XP; clear encounter effects; reset health thresholds, room armor, combo strip to the opener; ONROOMENTER | XP = 0.5 × base XP of the dungeon level |
-| Explore | `ExplorationManager.ExploreRoom` d20 by strategy: nothing / discover / hazard / spot early | Smart 1-2 / 3-8 / 9-10 / 11-20; Random 1-8 / 9-12 / 13-18 / 19-20 |
-| Hazard | second d20: ≤ 10 a trap deals 1-5 damage; > 10 seals the path and the room's fight is skipped | — |
-| Initiative | spot early → hero first; Random + nothing found + enemies → ambush (enemy first); a scouting Critical / Critical miss overrides | — |
-| Fight | each living enemy in turn: `EnemyEncounterHandler.ProcessEnemyEncounter` → `CombatManager.RunCombat` | — |
-| Search | not on the last room: d20 ≥ 19 finds food or a potion (`RoomSearchConsumableGenerator`), used at once, plus item XP | 10% |
-| Leave room | clear encounter effects, refresh room armor, ONROOMSCLEARED triggers; `DungeonContext.RoomCleared`; SKIPROOM n skips up to n rooms (never the last) | — |
+| Approach | d20 + INT ≥ 15 → Smart approach, else Random | threshold 15 |
+| Enter | room number and count set for rules; room-entry XP; encounter effects cleared (statuses, temporary attributes, fight-long bonuses); health thresholds reset; room armor refreshed; strip back to the first card; ONROOMENTER | XP = 0.5 × base XP of the dungeon level |
+| Explore | d20 by approach: nothing / discover / hazard / spot early | Smart 1-2 / 3-8 / 9-10 / 11-20; Random 1-8 / 9-12 / 13-18 / 19-20 |
+| Hazard | second d20: 1-10 a trap deals 1-5 damage, then the fight; 11-20 the path is sealed and the room's fight is skipped (any room, the last included) | sealed ≈ 15% of rooms on Random, 5% on Smart |
+| Initiative | spot early → the hero strikes first; Random approach + nothing found + enemies present → ambush, enemy strikes first; a scouting critical / critical miss (step 6) overrides both | — |
+| Fight | each living enemy in turn, one fight each; the first-strike flags apply to the first fight only | — |
+| Search | not on the last room: d20 19-20 finds food or a potion, used at once (not bagged), plus item XP | 10% |
+| Leave room | encounter effects cleared, room armor refreshed, ONROOMSCLEARED rules resolve, `CLEARED` +1; a SKIPROOM n rule skips up to n rooms, never the last | — |
 
-**5. A fight** (`EnemyEncounterHandler`): state goes `Dungeon` → `Combat`; the fight runs on a worker thread
-([../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md)). On a win: `RecordEnemyDefeat`, kill XP
-(`Enemy.XPReward`), room-clear audio, "has been defeated!", remaining HP. If the hero killed the enemy in one blow the
-dungeon's level goes up by 1 (`Dungeon.ScaleLevelUp`, cap 100). `postFightHealPercent` would heal here; it is 0.
+Rooms with no enemies print a safe line and go straight to the search. A cleared room with no search find prints a
+room-cleared line.
 
-**6. Continue / leave.** After every room but the last, `RoomScouting.Roll` makes a hidden d20 on the next room
-(TEC milestones widen the good bands) and `DungeonExitChoiceHandler.ShowExitChoiceMenu` shows the report and the two
-buttons (keys 1 / 2):
+**5. A fight.** The state goes Dungeon → Combat for the fight and back after it
+([../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md)). On a win: the kill is counted, kill XP is paid
+(the enemy's XP reward), "{Enemy} has been defeated!" and the remaining HP are shown. If the hero killed the enemy in a
+single blow, the dungeon's level rises by 1 (cap 100); enemies are already spawned, so this raises the XP and loot
+level of the rest of the run, not the enemies. `postFightHealPercent` (0) would heal here.
 
-| Scouting band (d20) | Report | Effect in that room |
+**6. Continue / leave.** After every room except the last, a hidden d20 scouts the next room. The roll is never shown;
+TEC milestones lower the band ceilings the same way they widen attack bands:
+
+| Scouting d20 (no TEC steps) | Report | Effect in that room |
 |---|---|---|
-| 1 critical miss | a false report | enemies strike first |
-| 2-5 miss | nothing | — |
-| 6-13 hit | enemy count | — |
-| 14-19 combo | room, count, names, levels | — |
-| 20 critical | full report | hero strikes first with advantage |
+| 1 | a convincing false report | enemies strike first |
+| 2-5 | nothing | — |
+| 6-13 | enemy count | — |
+| 14-19 | room, enemy count, names, levels | — |
+| 20 | full report | hero strikes first, with advantage on its first roll of each fight |
 
-Leave: `DungeonRunRecovery.RestoreAfterLeavingDungeon` (clear temp effects, room armor, search buffs, heal to effective
-max), "You leave the dungeon safely, but receive no rewards.", `DungeonContext.End`, back to `GameLoop` (or to the
-Training Ground offer when leaving the tutorial). MCP agents answer through `HeadlessExitPolicy` (default: stay); Stable
-fighters through a scoped decider.
+The prompt shows "THE WAY AHEAD" and the report, then CONTINUE (1) or LEAVE (2). Leaving: clear temporary effects,
+refresh room armor, clear search buffs, heal to full effective max HP, "You leave the dungeon safely, but receive no
+rewards.", the run context ends, back to the hub. Agents get "stay" unless an exit policy is set (sims retreat below a
+set HP share); Stable heroes wait for the player's call on the Stable screen.
 
-**7. Clear.** `DungeonContext.Clear` (ONDUNGEONCLEAR), then `DungeonRewardManager.CompleteDungeon` →
-`RewardManager.AwardLootAndXPWithReturnsAsync`: count the clear, completion XP (10 × base XP of the dungeon level; a
-level-1 hero's first clear gets at least enough to reach level 2, +5), one item from `LootGenerator.GenerateLoot(hero
-level, dungeon level, hero)` ([../06-items/item-generation.md](../06-items/item-generation.md)), a charm roll
-(`TryRollCharmLoot`), then a full heal. The orchestrator heals once more after cleanup and moves to
-`DungeonCompletion`. In the window the summary is followed by the staged loot reveal (`LootRevealSession`); Continue
-opens the inventory hub. MCP keeps a numbered menu (dungeon select, inventory, skill tree, travel, save and exit).
+**7. Clear.** ONDUNGEONCLEAR fires, then the rewards, in order:
 
-**8. Death.** A lost fight records a `FighterHistory` entry, writes the save as a tombstone
-(`SaveCharacterAsync(markDead: true)`), and moves to `Death`
-([progression-and-saves.md](progression-and-saves.md#how-it-works)). The run returns false up the chain and
-`DungeonContext.End` closes it.
+1. count the clear in session statistics;
+2. completion XP = 10 × base XP of the dungeon level; on the hero's first clear at level 1, at least the L1→2 bar + 5;
+3. one item rolled at (hero level, dungeon level, hero) ([../06-items/item-generation.md](../06-items/item-generation.md));
+   if the roll fails, a random tier-1 Common weapon;
+4. a charm roll; a charm that drops goes to the bag;
+5. full heal (after XP, so new max HP is filled).
 
-**Healing rules, in one table.**
+The run context ends, temporary effects are cleared and the hero is healed to full again, and the state goes to
+Dungeon completion. The windowed game shows the summary, then reveals the item in steps (a key press finishes a step
+still animating); Continue puts it in the bag and opens the hub. Agents get a numbered menu: dungeon pick, inventory,
+skill tree, region travel, save and exit.
+
+**8. Death.** A lost fight records the fighter in the history, saves the hero as a tombstone, sets the state to Death,
+and the run context ends ([progression-and-saves.md](progression-and-saves.md#how-it-works)).
+
+**Healing, in one table.**
 
 | When | Heal |
 |---|---|
-| After a fight | none (`postFightHealPercent` 0) |
-| Level-up (any time, mid-run included) | to full effective max HP (`LevelUpManager`) |
-| Dungeon clear | to full (`RewardManager.HealPlayer`, then `DungeonRunRecovery`) |
-| Leave early | to full (`DungeonRunRecovery`) |
-| Search find, rules (HEAL, lifesteal) | their amount |
+| After a won fight | none (`postFightHealPercent` 0) |
+| Level-up, any time (mid-run included) | to full effective max HP |
+| Dungeon clear | to full |
+| Leave early | to full |
+| Search find, HEAL rules, lifesteal | their amount |
 
-## Architecture
+## System flow
 
-| File / class | Role |
+| Owns | Lifetime |
 |---|---|
-| `Code/Game/MainMenuHandler.cs` | new game, load, fighter roster |
-| `Code/Game/TrainingGroundOfferHandler.cs`, `PreWeaponPathIntroHandler.cs`, `PreWeaponTrainingFlow.cs` | the opt-in tutorial dungeon |
-| `Code/Game/WeaponSelectionHandler.cs`, `GameInitializationManager.cs`, `GameInitializer.cs`, `Code/Config/FirstSixtySeconds.cs` | weapon pick, starter gear, straight-in switch |
-| `Code/Game/DungeonSelectionHandler.cs` | dungeon offer, custom level, site walk, `StartFirstDungeonAsync` |
-| `Code/Game/DungeonRunnerManager.cs` | facade: builds orchestrator, room processor, encounter handler, reward manager; raises completed / death / exited events |
-| `Code/Game/Dungeon/DungeonOrchestrator.cs` | the room loop, exit prompt, clear |
-| `Code/Game/Dungeon/RoomProcessor.cs` | one room: entry, exploration, fights, search |
-| `Code/Game/Dungeon/EnemyEncounterHandler.cs` | one fight: Combat state, `RunCombat`, death, kill XP, one-shot scaling |
-| `Code/Game/Dungeon/RoomScouting.cs` | hidden d20 scouting |
-| `Code/Game/DungeonExitChoiceHandler.cs` | CONTINUE / LEAVE prompt; headless and scoped deciders |
-| `Code/Game/Dungeon/DungeonRewardManager.cs`, `Code/World/RewardManager.cs` | completion XP, loot, heal |
-| `Code/Game/Dungeon/DungeonRunRecovery.cs` | shared leave / clear cleanup and heal |
-| `Code/Game/DungeonCompletionHandler.cs`, `Code/Game/LootReveal/` | completion screen and staged reveal |
-| `Code/World/ExplorationManager.cs` | exploration and search rolls |
-| `Code/Combat/Rules/DungeonContext.cs` | run and room state for rules |
+| Current dungeon, room list, map path, next room index | per dungeon (on the hero's run context) |
+| Rule run context: room number, rooms, rooms cleared, pending room skips, next-room changes | per dungeon |
+| Approach (Smart / Random) | per room |
+| Exploration result, first-strike flags | per room |
+| Scouting result for the next room | from the prompt to that room |
+| Bag snapshot at run start | per dungeon |
+| Encounter effects on the hero | per fight / room (cleared on entry and exit) |
+| Run-scoped effects (dungeon-long bonuses, search buffs, keyword bank) | per dungeon |
+| HP | carried across the run |
 
-**Extension points.**
+**Reads:** the dungeon offer and generated dungeon from the world ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md));
+the hero's INT and TEC; the hero's build for combat; the card catalog (reloaded at run start); the exit decision
+(player, agent policy or Stable).
 
-- A new run-level event for rules: raise it through `HeroEventHub.Raise` at the step above and register it in the
-  trigger vocabulary ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
-- A new in-room step: add it to `RoomProcessor.ProcessRoom`; keep it free of player input (sims and MCP run the same path).
-- A new end-of-run reward: `RewardManager.AwardLootAndXPWithReturnsAsync`, before the heal so new max HP is filled.
+**Produces:** XP grants (room, kill, search find, clear), the reward item and charm, heals, the hero's session
+statistics, state changes (Dungeon, Combat, Dungeon completion, Death, hub), a tombstone save on death.
+
+**Events raised for rules:** ONDUNGEONSTART (run start, before the first room), ONROOMENTER (each room, before its
+fight), ONROOMSCLEARED (each room left), ONDUNGEONCLEAR (clear, before rewards), ONLEVELUP (from XP, any time), ONDEATH
+(inside the lost fight). Combat raises its own events in between ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
+
+```mermaid
+flowchart LR
+    WORLD["World<br/>dungeon, rooms, enemies"] --> RUN["Dungeon run"]
+    HERO["Hero<br/>build, HP, INT, TEC"] --> RUN
+    RUN -->|"one enemy at a time"| COMBAT["Combat"]
+    COMBAT -->|"won / lost, one-blow kill"| RUN
+    RUN -->|"run events"| RULES["Rules"]
+    RULES -->|"SKIPROOM, NEXTROOM"| RUN
+    RUN -->|"XP"| PROG["Progression"]
+    PROG -->|"level-up heal"| HERO
+    RUN -->|"clear"| LOOT["Item generation"]
+    LOOT -->|"item"| HERO
+    RUN -->|"death"| SAVE[("tombstone")]
+    EXIT["exit decision<br/>player / agent / Stable"] --> RUN
+```
 
 ## Data and knobs
 
-| Knob | Default (bal-v91) | Effect |
+| Knob | Value (bal-v91) | Effect |
 |---|---|---|
 | `dungeonScaling.postFightHealPercent` | 0 | % of max HP healed after each won fight |
 | `dungeonScaling.roomCountBase` / `roomCountPerLevel` / `maxRoomCount` | 2 / 0.5 / 4 | rooms per dungeon ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)) |
-| `progression.enemyXPBase` / `enemyXPPerLevel` | 25 / 5 | base XP of a content level; room entry 0.5×, item 0.3×, clear 10× |
-| `FirstSixtySeconds.StraightIntoFirstDungeon` / `ShowPathIntro` / `RandomStartingArmor` | true / false / false | code switches for the new-game flow |
-| `GameSettings.ShowTrainingGroundOffer`, `PlayerHealthMultiplier` | GeneralSettings.json | tutorial offer, hero HP slider |
-| `TraversalStrategyResolver.SmartThreshold` | 15 | Smart approach gate (code constant) |
+| `progression.enemyXPBase` / `enemyXPPerLevel` | 25 / 5 | base XP of a level: room entry 0.5×, search find 0.3×, clear 10× |
+| `earlyGame.startingClassPointsBonus` | 0 per class | class points on the weapon pick |
+| GeneralSettings `ShowTrainingGroundOffer` / `PlayerHealthMultiplier` | player settings | tutorial offer, new hero HP |
+| Approach threshold | 15 | d20 + INT for Smart |
+| Search find | d20 ≥ 19 | 10% per non-final room |
+| Trap damage | 1-5 | hazard d20 1-10 |
 
 ## Connections
 
-- Reads: the world's dungeons, rooms and enemies ([../07-world/README.md](../07-world/README.md)), the hero's build
+- Reads: the world's dungeons and rooms ([../07-world/README.md](../07-world/README.md)), the hero
   ([../05-heroes/character-model.md](../05-heroes/character-model.md)).
-- Calls: combat ([../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md)), loot
-  ([../06-items/item-generation.md](../06-items/item-generation.md)), XP and saves
-  ([progression-and-saves.md](progression-and-saves.md)), rule events
-  ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
-- Measured by: DUNGEONSIM real clear rate and fight length ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md),
+- Calls: combat ([../02-combat/turn-and-swing.md](../02-combat/turn-and-swing.md)), item generation
+  ([../06-items/item-generation.md](../06-items/item-generation.md)), progression and saves
+  ([progression-and-saves.md](progression-and-saves.md)), rules ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
+- Shown by: [../08-ui/screens-and-input.md](../08-ui/screens-and-input.md), [../08-ui/combat-display.md](../08-ui/combat-display.md).
+- Measured by: real clear rate and fight length ([../10-tools/simulation-and-bots.md](../10-tools/simulation-and-bots.md),
   [../10-tools/balance-pipeline.md](../10-tools/balance-pipeline.md)).
-
-## Loose ends
-
-- **Halfway vs every room.** The design rule says the only in-dungeon choice is leaving at the halfway point; the code
-  offers CONTINUE / LEAVE after every room except the last (`DungeonOrchestrator.RunDungeon`).
-- **A sealed path skips the fight, boss room included.** Exploration runs on every room, the last one too; a hazard
-  d20 > 10 sets `SkipToSearch`, so roughly 15% of rooms on the Random approach (6/20 × 1/2) and 5% on Smart skip their
-  fight. The dungeon still counts as cleared.
-- **One-shot scaling comes late.** `Dungeon.ScaleLevelUp` raises the level after enemies were spawned at generation, so
-  it changes room-entry XP, completion XP, loot level and the search level, not the enemies, despite the "difficulty has
-  increased" line.
-- **Reward level.** `DungeonRewardManager` reads `CurrentDungeon.MaxLevel` into a variable it never uses;
-  `DungeonManagerWithRegistry.GetCurrentDungeonLevel` takes `MinLevel` of the first generated dungeon in the list it is
-  given. Equal today (min = max), and no theme is passed to `GenerateLoot` (no step reads it).
-- **Dead reward path.** `RewardManager.AwardLootAndXPAsync` (prints to the log, also awards item XP for the reward) is
-  reached only from `DungeonManagerWithRegistry.AwardLootAndXPAsync`, which nothing calls; the run uses
-  `AwardLootAndXPWithReturnsAsync` (no item XP for the reward).
-- `CORE_DESIGN_PASS_2026-11-17.md` plans Equip / Keep / Salvage after the loot reveal; the completion handler offers
-  Continue only (the item stays in the bag).
