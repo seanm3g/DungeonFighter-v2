@@ -1,0 +1,90 @@
+Action	Class	Tier	Rarity	Hits	Damage	Speed	Description	Rules	Tags
+BLOOD OATH	Barbarian	1	COMMON	1	70%	0.70	Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.	-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> ADD temphp 5	class, barbarian, mace, setup, wrath
+BRUTE SWING	Barbarian	1	COMMON	1	160%	1.40	A plain hit.		startingweapon, mace, weapon_basic, required, class, barbarian, payoff
+CRUSH	Barbarian	1	COMMON	1	100%	1.00	Stagger 1. Close: Stagger 3 instead.	-> APPLY stagger 1; IF SLOTSLEFT=0 -> APPLY stagger 2	startingweapon, mace, weapon_basic, class, barbarian, payoff
+HEADSMAN	Barbarian	1	COMMON	1	140%	1.50	Cash the foe's Stagger at 100%. Foe below 25% HP: +100% damage.	-> CASH stagger 100; IF TARGET HP<25 -> SWING DAMAGE 100%	class, barbarian, mace, payoff, executioner
+RETALIATE	Barbarian	1	COMMON	1	120%	1.20	+2% damage per hit taken this fight. Below 50% HP: +30% damage.	-> SWING DAMAGE 2% PER COUNT:ONTAKEHIT; IF HP<50 -> SWING DAMAGE 30%	class, barbarian, mace, payoff, wrath
+SHOVE	Barbarian	1	COMMON	1	60%	0.60	Rattle 1.	-> APPLY rattle 1	class, barbarian, mace, setup, core
+SLAM DOWN	Barbarian	1	COMMON	1	70%	0.70	Link: end the chain, then +50% damage on your next opener.	ONCOMBO -> STRIP stop; ONCOMBO -> GRANT DAMAGE 50% FOR slots 1 SLOT first	class, barbarian, mace, sequence, victor
+SUNDERING BLOW	Barbarian	1	COMMON	1	80%	0.80	Stagger 2. Foe below 50% HP: Weaken 1.	-> APPLY stagger 2; IF TARGET HP<50 -> APPLY weaken 1	class, barbarian, mace, setup, executioner
+TRIUMPH	Barbarian	1	COMMON	1	130%	1.30	+10% damage per combo step. Close: Guard 2.	-> SWING DAMAGE 10% PER STEP; IF SLOTSLEFT=0 -> ADD harden 2	class, barbarian, mace, payoff, victor
+BREAK POINT	Barbarian	2		1	60%	0.90	Stagger 1. When it breaks a health milestone: replay your finisher.	-> APPLY stagger 1; ONHEALTHTHRESHOLD -> RETRIGGER finisher	class, barbarian, mace, setup, engine, executioner
+ENCORE	Barbarian	2		1	60%	0.80	When the chain ends: replay your opener.	ONCOMBOEND -> RETRIGGER opener	class, barbarian, mace, setup, engine, victor
+SCAR TISSUE	Barbarian	2		1	50%	0.80	Temp HP 10. When you gain Temp HP: Rattle 1.	-> ADD temphp 10; ONGAIN:temphp -> APPLY rattle 1	class, barbarian, mace, setup, engine, wrath
+CARVE	Barbarian / Rogue	2		1	120%	1.20	Foe below 35% HP: +60% damage. Kill: deal the overkill to a random foe.	IF TARGET HP<35 -> SWING DAMAGE 60%; ONKILL -> DAMAGE 1 PER OVERKILL RANDOM	hybrid, ravager, barbarian, rogue, payoff
+RIP	Barbarian / Rogue	2		1	70%	0.80	Bleed 1 per Stagger on the foe.	-> APPLY bleed 1 PER TARGET stagger	hybrid, ravager, barbarian, rogue, setup
+BATTERING RAM	Barbarian / Warrior	2		1	130%	1.40	+5% damage per Guard. Foe with 3+ Stagger: Stun 1.	-> SWING DAMAGE 5% PER SELF harden; IF TARGET stagger>=3 -> APPLY stun 1	hybrid, warbrute, barbarian, warrior, payoff
+IRONHIDE	Barbarian / Warrior	2		1	70%	0.80	Guard 1. With 3+ Guard: Stagger 2.	-> ADD harden 1; IF harden>=3 -> APPLY stagger 2	hybrid, warbrute, barbarian, warrior, setup
+IMMOLATE	Barbarian / Wizard	2		1	130%	1.30	+5% damage per Burn on the foe. Pay 3% max HP, then Acid 2.	-> SWING DAMAGE 5% PER TARGET burn; -> PAY 3% THEN APPLY acid 2	hybrid, ragecaller, barbarian, wizard, payoff
+SCREAM	Barbarian / Wizard	2		1	60%	0.80	Pay 5% max HP, then Burn 1 per 20% HP you are missing.	-> PAY 5% THEN APPLY burn 1 PER MISSINGHP 20	hybrid, ragecaller, barbarian, wizard, setup
+ANT SWARM	Neutral	1		5	24%	1.10	1 hit per living ant.		enemy, living, minion, tiny, frail
+BAT SWARM	Neutral	1		3	40%	0.80	3 hits.		enemy, living, air, minion, tiny
+BRACE	Neutral	1	COMMON	1	60%	0.60	Fortify 1. Below 50% HP: Ward 1.	-> ADD fortify 1; IF HP<50 -> ADD ward 1	setup, accent
+BURN OUT	Neutral	1		1	60%	0.80	Disables a card.	-> STRIP strip_disable 1	enemy
+BURST	Neutral	1	COMMON	1	100%	1.20	Cash the foe's largest status at 100%. When you cash: Expose 1.	-> DETONATE 100; ONCASH -> APPLY expose 1	payoff, use
+CASH IN	Neutral	1	COMMON	1	100%	1.20	Cash your fullest resource at 100%. When you cash: +1 combo on your next roll.	-> CASH FULLEST 100; ONCASH -> GRANT COMBO 1 FOR rolls 1	payoff, use
+DOUBLE STRIKE	Neutral	1	COMMON	2	60%	0.90	A plain hit.		payoff, plain
+FINISHING BLOW	Neutral	1	COMMON	1	100%	1.30	Foe below 20% HP: +150% damage.	IF TARGET HP<20 -> SWING DAMAGE 150%	payoff, use
+GUARDED SWING	Neutral	1	COMMON	1	110%	1.00	A plain hit.		payoff, plain
+HEAVY BLOW	Neutral	1	COMMON	1	170%	1.50	A plain hit.		payoff, plain
+JAM	Neutral	1		1	60%	0.80	Skips the next card.	-> STRIP strip_skip 1	enemy
+OPENING GAMBIT	Neutral	1	COMMON	1	60%	0.60	+30% damage on your next Payoff.	-> GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff	setup, modify
+PRESS ON	Neutral	1	COMMON	1	90%	0.80	Combo step 2+: +20% damage.	IF STEP>=2 -> SWING DAMAGE 20%	sequence, accent
+QUICK JAB	Neutral	1	COMMON	1	60%	0.40	A plain hit.		payoff, plain
+RAT SWARM	Neutral	1		7	15%	0.90	7 hits.		enemy, living, minion, tiny, frail
+SECOND WIND	Neutral	1	COMMON	1	40%	0.80	Heal 2% max HP per strip slot. Kill: heal 10 HP.	-> HEAL 2 PER SELF SLOT; ONKILL -> HEAL 10 HP	setup, accent
+STARE DOWN	Neutral	1	COMMON	1	50%	0.60	Focus 1. Close: Brittle 2.	-> ADD focus 1; IF SLOTSLEFT=0 -> APPLY brittle 2	setup, accent
+STEADY HANDS	Neutral	1	COMMON	1	50%	0.50	+2 combo on your next roll.	-> GRANT COMBO 2 FOR rolls 1	setup, chain
+SUNDER	Neutral	1	COMMON	1	70%	0.70	Expose 1. Armored foe: Expose 3 instead.	-> APPLY expose 1; IF PREFIX armored -> APPLY expose 2	setup, accent
+WHETSTONE	Neutral	1	COMMON	1	60%	0.70	First hit: +1 weapon damage for the dungeon. Kill: +1 weapon damage for the dungeon.	ONFIRSTHIT -> GRANT WEAPONDAMAGE 1 FOR dungeon; ONKILL -> GRANT WEAPONDAMAGE 1 FOR dungeon	setup, accent
+CONVERGENCE	Neutral	2		1	110%	1.20	+3% damage per status stack on the foe.	-> SWING DAMAGE 3% PER TARGET UNITS	payoff, use
+ECHO STEP	Neutral	2		1	40%	0.70	Link: replay the next card.	ONCOMBO -> RETRIGGER next	sequence, modify
+IRON NERVE	Neutral	2		1	50%	0.60	Ward 1. Link: +1 combo on your next roll.	-> ADD ward 1; ONCOMBO -> GRANT COMBO 1 FOR rolls 1	setup, chain
+MOMENTUM	Neutral	2		1	60%	0.70	+1, +2, +3 combo on your next 3 rolls.	-> GRANT COMBO 1 FOR rolls 3 RAMP	sequence, chain
+SWITCHBACK	Neutral	2		1	50%	0.80	Link at Close: loop the strip.	ONCOMBO IF SLOTSLEFT=0 -> STRIP loop 1	sequence, modify
+WIND UP	Neutral	2		1	60%	0.90	Next turn: +50% damage on your next roll.	ONCONNECT AFTER 1 -> GRANT DAMAGE 50% FOR rolls 1	setup, modify
+GRIMOIRE PAGE	Neutral	3		1	40%	1.00	Once per fight: your cards lose their limits.	ONCE -> REWRITE CARDS GATE INTO NONE	setup, engine
+LAST LINK	Neutral	3		1	140%	1.30	Combo step 4+: +50% damage. Step 7+: +150% instead.	IF STEP>=4 -> SWING DAMAGE 50%; IF STEP>=7 -> SWING DAMAGE 100%	payoff, chain
+WILD CARD	Neutral	3		1	50%	0.80	Once per fight: deal your cards' statuses out again.	ONCE -> SHUFFLE CARDS STORE	setup, engine
+ENVENOM	Rogue	1	COMMON	1	70%	0.70	Poison 2. Foe below 50% HP: Bleed 2.	-> APPLY poison 2; IF TARGET HP<50 -> APPLY bleed 2	class, rogue, dagger, setup, bounty
+FAN OF KNIVES	Rogue	1	COMMON	4	30%	1.00	+10% damage per Bleed on the foe.	-> SWING DAMAGE 10% PER TARGET bleed	class, rogue, dagger, payoff, shade
+FEINT JAB	Rogue	1	COMMON	1	60%	0.50	Expose 1.	-> APPLY expose 1	class, rogue, dagger, setup, core
+FLURRY	Rogue	1	COMMON	4	25%	0.80	Each hit: Bleed 1.	ONEACHHIT -> APPLY bleed 1	class, rogue, dagger, setup, shade
+GUT STAB	Rogue	1	COMMON	1	150%	1.20	A plain hit.		startingweapon, dagger, weapon_basic, required, class, rogue, payoff
+HEADHUNT	Rogue	1	COMMON	1	100%	1.10	Foe below 30% HP: +100% damage. Kill: replay your opener.	IF TARGET HP<30 -> SWING DAMAGE 100%; ONKILL -> RETRIGGER opener	class, rogue, dagger, payoff, bounty
+STAB	Rogue	1	COMMON	2	50%	0.70	Bleed 1. Close: Bleed 3 instead.	-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2	startingweapon, dagger, weapon_basic, class, rogue, payoff
+SURGICAL	Rogue	1	COMMON	1	120%	1.10	+5% damage per crit this fight. Crit: Brittle 2.	-> SWING DAMAGE 5% PER CRITS; ONCRITICAL -> APPLY brittle 2	class, rogue, dagger, payoff, precision
+TAKING AIM	Rogue	1	COMMON	1	60%	0.70	Crit on 18+ this fight. Crit: +30% damage on the next card.	-> CRITFACE 18; ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1	class, rogue, dagger, setup, precision
+LOADED DICE	Rogue	2		1	50%	0.60	Once per fight: your next roll is a 20.	ONCE -> NEXTROLL 20	class, rogue, dagger, setup, engine, precision
+OPEN VEINS	Rogue	2		1	50%	0.90	Bleed 1. Kill: Bleed 3 on a random foe.	-> APPLY bleed 1; ONKILL -> APPLY bleed 3 RANDOM	class, rogue, dagger, setup, engine, bounty
+SHADOWSTEP	Rogue	2		1	50%	0.50	+2 combo on your next 2 rolls. After a miss: +2 combo on your next roll.	-> GRANT COMBO 2 FOR rolls 2; ONAFTERMISS -> GRANT COMBO 2 FOR rolls 1	class, rogue, dagger, setup, engine, shade
+CURSE	Rogue / Wizard	2		1	100%	1.10	+4% damage per status stack on the foe. Scramble the foe's lines.	-> SWING DAMAGE 4% PER TARGET UNITS; -> SHUFFLE FOE ENEMY STORE	hybrid, hexblade, rogue, wizard, payoff
+HEX	Rogue / Wizard	2		1	70%	0.80	Bleed 1. When you apply Bleed: Burn 1. When you apply Burn: Bleed 1.	-> APPLY bleed 1; ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1	hybrid, hexblade, rogue, wizard, setup
+DRUMBEAT	Warrior	1	COMMON	1	120%	1.10	+3% damage per fight turn.	-> SWING DAMAGE 3% PER TURN	class, warrior, sword, payoff, cadence
+FLOWING CUT	Warrior	1	COMMON	1	115%	1.00	+5% damage per hit in your streak.	-> SWING DAMAGE 5% PER HITSTREAK	class, warrior, sword, payoff, flow
+GUARD UP	Warrior	1	COMMON	1	60%	0.60	Fortify 1.	-> ADD fortify 1	class, warrior, sword, setup, core
+HAMSTRING	Warrior	1	COMMON	1	70%	0.70	Slow 1. When you apply Slow: Guard 1.	-> APPLY slow 1; ONSLOW -> ADD harden 1	class, warrior, sword, setup, bulwark
+LONG CUT	Warrior	1	COMMON	1	150%	1.30	A plain hit.		startingweapon, sword, weapon_basic, required, class, warrior, payoff
+MARCH	Warrior	1	COMMON	1	70%	0.70	+2 combo on your next 3 rolls, until a miss.	-> GRANT COMBO 2 FOR rolls 3 UNTILMISS	class, warrior, sword, setup, flow
+QUICKSTEP	Warrior	1	COMMON	1	70%	0.60	Haste 1. With 3+ Haste: +20% speed for 2 turns.	-> ADD haste 1; IF haste>=3 -> GRANT SPEED 20% FOR turns 2	class, warrior, sword, setup, cadence
+RIPOSTE	Warrior	1	COMMON	1	110%	1.20	+10% damage per Guard. Lead: Guard 2.	-> SWING DAMAGE 10% PER SELF harden; IF SLOT=1 -> ADD harden 2	class, warrior, sword, payoff, bulwark
+STRIKE	Warrior	1	COMMON	1	100%	1.00	Guard 1. Close: Guard 3 instead.	-> ADD harden 1; IF SLOTSLEFT=0 -> ADD harden 2	startingweapon, sword, weapon_basic, class, warrior, payoff
+METRONOME	Warrior	2		1	60%	0.80	Link from turn 4: replay the next card.	ONCOMBO IF TURN>=4 -> RETRIGGER next	class, warrior, sword, setup, engine, cadence
+RALLY	Warrior	2		1	60%	0.80	Link at Lead: replay your finisher. Link at Close: replay your opener.	ONCOMBO IF SLOT=1 -> RETRIGGER finisher; ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener	class, warrior, sword, setup, engine, flow
+SHIELD WALL	Warrior	2		1	40%	1.00	Guard 2. When you gain Guard: deal 5 damage.	-> ADD harden 2; ONGAIN:harden -> DAMAGE 5	class, warrior, sword, setup, engine, bulwark
+FEINT	Warrior / Rogue	2		1	60%	0.50	Even roll: Guard 1. Odd roll: Bleed 1.	ONEVEN -> ADD harden 1; ONODD -> APPLY bleed 1	hybrid, duelist, warrior, rogue, setup
+RIPOSTE STRIKE	Warrior / Rogue	2		1	110%	0.90	Hit streak above the foe's: +30% damage. Crit: Haste 1.	IF HITSTREAK>FOE HITSTREAK -> SWING DAMAGE 30%; ONCRITICAL -> ADD haste 1	hybrid, duelist, warrior, rogue, payoff
+ARCANE PARRY	Warrior / Wizard	2		1	100%	1.00	Ward 1. Link: Burn 2 next turn.	-> ADD ward 1; ONCOMBO AFTER 1 -> APPLY burn 2	hybrid, spellblade, warrior, wizard, payoff
+WARD ECHO	Warrior / Wizard	2		1	60%	0.80	Guard 1. Link: replay your Lead card.	-> ADD harden 1; ONCOMBO -> RETRIGGER slot:1	hybrid, spellblade, warrior, wizard, setup
+ARCANE BLAST	Wizard	1	COMMON	1	150%	1.30	A plain hit.		startingweapon, wand, weapon_basic, required, class, wizard, payoff
+BOLT	Wizard	1	COMMON	1	100%	1.00	Burn 1. Close: Burn 3 instead.	-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2	startingweapon, wand, weapon_basic, class, wizard, payoff
+CHANNEL	Wizard	1	COMMON	1	50%	0.60	Focus 1 per strip slot (slot 3: Focus 3).	-> ADD focus 1 PER SELF SLOT	class, wizard, wand, setup, lens
+CLARITY	Wizard	1	COMMON	1	110%	1.10	+8% damage per Focus.	-> SWING DAMAGE 8% PER SELF focus	class, wizard, wand, payoff, lens
+CODA	Wizard	1	COMMON	1	120%	1.30	Release everything queued at +40%. +5% AMP per Burn on the foe.	-> RELEASE 40; -> SWING AMP 5% PER TARGET burn	class, wizard, wand, payoff, weave
+DETONATE	Wizard	1	COMMON	1	100%	1.20	Cash the foe's largest status at 100%. When you cash: Burn 1.	-> DETONATE 100; ONCASH -> APPLY burn 1	class, wizard, wand, payoff, sigil
+KINDLE	Wizard	1	COMMON	1	70%	0.80	Burn 2. When you apply Burn: Expose 1.	-> APPLY burn 2; ONSTATUSAPPLY:burn -> APPLY expose 1	class, wizard, wand, setup, sigil
+PRELUDE	Wizard	1	COMMON	1	60%	0.70	Link: +10%, +20%, +30% AMP on the next 3 slots.	ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP	class, wizard, wand, setup, weave
+SPARK	Wizard	1	COMMON	1	60%	0.60	Focus 1.	-> ADD focus 1	class, wizard, wand, setup, core
+ECHO	Wizard	2		1	50%	0.70	Burn 1. Link: replay the next card.	-> APPLY burn 1; ONCOMBO -> RETRIGGER next	class, wizard, wand, setup, engine, weave
+FORESIGHT	Wizard	2		1	40%	0.60	Focus 1. When you gain Focus: advantage on your next roll.	-> ADD focus 1; ONFOCUS -> GRANT ADVANTAGE 1 FOR rolls 1	class, wizard, wand, setup, engine, lens
+WILDFIRE	Wizard	2		1	60%	1.00	Burn 1 on every foe.	-> APPLY burn 1 ALL	class, wizard, wand, setup, engine, sigil

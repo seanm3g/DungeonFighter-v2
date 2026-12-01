@@ -241,7 +241,7 @@ namespace RPGGame
             if (action.CausesAcid) parts.Add($"Acid +{(action.AcidAmountToAdd > 0 ? action.AcidAmountToAdd : 1)}");
             if (action.CausesSlow) parts.Add("Slow");
             if (action.CausesVulnerability) parts.Add("Vulnerability");
-            if (action.CausesHarden) parts.Add("Harden");
+            if (action.CausesHarden) parts.Add("Guard");
             if (action.CausesFocus) parts.Add("Focus");
             if (action.CausesExpose) parts.Add("Expose");
             if (action.CausesHPRegen) parts.Add("HP Regen");

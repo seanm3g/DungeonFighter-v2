@@ -35,6 +35,7 @@ namespace RPGGame
             "mark" => "Marked",
             "weaken" => "Weakened",
             "stun" => "Stunned",
+            "harden" => "Guard",
             "" => "",
             string s => char.ToUpperInvariant(s[0]) + s.Substring(1)
         };
@@ -204,10 +205,11 @@ namespace RPGGame
             "acid" => "Acid: corrosion that hurts over time and eats away armor.",
             "stun" => "Stunned: dazed and unable to act.",
             "weaken" => "Weakened: blows land with less force.",
-            "harden" => "Hardened: braced to take hits.",
+            "harden" => "Guard: braced to take hits.",
+            "rattle" => "Rattle: shaken, so its rolls come up short.",
             "fortify" => "Fortified: armor reinforced.",
             "focus" => "Focused: strikes are lined up for extra damage.",
-            "expose" or "vulnerability" or "armorbreak" => "Exposed: guard is down; Defense is reduced, and at full stacks armor is stripped.",
+            "expose" or "vulnerability" or "armorbreak" => "Exposed: defenses are down; Defense is reduced, and at full stacks armor is stripped.",
             "hpregen" => "Regenerating: health returns each turn.",
             "pierce" => "Piercing: attacks slip past armor.",
             "reflect" => "Reflecting: a share of incoming damage bounces back.",
@@ -271,6 +273,11 @@ namespace RPGGame
                     return actor.WeakenTurns > 0 ? $"{Turns(actor.WeakenTurns)} left." : "";
                 case "harden":
                     return $"{actor.HardenStacks} stack(s), {Turns(actor.HardenTurns)} left.";
+                case "rattle":
+                {
+                    int n = TempoStatuses.Rattle(actor);
+                    return n > 0 ? $"-{n} to its next {(actor.RollPenaltyTurns == 1 ? "roll" : actor.RollPenaltyTurns + " rolls")}." : "";
+                }
                 case "fortify":
                     return $"{actor.FortifyStacks} stack(s), {Turns(actor.FortifyTurns)} left.";
                 case "focus":
@@ -315,6 +322,7 @@ namespace RPGGame
                 or "armorbreak" or "reflect" or "pierce" or "silence" or "absorb" or "temporaryhp" or "confusion"
                 => "when its turns run out (counted on the victim's turns).",
             "mark" => "after the next hit lands, or when its turns run out.",
+            "rattle" => "after its next attack or spell roll (stacks added while it lasts keep the count).",
             _ => ""
         };
     }

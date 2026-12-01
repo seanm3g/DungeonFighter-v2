@@ -250,7 +250,8 @@ namespace RPGGame
             enemy.ScaleMaxHealth(ratio);
             enemy.AppliedAffixHealthMultiplier = hp;
 
-            double lifesteal = enemy.Affixes.Where(a => Is(a, LeverLifesteal)).Sum(a => a.Value) * 100.0;
+            // Affix value and Action.LifestealPercent are both fractions (0.25 = heal 25% of damage dealt).
+            double lifesteal = enemy.Affixes.Where(a => Is(a, LeverLifesteal)).Sum(a => a.Value);
             if (lifesteal > 0)
             {
                 foreach (var (action, _) in enemy.ActionPool)

@@ -348,7 +348,7 @@ namespace RPGGame
 
         private static IEnumerable<StoreDef> BuildResources()
         {
-            yield return StackResource("harden", "Harden", a => a.HardenStacks, (a, v) => a.HardenStacks = v,
+            yield return StackResource("harden", "Guard", a => a.HardenStacks, (a, v) => a.HardenStacks = v,
                 a => a.HardenTurns, (a, v) => a.HardenTurns = v);
             yield return StackResource("fortify", "Fortify", a => a.FortifyStacks, (a, v) => a.FortifyStacks = v,
                 a => a.FortifyTurns, (a, v) => a.FortifyTurns = v);

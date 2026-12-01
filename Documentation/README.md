@@ -2,6 +2,12 @@
 
 Essential project documentation. For product overview and active tasks, see root [OVERVIEW.md](../OVERVIEW.md) and [TASKLIST.md](../TASKLIST.md).
 
+## Codex (start here)
+
+[Codex/README.md](Codex/README.md) is the structured reference for the whole game: an overview, then one section per
+system (game flow, combat, rules, cards, heroes, items, world, UI, data and config, tools), each zooming down to the
+wiring guides. Design intent and architecture on every page.
+
 ## Core
 
 | Document | Purpose |

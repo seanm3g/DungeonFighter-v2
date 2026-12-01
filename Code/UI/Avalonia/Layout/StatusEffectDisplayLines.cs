@@ -15,7 +15,7 @@ namespace RPGGame.UI.Avalonia.Layout
         private static readonly (string Prefix, string Icon)[] IconPrefixes =
         {
             ("Weakened (", "weaken"), ("Stunned (", "stun"), ("Poison ", "poison"), ("Bleed ", "bleed"),
-            ("Burn ", "burn"), ("Acid ", "acid"), ("Harden x", "harden"),
+            ("Burn ", "burn"), ("Acid ", "acid"), ("Guard x", "harden"), ("Rattle x", "accuracy"),
             ("Fortify x", "fortify"), ("Focus x", "focus"), ("Expose x", "expose"), ("HP Regen x", "hpregen"),
             ("Pierce (", "pierce"), ("Silence (", "silence"), ("Absorb (", "absorb"),
             ("Temp HP (", "temporaryhp"), ("Confused (", "confusion"), ("Marked (", "mark"), ("Slow (", "slow"),
@@ -101,8 +101,11 @@ namespace RPGGame.UI.Avalonia.Layout
                 lines.Add($"Weakened ({actor.WeakenTurns} turn{(actor.WeakenTurns != 1 ? "s" : "")})");
             if (actor.IsStunned && actor.StunTurnsRemaining > 0)
                 lines.Add($"Stunned ({actor.StunTurnsRemaining} turn{(actor.StunTurnsRemaining != 1 ? "s" : "")})");
-            if (actor.RollPenalty != 0 && actor.RollPenaltyTurns > 0)
-                lines.Add($"Accuracy -{actor.RollPenalty} {CadenceBonusDisplayFormatter.FormatTurnDurationSuffix(actor.RollPenaltyTurns)}");
+            // Rattle is the roll penalty status (TempoStatuses.Rattle): −1 to the holder's rolls per stack.
+            if (actor.RollPenalty > 0 && actor.RollPenaltyTurns > 0)
+                lines.Add($"Rattle x{actor.RollPenalty} {CadenceBonusDisplayFormatter.FormatTurnDurationSuffix(actor.RollPenaltyTurns)}");
+            else if (actor.RollPenalty < 0 && actor.RollPenaltyTurns > 0)
+                lines.Add($"Accuracy +{-actor.RollPenalty} {CadenceBonusDisplayFormatter.FormatTurnDurationSuffix(actor.RollPenaltyTurns)}");
             if (actor.PoisonPercentOfMaxHealth > 0)
                 lines.Add($"Poison {actor.PoisonPercentOfMaxHealth:0.##}% max HP");
             if (actor.BleedIntensity > 0 || actor.PendingBleedFromHits > 0)
@@ -122,7 +125,7 @@ namespace RPGGame.UI.Avalonia.Layout
             if (actor.HasCriticalMissPenalty && actor.CriticalMissPenaltyTurns > 0)
                 lines.Add($"Crit miss ({actor.CriticalMissPenaltyTurns} turn{(actor.CriticalMissPenaltyTurns != 1 ? "s" : "")})");
             if (actor.HardenStacks > 0 && actor.HardenTurns > 0)
-                lines.Add($"Harden x{actor.HardenStacks} ({actor.HardenTurns}t)");
+                lines.Add($"Guard x{actor.HardenStacks} ({actor.HardenTurns}t)");
             if (actor.FortifyStacks > 0 && actor.FortifyTurns > 0)
                 lines.Add($"Fortify x{actor.FortifyStacks} ({actor.FortifyTurns}t)");
             if (actor.FocusStacks > 0 && actor.FocusTurns > 0)

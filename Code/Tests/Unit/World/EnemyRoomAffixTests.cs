@@ -173,6 +173,15 @@ namespace RPGGame.Tests.Unit.World
             enemy.CurrentHealth = enemy.MaxHealth / 2 - 1;
             Check(Math.Abs(EnemyAffixRuntime.DamageMultiplier(enemy) - 1.25) < 1e-9, "Zealot adds 25% below half HP");
             Check(Math.Abs(EnemyAffixRuntime.AttackTimeMultiplier(enemy) - 0.8) < 1e-9, "+25% speed = 0.8x swing time");
+
+            // Leeching (value 0.25) heals 25% of damage dealt: LifestealPercent is a fraction, not a percent (was x100).
+            var leech = EnemyLoader.CreateEnemy("Alpha Wolf", 10)!;
+            var leechPrefix = new EnemyPrefixData { Name = "LeechTest" };
+            leechPrefix.Effects.Add(new EnemyAffixDef { Name = "LeechTest", Lever = "lifesteal", Value = 0.25 });
+            EnemyAffixRuntime.ApplyPrefixEffects(leech, leechPrefix);
+            bool allLeech = leech.ActionPool.Where(p => p.action.Advanced != null)
+                .All(p => Math.Abs(p.action.Advanced!.LifestealPercent - 0.25) < 1e-9);
+            Check(AffixFeatures.Prefix ? allLeech : true, "a 0.25 lifesteal affix sets 0.25 (25%) lifesteal on the enemy's actions");
         }
 
         private static void TestDemon()

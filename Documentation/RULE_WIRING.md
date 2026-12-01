@@ -178,6 +178,24 @@ tighter than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) a
 | `FULLEST`, `DISTINCT` | units in your fullest material store (with currencies off: your fullest resource), distinct materials worn |
 | `<store>` | any of your stores: harden, focus, fortify, haste, temphp, ward, resist, counters (loaded, salvage), a currency (RAGE, ...) while currencies are on |
 
+### What the stack stores do
+
+Rules write the store id; card text writes the card name (`Documentation/CARD_TEXT_STYLE.md`). Statuses go on the target
+(APPLY), resources on yourself (ADD). Code: `Code/Combat/Stores.cs` (ids, add / spend), `Code/Combat/TempoStatuses.cs`,
+`Code/Combat/Calculators/StatusCombatModifiers.cs`; knobs `combat.status*`.
+
+| Rule id | Card text | Kind | What it does |
+|---|---|---|---|
+| `harden` | **Guard** | resource (you) | +`statusHardenDefensePerStack` (0.20) × the armor DR constant in Defense per stack, so less damage taken. No stack cap. Lasts 3 of your turns, refreshed to 3 on each gain; hits do not spend it (only SPEND / CASH / PURGE / STEAL do). The hover calls it "Hardened" |
+| `rattle` | **Rattle** | status (foe) | −1 to the holder's attack / spell rolls per stack (the roll-penalty status, `Actor.RollPenalty`), cap `statusExtraMaxStacks` (5). Wears off after the holder's next Attack / Spell roll (a fresh Rattle lasts 1 roll; adding to an active one keeps its remaining count). Multi-hit swings take the penalty on every hit |
+| `stagger` | Stagger | status (foe) | the holder's next action takes +15% longer per stack, then it is spent |
+| `brittle` | Brittle | status (foe) | the next crit against it deals +25% per stack, then it is spent; lasts 3 of its turns |
+| `haste` | Haste | resource (you) | your actions are 10% faster per stack; one stack falls off after each of your actions |
+| `mark` | Mark | status (foe) | the next hit that lands on it is a critical |
+| `expose` | Expose | status (foe) | −0.20 × DR constant Defense per stack up to `statusMaxStacks` (4); applying at the cap strips armor |
+| `focus` | Focus | resource (you) | +20% damage per stack |
+| `weaken` | Weaken | status (foe) | the holder deals ×0.5 damage while it lasts |
+
 ## 6. PER (scaling)
 
 | Form | Scales by |

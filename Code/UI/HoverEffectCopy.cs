@@ -219,7 +219,7 @@ namespace RPGGame
         private static string AlreadyOnYou(Character hero, string id) => id switch
         {
             "harden" when (hero.HardenStacks ?? 0) > 0 && hero.HardenTurns > 0
-                => $"You already have Harden x{hero.HardenStacks} ({hero.HardenTurns} turns left).",
+                => $"You already have Guard x{hero.HardenStacks} ({hero.HardenTurns} turns left).",
             "focus" when (hero.FocusStacks ?? 0) > 0 && hero.FocusTurns > 0
                 => $"You already have Focus x{hero.FocusStacks} ({hero.FocusTurns} turns left).",
             "fortify" when (hero.FortifyStacks ?? 0) > 0 && hero.FortifyTurns > 0
@@ -251,6 +251,7 @@ namespace RPGGame
             return (effectId ?? "").Trim().ToLowerInvariant() switch
             {
                 "harden" => $"Each stack adds {Pct(harden)} Defense, which reduces incoming damage.",
+                "rattle" => "Each stack is -1 to its attack and spell rolls; it wears off after its next roll.",
                 "focus" => $"Each stack increases damage dealt by {Pct(focus)}.",
                 "expose" or "vulnerability" or "armorbreak" => exposeText,
                 "weaken" => weakenText,
@@ -323,6 +324,7 @@ namespace RPGGame
         private static string DisplayName(string id) => id switch
         {
             "hpregen" => "HP Regen",
+            "harden" => "Guard",
             "armorbreak" or "vulnerability" => "Expose",
             "temporaryhp" => "Temporary HP",
             "statdrain" => "Stat Drain",
@@ -338,7 +340,9 @@ namespace RPGGame
             if (Starts(line, "Burn")) return "burn";
             if (Starts(line, "Acid")) return "acid";
             if (Starts(line, "Crit miss")) return "";
+            if (Starts(line, "Guard")) return "harden";
             if (Starts(line, "Harden")) return "harden";
+            if (Starts(line, "Rattle")) return "rattle";
             if (Starts(line, "Fortify")) return "fortify";
             if (Starts(line, "Focus")) return "focus";
             if (Starts(line, "Expose")) return "expose";
