@@ -7,6 +7,7 @@ using RPGGame.Combat.Events;
 using RPGGame.Combat.Rules;
 using System.Collections.Generic;
 using RPGGame.Data;
+using RPGGame.Data.ItemGeneration;
 using RPGGame.Tests;
 
 namespace RPGGame.Tests.Unit
@@ -34,6 +35,7 @@ namespace RPGGame.Tests.Unit
             TestStoreFullFiresCard();
             TestCardConditionsAndGates();
             TestGroundUpPlainStarterIsRequired();
+            TestFirstDropCarriesFirstCard();
             TestBaseModifiersFireOnMaterial();
 
             TestBase.PrintSummary("Card Set Tests", _run, _passed, _failed);
@@ -108,8 +110,8 @@ namespace RPGGame.Tests.Unit
         }
 
         /// <summary>
-        /// User 2026-11-30: the weapon's plain hit (BRUTE SWING, LONG CUT, GUT STAB, ARCANE BLAST) is the L1 card (the required
-        /// basic); the class starter with rules (CRUSH, STRIKE, STAB, BOLT) comes with the second slot.
+        /// User 2026-11-30: the weapon's plain hit (BRUTE SWING, LONG CUT, GUT STAB, ARCANE BLAST) is the only starting card;
+        /// the class starter with rules (CRUSH, STRIKE, STAB, BOLT) is the first card found (tag firstcard).
         /// </summary>
         private static void TestGroundUpPlainStarterIsRequired()
         {
@@ -118,18 +120,54 @@ namespace RPGGame.Tests.Unit
             if (!File.Exists(path))
                 return;
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            var starters = doc.RootElement.EnumerateArray()
+            var rows = doc.RootElement.EnumerateArray()
                 .Select(r => (Name: r.GetProperty("action").GetString() ?? "",
                               Tags: (r.TryGetProperty("tags", out var t) ? t.GetString() ?? "" : "").Split(',').Select(x => x.Trim().ToLowerInvariant()).ToHashSet(),
                               HasRules: r.TryGetProperty("rules", out var ru) && !string.IsNullOrWhiteSpace(ru.GetString())))
-                .Where(r => r.Tags.Contains("startingweapon"))
                 .ToList();
-            foreach (string weapon in new[] { "mace", "sword", "dagger", "wand" })
+            var expectedFirst = new Dictionary<string, string> { ["mace"] = "CRUSH", ["sword"] = "STRIKE", ["dagger"] = "STAB", ["wand"] = "BOLT" };
+            foreach (var (weapon, firstName) in expectedFirst)
             {
-                var mine = starters.Where(s => s.Tags.Contains(weapon)).ToList();
-                var required = mine.Where(s => s.Tags.Contains("required")).ToList();
-                TestBase.AssertTrue(mine.Count == 2 && required.Count == 1 && !required[0].HasRules,
-                    $"{weapon}: the plain starter is the required L1 card ({string.Join(", ", required.Select(r => r.Name))})", ref _run, ref _passed, ref _failed);
+                var mine = rows.Where(s => s.Tags.Contains("startingweapon") && s.Tags.Contains(weapon)).ToList();
+                TestBase.AssertTrue(mine.Count == 1 && !mine[0].HasRules,
+                    $"{weapon}: one starting card, the plain hit ({string.Join(", ", mine.Select(r => r.Name))})", ref _run, ref _passed, ref _failed);
+                var first = rows.Where(s => s.Tags.Contains(WeaponCards.FirstCardTag) && s.Tags.Contains(weapon)).ToList();
+                TestBase.AssertTrue(first.Count == 1 && first[0].Name == firstName && !first[0].Tags.Contains("startingweapon") && !first[0].Tags.Contains("weapon_basic"),
+                    $"{weapon}: {firstName} is the first card found ({string.Join(", ", first.Select(r => r.Name))})", ref _run, ref _passed, ref _failed);
+            }
+        }
+
+        /// <summary>
+        /// User 2026-11-30: a new hero holds only the plain hit; their first drop with an action carries the class's first
+        /// card (CRUSH for a mace), and later drops roll normally. Runs only when the active set has firstcard rows.
+        /// </summary>
+        private static void TestFirstDropCarriesFirstCard()
+        {
+            TestBase.SetCurrentTestName(nameof(TestFirstDropCarriesFirstCard));
+            _ = GameConfiguration.Instance;
+            ActionLoader.LoadActions();
+            var menuRows = StarterCatalogItems.ResolveStarterWeaponMenuCatalogRows();
+            for (int i = 0; i < menuRows.Count; i++)
+            {
+                if (!Enum.TryParse(menuRows[i].Type?.Trim(), ignoreCase: true, out WeaponType weaponType))
+                    continue;
+                string? first = WeaponCards.FirstCard(weaponType);
+                if (first == null)
+                    continue;
+                var hero = new Character($"FirstCard_{weaponType}", 1);
+                new GameInitializer().InitializeNewGame(hero, new List<Dungeon>(), weaponChoice: i + 1);
+                var start = hero.ActionPool.Select(e => e.action?.Name).Where(n => n != null).Distinct().ToList();
+                TestBase.AssertTrue(!start.Contains(first, StringComparer.OrdinalIgnoreCase),
+                    $"{weaponType}: {first} is not a starting card ([{string.Join(", ", start)}])", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(first, FirstCard.Due(hero), $"{weaponType}: first card is due", ref _run, ref _passed, ref _failed);
+
+                var drop = LootGenerator.GenerateTradeUp(1, 1, weapon: false, "Uncommon", hero);
+                var names = drop?.ActionBonuses.Select(a => a.Name).ToList() ?? new List<string>();
+                TestBase.AssertTrue(names.Contains(first, StringComparer.OrdinalIgnoreCase),
+                    $"{weaponType}: first action drop carries {first} ([{string.Join(", ", names)}])", ref _run, ref _passed, ref _failed);
+                if (drop != null)
+                    hero.ReceiveLoot(drop);
+                TestBase.AssertTrue(FirstCard.Due(hero) == null, $"{weaponType}: later drops roll normally", ref _run, ref _passed, ref _failed);
             }
         }
 

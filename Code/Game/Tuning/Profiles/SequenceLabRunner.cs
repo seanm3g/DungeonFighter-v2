@@ -57,10 +57,18 @@ namespace RPGGame.Tuning.Profiles
         /// <summary>Hero gear profile for sequence runs (<c>--gear none|typical</c>).</summary>
         public static string Gear { get; set; } = "none";
 
-        public static readonly Dictionary<string, string> WeaponBasics = new(StringComparer.OrdinalIgnoreCase)
+        /// <summary>Each weapon's required card in the active card set (<see cref="RPGGame.Data.WeaponCards.Required"/>), keyed by weapon name.</summary>
+        public static Dictionary<string, string> WeaponBasics
         {
-            ["Mace"] = "SLAM", ["Sword"] = "STRIKE", ["Dagger"] = "STAB", ["Wand"] = "MAGIC MISSILE"
-        };
+            get
+            {
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var type in new[] { WeaponType.Mace, WeaponType.Sword, WeaponType.Dagger, WeaponType.Wand })
+                    if (RPGGame.Data.WeaponCards.Required(type) is string card)
+                        map[type.ToString()] = card;
+                return map;
+            }
+        }
 
         public static async Task<SequenceResult> RunSequenceAsync(
             string weapon, string enemy, int level, IReadOnlyList<string> sequence, int encounters, int seed)

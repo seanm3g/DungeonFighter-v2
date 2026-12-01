@@ -185,33 +185,10 @@ namespace RPGGame
             RerollStarterWeapons();
             WeaponType weaponType = starterWeapon.WeaponType;
             
-            // Get starting weapon actions from Actions.json using "startingWeapon" tag
-            var actionSelector = new LootActionSelector(RandomUtility.Ambient);
-            var startingActions = actionSelector.GetStartingWeaponActions(weaponType.ToString());
-            
-            if (startingActions.Count > 0)
-            {
-                // If multiple starting actions (e.g., mace has 3), add all as ActionBonuses
-                // If single starting action, set as GearAction
-                if (startingActions.Count > 1)
-                {
-                    // Multiple actions: add all as ActionBonuses (e.g. mace SLAM + WIND UP)
-                    foreach (var actionName in startingActions)
-                    {
-                        starterWeapon.ActionBonuses.Add(new ActionBonus { Name = actionName });
-                    }
-                }
-                else
-                {
-                    // Single action: set as GearAction
-                    starterWeapon.GearAction = startingActions[0];
-                }
-            }
-            else
-            {
-                // Starter gear actions come only from Actions.json (spreadsheet pull). ActionTables.json is legacy loot data.
-            }
-            
+            // The starter weapon grants its type's starting cards (WeaponCards.StartingCards: the plain hit in the ground-up set).
+            foreach (var actionName in WeaponCards.StartingCards(weaponType))
+                starterWeapon.ActionBonuses.Add(new ActionBonus { Name = actionName });
+
             ClearStarterEquipRequirements(starterWeapon);
 
             if (!player.TryEquipItem(starterWeapon, "weapon", out _, out var starterWeaponFail))
@@ -283,61 +260,19 @@ namespace RPGGame
                 }
             }
 
-            // Initialize combo after all starter gear is equipped so armor equip rebuilds cannot drop
-            // the second startingweapon action from the strip (weapon-only init was overwritten).
+            // Initialize combo after all starter gear is equipped so armor equip rebuilds cannot drop a starting card
+            // from the strip (weapon-only init was overwritten).
             player.InitializeDefaultCombo();
 
-            // Safety check: Ensure character has at least one action available
-            // If ActionPool is empty, add fallback actions based on weapon type
-            if (player.ActionPool.Count == 0)
+            // Safety check: a hero always has at least the weapon's required card.
+            if (player.ActionPool.Count == 0 && WeaponCards.Required(weaponType) is string required
+                && ActionLoader.GetAction(required) is Action fallback)
             {
-                DebugLogger.LogFormat("GameInitializer", 
-                    "WARNING: Character '{0}' has no actions after initialization. Adding fallback actions.", player.Name);
-                
-                // Try to add weapon-type actions as fallback
-                if (player.Equipment.Weapon is WeaponItem fallbackWeapon)
-                {
-                    var weaponTypeActions = GetWeaponTypeActionsForFallback(fallbackWeapon.WeaponType);
-                    foreach (var actionName in weaponTypeActions)
-                    {
-                        var action = ActionLoader.GetAction(actionName);
-                        if (action != null)
-                        {
-                            action.IsComboAction = true;
-                            player.AddAction(action, 1.0);
-                            DebugLogger.LogFormat("GameInitializer", 
-                                "Added fallback action '{0}' to character '{1}'", actionName, player.Name);
-                            
-                            // Only add one fallback action to ensure we have at least one
-                            if (player.ActionPool.Count > 0)
-                                break;
-                        }
-                    }
-                }
-                
-                // If still no actions, add a generic fallback action
-                if (player.ActionPool.Count == 0)
-                {
-                    // Try to find any available combo action
-                    var allActions = ActionLoader.GetAllActions();
-                    var fallbackAction = allActions.FirstOrDefault(a =>
-                        a.IsComboAction &&
-                        (a.Tags == null ||
-                         (!a.Tags.Any(t => t.Equals("enemy", StringComparison.OrdinalIgnoreCase)) &&
-                          !a.Tags.Any(t => t.Equals("environment", StringComparison.OrdinalIgnoreCase)))));
-                    if (fallbackAction != null)
-                    {
-                        player.AddAction(fallbackAction, 1.0);
-                        DebugLogger.LogFormat("GameInitializer", 
-                            "Added generic fallback action '{0}' to character '{1}'", fallbackAction.Name, player.Name);
-                    }
-                }
-                
-                // Re-initialize combo sequence with the fallback actions
-                if (player.ActionPool.Count > 0)
-                {
-                    player.InitializeDefaultCombo();
-                }
+                DebugLogger.LogFormat("GameInitializer",
+                    "WARNING: Character '{0}' had no actions after initialization; added '{1}'.", player.Name, required);
+                fallback.IsComboAction = true;
+                player.AddAction(fallback, 1.0);
+                player.InitializeDefaultCombo();
             }
 
             // Generate dungeons for the new game (weapon setup must succeed even if this step fails)
@@ -351,29 +286,6 @@ namespace RPGGame
                     "WARNING: Could not generate starting dungeons for '{0}': {1}",
                     player.Name, ex.Message);
             }
-        }
-
-        /// <summary>
-        /// Gets weapon-type actions for fallback when no actions are available
-        /// </summary>
-        private static List<string> GetWeaponTypeActionsForFallback(WeaponType weaponType)
-        {
-            var weaponTag = weaponType.ToString().ToLower();
-            var allActions = ActionLoader.GetAllActions();
-
-            // Get weapon-specific actions from JSON using tag matching
-            var weaponActions = allActions
-                .Where(action => action.Tags != null &&
-                                action.Tags.Any(tag => tag.Equals("weapon", StringComparison.OrdinalIgnoreCase)) &&
-                                action.Tags.Any(tag => tag.Equals(weaponTag, StringComparison.OrdinalIgnoreCase)) &&
-                                !action.Tags.Any(tag => tag.Equals("unique", StringComparison.OrdinalIgnoreCase)) &&
-                                !action.Tags.Any(tag => tag.Equals("class", StringComparison.OrdinalIgnoreCase)) &&
-                                !action.Tags.Any(tag => tag.Equals("enemy", StringComparison.OrdinalIgnoreCase)) &&
-                                !action.Tags.Any(tag => tag.Equals("environment", StringComparison.OrdinalIgnoreCase)))
-                .Select(action => action.Name)
-                .ToList();
-
-            return weaponActions;
         }
 
         /// <summary>

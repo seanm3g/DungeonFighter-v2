@@ -40,6 +40,9 @@ namespace RPGGame.Tests.Unit
             TestBase.PrintSummary("GearActionNames Tests", _testsRun, _testsPassed, _testsFailed);
         }
 
+        /// <summary>The active card set's required card for <paramref name="weaponType"/> (the starter's plain hit), or null.</summary>
+        private static string? Required(WeaponType weaponType) => WeaponRequiredComboAction.TryGetRequiredBasicActionName(weaponType);
+
         private static void TestResolve_MatchesGearActionManager()
         {
             Console.WriteLine("--- TestResolve_MatchesGearActionManager ---");
@@ -75,9 +78,10 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("STRIKE") == null)
+            string? required = Required(WeaponType.Sword);
+            if (required == null)
             {
-                TestBase.AssertTrue(true, "Skip: no STRIKE in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no Sword starter in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -91,8 +95,8 @@ namespace RPGGame.Tests.Unit
 
             var names = GearActionNames.Resolve(weapon);
             TestBase.AssertTrue(
-                names.Any(n => string.Equals(n, "STRIKE", StringComparison.OrdinalIgnoreCase)),
-                "Sword with only JAB as GearAction should still resolve STRIKE (required weapon basic)",
+                names.Any(n => string.Equals(n, required, StringComparison.OrdinalIgnoreCase)),
+                $"Sword with only JAB as GearAction should still resolve its required card {required}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -110,10 +114,13 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
+            string? required = Required(WeaponType.Sword);
+            TestBase.AssertTrue(required != null && ActionLoader.HasAction(required),
+                $"The active set has a loadable Sword required card ({required})", ref _testsRun, ref _testsPassed, ref _testsFailed);
             var names = GearActionNames.ResolveWeaponType(WeaponType.Sword);
             TestBase.AssertTrue(
-                names.Any(n => string.Equals(n, "STRIKE", StringComparison.OrdinalIgnoreCase)),
-                $"Sword weapon-type preview should include STRIKE; names: [{string.Join(", ", names)}]",
+                names.Any(n => string.Equals(n, required, StringComparison.OrdinalIgnoreCase)),
+                $"Sword weapon-type preview should include {required}; names: [{string.Join(", ", names)}]",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -131,20 +138,21 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("MAGIC MISSILE") == null)
+            string? required = Required(WeaponType.Wand);
+            if (required == null)
             {
-                TestBase.AssertTrue(true, "Skip: no MAGIC MISSILE in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no Wand starter in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
             var names = GearActionNames.ResolveWeaponType(WeaponType.Wand);
             TestBase.AssertTrue(
-                names.Any(n => string.Equals(n, "MAGIC MISSILE", StringComparison.OrdinalIgnoreCase)),
-                $"Wand weapon-type preview should include MAGIC MISSILE; names: [{string.Join(", ", names)}]",
+                names.Any(n => string.Equals(n, required, StringComparison.OrdinalIgnoreCase)),
+                $"Wand weapon-type preview should include {required}; names: [{string.Join(", ", names)}]",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertFalse(
-                string.Equals(WeaponRequiredComboAction.TryGetRequiredBasicActionName(WeaponType.Wand), "CAST", StringComparison.OrdinalIgnoreCase),
-                "Wand required basic should not resolve to CAST when MAGIC MISSILE is tagged in data",
+            TestBase.AssertTrue(
+                WeaponCards.StartingCards(WeaponType.Wand).Contains(required, StringComparer.OrdinalIgnoreCase),
+                $"Wand required card {required} is one of the starter weapon's cards",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -202,9 +210,10 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("SLAM") == null)
+            string? required = Required(WeaponType.Mace);
+            if (required == null)
             {
-                TestBase.AssertTrue(true, "Skip: no SLAM in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no Mace starter in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -216,8 +225,8 @@ namespace RPGGame.Tests.Unit
 
             var names = GearActionNames.Resolve(baseWeapon);
             TestBase.AssertTrue(
-                names.Any(n => string.Equals(n, "SLAM", StringComparison.OrdinalIgnoreCase)),
-                $"Base Item weapon with Mace type should resolve SLAM; names: [{string.Join(", ", names)}]",
+                names.Any(n => string.Equals(n, required, StringComparison.OrdinalIgnoreCase)),
+                $"Base Item weapon with Mace type should resolve {required}; names: [{string.Join(", ", names)}]",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -235,9 +244,10 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("SLAM") == null)
+            string? required = Required(WeaponType.Mace);
+            if (required == null)
             {
-                TestBase.AssertTrue(true, "Skip: no SLAM in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no Mace starter in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -250,10 +260,10 @@ namespace RPGGame.Tests.Unit
 
             character.EquipItem(baseWeapon, "weapon");
 
-            bool hasSlam = character.ActionPool.Any(e =>
-                string.Equals(e.action.Name, "SLAM", StringComparison.OrdinalIgnoreCase));
-            TestBase.AssertTrue(hasSlam,
-                "Equipping a base Item weapon with Mace type should add SLAM to the action pool",
+            bool hasRequired = character.ActionPool.Any(e =>
+                string.Equals(e.action.Name, required, StringComparison.OrdinalIgnoreCase));
+            TestBase.AssertTrue(hasRequired,
+                $"Equipping a base Item weapon with Mace type should add {required} to the action pool",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -411,7 +421,7 @@ namespace RPGGame.Tests.Unit
         }
 
         /// <summary>
-        /// Regression: wand required basic name must match loaded action data so gear pool shows MAGIC MISSILE.
+        /// Regression: the wand's required card must match loaded action data so the gear pool shows it.
         /// </summary>
         private static void TestWandCharmRequiredBasicAppearsInActionPool()
         {
@@ -427,10 +437,11 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("MAGIC MISSILE") == null)
+            string? required = Required(WeaponType.Wand);
+            if (required == null || ActionLoader.GetAction(required) == null)
             {
                 TestBase.AssertTrue(false,
-                    "MAGIC MISSILE must exist in action data for Wand weapons",
+                    $"The Wand required card ({required}) must exist in action data",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
@@ -448,8 +459,8 @@ namespace RPGGame.Tests.Unit
 
             TestBase.AssertTrue(
                 character.GetActionPool().Any(a =>
-                    string.Equals(a.Name, "MAGIC MISSILE", StringComparison.OrdinalIgnoreCase)),
-                "Equipped Wand (Charm) should grant MAGIC MISSILE in the action pool",
+                    string.Equals(a.Name, required, StringComparison.OrdinalIgnoreCase)),
+                $"Equipped Wand (Charm) should grant {required} in the action pool",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -467,9 +478,10 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
+            // Old saves name the wand basic "MAGIC MISSLE" / "MAGIC MISSILE"; both must resolve to a card in the active set.
             TestBase.AssertTrue(
                 ActionLoader.GetAction("MAGIC MISSILE") != null,
-                "GetAction('MAGIC MISSILE') should load the wand basic from action data",
+                "GetAction('MAGIC MISSILE') should load a card (the base card or its card-set alias)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var resolvedFromTypo = ActionLoader.ResolveActionName("MAGIC MISSLE") ?? "";

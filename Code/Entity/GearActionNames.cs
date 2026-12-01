@@ -14,7 +14,7 @@ namespace RPGGame
     public static class GearActionNames
     {
         /// <summary>
-        /// Returns ordered action names for this item (explicit GearAction, rolled ActionBonuses, and weapon-type fallback).
+        /// Returns ordered action names for this item (explicit GearAction, rolled ActionBonuses, and a weapon's required card).
         /// </summary>
         public static List<string> Resolve(Item? gear)
         {
@@ -31,12 +31,8 @@ namespace RPGGame
                     actions.Add(actionBonus.Name);
             }
 
-            bool isWeapon = TryResolveWeaponType(gear, out var weaponType);
-
-            if (isWeapon && actions.Count == 0)
-                actions.AddRange(GetWeaponTypeActionNames(weaponType));
-
-            if (isWeapon)
+            // Every weapon carries its type's required card (WeaponCards.Required), rolled actions or not.
+            if (TryResolveWeaponType(gear, out var weaponType))
                 EnsureRequiredWeaponBasicInActionNames(weaponType, actions);
 
             return CanonicalizeLoadedActionNames(StripNonHeroGearActionNames(actions));
@@ -133,51 +129,12 @@ namespace RPGGame
             return Resolve(weapon);
         }
 
-        /// <summary>
-        /// Returns the action names granted to every weapon of this type from action data.
-        /// Useful for settings/catalog previews where an item instance does not exist yet.
-        /// </summary>
+        /// <summary>The starter cards of a weapon type (<see cref="WeaponCards.StartingCards"/>), for previews where no item exists yet.</summary>
         public static List<string> ResolveWeaponType(WeaponType weaponType)
         {
-            var actions = GetWeaponTypeActionNames(weaponType);
+            var actions = WeaponCards.StartingCards(weaponType);
             EnsureRequiredWeaponBasicInActionNames(weaponType, actions);
             return StripNonHeroGearActionNames(actions);
         }
-
-        private static List<string> GetWeaponTypeActionNames(WeaponType weaponType)
-        {
-            var weaponTag = weaponType.ToString().ToLowerInvariant();
-            var weaponTypeName = weaponType.ToString();
-            var allActionData = ActionLoader.GetActiveSetActionData();
-            var weaponActions = new List<string>();
-
-            foreach (var actionData in allActionData)
-            {
-                if (actionData.WeaponTypes != null &&
-                    actionData.WeaponTypes.Any(wt => wt.Equals(weaponTypeName, StringComparison.OrdinalIgnoreCase)))
-                {
-                    if (!GameDataTagHelper.IsGrantableOnHeroGear(actionData.Tags))
-                        continue;
-                    weaponActions.Add(actionData.Name);
-                }
-            }
-
-            if (weaponActions.Count == 0)
-            {
-                var allActions = ActionLoader.GetAllActions();
-                weaponActions = allActions
-                    .Where(action => action.Tags != null &&
-                                     action.Tags.Any(tag => tag.Equals("weapon", StringComparison.OrdinalIgnoreCase)) &&
-                                     action.Tags.Any(tag => tag.Equals(weaponTag, StringComparison.OrdinalIgnoreCase)) &&
-                                     !action.Tags.Any(tag => tag.Equals("unique", StringComparison.OrdinalIgnoreCase)) &&
-                                     !action.Tags.Any(tag => tag.Equals("class", StringComparison.OrdinalIgnoreCase)) &&
-                                     GameDataTagHelper.IsGrantableOnHeroGear(action.Tags))
-                    .Select(action => action.Name)
-                    .ToList();
-            }
-
-            return weaponActions;
-        }
-
     }
 }

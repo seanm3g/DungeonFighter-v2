@@ -117,6 +117,9 @@ namespace RPGGame
             if (item == null)
                 return false;
             bool any = Unlock(GameSystem.Items, $"first item: {item.Name}");
+            // The first found card has arrived (Data.ItemGeneration.FirstCard); later drops roll normally.
+            if (Data.ItemGeneration.FirstCard.HasFoundCard(item))
+                MarkSeen(Data.ItemGeneration.FirstCard.SeenKind, Data.ItemGeneration.FirstCard.SeenName);
             int rank = RarityRank(item.Rarity);
             if (rank >= RarityRank("Uncommon"))
                 any |= Unlock(GameSystem.Synergies, $"first {item.Rarity}: {item.Name}");

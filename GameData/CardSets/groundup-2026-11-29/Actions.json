@@ -8,7 +8,7 @@
     "damage": "160%",
     "speed": "1.40",
     "block": "100",
-    "tags": "startingweapon, mace, weapon_basic, required, class, barbarian, payoff"
+    "tags": "startingweapon, mace, class, barbarian, payoff"
   },
   {
     "action": "CRUSH",
@@ -19,7 +19,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "startingweapon, mace, weapon_basic, class, barbarian, payoff",
+    "tags": "class, barbarian, mace, firstcard, payoff",
     "rules": "-> APPLY stagger 1; IF SLOTSLEFT=0 -> APPLY stagger 2"
   },
   {
@@ -148,7 +148,7 @@
     "damage": "150%",
     "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, sword, weapon_basic, required, class, warrior, payoff"
+    "tags": "startingweapon, sword, class, warrior, payoff"
   },
   {
     "action": "STRIKE",
@@ -159,7 +159,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "180",
-    "tags": "startingweapon, sword, weapon_basic, class, warrior, payoff",
+    "tags": "class, warrior, sword, firstcard, payoff",
     "rules": "-> ADD harden 1; IF SLOTSLEFT=0 -> ADD harden 2"
   },
   {
@@ -288,7 +288,7 @@
     "damage": "150%",
     "speed": "1.20",
     "block": "100",
-    "tags": "startingweapon, dagger, weapon_basic, required, class, rogue, payoff"
+    "tags": "startingweapon, dagger, class, rogue, payoff"
   },
   {
     "action": "STAB",
@@ -299,7 +299,7 @@
     "damage": "50%",
     "speed": "0.70",
     "block": "100",
-    "tags": "startingweapon, dagger, weapon_basic, class, rogue, payoff",
+    "tags": "class, rogue, dagger, firstcard, payoff",
     "rules": "-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2"
   },
   {
@@ -428,7 +428,7 @@
     "damage": "150%",
     "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, wand, weapon_basic, required, class, wizard, payoff"
+    "tags": "startingweapon, wand, class, wizard, payoff"
   },
   {
     "action": "BOLT",
@@ -439,7 +439,7 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "startingweapon, wand, weapon_basic, class, wizard, payoff",
+    "tags": "class, wizard, wand, firstcard, payoff",
     "rules": "-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2"
   },
   {

@@ -72,8 +72,9 @@ namespace RPGGame.Tuning.Profiles
                     var section = new StringBuilder();
                     string weapon = WeaponFor(card);
                     // Filler: two plain weapon basics (no effects; a strip holds each card once).
-                    var basics = new[] { "SLAM", "STRIKE", "STAB", "MAGIC MISSILE" }.Where(b => !b.Equals(card.Name, StringComparison.OrdinalIgnoreCase)).ToList();
-                    string basic = SequenceLabRunner.WeaponBasics[weapon];
+                    var weaponBasics = SequenceLabRunner.WeaponBasics;
+                    var basics = weaponBasics.Values.Where(b => !b.Equals(card.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+                    string basic = weaponBasics[weapon];
                     if (basic.Equals(card.Name, StringComparison.OrdinalIgnoreCase))
                         basic = basics[0];
                     string basic2 = basics.First(b => !b.Equals(basic, StringComparison.OrdinalIgnoreCase));
@@ -115,7 +116,7 @@ namespace RPGGame.Tuning.Profiles
                         };
                         try
                         {
-                            await RunStrip(section, probe, "Sword", null, level, new[] { "STRIKE", "SLAM", "STAB" }, fights, seed).ConfigureAwait(false);
+                            await RunStrip(section, probe, "Sword", null, level, new[] { "Sword", "Mace", "Dagger" }.Select(w => SequenceLabRunner.WeaponBasics[w]).ToArray(), fights, seed).ConfigureAwait(false);
                         }
                         finally
                         {

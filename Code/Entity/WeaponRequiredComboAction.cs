@@ -6,49 +6,20 @@ using RPGGame.Data;
 namespace RPGGame
 {
     /// <summary>
-    /// Each equipped weapon type has one "basic" combo action that must stay in the player's combo sequence
-    /// until the matching weapon-path class reaches its first named tier.
-    /// Marked in action data with tag <c>weapon_basic</c> plus a matching <see cref="ActionData.WeaponTypes"/> entry.
+    /// Each equipped weapon type has one required card (the starter weapon's plain hit, <see cref="WeaponCards.Required"/>)
+    /// that must stay in the player's combo sequence until the matching weapon-path class reaches its first named tier.
     /// </summary>
     public static class WeaponRequiredComboAction
     {
         public const string WeaponBasicTag = "weapon_basic";
 
-        private static readonly Dictionary<WeaponType, string> FallbackBasicByType = new()
-        {
-            { WeaponType.Sword, "STRIKE" },
-            { WeaponType.Dagger, "STAB" },
-            { WeaponType.Mace, "SLAM" },
-            { WeaponType.Wand, "MAGIC MISSILE" },
-        };
+        /// <summary>The required card for this weapon type (<see cref="WeaponCards.Required"/>), or null when the set has none.</summary>
+        public static string? TryGetRequiredBasicActionName(WeaponType weaponType) => WeaponCards.Required(weaponType);
 
-        /// <summary>
-        /// Resolved basic action name for this weapon type (data-driven when tagged; otherwise canonical fallback).
-        /// </summary>
-        public static string? TryGetRequiredBasicActionName(WeaponType weaponType)
-        {
-            var typeName = weaponType.ToString();
-            foreach (var data in ActionLoader.GetActiveSetActionData())
-            {
-                if (data.Tags == null || data.WeaponTypes == null)
-                    continue;
-                if (!ActionTagSyncHelper.IsRequiredBasic(data.Tags))
-                    continue;
-                if (!data.WeaponTypes.Any(wt => wt.Equals(typeName, StringComparison.OrdinalIgnoreCase)))
-                    continue;
-                if (!string.IsNullOrWhiteSpace(data.Name))
-                    return data.Name;
-            }
-
-            if (!FallbackBasicByType.TryGetValue(weaponType, out var fallback))
-                return null;
-
-            var resolved = ActionLoader.ResolveActionName(fallback);
-            if (string.IsNullOrEmpty(resolved) || !ActionLoader.HasAction(resolved))
-                return null;
-
-            return resolved;
-        }
+        /// <summary>True when <paramref name="action"/> is <paramref name="item"/>'s weapon-type required card (item cards and loot reveals hide it).</summary>
+        public static bool IsRequiredCardOf(Item? item, string? action) =>
+            GearActionNames.TryResolveWeaponType(item, out var weaponType)
+            && string.Equals(TryGetRequiredBasicActionName(weaponType), action, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// True when <paramref name="action"/> is the required basic for the character's currently equipped weapon.

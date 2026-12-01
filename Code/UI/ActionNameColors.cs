@@ -34,7 +34,7 @@ namespace RPGGame
         private static readonly System.Collections.Generic.HashSet<string> HiddenTags = new(StringComparer.OrdinalIgnoreCase)
         {
             "action", "class", "hybrid", "common", "uncommon", "rare", "epic", "legendary", "unique",
-            "required", "startingweapon", "weapon_basic", "enemy"
+            "required", "startingweapon", "weapon_basic", "firstcard", "enemy"
         };
 
         /// <summary>
@@ -121,7 +121,7 @@ namespace RPGGame
                 Source.Hybrid => withRarity("Hybrid class action"),
                 Source.Class => withRarity(char.ToUpperInvariant(ClassTag(action)![0]) + ClassTag(action)!.Substring(1) + " class action"),
                 Source.Rarity => $"{rarity} action",
-                _ => HasTag(action, "weapon_basic") || HasTag(action, "startingweapon") ? "Weapon basic" : ""
+                _ => RPGGame.Data.WeaponCards.IsStarter(action.Tags) ? "Weapon basic" : ""
             };
         }
 

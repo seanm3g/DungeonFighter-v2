@@ -933,6 +933,12 @@ namespace RPGGame.Data.ItemGeneration
                 if (candidates.Count == 0)
                     return false;
 
+                // The hero's first action-bearing drop carries their class's first card (CRUSH for a mace, ...).
+                string? first = have.Count == 0 ? FirstCard.Due(_req.Hero) : null;
+                var firstPick = first == null ? default : candidates.FirstOrDefault(x => x.Bonus.Name.Equals(first, StringComparison.OrdinalIgnoreCase));
+                if (firstPick.Bonus != null)
+                    candidates = new() { firstPick };
+
                 // Weapons lean to their own class's actions; every other slot draws from the whole pool.
                 if (_item is WeaponItem weapon)
                 {

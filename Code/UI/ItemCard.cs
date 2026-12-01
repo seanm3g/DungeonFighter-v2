@@ -176,9 +176,7 @@ namespace RPGGame.UI
             return $"{mat} {count}/5 — {next}";
         }
 
-        private static bool IsRequiredBasic(Item item, string action) =>
-            GearActionNames.TryResolveWeaponType(item, out var wt)
-            && string.Equals(WeaponRequiredComboAction.TryGetRequiredBasicActionName(wt), action, StringComparison.OrdinalIgnoreCase);
+        private static bool IsRequiredBasic(Item item, string action) => WeaponRequiredComboAction.IsRequiredCardOf(item, action);
 
         private static List<ColoredText> Line(string text, global::Avalonia.Media.Color color) =>
             new() { new ColoredText(text, color) };

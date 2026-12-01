@@ -19,7 +19,7 @@ namespace RPGGame.UI
         {
             "common", "uncommon", "rare", "epic", "legendary", "mythic",
             "class", "hybrid", "action", "verb", "store", "status",
-            "startingweapon", "starter", "unique", "required", "weapon_basic",
+            "startingweapon", "starter", "unique", "required", "weapon_basic", "firstcard",
             "enemy", "opener", "finisher", "neutral"
         };
 

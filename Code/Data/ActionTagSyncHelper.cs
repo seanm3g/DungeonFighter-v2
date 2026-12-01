@@ -82,9 +82,6 @@ namespace RPGGame.Data
         public static bool HasTag(IEnumerable<string>? tags, string tag) =>
             tags != null && tags.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase));
 
-        public static bool IsRequiredBasic(IEnumerable<string>? tags) =>
-            HasTag(tags, "required") || HasTag(tags, WeaponBasicTag);
-
         /// <summary>
         /// True when the action is in the reserve pool: kept available for combo strip / explicit use,
         /// but excluded from default weighted <see cref="Actor.SelectAction"/> rolls.

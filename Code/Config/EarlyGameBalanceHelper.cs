@@ -57,11 +57,7 @@ namespace RPGGame
 
         public static bool IsStartingWeaponAction(Action? action)
         {
-            if (action?.Tags == null || action.Tags.Count == 0)
-                return false;
-
-            return action.Tags.Any(tag =>
-                tag.Equals("startingWeapon", StringComparison.OrdinalIgnoreCase));
+            return action?.Tags != null && RPGGame.Data.WeaponCards.IsStarter(action.Tags);
         }
 
         /// <summary>

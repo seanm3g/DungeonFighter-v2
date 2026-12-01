@@ -38,8 +38,8 @@ namespace RPGGame.Tests.Unit.Game
             TestLegacySlotPathUsesStartingGearDamage();
             TestCreateStarterWeaponForMenuIndex_UsesCatalogRow();
             TestStarterWandGrantsExtraActionSlot();
-            TestStartingWeaponActions_TwoPerWeaponType();
-            TestInitializeNewGame_StarterWeaponGrantsBothStartingActions();
+            TestStartingWeaponActions_FromCardSet();
+            TestInitializeNewGame_StarterWeaponGrantsStartingCards();
 
             TestBase.PrintSummary("GameInitializer Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -332,9 +332,15 @@ namespace RPGGame.Tests.Unit.Game
             }
         }
 
-        private static void TestStartingWeaponActions_TwoPerWeaponType()
+        private static readonly WeaponType[] StarterWeaponTypes = { WeaponType.Mace, WeaponType.Sword, WeaponType.Dagger, WeaponType.Wand };
+
+        /// <summary>
+        /// Each weapon type's starting cards come from the active card set's <c>startingweapon</c> rows (WeaponCards):
+        /// at least one, all loadable, the required card among them, and never the first card found.
+        /// </summary>
+        private static void TestStartingWeaponActions_FromCardSet()
         {
-            Console.WriteLine("\n--- Testing each weapon type has two startingweapon actions ---");
+            Console.WriteLine("\n--- Testing each weapon type's starting cards come from the card set ---");
 
             try
             {
@@ -346,59 +352,39 @@ namespace RPGGame.Tests.Unit.Game
                 return;
             }
 
-            var expected = new Dictionary<WeaponType, string[]>
-            {
-                [WeaponType.Mace] = new[] { "SLAM", "WIND UP" },
-                [WeaponType.Sword] = new[] { "STRIKE", "SLASH" },
-                [WeaponType.Dagger] = new[] { "STAB", "CUT" },
-                [WeaponType.Wand] = new[] { "MAGIC MISSLE", "BOLT" }
-            };
-
             var selector = new LootActionSelector(new Random(1));
-            foreach (var (weaponType, names) in expected)
+            foreach (var weaponType in StarterWeaponTypes)
             {
                 var starting = selector.GetStartingWeaponActions(weaponType.ToString());
-                TestBase.AssertEqual(2, starting.Count,
-                    $"{weaponType} should have exactly two startingweapon actions; got [{string.Join(", ", starting)}]",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                foreach (var name in names)
-                {
-                    bool has = starting.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
-                    if (!has && weaponType == WeaponType.Wand && string.Equals(name, "MAGIC MISSLE", StringComparison.OrdinalIgnoreCase))
-                        has = starting.Any(n => string.Equals(n, "MAGIC MISSILE", StringComparison.OrdinalIgnoreCase));
-
-                    TestBase.AssertTrue(has,
-                        $"{weaponType} starting actions should include {name}; got [{string.Join(", ", starting)}]",
-                        ref _testsRun, ref _testsPassed, ref _testsFailed);
-                }
+                string list = string.Join(", ", starting);
+                TestBase.AssertTrue(starting.Count >= 1 && starting.All(ActionLoader.HasAction),
+                    $"{weaponType} has loadable starting cards; got [{list}]", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                string? required = WeaponCards.Required(weaponType);
+                TestBase.AssertTrue(required != null && starting.Contains(required, StringComparer.OrdinalIgnoreCase),
+                    $"{weaponType} required card ({required}) is a starting card; got [{list}]", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                string? first = WeaponCards.FirstCard(weaponType);
+                TestBase.AssertTrue(first == null || !starting.Contains(first, StringComparer.OrdinalIgnoreCase),
+                    $"{weaponType} first card found ({first}) is not a starting card; got [{list}]", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
 
-        private static void TestInitializeNewGame_StarterWeaponGrantsBothStartingActions()
+        private static void TestInitializeNewGame_StarterWeaponGrantsStartingCards()
         {
-            Console.WriteLine("\n--- Testing InitializeNewGame grants both starter actions onto weapon + combo ---");
+            Console.WriteLine("\n--- Testing InitializeNewGame grants the starting cards onto weapon + combo ---");
 
             _ = GameConfiguration.Instance;
             ActionLoader.LoadActions();
-
-            var expectedSecond = new Dictionary<WeaponType, string>
-            {
-                [WeaponType.Mace] = "WIND UP",
-                [WeaponType.Sword] = "SLASH",
-                [WeaponType.Dagger] = "CUT",
-                [WeaponType.Wand] = "BOLT"
-            };
 
             var menuRows = StarterCatalogItems.ResolveStarterWeaponMenuCatalogRows();
             for (int i = 0; i < menuRows.Count; i++)
             {
                 if (!Enum.TryParse(menuRows[i].Type?.Trim(), ignoreCase: true, out WeaponType weaponType))
                     continue;
-                if (!expectedSecond.TryGetValue(weaponType, out var secondName))
+                var expected = WeaponCards.StartingCards(weaponType);
+                if (expected.Count == 0)
                     continue;
 
-                var player = new Character($"StarterTwo_{weaponType}", 1);
+                var player = new Character($"Starter_{weaponType}", 1);
                 var initializer = new GameInitializer();
                 initializer.InitializeNewGame(player, new List<Dungeon>(), weaponChoice: i + 1);
 
@@ -409,28 +395,28 @@ namespace RPGGame.Tests.Unit.Game
                     continue;
 
                 var granted = GearActionNames.Resolve(player.Weapon);
-                TestBase.AssertTrue(
-                    granted.Any(n => string.Equals(n, secondName, StringComparison.OrdinalIgnoreCase)),
-                    $"{weaponType} starter weapon should grant {secondName}; got [{string.Join(", ", granted)}]",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                var poolNames = player.ActionPool.Select(e => e.action?.Name).Where(n => n != null).ToList();
-                int max = ComboSequenceMaxHelper.GetEffectiveMax(player);                var combo = player.GetComboActions();
-                TestBase.AssertTrue(
-                    poolNames.Any(n => string.Equals(n, secondName, StringComparison.OrdinalIgnoreCase)),
-                    $"{weaponType} action pool should include {secondName}; got [{string.Join(", ", poolNames)}]",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                // The strip fills up to the level-1 slot cap (starter gear grants no extra slots).
-                TestBase.AssertEqual(Math.Min(2, max), combo.Count,
-                    $"{weaponType} default combo should fill to the slot max; got [{string.Join(", ", combo.Select(a => a?.Name))}] (max={max})",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                if (max >= 2)
+                var poolNames = player.ActionPool.Select(e => e.action?.Name).Where(n => n != null).Select(n => n!).ToList();
+                foreach (string card in expected)
                 {
-                    TestBase.AssertTrue(
-                        combo.Any(a => a != null && string.Equals(a.Name, secondName, StringComparison.OrdinalIgnoreCase)),
-                        $"{weaponType} default combo should include {secondName} when 2+ slots; got [{string.Join(", ", combo.Select(a => a?.Name))}] (max={max})",
+                    TestBase.AssertTrue(granted.Contains(card, StringComparer.OrdinalIgnoreCase),
+                        $"{weaponType} starter weapon should grant {card}; got [{string.Join(", ", granted)}]",
+                        ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    TestBase.AssertTrue(poolNames.Contains(card, StringComparer.OrdinalIgnoreCase),
+                        $"{weaponType} action pool should include {card}; got [{string.Join(", ", poolNames)}]",
                         ref _testsRun, ref _testsPassed, ref _testsFailed);
                 }
+
+                int max = ComboSequenceMaxHelper.GetEffectiveMax(player);
+                var combo = player.GetComboActions();
+                string strip = string.Join(", ", combo.Select(a => a?.Name));
+                // The strip fills with the starting cards up to its length (starter gear grants no extra slots).
+                TestBase.AssertEqual(Math.Min(expected.Count, max), combo.Count,
+                    $"{weaponType} default combo should hold the starting cards up to the slot max; got [{strip}] (max={max})",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                string? required = WeaponCards.Required(weaponType);
+                TestBase.AssertTrue(combo.Any(a => a != null && string.Equals(a.Name, required, StringComparison.OrdinalIgnoreCase)),
+                    $"{weaponType} default combo should hold the required card {required}; got [{strip}]",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
 

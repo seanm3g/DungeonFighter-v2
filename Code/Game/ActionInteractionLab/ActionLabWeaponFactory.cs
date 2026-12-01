@@ -69,23 +69,8 @@ namespace RPGGame.ActionInteractionLab
 
         private static void AttachStarterWeaponActions(WeaponItem starterWeapon)
         {
-            var actionSelector = new LootActionSelector(Random.Shared);
-            var startingActions = actionSelector.GetStartingWeaponActions(starterWeapon.WeaponType.ToString());
-
-            if (startingActions.Count > 0)
-            {
-                if (startingActions.Count > 1)
-                {
-                    foreach (var actionName in startingActions)
-                        starterWeapon.ActionBonuses.Add(new ActionBonus { Name = actionName });
-                }
-                else
-                    starterWeapon.GearAction = startingActions[0];
-            }
-            else
-            {
-                // Starter gear actions come only from Actions.json (spreadsheet pull). ActionTables.json is legacy loot data.
-            }
+            foreach (var actionName in WeaponCards.StartingCards(starterWeapon.WeaponType))
+                starterWeapon.ActionBonuses.Add(new ActionBonus { Name = actionName });
         }
 
         private static void ApplyMinimumRarity(WeaponItem weapon)

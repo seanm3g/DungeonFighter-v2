@@ -71,7 +71,8 @@ about 50% on the base data.
 
 | Part | Per class |
 |---|---|
-| Starting kit | one plain hit (BRUTE SWING 160% / 1.40, LONG CUT 150% / 1.30, GUT STAB 150% / 1.20, ARCANE BLAST 150% / 1.30) plus starter cards |
+| Starting kit | one plain hit only (BRUTE SWING 160% / 1.40, LONG CUT 150% / 1.30, GUT STAB 150% / 1.20, ARCANE BLAST 150% / 1.30) |
+| First card found | the class's `firstcard` card (CRUSH, STRIKE, STAB, BOLT): the hero's first drop that carries an action carries it, later drops roll normally |
 | Class cards | 12, spread over the three archetypes |
 | Class tree | 33 nodes: Core, three material branches, Rite |
 | Gear | 5 lines per material, firing on ONMATERIAL |

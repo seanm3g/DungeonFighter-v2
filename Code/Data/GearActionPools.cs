@@ -8,7 +8,7 @@ namespace RPGGame.Data
     /// Which actions can roll on which gear, from action tags (so new actions join the right pool automatically).
     /// Class actions carry a class tag (barbarian / warrior / rogue / wizard) or a weapon tag (mace / sword / dagger / wand);
     /// hybrid actions carry both of their classes' tags; neutral actions carry neither.
-    /// Never on gear: weapon starter attacks (startingweapon / weapon_basic / required), <c>unique</c> rows and material
+    /// Never on gear: weapon starter cards (<see cref="WeaponCards.IsStarter"/>), <c>unique</c> rows and material
     /// set converts (granted by the worn set: the action a MaterialBuilds.json row names as its convertAction).
     /// The item roller (<see cref="ItemGeneration.ItemRoller"/>) picks gear actions: weapons lean to their own class's actions,
     /// every other slot draws from the whole pool, tilted by the item's influence tags.
@@ -17,7 +17,6 @@ namespace RPGGame.Data
     {
         private static readonly string[] ClassTags = { "barbarian", "warrior", "rogue", "wizard" };
         private static readonly string[] WeaponTags = { "mace", "sword", "dagger", "wand" };
-        private static readonly string[] BasicAttackTags = { "startingweapon", "weapon_basic", "required", "unique" };
 
         /// <summary>Class key and weapon tag for a weapon type (Mace → barbarian / mace).</summary>
         public static (string classTag, string weaponTag) TagsFor(WeaponType weaponType) =>
@@ -32,7 +31,7 @@ namespace RPGGame.Data
             return null;
         }
 
-        public static bool IsBasicAttack(IEnumerable<string>? tags) => HasAny(tags, BasicAttackTags);
+        public static bool IsBasicAttack(IEnumerable<string>? tags) => WeaponCards.IsStarter(tags) || HasAny(tags, new[] { "unique" });
 
         public static bool IsNeutral(IEnumerable<string>? tags) => !HasAny(tags, ClassTags) && !HasAny(tags, WeaponTags);
 
