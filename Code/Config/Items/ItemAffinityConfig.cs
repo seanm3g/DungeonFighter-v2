@@ -6,25 +6,14 @@ namespace RPGGame
     /// <summary>
     /// Item mod affinity (<c>lootSystem.itemGeneration.affinity</c>; Documentation/ITEM_MOD_AFFINITY_2026-11-30.md).
     /// A family's roll weight on an item = its weight × one multiplier per channel whose tokens its tags match:
-    /// material, class (weapons lean hard, armor neutral by default), slot, dungeon identity, and the lines already rolled.
-    /// A channel the family's tags don't touch stays ×1.
+    /// material, slot, dungeon identity, and the item itself (base modifier, weapon type, lines already rolled). There is
+    /// no class channel (user 2026-11-30): class comes through the material and the item. A channel the family's tags
+    /// don't touch stays ×1.
     /// </summary>
     public sealed class ItemAffinityConfig
     {
         /// <summary>Family tags meet the material's tokens (name, trigger event, keyword, <see cref="MaterialTags"/>).</summary>
         public double MaterialMatch { get; set; } = 2.5;
-
-        /// <summary>Weapon: the family carries the weapon's class tag.</summary>
-        public double WeaponClassMatch { get; set; } = 2.5;
-
-        /// <summary>Weapon: the family carries only other classes' tags.</summary>
-        public double WeaponOffClass { get; set; } = 0.4;
-
-        /// <summary>Armor: the family carries the base's class tag.</summary>
-        public double ArmorClassMatch { get; set; } = 1.0;
-
-        /// <summary>Armor: the family carries only other classes' tags.</summary>
-        public double ArmorOffClass { get; set; } = 1.0;
 
         /// <summary>Family tags meet the slot's tokens (<see cref="SlotTags"/> + the slot's Listener event family).</summary>
         public double SlotMatch { get; set; } = 1.75;

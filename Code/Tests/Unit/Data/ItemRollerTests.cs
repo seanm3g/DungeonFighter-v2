@@ -734,11 +734,19 @@ namespace RPGGame.Tests.Unit.Data
                 if (string.IsNullOrWhiteSpace(template?.CrossWire))
                     continue;
                 wires++;
-                // {n} (the slot prefixes' rolled value) reads as the template's minimum.
-                var rule = CrossWireRule.Parse(template!.CrossWire.Replace("{n}",
-                    Math.Max(1, (int)Math.Round(template.MinValue)).ToString(System.Globalization.CultureInfo.InvariantCulture)), family.Family);
-                if (rule == null || (rule.Verb == "ADD" && !Stores.TryGet(rule.Store, out _)))
-                    bad.Add(family.Family);
+                // {n} (the slot prefixes' rolled value) reads as the template's minimum; `;` separates rules on one line
+                // (card-set Wrought lines carry two).
+                string text = template!.CrossWire.Replace("{n}",
+                    Math.Max(1, (int)Math.Round(template.MinValue)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                foreach (string part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    var rule = CrossWireRule.Parse(part, family.Family);
+                    if (rule == null || (rule.Verb == "ADD" && !Stores.TryGet(rule.Store, out _)))
+                    {
+                        bad.Add(family.Family);
+                        break;
+                    }
+                }
             }
             TestBase.AssertTrue(wires >= 18 && bad.Count == 0,
                 $"material-pool cross-wires parse and mint real stores ({wires} wires; bad: {string.Join(", ", bad)})",
@@ -877,18 +885,26 @@ namespace RPGGame.Tests.Unit.Data
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
+        /// <summary>User 2026-11-30: class is never weighted directly; it shows up through the material (and the item).</summary>
         private static void TestWeaponsLeanToTheirClassLines()
         {
-            double Share(string weaponClass, string tag)
+            double Share(string weaponClass, string? material)
             {
                 var lines = RollMany(_ => new ItemRollRequest
-                        { ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false, Weapon = true, Class = weaponClass }, 300)
-                    .SelectMany(x => x.Spec.Lines).Where(l => l.Pool != ModPools.Action).ToList();
-                return lines.Count == 0 ? 0 : lines.Count(l => FamilyOf(l)?.Tags?.Contains(tag) == true) / (double)lines.Count;
+                    {
+                        ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false, Weapon = true, Class = weaponClass,
+                        ForcedMaterial = material
+                    }, 300)
+                    .SelectMany(x => x.Spec.Lines).Where(l => l.Pool is not ModPools.Action).ToList();
+                return lines.Count == 0 ? 0 : lines.Count(l => FamilyOf(l)?.Tags?.Contains("barbarian") == true) / (double)lines.Count;
             }
-            double own = Share("barbarian", "barbarian"), other = Share("wizard", "barbarian");
-            TestBase.AssertTrue(own > other * 1.5,
-                $"barbarian weapons roll barbarian lines more than wizard weapons do ({own:P1} vs {other:P1})", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            double own = Share("barbarian", null), other = Share("wizard", null);
+            TestBase.AssertTrue(own > other * 1.2,
+                $"barbarian weapons (barbarian materials) roll barbarian lines more than wizard weapons ({own:P1} vs {other:P1})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            double ownStone = Share("barbarian", "Stone"), otherStone = Share("wizard", "Stone");
+            TestBase.AssertTrue(Math.Abs(ownStone - otherStone) < 0.06,
+                $"same material, no class lean ({ownStone:P1} vs {otherStone:P1})", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestDungeonIdentityFeedsAffinity()

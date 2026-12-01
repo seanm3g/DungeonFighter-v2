@@ -1,7 +1,8 @@
 # Item mod affinity (2026-11-30)
 
-What an item's lines can roll, and how likely each is, now depends on what the item **is**: its material, its class
-(weapons), its slot, its item level and the dungeon it dropped in. Every family also climbs the same 7-step ladder the
+What an item's lines can roll, and how likely each is, now depends on what the item **is**: its material, its slot,
+its item level and the dungeon it dropped in. Class is never weighted directly (user 2026-11-30): a line leans to a
+class only through the material and the item (base modifier, weapon type), which carry it by affordance. Every family also climbs the same 7-step ladder the
 animal suffixes use.
 
 Builds on `ITEM_GENERATION_REDESIGN_2026-11-14.md` (pools, tiers, roll-ups) and `AFFIX_PASS_2026-11-15.md` (animals).
@@ -20,7 +21,7 @@ Code: `ItemRoller.BuildAffinity` / `Affinity` / `EligibleTiers`; knobs `ItemAffi
 ## 2. The model
 
 ```
-weight = family.weight × Material × Class × Slot × Dungeon × Coherence     (capped at x8)
+weight = family.weight × Material × Slot × Dungeon × Coherence     (capped at x8)
 ```
 
 Each channel is a multiplier from the family's tags against that channel's tokens. A channel the family's tags don't
@@ -40,11 +41,9 @@ touch stays x1, so untagged families keep their old odds. Filters run first.
 | Channel | Tokens | Match | Otherwise |
 |---|---|---|---|
 | Material | material name, trigger event (Bone = `ontakehit`), keyword, `materialTags` extras (Wood: burn; Glass: crit; Stone: harden, armor, fortify; ...) | x2.5 | x1 |
-| Class, weapon | the weapon's class | x2.5 | x0.4 if the family is tagged only for other classes |
-| Class, armor | the base's class | x1.0 | x1.0 (knobs; armor leans by material instead) |
 | Slot | `slotTags` (weapon: damage, crit, statuses...; head: int, focus, amp...; chest: health, armor, ontakehit, reflect...; legs: combo, slot, step...; feet: speed, onturn, onmiss...) + the slot's Listener event family | x1.75 | x1 |
 | Dungeon | the dungeon identity's material (+ its event, keyword, extras), its region's element (Kindled burn, Undertow slow, Rooted health, Windswept speed), its affix status | x1.5 | x1 |
-| Coherence | base modifier tokens, weapon type, tags of lines already rolled (the old Tilt) | +0.25 per shared tag, cap x2 | x1 |
+| Coherence | base modifier tokens, weapon type, tags of lines already rolled (the old Tilt); class names never count | +0.25 per shared tag, cap x2 | x1 |
 
 The pool pick uses the best family in each pool, capped at `poolTiltCap` x3 (the old cap), so affinity reshapes which
 lines roll more than the stat / material / action mix. Weapon action cards use the same weights.
@@ -53,7 +52,8 @@ Material-bound families carry weight 4 (was 1): each material now sees 1-4 of th
 the weight the group used to share.
 
 Measured (ItemRollerTests, L40 Legendary, 300 items): Wood rolls Smouldering 97 times, Bone 0; Bone pieces roll
-take-hit lines 25.6% vs Glass 12.5%; barbarian weapons roll barbarian-tagged lines 57.5% vs 11.4% on wizard weapons.
+take-hit lines 25.6% vs Glass 12.5%; barbarian weapons (mostly barbarian materials) roll barbarian-tagged lines 36.5%
+vs 18.5% on wizard weapons, and with the same material (Stone) 17.4% vs 17.2%: no class lean of its own.
 
 ## 3. Ladders: every family scales like the animals
 

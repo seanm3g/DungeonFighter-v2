@@ -75,7 +75,6 @@ namespace RPGGame.Data.ItemGeneration
             private readonly HashSet<string> _materialTokens = new(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> _slotTokens = new(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> _dungeonTokens = new(StringComparer.OrdinalIgnoreCase);
-            private string _ownClass = "";
             private readonly HashSet<string> _usedFamilies = new(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> _usedStats = new(StringComparer.OrdinalIgnoreCase);
             private readonly double _rollUpScale;
@@ -459,14 +458,14 @@ namespace RPGGame.Data.ItemGeneration
 
             /// <summary>
             /// Affinity channels (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md): the material (name, trigger event,
-            /// keyword, its extra tags), the class (own vs other), the slot (its tags + Listener event family), the
-            /// dungeon identity (its material, region element, affix status). The base modifier's tokens and the weapon
-            /// type seed the coherence channel; each rolled line adds its tags there.
+            /// keyword, its extra tags), the slot (its tags + Listener event family), the dungeon identity (its material,
+            /// region element, affix status). The base modifier's tokens and the weapon type seed the coherence channel;
+            /// each rolled line adds its tags there. No class channel (user 2026-11-30): a line leans to a class only
+            /// through the material and the item, which carry it by affordance.
             /// </summary>
             private void BuildAffinity()
             {
                 var a = Cfg.Affinity;
-                _ownClass = Norm(_spec.Class);
                 if (_item is WeaponItem w)
                     AddInfluence(w.WeaponType.ToString());
 
@@ -492,7 +491,6 @@ namespace RPGGame.Data.ItemGeneration
                 }
 
                 _spec.Affinity["material"] = _materialTokens.OrderBy(t => t).ToList();
-                _spec.Affinity["class"] = new List<string> { _ownClass };
                 _spec.Affinity["slot"] = _slotTokens.OrderBy(t => t).ToList();
                 _spec.Affinity["dungeon"] = _dungeonTokens.OrderBy(t => t).ToList();
             }
@@ -519,8 +517,13 @@ namespace RPGGame.Data.ItemGeneration
                     into.Add(n);
             }
 
-            /// <summary>Coherence channel: the base modifier, weapon type and lines already rolled.</summary>
-            private void AddInfluence(string? token) => AddTo(_influence, token);
+            /// <summary>Coherence channel: the base modifier, weapon type and lines already rolled. Class names never count
+            /// (no explicit class weight).</summary>
+            private void AddInfluence(string? token)
+            {
+                if (!ClassTags.All.Any(c => string.Equals(Norm(c), Norm(token), StringComparison.OrdinalIgnoreCase)))
+                    AddTo(_influence, token);
+            }
 
             /// <summary>A family's (or action's) weight multiplier on this item: the product of its matching channels.</summary>
             private double Affinity(IEnumerable<string>? tags)
@@ -534,11 +537,6 @@ namespace RPGGame.Data.ItemGeneration
                 double w = 1.0;
                 if (set.Overlaps(_materialTokens))
                     w *= a.MaterialMatch;
-                bool weapon = _item is WeaponItem;
-                if (_ownClass.Length > 0 && set.Contains(_ownClass))
-                    w *= weapon ? a.WeaponClassMatch : a.ArmorClassMatch;
-                else if (ClassTags.All.Any(c => set.Contains(Norm(c))))
-                    w *= weapon ? a.WeaponOffClass : a.ArmorOffClass;
                 if (set.Overlaps(_slotTokens))
                     w *= a.SlotMatch;
                 if (_dungeonTokens.Count > 0 && set.Overlaps(_dungeonTokens))

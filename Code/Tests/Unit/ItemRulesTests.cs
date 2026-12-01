@@ -183,6 +183,9 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertTrue(text != null && text.Contains("6%"), $"card shows the rolled value ({text})", ref _run, ref _passed, ref _failed);
         }
 
+        // The alias / exemption / threshold tests give the rule through an item, not a skill node, so they test the
+        // engine whichever skill trees are loaded (an active card set replaces SkillTrees.json; 2026-11-30).
+
         private static void TestAliasMissCountsAsHitTaken()
         {
             TestBase.SetCurrentTestName(nameof(TestAliasMissCountsAsHitTaken));
@@ -191,14 +194,29 @@ namespace RPGGame.Tests.Unit
             var foe = new Character("SpiteFoe", 5);
             CombatEvent Miss(Character h) => new CombatEvent(CombatEventType.ActionMiss, h) { Target = foe, IsMiss = true, Action = new Action { Name = "SLAM", Type = ActionType.Attack } };
 
-            var plain = Hero("NoSpiteHero"); // Bone x2: RAGE on hit taken
+            var plain = Hero("NoSpiteHero");
+            Give(plain, "Braced", "ONTAKEHIT -> ADD harden 1");
             MaterialSetController.TryMintFromEvent(plain, Miss(plain), null);
-            TestBase.AssertEqual(0, plain.Effects.GetMaterialKeyword("RAGE"), "a miss mints no RAGE", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, Stores.Get(plain, "harden"), "a miss is not a hit taken", ref _run, ref _passed, ref _failed);
 
             var spite = Hero("SpiteHero");
-            spite.Progression.LearnedSkillRanks["b-al-bone"] = 1;
+            Give(spite, "Braced", "ONTAKEHIT -> ADD harden 1");
+            Give(spite, "Spiteful", "ONMISS -> COUNTAS ONTAKEHIT");
             MaterialSetController.TryMintFromEvent(spite, Miss(spite), null);
-            TestBase.AssertTrue(spite.Effects.GetMaterialKeyword("RAGE") > 0, "Spite: the miss counts as a hit taken, RAGE mints", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(1, Stores.Get(spite, "harden"), "Spite: the miss counts as a hit taken (take-hit rule fires)", ref _run, ref _passed, ref _failed);
+
+            // Item cross-wires scale by CHANCE (2026-11-30): the alias holds on about that share of events.
+            int fired = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                var h = Hero("ChanceSpiteHero" + i);
+                Give(h, "Braced", "ONTAKEHIT -> ADD harden 1");
+                Give(h, "Petty", "ONMISS CHANCE 50% -> COUNTAS ONTAKEHIT");
+                MaterialSetController.TryMintFromEvent(h, Miss(h), null);
+                if (Stores.Get(h, "harden") > 0)
+                    fired++;
+            }
+            TestBase.AssertTrue(fired > 60 && fired < 140, $"CHANCE 50% alias holds on about half the misses ({fired}/200)", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestExemption()
@@ -206,7 +224,7 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestExemption));
             TestBase.AssertNull(CrossWireRule.Parse("WHILE -> EXEMPT LUCK"), "unknown exemption rejected", ref _run, ref _passed, ref _failed);
             var hero = Hero("FormHero");
-            hero.Progression.LearnedSkillRanks["w-ex-mithril"] = 1;
+            Give(hero, "Unbroken Form", "WHILE IF focus>=1 -> EXEMPT STREAK");
             TestBase.AssertTrue(!CrossWires.Exempt(hero, "STREAK"), "no Focus: streak resets", ref _run, ref _passed, ref _failed);
             Stores.Add(hero, "focus", 1);
             TestBase.AssertTrue(CrossWires.Exempt(hero, "STREAK"), "Focused: misses keep the streak", ref _run, ref _passed, ref _failed);
@@ -217,13 +235,15 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestThreshold));
             var hero = Hero("OverloadHero");
-            hero.Progression.LearnedSkillRanks["z-th-crystal"] = 1;
+            Give(hero, "Overload", "ONCONNECT EVERY 5 -> APPLY burn 3");
             var foe = new Character("OverloadFoe", 5);
             HeroEventHub.SetTarget(hero, foe);
-            // 2026-11-29: Overload was ONSTOREFULL:CONTACT -> APPLY burn 3; now every fifth connect.
-            var overload = CrossWires.Active(hero).FirstOrDefault(r => r.Verb == "APPLY" && r.Store == "burn");
-            TestBase.AssertTrue(overload != null && overload.When == "ONCONNECT" && overload.Every == 5 && overload.Amount == 3,
-                "Overload: every fifth connect puts 3 Burn on the target", ref _run, ref _passed, ref _failed);
+            var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = new Action { Name = "ZAP", Type = ActionType.Attack } };
+            for (int i = 0; i < 4; i++)
+                MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            TestBase.AssertEqual(0, Stores.Get(foe, "burn"), "Overload: four connects, no Burn yet", ref _run, ref _passed, ref _failed);
+            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            TestBase.AssertEqual(3, Stores.Get(foe, "burn"), "Overload: every fifth connect puts 3 Burn on the target", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestDataRulesParse()
