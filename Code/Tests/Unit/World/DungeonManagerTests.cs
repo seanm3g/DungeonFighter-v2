@@ -67,12 +67,20 @@ namespace RPGGame.Tests.Unit.World
             var availableDungeons = new List<Dungeon>();
             manager.RegenerateDungeons(character, availableDungeons);
 
-            // Level-banded regions: one dungeon per linked biome, no custom / reset rows (travel for harder levels).
-            TestBase.AssertEqual(3, availableDungeons.Count,
-                "RegenerateDungeons should produce one dungeon per region biome",
+            // Level-banded regions: one area per band level, no custom / reset rows (travel for harder levels).
+            var region = new TravelRegionCatalog().GetRegionForCharacter(character);
+            int bandSize = region.MaxLevel - region.MinLevel + 1;
+            TestBase.AssertEqual(bandSize, availableDungeons.Count,
+                "RegenerateDungeons should produce one area per level of the region band",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(availableDungeons.Select(d => d.MinLevel).Distinct().Count() == bandSize,
+                "Each band level is offered exactly once",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var biomes = region.ResolveLinkedDungeonThemePool().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            TestBase.AssertTrue(biomes.TrueForAll(b => availableDungeons.Exists(d => string.Equals(d.Theme, b, StringComparison.OrdinalIgnoreCase))),
+                "Every region biome appears among the areas",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var region = new TravelRegionCatalog().GetRegionForCharacter(character);
             TestBase.AssertTrue(availableDungeons.TrueForAll(d => region.ContainsLevel(d.MinLevel)),
                 "Every dungeon level should sit inside the current region's band",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -158,12 +166,12 @@ namespace RPGGame.Tests.Unit.World
 
         private static void TestBandLevelsRollAcrossWholeBand()
         {
-            Console.WriteLine("\n--- Testing RegenerateDungeons - levels roll anywhere in the band ---");
+            Console.WriteLine("\n--- Testing RegenerateDungeons - levels shuffle across the areas ---");
 
             var manager = new DungeonManagerWithRegistry();
             var character = TestDataBuilders.Character().WithName("BandRoller").WithLevel(1).Build();
             var region = new TravelRegionCatalog().GetRegionForCharacter(character);
-            var seen = new HashSet<int>();
+            var levelsByTheme = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
             bool allInBand = true;
             for (int i = 0; i < 60; i++)
             {
@@ -172,16 +180,18 @@ namespace RPGGame.Tests.Unit.World
                 manager.RegenerateDungeons(character, offered);
                 foreach (var d in offered)
                 {
-                    seen.Add(d.MinLevel);
                     allInBand &= region.ContainsLevel(d.MinLevel);
+                    if (!levelsByTheme.TryGetValue(d.Theme, out var set))
+                        levelsByTheme[d.Theme] = set = new HashSet<int>();
+                    set.Add(d.MinLevel);
                 }
             }
 
             TestBase.AssertTrue(allInBand, "Rolled dungeon levels stay inside the region band",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            // A level 1 hero used to see only levels 1-2; the band (1-5) now rolls in full.
-            TestBase.AssertTrue(seen.Any(level => level > character.Level + 1),
-                $"Dungeon levels are not tied to the hero's level (seen: {string.Join(",", seen.OrderBy(l => l))})",
+            // The level an area gets is reshuffled each visit, so every biome lands on several levels.
+            TestBase.AssertTrue(levelsByTheme.Count > 0 && levelsByTheme.Values.All(s => s.Count >= 3),
+                $"Each biome lands on different levels across visits ({string.Join("; ", levelsByTheme.Select(kv => kv.Key + ":" + string.Join(",", kv.Value.OrderBy(l => l))))})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

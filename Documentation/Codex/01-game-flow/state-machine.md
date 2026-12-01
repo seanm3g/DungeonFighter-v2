@@ -36,7 +36,7 @@ heroes, each with its own run context, so several heroes can be mid-dungeon at o
 | | Settings | player settings |
 | New game | Training Ground offer | 1 enter the tutorial dungeon, 2 skip, 3 toggle "don't show again" |
 | | Path intro | an interstitial before the weapon pick (skipped) |
-| | Weapon pick | one card per starter weapon |
+| | Weapon pick | one card per starter weapon; a pick equips the starter kit and opens the inventory |
 | | Character creation | name confirmation; not on the new-game path |
 | Hub | Hub (game loop) | the inventory screen with the hub buttons |
 | | Inventory, Skill tree, Character info | the hub's sub-screens |
@@ -59,9 +59,9 @@ flowchart TD
     TGO -->|"2"| WP["Weapon pick"]
     TG -->|"clear"| WP
     TG -->|"leave"| TGO
-    WP -->|"pick"| D["Dungeon"]
+    WP -->|"pick: starter kit equipped"| INV
     MM -->|"load"| HUB["Hub"]
-    HUB --> DS["Dungeon pick"] --> D
+    HUB --> DS["Dungeon pick"] --> D["Dungeon"]
     HUB --> INV["Inventory / Skill tree /<br/>Region travel / Info"] --> HUB
     D <-->|"fight start / end"| C["Combat"]
     D -->|"leave"| HUB

@@ -82,7 +82,8 @@ flowchart TD
   would have collected it: `max(4, level / 2)` drops per level for the 8 levels below. That size was calibrated against
   heroes who played up from L1 at L10 and L15, and is unverified above L15.
 - XP is held at 0, so the hero stays at the level. A run that levels anyway is flagged as level drift.
-- Dungeons are offered at exactly the hero's level. The dungeon menu slot rotates through the region's three dungeons
+- Dungeons are offered at exactly the hero's level, one per linked theme (the pre-2026-11-30 offer, kept so sim numbers
+  stay comparable; players see five areas, one per band level). The dungeon menu slot rotates through the region's three dungeons
   by seed; before 2026-11-12, sims always took slot 2. A slot can be pinned. Region mix spreads runs across all four
   themes, and a region theme can be pinned.
 - At the exit prompt, the hero leaves when its HP is below the retreat percentage of its maximum. Leaving heals fully

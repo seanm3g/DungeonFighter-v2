@@ -15,7 +15,7 @@ namespace RPGGame.Tests.Unit.Rebuild
 
             TestBase.AssertFalse(FirstSixtySeconds.ShowPathIntro, "The path intro is cut (D1.1)", ref _run, ref _passed, ref _failed);
             TestBase.AssertFalse(FirstSixtySeconds.RandomStartingArmor, "No random starting armor", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(FirstSixtySeconds.StraightIntoFirstDungeon, "Weapon choice goes straight into the first dungeon", ref _run, ref _passed, ref _failed);
+            TestBase.AssertFalse(FirstSixtySeconds.StraightIntoFirstDungeon, "Weapon choice opens the inventory", ref _run, ref _passed, ref _failed);
 
             var es = GameConfiguration.Instance.EnemySystem;
             double old = es.LevelOneHealthMultiplierFloor;

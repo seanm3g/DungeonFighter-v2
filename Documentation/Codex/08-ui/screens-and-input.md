@@ -47,7 +47,7 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | State | Center shows | Input |
 |---|---|---|
 | MainMenu | title scene, fighter roster cards (hover shows detail), Stable-mode toggle, History / Settings / Quit; History (fallen fighters, newest first, all-time bests on top) replaces the roster in place | 1–9 load roster cards, N new, A all saved fighters, F Stable mode, R history, S settings, Q or 0 quit |
-| WeaponSelection | weapon cards, one per class starter | number / click |
+| WeaponSelection | weapon cards, one per class starter | number / click; a pick opens the Inventory |
 | TrainingGroundOffer | offer to play the tutorial fight | buttons |
 | PreWeaponPathIntro | path intro text | any key or click advances |
 | CharacterCreation | the new hero | confirm |

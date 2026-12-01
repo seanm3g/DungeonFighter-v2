@@ -94,7 +94,7 @@ namespace RPGGame
         /// <summary>
         /// Handle weapon selection input (1-4 for weapons)
         /// </summary>
-        /// <summary>Set by the handler wiring: starts the first dungeon (Rebuild 1.8, straight in after weapon choice).</summary>
+        /// <summary>Set by the handler wiring: starts the first dungeon when <see cref="FirstSixtySeconds.StraightIntoFirstDungeon"/> is on (off by default).</summary>
         public Func<Task>? StartFirstDungeon { get; set; }
 
         public async Task HandleMenuInput(string input)

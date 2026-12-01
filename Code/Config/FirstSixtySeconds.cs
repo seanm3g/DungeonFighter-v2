@@ -12,7 +12,7 @@ namespace RPGGame
         /// <summary>False (default): no random extra armor piece in the starting bag (items arrive on the first drop).</summary>
         public static bool RandomStartingArmor { get; set; }
 
-        /// <summary>True (default): picking a weapon starts the first dungeon instead of opening the inventory.</summary>
-        public static bool StraightIntoFirstDungeon { get; set; } = true;
+        /// <summary>False (default since 2026-11-30): picking a weapon opens the inventory; true starts the first dungeon instead.</summary>
+        public static bool StraightIntoFirstDungeon { get; set; }
     }
 }

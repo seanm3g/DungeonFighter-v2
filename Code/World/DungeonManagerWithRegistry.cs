@@ -135,8 +135,9 @@ namespace RPGGame
             if (regionDungeons.Count == 0)
                 regionDungeons = CreateFallbackDungeons();
 
-            // Level-banded region: one dungeon per linked biome, each at a random level anywhere in the region's band
-            // (the hero's level doesn't pick it). The picks hold for the visit: reopening the screen shows the same
+            // Level-banded region: one area per level of the region's band (5 for a 5-level region), drawn from the
+            // region's biomes (each once, then repeats), with the levels shuffled across the areas each visit (the
+            // hero's level doesn't pick them). The picks hold for the visit: reopening the screen shows the same
             // dungeons until a run starts or the hero travels. Harder dungeons require travelling to a higher region.
             if (currentRegion.HasLevelRange)
             {
@@ -156,18 +157,39 @@ namespace RPGGame
                 if (!reuse)
                 {
                     var picks = new List<(DungeonData Data, int Level)>();
-                    foreach (var theme in themePool.Distinct(StringComparer.OrdinalIgnoreCase))
+                    var biomes = themePool.Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Where(theme => regionDungeons.Any(d => string.Equals(d.theme, theme, StringComparison.OrdinalIgnoreCase)))
+                        .ToList();
+                    DungeonData PickRow(string theme)
                     {
                         var candidates = regionDungeons
                             .Where(d => string.Equals(d.theme, theme, StringComparison.OrdinalIgnoreCase))
                             .ToList();
-                        if (candidates.Count == 0)
-                            continue;
-                        var picked = candidates[random.Next(candidates.Count)];
-                        int rolled = random.Next(bandLow, bandHigh + 1);
-                        if (HeadlessFixedDungeonLevel is int fixedLevel)
-                            rolled = fixedLevel;
-                        picks.Add((picked, rolled));
+                        return candidates[random.Next(candidates.Count)];
+                    }
+
+                    if (HeadlessHeroRelativeBandLevels || HeadlessFixedDungeonLevel != null)
+                    {
+                        // Sims keep the pre-2026-11-30 offer (one dungeon per biome, hero-relative or fixed level)
+                        // so their numbers stay comparable.
+                        foreach (var theme in biomes)
+                        {
+                            int rolled = HeadlessFixedDungeonLevel ?? random.Next(bandLow, bandHigh + 1);
+                            picks.Add((PickRow(theme), rolled));
+                        }
+                    }
+                    else if (biomes.Count > 0)
+                    {
+                        // One area per band level (a 5-level region offers 5 areas). Every biome appears once,
+                        // the rest repeat biomes, and the levels are shuffled across the areas each visit.
+                        var levels = Enumerable.Range(bandLow, bandHigh - bandLow + 1).ToList();
+                        var areaThemes = new List<string>(levels.Count);
+                        while (areaThemes.Count < levels.Count)
+                            areaThemes.AddRange(biomes.OrderBy(_ => random.Next()));
+                        areaThemes = areaThemes.Take(levels.Count).ToList();
+                        var shuffledLevels = levels.OrderBy(_ => random.Next()).ToList();
+                        for (int i = 0; i < areaThemes.Count; i++)
+                            picks.Add((PickRow(areaThemes[i]), shuffledLevels[i]));
                     }
                     bandOffer = new BandOffer
                     {

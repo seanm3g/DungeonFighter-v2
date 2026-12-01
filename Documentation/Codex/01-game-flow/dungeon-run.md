@@ -23,8 +23,9 @@ completion or death screen; what a dungeon is made of (regions, rooms, enemies) 
   leaving.
 - **Rewards at the end, XP on the way.** A clear pays completion XP and one rolled item, revealed in steps. Rooms and
   kills pay XP as they happen, so a hero can level up (and heal) mid-run.
-- **First fight within a minute** (2026-11-18). A new hero goes from the weapon pick straight into the first room of the
-  lowest-level dungeon on offer; the Training Ground tutorial is an opt-in before the weapon pick.
+- **A new hero starts in the inventory** (2026-11-30). After the weapon pick the hero lands in the inventory with its
+  starter kit equipped; the first dungeon is picked from the hub like every later one. The Training Ground tutorial is an
+  opt-in before the weapon pick.
 - **Death ends the hero.** The save becomes a tombstone the moment the fight is lost.
 
 ## How it works
@@ -35,8 +36,9 @@ flowchart TD
     TG -->|"1 enter"| TGR["Training Ground run<br/>(no exploration, no rewards)"]
     TG -->|"2 skip"| WP["Weapon pick"]
     TGR --> WP
-    WP --> GEN
-    HUB["Hub"] --> DS["Dungeon pick<br/>3 dungeons in region band"]
+    WP -->|"kit equipped"| INV["Inventory"]
+    INV -->|"leave"| HUB
+    HUB["Hub"] --> DS["Dungeon pick<br/>5 areas, one per band level"]
     DS -->|"walk to site"| GEN["generate dungeon"]
     GEN --> BEGIN["run start<br/>ONDUNGEONSTART"]
     BEGIN --> ROOM["next room on the map path"]
@@ -66,15 +68,17 @@ Picking one:
 2. applies `earlyGame.startingClassPointsBonus` for that class (0 for all four today);
 3. equips the starter armor (Armor rows tagged `starter`, first per slot: helmet, armor, boots, stamped Leather);
 4. adds default cards and builds the strip after all gear is on;
-5. generates the dungeon offer and starts the lowest-level dungeon on it at once.
+5. shows "You selected <weapon>." and opens the inventory. No dungeon offer is generated and no run starts here;
+   leaving the inventory goes to the hub, and the first dungeon comes from the normal dungeon pick (step 2).
 
 No extra armor piece is rolled; the first items arrive with the first clear.
 
-**2. Hub and dungeon pick.** Between runs the windowed game shows the inventory as the hub. The dungeon pick shows one
-dungeon per theme linked to the hero's region, each at a random level in the region's 5-level band, held until a run
-starts or the hero travels ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)). Two
-utility rows follow: **Custom difficulty** (type a level 1–100; the run uses a theme picked at random from the region's
-dungeons, at that level, and the hero remembers the level as its difficulty anchor) and **Reset to default level**. Picking a dungeon plays a
+**2. Hub and dungeon pick.** Between runs the windowed game shows the inventory as the hub. The dungeon pick shows five
+areas, one per level of the region's 5-level band, listed lowest level first. The areas are drawn from the region's three
+linked themes (each theme once, two repeated), and which area gets which level is shuffled on every visit. The offer
+holds until a run starts or the hero travels ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)).
+Harder levels need travel to a higher region. Only a region without a level band (none is reachable in play) adds the
+**Custom difficulty** and **Reset to default level** rows. Picking a dungeon plays a
 short walk on the region map (a d6 per distance step sets hours on the road; any key skips; windowed play only), clears
 the offer, generates the dungeon (rooms, enemies, map path) and starts the run.
 

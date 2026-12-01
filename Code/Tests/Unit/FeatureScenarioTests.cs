@@ -274,7 +274,7 @@ namespace RPGGame.Tests.Unit
             var dungeons = new List<Dungeon>();
             new DungeonManagerWithRegistry().RegenerateDungeons(hero, dungeons);
             var themes = new HashSet<string>(region.ResolveLinkedDungeonThemePool(), StringComparer.OrdinalIgnoreCase);
-            Check(dungeons.Count == 3, "one dungeon per Fire biome");
+            Check(dungeons.Count == 5 && dungeons.Select(d => d.MinLevel).Distinct().Count() == 5, "five areas, one per level 51-55");
             Check(dungeons.TrueForAll(d => region.ContainsLevel(d.MinLevel)), "every dungeon level is inside 51-55");
             Check(dungeons.TrueForAll(d => themes.Contains(d.Theme)), "only Ashen Land / Fire Temple / Lava Cave are offered");
 

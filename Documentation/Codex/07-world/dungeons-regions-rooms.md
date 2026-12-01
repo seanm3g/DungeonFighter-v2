@@ -16,8 +16,10 @@ is built from and how it is generated; the run through it (rooms in order, fight
 - **Regions are level bands.** Each region covers 5 levels; Forest → Water → Fire → Air repeats five times to L100. The
   element sets the enemies' region family; the pass number is that family's rank. Balance work covers L1-20 (the first
   pass, band midpoints L3, L8, L13, L18).
-- **A region offers its three dungeons.** Dungeon select shows one dungeon per linked theme, each at its own random
-  level in the band; the offer holds until a run starts or the hero travels.
+- **A region offers five areas, one per level.** Dungeon select shows one area per level of the band (5 for a 5-level
+  region), drawn from the region's three themes: each theme once, two repeated. Which area gets which level is shuffled
+  on every visit; the offer holds until a run starts or the hero travels (2026-11-30). Headless sims keep the old
+  one-per-theme offer at hero-relative or fixed levels.
 - **Every dungeon has a home identity.** 12 themes, each with 3 rooms, 9 home enemies, a signature kit, a material and
   an affix ([enemy-affixes-and-prefixes.md](enemy-affixes-and-prefixes.md#how-it-works)).
 - **Most rolls stay home (90 / 10).** A room is from another theme 10% of the time, an enemy from anywhere 10% of the
@@ -32,7 +34,7 @@ is built from and how it is generated; the run through it (rooms in order, fight
 
 ```mermaid
 flowchart TD
-    REG["current region"] --> OFFER["one dungeon per linked theme<br/>level in band"]
+    REG["current region"] --> OFFER["5 areas from the 3 themes<br/>levels shuffled, one each"]
     OFFER --> GEN["generate dungeon"]
     GEN --> COUNT["room count<br/>0.5 × level, 2..4"]
     COUNT --> ROOM["each room: hostile 80%<br/>(last always)"]
@@ -55,10 +57,13 @@ flowchart TD
 Linked themes: Forest → Den, Labyrinth, Dense Brush; Water → Mirror Pond, Spring, Water Temple; Fire → Ashen Land,
 Fire Temple, Lava Cave; Air → Desert, Pyramids, Mountains.
 
-**Dungeon offer.** For the current region: one Dungeons row per linked theme, each at `random(minLevel, maxLevel)` of
-the band. The dungeon's level range is that single level. The offer is kept per hero and region until a run starts.
-Headless sims instead pin a fixed level or use hero level ±1 clamped to the band. A region without a level range offers
-three dungeons at the difficulty anchor −1, 0 and +1.
+**Dungeon offer.** For the current region: one area per level of the band (`maxLevel − minLevel + 1`, so 5). The
+themes are the region's linked themes in a shuffled order, repeated in fresh shuffles until there is one per area (each
+theme appears once before any repeats); each area takes a random Dungeons row of its theme. The band's levels are
+shuffled and dealt one per area, and the list is shown sorted by level. A dungeon's level range is that single level.
+The offer is kept per hero and region until a run starts or the hero travels. Headless sims keep the older offer, one
+row per linked theme, at a pinned fixed level or at hero level ±1 clamped to the band. A region without a level range
+offers three dungeons at the difficulty anchor −1, 0 and +1, plus Custom difficulty and Reset rows.
 
 **Generation** (seeded when a seed is given):
 

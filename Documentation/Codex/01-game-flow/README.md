@@ -14,7 +14,8 @@ flowchart LR
     LAUNCH -->|"headless mode"| HL["agents, sims, tools<br/>(same game flow)"]
     MENU -->|"new"| NEW["Training Ground offer<br/>→ weapon pick"]
     MENU -->|"load save"| HUB["Hub"]
-    NEW -->|"straight in"| RUN
+    NEW -->|"weapon picked"| INV["Inventory"]
+    INV -->|"leave"| HUB
     HUB -->|"dungeon pick"| RUN["Dungeon run<br/>rooms + fights"]
     RUN -->|"XP per room / kill"| PROG["Progression<br/>level-up, full heal"]
     RUN -->|"clear: XP, item, heal"| DONE["Completion<br/>loot reveal"]
@@ -38,8 +39,9 @@ flowchart LR
   call is continue or leave, offered after every room except the last.
 - **No post-fight heal** (2026-10-12). Full heal only on level-up, dungeon clear or leaving early
   (`dungeonScaling.postFightHealPercent` 0).
-- **Straight into the first fight** (2026-11-18). New game → Training Ground offer → weapon pick → the first room of the
-  lowest-level dungeon on offer, with no menus between.
+- **A new hero starts in the inventory** (2026-11-30). New game → Training Ground offer → weapon pick → the inventory,
+  where the hero sees its starter kit and strip before anything else; leaving the inventory lands on the hub, where the
+  player picks the first dungeon. (From 2026-11-18 to 2026-11-30 the weapon pick went straight into the first room.)
 - **The inventory is the hub.** Between runs the windowed game shows the inventory screen, with buttons for dungeon
   pick, skill tree, region travel, trade-up and the main menu. Agents get a numbered menu with the same options.
 - **Death is permanent.** A lost fight turns the save into a tombstone at once; it can never be loaded again.
