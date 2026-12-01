@@ -169,8 +169,8 @@ namespace RPGGame.Tests.Unit
             foreach (string name in new[] { "Follow-Through", "Third-Strike", "Late-Blooming", "Sighting", "Steadied" })
             {
                 var family = cache.ItemMods.Find(name);
-                TestBase.AssertTrue(family != null && family.Pool == RPGGame.Data.ItemGeneration.ModPools.Material && family.Tiers.Count == 3,
-                    $"{name}: a 3-tier prefix family", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(family != null && family.Pool == RPGGame.Data.ItemGeneration.ModPools.Material && family.Tiers.Count == 7,
+                    $"{name}: a 7-tier prefix family (the animal ladder, 2026-11-30)", ref _run, ref _passed, ref _failed);
                 var template = cache.Modifications.FirstOrDefault(m => m.Name == name);
                 TestBase.AssertTrue(template != null && CrossWires.RulesOf(template, name).Any(), $"{name}: its rule parses", ref _run, ref _passed, ref _failed);
             }

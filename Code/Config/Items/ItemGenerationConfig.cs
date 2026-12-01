@@ -117,9 +117,12 @@ namespace RPGGame
         /// <summary>Roll-up chances × (1 + magic find / 100 × this).</summary>
         public double MagicFindRollUpScale { get; set; } = 1.0;
 
-        /// <summary>Influence: weight × min(cap, 1 + affinity × matching tags).</summary>
+        /// <summary>Retired 2026-11-30 (read by nothing): see <see cref="Affinity"/>. Kept so old patches still load.</summary>
         public double InfluenceAffinity { get; set; } = 0.5;
         public double InfluenceCap { get; set; } = 3.0;
+
+        /// <summary>Mod affinity by material, class, slot, dungeon and item level (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md).</summary>
+        public ItemAffinityConfig Affinity { get; set; } = new();
 
         /// <summary>Chance a weapon's action comes from its own class's actions (else the rest of the gear pool).</summary>
         public double WeaponActionClassShare { get; set; } = 0.7;
@@ -167,6 +170,8 @@ namespace RPGGame
             HeroClassShare = Math.Clamp(HeroClassShare, 0, 1);
             if (InfluenceCap < 1)
                 InfluenceCap = 1;
+            Affinity ??= new ItemAffinityConfig();
+            Affinity.EnsureSensibleDefaults();
         }
     }
 }

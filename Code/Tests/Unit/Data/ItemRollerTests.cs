@@ -62,6 +62,12 @@ namespace RPGGame.Tests.Unit.Data
             TestActionsComeFromGearPool();
             TestRarerActionsWeighLess();
             TestOffClassArmorMaterialPool();
+            TestEveryModFamilyClimbsTheAnimalLadder();
+            TestMaterialBoundFamiliesStayOnTheirMaterial();
+            TestMaterialLeansItsOwnRules();
+            TestTierWindowDropsLowTiers();
+            TestWeaponsLeanToTheirClassLines();
+            TestDungeonIdentityFeedsAffinity();
 
             TestBase.PrintSummary("ItemRoller Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -782,6 +788,119 @@ namespace RPGGame.Tests.Unit.Data
                 .SelectMany(x => x.Item.ActionBonuses)
                 .All(a => pool.Contains(a.Name) && RPGGame.Data.GearActionPools.CanRollOnGear(ActionLoader.GetActionData(a.Name)));
             TestBase.AssertTrue(ok, "gear actions come from the hero gear pool (no enemy, environment or starter actions)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        // ---------- Mod affinity (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md) ----------
+
+        private static IEnumerable<(Item Item, ItemRollSpec Spec)> RollMany(Func<int, ItemRollRequest> make, int count, int seed0 = 5000)
+        {
+            var roller = Roller();
+            for (int i = 0; i < count; i++)
+            {
+                var req = make(i);
+                req.Seed = seed0 + i;
+                var item = roller.Roll(req, null, out var spec);
+                if (item != null)
+                    yield return (item, spec);
+            }
+        }
+
+        private static ItemModFamily? FamilyOf(ItemRollLine line) =>
+            line.Pool == ModPools.Action ? null : _cache.ItemMods.Find(line.Family);
+
+        /// <summary>User 2026-11-30: every family scales like the animals (7 tiers at the animal item levels).</summary>
+        private static void TestEveryModFamilyClimbsTheAnimalLadder()
+        {
+            int[] animalLevels = { 1, 6, 14, 25, 40, 60, 80 };
+            var off = _cache.ItemMods.Families
+                // Card-set reaction lines (Etched .. Wrought Bone) are one-tier families that form their own ladder.
+                .Where(f => f.Pool is ModPools.Material or ModPools.Mechanic && f.Tiers.Count > 1)
+                .Where(f => !f.Tiers.Select(t => t.Level).SequenceEqual(animalLevels))
+                .Select(f => f.Family).ToList();
+            TestBase.AssertTrue(off.Count == 0, $"material and mechanic families use the 7-step animal ladder ({string.Join(", ", off.Take(5))})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var flat = _cache.ItemMods.Families
+                .Where(f => f.Pool is ModPools.Material or ModPools.Mechanic && f.Tiers.Count == 7)
+                .Where(f => f.Tiers[6].Max <= f.Tiers[0].Max)
+                .Select(f => f.Family).ToList();
+            TestBase.AssertTrue(flat.Count == 0, $"every 7-tier family grows from tier 1 to tier 7 ({string.Join(", ", flat.Take(5))})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestMaterialBoundFamiliesStayOnTheirMaterial()
+        {
+            int bound = 0;
+            var wrong = new List<string>();
+            foreach (var (item, spec) in RollMany(_ => new ItemRollRequest { ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false }, 400))
+                foreach (var line in spec.Lines)
+                    if (FamilyOf(line) is { Materials.Count: > 0 } f)
+                    {
+                        bound++;
+                        if (!f.AllowsMaterial(item.Material))
+                            wrong.Add($"{f.Family} on {item.Material}");
+                    }
+            TestBase.AssertTrue(bound > 0 && wrong.Count == 0,
+                $"material-bound rules roll only on their materials ({bound} lines; wrong: {string.Join(", ", wrong.Take(5))})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestMaterialLeansItsOwnRules()
+        {
+            int Smoulder(string material) => RollMany(_ => new ItemRollRequest
+                    { ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false, ForcedMaterial = material }, 300)
+                .Sum(x => x.Spec.Lines.Count(l => l.Family == "Smouldering"));
+            int wood = Smoulder("Wood"), bone = Smoulder("Bone");
+            TestBase.AssertTrue(wood > 0 && bone == 0, $"Wood (ONODD) rolls Smouldering, Bone never does ({wood} vs {bone})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            // Bone's trigger is ONTAKEHIT: Bone pieces lean to take-hit lines (Thorned, Frayed, Spiteful...) more than Glass.
+            double TakeHitShare(string material)
+            {
+                var lines = RollMany(_ => new ItemRollRequest
+                        { ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false, ForcedMaterial = material, Weapon = false }, 300)
+                    .SelectMany(x => x.Spec.Lines).Where(l => l.Pool != ModPools.Action).ToList();
+                return lines.Count == 0 ? 0 : lines.Count(l => FamilyOf(l)?.Tags?.Contains("ontakehit") == true) / (double)lines.Count;
+            }
+            double boneShare = TakeHitShare("Bone"), glassShare = TakeHitShare("Glass");
+            TestBase.AssertTrue(boneShare > glassShare * 1.3,
+                $"Bone leans to take-hit lines over Glass ({boneShare:P1} vs {glassShare:P1})", ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestTierWindowDropsLowTiers()
+        {
+            var low = new List<string>();
+            foreach (var (_, spec) in RollMany(_ => new ItemRollRequest { ItemLevel = 60, Rarity = "Legendary", AllowRollUps = false }, 300))
+                foreach (var line in spec.Lines)
+                    if (TierOf(line) is { } tier && FamilyOf(line) is { Tiers.Count: 7 } f && tier.LevelFor(spec.Slot) < 25)
+                        low.Add($"{f.Family} {tier.Keyword}");
+            TestBase.AssertTrue(low.Count == 0, $"a level-60 item rolls only its top three tier steps (L25+; low: {string.Join(", ", low.Take(5))})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestWeaponsLeanToTheirClassLines()
+        {
+            double Share(string weaponClass, string tag)
+            {
+                var lines = RollMany(_ => new ItemRollRequest
+                        { ItemLevel = 40, Rarity = "Legendary", AllowRollUps = false, Weapon = true, Class = weaponClass }, 300)
+                    .SelectMany(x => x.Spec.Lines).Where(l => l.Pool != ModPools.Action).ToList();
+                return lines.Count == 0 ? 0 : lines.Count(l => FamilyOf(l)?.Tags?.Contains(tag) == true) / (double)lines.Count;
+            }
+            double own = Share("barbarian", "barbarian"), other = Share("wizard", "barbarian");
+            TestBase.AssertTrue(own > other * 1.5,
+                $"barbarian weapons roll barbarian lines more than wizard weapons do ({own:P1} vs {other:P1})", ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestDungeonIdentityFeedsAffinity()
+        {
+            Roller().Roll(new ItemRollRequest { ItemLevel = 20, DungeonTheme = "Ashen Land", Seed = 9 }, null, out var ashen);
+            var tokens = ashen.Affinity.GetValueOrDefault("dungeon") ?? new List<string>();
+            TestBase.AssertTrue(tokens.Contains("obsidian") && tokens.Contains("burn") && tokens.Contains("weaken"),
+                $"Ashen Land drops lean to Obsidian, Fire (burn) and its Smolder affix (weaken) ({string.Join(", ", tokens)})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            Roller().Roll(new ItemRollRequest { ItemLevel = 20, Seed = 9 }, null, out var none);
+            TestBase.AssertTrue((none.Affinity.GetValueOrDefault("dungeon") ?? new List<string>()).Count == 0,
+                "no dungeon, no dungeon lean", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
     }
 }

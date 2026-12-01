@@ -15,6 +15,7 @@ Usage: python -I Scripts/build-item-mods.py [--gamedata GameData]
 import argparse
 import json
 import os
+import re
 from collections import Counter, defaultdict
 
 CLASSES = ["barbarian", "warrior", "rogue", "wizard"]
@@ -29,9 +30,12 @@ STAT_LADDER = [
 EXCEPTIONAL_LOW, EXCEPTIONAL_HIGH, EXCEPTIONAL_WEIGHT = 1.05, 1.5, 0.25
 # Keyword word for those tiers ("Uncanny Sharp", "of the Uncanny Ox"); "Lucky" is the Leather roll advantage.
 EXCEPTIONAL_WORD = "Uncanny"
-STATUS_LADDER = [(3, 0.6, 1.0, 100), (12, 1.0, 1.4, 140), (25, 1.4, 1.9, 180), (45, 1.9, 2.5, 220), (70, 2.5, 3.2, 260)]
-RULE_LADDER = [(8, 1.0, 1.0, 100), (30, 1.4, 1.4, 140), (60, 1.8, 1.8, 180)]
-MATERIAL_LADDER = [(1, 1.0, 1.0, 100), (25, 1.4, 1.4, 140), (55, 1.8, 1.8, 180)]
+# Every family climbs the animal ladder (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md): statuses, rules and material
+# lines too, 7 tiers, values = the family's base value x the tier's range. Uncanny tiers stay on stat families (material
+# and mechanic lines never roll on a Common).
+STATUS_LADDER = RULE_LADDER = MATERIAL_LADDER = STAT_LADDER
+# Valueless cross-wires (`ONX CHANCE {n}% -> COUNTAS ONY`) scale their chance instead.
+CHANCE_LADDER = [(20, 30), (30, 40), (40, 55), (55, 70), (70, 85), (85, 100), (100, 100)]
 
 # Stat suffixes are animals (Documentation/AFFIX_PASS_2026-11-15.md section 4b): one animal per body stat, and one
 # shared tier ladder for every animal ("of the Young Bear" ... "of the Primal Bear"). Suffixes never repeat a prefix's
@@ -98,30 +102,31 @@ PREFIX_HYBRIDS = [
     ("Echoing", ["Amplify", "Flurry"], ["Ringing", "Echoing", "Reverberating", "Thundering", "Booming", "Clamorous", "Deafening"]),
 ]
 
-# Material-pool families (3 tiers): the family's own word is the middle tier.
+# Material-pool families: one word per tier, weakest -> strongest (7 tiers, the animal ladder).
 MATERIAL_WORDS = {
-    "Listening": ["Heeding", "Listening", "All-Hearing"],
-    "Attuned": ["Tuned", "Attuned", "Harmonized"],
-    "Charged-Up": ["Charged", "Charged-Up", "Overcharged"],
-    "Doubled": ["Paired", "Doubled", "Redoubled"],
-    "Spiteful": ["Petty", "Spiteful", "Vengeful"],
-    "Resonant": ["Humming", "Resonant", "Thrumming"],
-    "Measured": ["Careful-Handed", "Measured", "Metered"],
-    "Syncopated": ["Offbeat", "Syncopated", "Polyrhythmic"],
-    "Headhunter's": ["Tracker's", "Headhunter's", "Skullreaver's"],
-    "Frayed": ["Worn-Edged", "Frayed", "Unraveling"],
-    "Smouldering": ["Warm", "Smouldering", "Seething"],
-    "Gritted": ["Clenched", "Gritted", "Ironjawed"],
-    "Grim": ["Dour", "Grim", "Funereal"],
-    "Weighted": ["Heavy-Set", "Weighted", "Anchored"],
-    "Exultant": ["Glad", "Exultant", "Triumphant"],
-    "Restless": ["Fidgeting", "Restless", "Unsleeping"],
-    "Scrying": ["Peering", "Scrying", "Farseeing"],
-    "Rhythmic": ["Tapping", "Rhythmic", "Drumming"],
-    "Prismatic": ["Glinting", "Prismatic", "Iridescent"],
-    "Cryptic": ["Veiled", "Cryptic", "Enigmatic"],
-    "Peculiar": ["Odd", "Peculiar", "Bizarre"],
-    "Ominous": ["Foreboding", "Ominous", "Doom-Laden"],
+    "Listening": ["Heeding", "Attentive", "Hearkening", "Listening", "Keen-Eared", "All-Hearing", "Omniscient"],
+    "Attuned": ["Tuned", "Pitched", "Tempered", "Attuned", "Consonant", "Harmonized", "Symphonic"],
+    "Charged-Up": ["Primed", "Charged", "Crackling", "Charged-Up", "Surging", "Supercharged", "Thunderstruck"],
+    "Doubled": ["Paired", "Matched", "Twinned", "Doubled", "Mirrored", "Redoubled", "Manifold"],
+    "Spiteful": ["Petty", "Sullen", "Bitter", "Spiteful", "Rancorous", "Vengeful", "Implacable"],
+    "Resonant": ["Humming", "Droning", "Chiming", "Resonant", "Pealing", "Thrumming", "Sonorous"],
+    "Measured": ["Careful-Handed", "Deliberate", "Paced", "Measured", "Calibrated", "Metered", "Metronomic"],
+    "Syncopated": ["Offbeat", "Skipping", "Lilting", "Syncopated", "Swung", "Polyrhythmic", "Contrapuntal"],
+    "Headhunter's": ["Tracker's", "Stalker's", "Bounty-Hunter's", "Headhunter's", "Manhunter's", "Skullreaver's",
+                     "Kingslayer's"],
+    "Frayed": ["Worn-Edged", "Threadbare", "Tattered", "Frayed", "Shredded", "Unraveling", "Unwoven"],
+    "Smouldering": ["Warm", "Glowing", "Smoking", "Smouldering", "Simmering", "Seething", "Volcanic"],
+    "Gritted": ["Clenched", "Set-Jawed", "Stubborn", "Gritted", "Steel-Jawed", "Ironjawed", "Unbreaking"],
+    "Grim": ["Dour", "Somber", "Bleak", "Grim", "Mournful", "Funereal", "Deathly"],
+    "Weighted": ["Heavy-Set", "Stout", "Ballasted", "Weighted", "Laden", "Anchored", "Immovable"],
+    "Exultant": ["Glad", "Cheerful", "Jubilant", "Exultant", "Elated", "Triumphant", "Glorious"],
+    "Restless": ["Fidgeting", "Twitching", "Antsy", "Restless", "Unquiet", "Unsleeping", "Ceaseless"],
+    "Scrying": ["Peering", "Glimpsing", "Gazing", "Scrying", "Seeing", "Farseeing", "All-Seeing"],
+    "Rhythmic": ["Tapping", "Clapping", "Stomping", "Rhythmic", "Pounding", "Drumming", "Earthshaking"],
+    "Prismatic": ["Glinting", "Gleaming", "Shimmering", "Prismatic", "Dazzling", "Iridescent", "Radiant"],
+    "Cryptic": ["Veiled", "Hooded", "Shrouded", "Cryptic", "Arcane", "Enigmatic", "Unknowable"],
+    "Peculiar": ["Odd", "Quirky", "Curious", "Peculiar", "Outlandish", "Bizarre", "Eldritch"],
+    "Ominous": ["Foreboding", "Shadowed", "Portentous", "Ominous", "Baleful", "Doom-Laden", "Apocalyptic"],
 }
 
 
@@ -135,11 +140,12 @@ STATUS_EFFECTS = {
 # (`WHILE IF SLOT=n -> DAMAGE|HIT|CRIT ...`; OPENER / FINISHER already cover slot 1 / the last slot). They roll as
 # weighted prefixes in the material pool (Uncommon and up; never on a Common, D0.7), 3 tiers like the cross-wires.
 SLOT_WORDS = {
-    "Follow-Through": ["Following", "Follow-Through", "Unbroken"],
-    "Third-Strike": ["Thrice-Struck", "Third-Strike", "Triple-Tolled"],
-    "Late-Blooming": ["Patient", "Late-Blooming", "Long-Awaited"],
-    "Sighting": ["Eyeing", "Sighting", "Deadeyed"],
-    "Steadied": ["Steadying", "Steadied", "Unshaking"],
+    "Follow-Through": ["Following", "Trailing", "Continuing", "Follow-Through", "Relentless", "Unbroken", "Unending"],
+    "Third-Strike": ["Thrice-Struck", "Thrice-Rung", "Triplet", "Third-Strike", "Trinity", "Triple-Tolled",
+                     "Thrice-Blessed"],
+    "Late-Blooming": ["Patient", "Waiting", "Biding", "Late-Blooming", "Ripening", "Long-Awaited", "Harvest"],
+    "Sighting": ["Eyeing", "Spotting", "Marking", "Sighting", "Targeting", "Deadeyed", "Hawkeyed"],
+    "Steadied": ["Steadying", "Settled", "Braced", "Steadied", "Planted", "Unshaking", "Mountain-Still"],
 }
 
 # Material-store templates sit in the material pool; a RULE row joins it with "Pool": "material" (the cross-wires, which
@@ -226,44 +232,123 @@ DESCRIPTORS = {
 }
 DESCRIPTOR_SHARE = 0.8  # descriptor values = this x the animal's range at the same tier
 
-# Rare suffixes: one poetic phrase per tier (status families have 5 tiers, rule families 3).
+# Rare suffixes: one poetic phrase per tier (7 tiers, the animal ladder).
 POETIC = {
-    "Burning": ["Warmed by Flame", "Kissed by Flame", "Wreathed in Flame", "Forged in Flame", "Born of Flame"],
-    "Venom": ["Grazed by the Serpent", "Kissed by the Serpent", "Bitten by the Serpent", "Fed by the Serpent",
-              "Crowned by the Serpent"],
-    "Bleeding": ["Scarred for the Fallen", "Bled for the Fallen", "Wept for the Fallen", "Sworn for the Fallen",
-                 "Drowned for the Fallen"],
-    "Opening": ["Danced at Dawn", "Danced in Daylight", "Danced Beneath the Sun"],
-    "Closing": ["Given by Weary Hands", "Given by Dying Hands", "Given by Dead Hands"],
-    "Bloodbound": ["Lent Against Debt", "Gambled by Debt", "Bound by Blood Debt"],
-    "Vampiric": ["Tasted of Blood", "Bathed in Blood", "Drowned in Blood"],
-    "Thorned": ["Rested on Edge", "Cradled on Edge", "Crowned on Edge"],
-    "Butcher's": ["Worn to the Skin", "Worn to the Bone", "Worn to the Marrow"],
-    "Leaden": ["Held for a Moment", "Held in Breath", "Held Beyond Breath"],
-    "Bloodied": ["Carried til Dusk", "Carried til Waking", "Carried til the Grave"],
-    "Towering": ["Named After an Uncle", "Named After a Father", "Named After a King"],
-    "Ponderous": ["Burden of Friends", "Burden of Kin", "Burden of Ancestors"],
-    "Headsman's": ["Claimed by Few", "Claimed by None", "Claimed by Death"],
-    "Concussive": ["Short of Will", "Lost of Will", "Robbed of Will"],
-    "Prying": ["Dipped in Starlight", "Dipped in Moonlight", "Dipped in Eclipse"],
-    "Sapping": ["Absent for a While", "Absent for Long", "Absent Forever"],
-    "Envenomed": ["Whispered in Secret", "Hushed in Secret", "Buried in Secret"],
-    "Jester's": ["Lost and Found", "Lost and Found Again", "Lost and Found Forever"],
-    "Silvered": ["Kept in Hope", "Kept in Faith", "Kept in Devotion"],
-    "Giantslaying": ["Carried by a Cousin", "Carried by a Brother", "Carried by a Legion"],
-    "Hourglass": ["Brushed by Time", "Kissed by Time", "Embraced by Time"],
-    "Ember-Woven": ["Spun from Sparks", "Woven from Embers", "Forged from Wildfire"],
-    "Ledgered": ["Owed to a Stranger", "Owed to an Heir", "Owed to a Dynasty"],
-    "Mismatched": ["Spotted by Dew", "Rusted by Dew", "Eaten by Rust"],
-    "Linked": ["Shared by Friends", "Cherished by Lovers", "Sworn by Soulmates"],
-    "Winged": ["Hidden by Mist", "Hidden by Rain", "Hidden by Storm"],
-    "Feasting": ["Fed by a Sister", "Mended by a Sister", "Raised by a Sister"],
-    "Hunter's": ["Hidden Nearby", "Hidden Beneath", "Hidden Below the World"],
-    "Trophy-Strung": ["Admired by a Child", "Worshipped by a Child", "Worshipped by a Nation"],
-    "Bountied": ["Forgotten", "Forgotten and Remembered", "Remembered Forever"],
-    "Berserker's": ["Roused by Rage", "Lost to Rage", "Consumed by Rage"],
+    "Burning": ["Warmed by Flame", "Touched by Flame", "Kissed by Flame", "Wreathed in Flame", "Forged in Flame",
+                "Crowned in Flame", "Born of Flame"],
+    "Venom": ["Grazed by the Serpent", "Nicked by the Serpent", "Kissed by the Serpent", "Bitten by the Serpent",
+              "Fed by the Serpent", "Sworn to the Serpent", "Crowned by the Serpent"],
+    "Bleeding": ["Scarred for the Fallen", "Cut for the Fallen", "Bled for the Fallen", "Wept for the Fallen",
+                 "Sworn for the Fallen", "Emptied for the Fallen", "Drowned for the Fallen"],
+    "Opening": ["Danced Before Dawn", "Danced at Dawn", "Danced at Sunrise", "Danced in Daylight", "Danced at Noon",
+                "Danced Beneath the Sun", "Danced Upon the Sun"],
+    "Closing": ["Given by Steady Hands", "Given by Tired Hands", "Given by Weary Hands", "Given by Failing Hands",
+                "Given by Dying Hands", "Given by Cold Hands", "Given by Dead Hands"],
+    "Bloodbound": ["Lent Against Debt", "Borrowed Against Debt", "Pledged Against Debt", "Gambled by Debt",
+                   "Sold for Debt", "Bound by Blood Debt", "Damned by Blood Debt"],
+    "Vampiric": ["Tasted of Blood", "Sipped of Blood", "Drank of Blood", "Bathed in Blood", "Steeped in Blood",
+                 "Drowned in Blood", "Made of Blood"],
+    "Thorned": ["Rested on Edge", "Sat on Edge", "Slept on Edge", "Cradled on Edge", "Raised on Edge",
+                "Crowned on Edge", "Enthroned on Edge"],
+    "Butcher's": ["Worn to the Skin", "Worn to the Flesh", "Worn to the Sinew", "Worn to the Bone",
+                  "Worn to the Marrow", "Worn to the Soul", "Worn to Nothing"],
+    "Leaden": ["Held for a Moment", "Held for a Beat", "Held for a Sigh", "Held in Breath", "Held Past Breath",
+               "Held Beyond Breath", "Held Forever"],
+    "Bloodied": ["Carried til Noon", "Carried til Dusk", "Carried til Midnight", "Carried til Waking",
+                 "Carried til Winter", "Carried til the Grave", "Carried Beyond the Grave"],
+    "Towering": ["Named After a Neighbor", "Named After a Cousin", "Named After an Uncle", "Named After a Father",
+                 "Named After a Lord", "Named After a King", "Named After a God"],
+    "Ponderous": ["Burden of Strangers", "Burden of Friends", "Burden of Neighbors", "Burden of Kin",
+                  "Burden of Elders", "Burden of Ancestors", "Burden of Ages"],
+    "Headsman's": ["Claimed by Many", "Claimed by Some", "Claimed by Few", "Claimed by One", "Claimed by None",
+                   "Claimed by Death", "Claimed by the Void"],
+    "Concussive": ["Short of Will", "Low of Will", "Lacking of Will", "Lost of Will", "Bereft of Will",
+                   "Robbed of Will", "Emptied of Will"],
+    "Prying": ["Dipped in Dusk", "Dipped in Starlight", "Dipped in Twilight", "Dipped in Moonlight",
+               "Dipped in Midnight", "Dipped in Eclipse", "Dipped in the Void"],
+    "Sapping": ["Absent for a Breath", "Absent for a While", "Absent for an Hour", "Absent for Long",
+                "Absent for Years", "Absent Forever", "Absent from Memory"],
+    "Envenomed": ["Whispered in Secret", "Murmured in Secret", "Spoken in Secret", "Hushed in Secret",
+                  "Sealed in Secret", "Buried in Secret", "Lost in Secret"],
+    "Jester's": ["Lost and Found", "Lost and Found Twice", "Lost and Found Again", "Lost and Found Thrice",
+                 "Lost and Found Always", "Lost and Found Forever", "Never Lost"],
+    "Silvered": ["Kept in Hope", "Kept in Prayer", "Kept in Trust", "Kept in Faith", "Kept in Vigil",
+                 "Kept in Devotion", "Kept in Sanctity"],
+    "Giantslaying": ["Carried by a Cousin", "Carried by a Brother", "Carried by a Clan", "Carried by a Company",
+                     "Carried by an Army", "Carried by a Legion", "Carried by a Nation"],
+    "Hourglass": ["Brushed by Time", "Touched by Time", "Kissed by Time", "Held by Time", "Embraced by Time",
+                  "Kept by Time", "Outside of Time"],
+    "Ember-Woven": ["Spun from Sparks", "Spun from Cinders", "Woven from Embers", "Woven from Coals",
+                    "Forged from Flame", "Forged from Wildfire", "Forged from the Sun"],
+    "Ledgered": ["Owed to a Stranger", "Owed to a Friend", "Owed to a Brother", "Owed to an Heir", "Owed to a House",
+                 "Owed to a Dynasty", "Owed to the Crown"],
+    "Mismatched": ["Spotted by Dew", "Beaded by Dew", "Tarnished by Dew", "Rusted by Dew", "Pitted by Rust",
+                   "Eaten by Rust", "Crumbled to Rust"],
+    "Linked": ["Shared by Strangers", "Shared by Friends", "Bound by Friends", "Cherished by Lovers",
+               "Sworn by Lovers", "Sworn by Soulmates", "Sworn Beyond Death"],
+    "Winged": ["Hidden by Haze", "Hidden by Mist", "Hidden by Fog", "Hidden by Rain", "Hidden by Gale",
+               "Hidden by Storm", "Hidden by Tempest"],
+    "Feasting": ["Fed by a Sister", "Nursed by a Sister", "Mended by a Sister", "Healed by a Sister",
+                 "Raised by a Sister", "Blessed by a Sister", "Reborn by a Sister"],
+    "Hunter's": ["Hidden Nearby", "Hidden Close", "Hidden Within", "Hidden Beneath", "Hidden Deep",
+                 "Hidden Below the World", "Hidden Beyond the World"],
+    "Trophy-Strung": ["Admired by a Child", "Admired by a Village", "Worshipped by a Child", "Worshipped by a Village",
+                      "Worshipped by a City", "Worshipped by a Nation", "Worshipped by the World"],
+    "Bountied": ["Forgotten", "Overlooked", "Whispered", "Forgotten and Remembered", "Remembered",
+                 "Remembered Forever", "Sung Forever"],
+    "Berserker's": ["Stirred by Rage", "Roused by Rage", "Woken by Rage", "Lost to Rage", "Ruled by Rage",
+                    "Consumed by Rage", "Become Rage"],
     "Extra Action Slot": ["Remembered by the Careless"],
 }
+
+# Affinity (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md): the roller weighs a family by how its tags match the item's
+# material, weapon class, slot and dungeon. Tags come from the rule text (events, statuses, stats), the materials whose
+# trigger the rule reads (their names and classes), and this class table for the fancier families.
+CLASS_TAGS = {
+    "Vampiric": ["barbarian"], "Thorned": ["barbarian"], "Butcher's": ["barbarian"], "Bloodied": ["barbarian"],
+    "Towering": ["barbarian"], "Ponderous": ["barbarian"], "Berserker's": ["barbarian"], "Bloodbound": ["barbarian"],
+    "Leaden": ["warrior"], "Hourglass": ["warrior"], "Linked": ["warrior"],
+    "Headsman's": ["rogue"], "Concussive": ["rogue"], "Prying": ["rogue"], "Envenomed": ["rogue"], "Jester's": ["rogue"],
+    "Winged": ["rogue"], "Feasting": ["rogue"], "Hunter's": ["rogue"], "Trophy-Strung": ["rogue"], "Bountied": ["rogue"],
+    "Opening": ["rogue"], "Ember-Woven": ["wizard"], "Ledgered": ["wizard"], "Closing": ["wizard"],
+}
+# Hard slot filters: these only roll on armor.
+ARMOR_ONLY = {"Thorned", "Towering"}
+ARMOR_SLOTS = ["head", "chest", "legs", "feet"]
+# Weight of a material-bound rule family (was 1.0 when every material could roll every one).
+BOUND_MATERIAL_WEIGHT = 4.0
+
+
+def material_events(gd):
+    """Trigger event (ONTAKEHIT) -> [(material, class)] from MaterialBuilds.json ("ON_TAKE_HIT = RAGE")."""
+    out = defaultdict(list)
+    for b in load(gd, "MaterialBuilds.json"):
+        when = (b.get("synthesis") or "").split("=")[0].strip().upper().replace("_", "")
+        if when:
+            out[when].append((b["material"], (b.get("class") or "").lower()))
+    return out
+
+
+def rule_tags(text, events):
+    """Affinity tags read off a rule: every ON* event, the statuses / stats it applies, adds, grants or reads, and the
+    materials (with their classes) whose trigger is one of those events. Returns (tags, materials)."""
+    text = text or ""
+    up = text.upper()
+    tags, mats = set(), []
+    for ev in re.findall(r"\bON[A-Z]+", up):
+        tags.add(ev.lower())
+        for mat, cls in events.get(ev, []):
+            tags.add(mat.lower())
+            if cls:
+                tags.add(cls)
+            if mat not in mats:
+                mats.append(mat)
+    for word in re.findall(r"\b(?:APPLY|ADD|GRANT|TARGET)\s+([A-Za-z]+)", text):
+        tags.add(word.lower())
+    for verb in re.findall(r"->\s*(DAMAGE|ARMOR|SPEED|HIT|CRIT|HEAL|REFLECT|COUNTAS)", up):
+        tags.add(verb.lower())
+    tags.discard("hp")
+    return tags, mats
 
 
 def apply_suffix_kinds(families):
@@ -389,11 +474,14 @@ def build_families(gd):
         base = rows[0]["MinValue"]
         families.append({
             "family": family, "pool": "mechanic", "affix": "prefix", "kind": "mod", "template": rows[0]["Name"],
-            "weight": 10, "tags": tags, "integer": False,
-            "tiers": ladder_tiers(base, STATUS_LADDER, words, lambda w: w, False, False),
+            "weight": 10, "tags": sorted(set(tags + CLASS_TAGS.get(family, []))), "integer": False,
+            # Placeholder keywords: apply_suffix_kinds names each tier with its poetic phrase.
+            "tiers": ladder_tiers(base, STATUS_LADDER, [f"{family} {i + 1}" for i in range(len(STATUS_LADDER))],
+                                  lambda w: w, False, False),
         })
 
-    # Affix templates, rule and cross-wire prefixes: one family each, 3 tiers.
+    # Affix templates, rule and cross-wire prefixes: one family each, the 7-tier animal ladder.
+    events = material_events(gd)
     for m in adj:
         effect = (m.get("Effect") or "").upper()
         slot = m["Name"] in SLOT_WORDS
@@ -403,23 +491,41 @@ def build_families(gd):
             continue
         lo, hi = float(m.get("MinValue") or 0), float(m.get("MaxValue") or 0)
         integer = float(lo).is_integer() and float(hi).is_integer()
+        rule = m.get("crossWire") or ""
+        chance = "CHANCE {N}%" in rule.upper()
+        base = (lo + hi) / 2
         tiers = []
         words = SLOT_WORDS if slot else MATERIAL_WORDS
         if pool == "material" and m["Name"] not in words:
             raise SystemExit(f"{m['Name']}: needs one word per tier in MATERIAL_WORDS")
-        for i, (level, mult, _, weight) in enumerate(MATERIAL_LADDER if pool == "material" else RULE_LADDER):
-            tmin, tmax = (rnd(lo * mult, integer), rnd(hi * mult, integer)) if hi > 0 else (lo, hi)
+        ladder = MATERIAL_LADDER if pool == "material" else RULE_LADDER
+        for i, (level, mlo, mhi, weight) in enumerate(ladder):
+            if chance:
+                tmin, tmax = CHANCE_LADDER[i]
+            elif hi > 0:
+                tmin, tmax = rnd(base * mlo, integer), rnd(base * mhi, integer)
+            else:
+                tmin, tmax = lo, hi
             # Mechanic families get their poetic phrase per tier in apply_suffix_kinds.
-            keyword = words[m["Name"]][i] if pool == "material" else m["Name"]
+            keyword = words[m["Name"]][i] if pool == "material" else f"{m['Name']} {i + 1}"
             tiers.append({"keyword": keyword, "min": tmin, "max": max(tmin, tmax),
                           "level": level, "weight": weight})
-        families.append({
+        tags, mats = rule_tags(rule, events)
+        tags |= set(event_tags(m.get("triggerWhen")) + CLASS_TAGS.get(m["Name"], []))
+        tags |= {effect.lower(), "slot" if slot else "material" if pool == "material" else "rule"}
+        family = {
             "family": m["Name"], "pool": pool, "affix": "prefix", "kind": "mod", "template": m["Name"],
             "weight": round(10 * float(m.get("Weight") if m.get("Weight") is not None else 1.0), 2),
-            "tags": sorted(set(event_tags(m.get("crossWire")) + event_tags(m.get("triggerWhen"))
-                               + [effect.lower(), "slot" if slot else "material" if pool == "material" else "rule"])),
-            "integer": integer, "tiers": tiers,
-        })
+            "tags": sorted(tags), "integer": integer, "tiers": tiers,
+        }
+        # Material-bound rules (a cross-wire or trigger line written on material events) only roll on those materials.
+        # Each material now sees 1-4 of them instead of all 18, so each carries the weight the group used to share.
+        if pool == "material" and not slot and effect == "RULE" and mats:
+            family["materials"] = sorted(mats)
+            family["weight"] = BOUND_MATERIAL_WEIGHT
+        if m["Name"] in ARMOR_ONLY:
+            family["slots"] = ARMOR_SLOTS
+        families.append(family)
 
     # The 120 one-tier animal proc suffixes (StatBonuses.json rows with a triggerName) no longer roll: animals are the
     # stat suffixes now. The rows stay for old saves.
@@ -668,8 +774,16 @@ def main():
     ap.add_argument("--gamedata", default=os.path.join(os.path.dirname(__file__), "..", "GameData"))
     ap.add_argument("--modifiers-only", action="store_true",
                     help="only rewrite Weapons.json / Armor.json (base modifiers); keep the hand-edited ItemMods.json")
+    ap.add_argument("--families-only", action="store_true",
+                    help="only rewrite ItemMods.json (mod families); keep Weapons / Armor / RarityTable")
     args = ap.parse_args()
     gd = os.path.abspath(args.gamedata)
+    if args.families_only:
+        families = build_families(gd)
+        doc = load(gd, "ItemMods.json").get("_doc", "")
+        save(gd, "ItemMods.json", {"_doc": doc, "families": families})
+        print(f"ItemMods.json: {len(families)} families {dict(Counter(f['pool'] for f in families))}")
+        return
     if args.modifiers_only:
         assigner = ModifierAssigner(gd)
         save(gd, "Weapons.json", weapon_rows(gd, assigner))

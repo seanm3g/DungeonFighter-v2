@@ -72,6 +72,10 @@ namespace RPGGame.Data.ItemGeneration
             private readonly ItemRollSpec _spec;
             private readonly int _seed;
             private readonly HashSet<string> _influence = new(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> _materialTokens = new(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> _slotTokens = new(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> _dungeonTokens = new(StringComparer.OrdinalIgnoreCase);
+            private string _ownClass = "";
             private readonly HashSet<string> _usedFamilies = new(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> _usedStats = new(StringComparer.OrdinalIgnoreCase);
             private readonly double _rollUpScale;
@@ -143,7 +147,7 @@ namespace RPGGame.Data.ItemGeneration
                 // 6. Material (+ the piece's material trigger), then the base implicit.
                 ApplyMaterial(For("material"), context);
                 ApplyImplicit();
-                BuildInfluence();
+                BuildAffinity();
 
                 // 7–8. Line count, then each line's pool by weight, then the lines (actions last).
                 RollLines(PlanLineCount(rarity), rarity);
@@ -453,39 +457,95 @@ namespace RPGGame.Data.ItemGeneration
                     AddInfluence(token);
             }
 
-            /// <summary>Class, slot, the slot's event family, material (name, store, synthesis event), implicit event.</summary>
-            private void BuildInfluence()
+            /// <summary>
+            /// Affinity channels (Documentation/ITEM_MOD_AFFINITY_2026-11-30.md): the material (name, trigger event,
+            /// keyword, its extra tags), the class (own vs other), the slot (its tags + Listener event family), the
+            /// dungeon identity (its material, region element, affix status). The base modifier's tokens and the weapon
+            /// type seed the coherence channel; each rolled line adds its tags there.
+            /// </summary>
+            private void BuildAffinity()
             {
-                AddInfluence(_spec.Class);
-                AddInfluence(_slot);
+                var a = Cfg.Affinity;
+                _ownClass = Norm(_spec.Class);
                 if (_item is WeaponItem w)
                     AddInfluence(w.WeaponType.ToString());
+
+                AddMaterialTokens(_materialTokens, _item.Material);
+
+                AddTo(_slotTokens, _slot);
+                if (a.SlotTags.TryGetValue(_slot, out var slotTags))
+                    foreach (var t in slotTags)
+                        AddTo(_slotTokens, t);
                 if (ListenerAffix.SlotFamily(_item) is { } family)
                     foreach (var e in TriggerEvents.All.Where(e => e.Family == family && e.Listenable))
-                        AddInfluence(e.Token);
-                AddInfluence(_item.Material);
-                var build = MaterialBuildsLoader.FindByMaterial(_item.Material);
-                if (build != null)
+                        AddTo(_slotTokens, e.Token);
+
+                if (_req.DungeonTheme is { Length: > 0 } theme && AffixDataLoader.Enemy.DungeonFor(theme) is { } identity)
                 {
-                    AddInfluence(build.Keyword);
-                    AddInfluence(build.WhenToken);
-                    AddInfluence(build.AssociatedClass);
+                    AddMaterialTokens(_dungeonTokens, identity.Material);
+                    AddTo(_dungeonTokens, identity.Affix?.Status);
+                    if (AffixDataLoader.Enemy.FamilyFor(identity.Region) is { } region)
+                    {
+                        AddTo(_dungeonTokens, region.Status);
+                        AddTo(_dungeonTokens, region.Lever switch { "hp" => "health", "speed" => "speed", _ => null });
+                    }
                 }
+
+                _spec.Affinity["material"] = _materialTokens.OrderBy(t => t).ToList();
+                _spec.Affinity["class"] = new List<string> { _ownClass };
+                _spec.Affinity["slot"] = _slotTokens.OrderBy(t => t).ToList();
+                _spec.Affinity["dungeon"] = _dungeonTokens.OrderBy(t => t).ToList();
             }
 
-            private void AddInfluence(string? token)
+            private void AddMaterialTokens(HashSet<string> into, string? material)
+            {
+                if (string.IsNullOrWhiteSpace(material))
+                    return;
+                AddTo(into, material);
+                if (MaterialBuildsLoader.FindByMaterial(material) is { } build)
+                {
+                    AddTo(into, build.Keyword);
+                    AddTo(into, build.WhenToken);
+                }
+                if (Cfg.Affinity.MaterialTags.TryGetValue(material.Trim(), out var extra))
+                    foreach (var t in extra)
+                        AddTo(into, t);
+            }
+
+            private static void AddTo(HashSet<string> into, string? token)
             {
                 string n = Norm(token);
                 if (n.Length > 0)
-                    _influence.Add(n);
+                    into.Add(n);
             }
 
-            private double Tilt(IEnumerable<string>? tags)
+            /// <summary>Coherence channel: the base modifier, weapon type and lines already rolled.</summary>
+            private void AddInfluence(string? token) => AddTo(_influence, token);
+
+            /// <summary>A family's (or action's) weight multiplier on this item: the product of its matching channels.</summary>
+            private double Affinity(IEnumerable<string>? tags)
             {
                 if (tags == null)
                     return 1.0;
-                int matches = tags.Count(t => _influence.Contains(Norm(t)));
-                return Math.Min(Cfg.InfluenceCap, 1.0 + Cfg.InfluenceAffinity * matches);
+                var a = Cfg.Affinity;
+                var set = new HashSet<string>(tags.Select(Norm).Where(t => t.Length > 0), StringComparer.OrdinalIgnoreCase);
+                if (set.Count == 0)
+                    return 1.0;
+                double w = 1.0;
+                if (set.Overlaps(_materialTokens))
+                    w *= a.MaterialMatch;
+                bool weapon = _item is WeaponItem;
+                if (_ownClass.Length > 0 && set.Contains(_ownClass))
+                    w *= weapon ? a.WeaponClassMatch : a.ArmorClassMatch;
+                else if (ClassTags.All.Any(c => set.Contains(Norm(c))))
+                    w *= weapon ? a.WeaponOffClass : a.ArmorOffClass;
+                if (set.Overlaps(_slotTokens))
+                    w *= a.SlotMatch;
+                if (_dungeonTokens.Count > 0 && set.Overlaps(_dungeonTokens))
+                    w *= a.DungeonMatch;
+                int shared = set.Count(_influence.Contains);
+                w *= Math.Min(a.CoherenceCap, 1.0 + a.CoherencePerMatch * shared);
+                return Math.Min(a.Cap, w);
             }
 
             // ---------- 7. line count ----------
@@ -507,8 +567,8 @@ namespace RPGGame.Data.ItemGeneration
                     return 1.0;
                 double best = 1.0;
                 foreach (var f in EligibleFamilies(pool))
-                    best = Math.Max(best, Tilt(f.Tags));
-                return best;
+                    best = Math.Max(best, Affinity(f.Tags));
+                return Math.Min(Cfg.Affinity.PoolTiltCap, best);
             }
 
             // ---------- 8. lines ----------
@@ -609,7 +669,7 @@ namespace RPGGame.Data.ItemGeneration
                         .ToList();
                     for (int attempt = 0; attempt < 3 && families.Count > 0; attempt++)
                     {
-                        var family = PickWeighted(lineRng, families, f => Math.Max(0, f.Weight) * Tilt(f.Tags));
+                        var family = PickWeighted(lineRng, families, f => Math.Max(0, f.Weight) * Affinity(f.Tags));
                         if (RollModLine(family.Pool, lineRng, family.Pool, chosenFamily: family))
                         {
                             rolled++;
@@ -656,7 +716,11 @@ namespace RPGGame.Data.ItemGeneration
                 }
             }
 
-            /// <summary>Indices of tiers this item can roll: item level, slot and rarity gates.</summary>
+            /// <summary>
+            /// Indices of tiers this item can roll: item level, slot and rarity gates, then the tier window (only the top
+            /// <see cref="ItemAffinityConfig.TierWindow"/> item-level steps the family allows here, so high-level items
+            /// stop rolling the level-1 versions; 2026-11-30).
+            /// </summary>
             private List<int> EligibleTiers(ItemModFamily f)
             {
                 var list = new List<int>();
@@ -665,6 +729,12 @@ namespace RPGGame.Data.ItemGeneration
                     var t = f.Tiers[i];
                     if (t.LevelFor(_slot) <= _ilvl && t.AllowsSlot(_slot) && t.AllowsRarity(_rarityIndex))
                         list.Add(i);
+                }
+                int window = Cfg.Affinity.TierWindow;
+                if (window > 0 && list.Count > 0)
+                {
+                    var top = list.Select(i => f.Tiers[i].LevelFor(_slot)).Distinct().OrderByDescending(l => l).Take(window).ToHashSet();
+                    list = list.Where(i => top.Contains(f.Tiers[i].LevelFor(_slot))).ToList();
                 }
                 return list;
             }
@@ -685,7 +755,7 @@ namespace RPGGame.Data.ItemGeneration
                     var families = EligibleFamilies(pool);
                     if (families.Count == 0)
                         return false;
-                    family = PickWeighted(rng, families, f => Math.Max(0, f.Weight) * Tilt(f.Tags));
+                    family = PickWeighted(rng, families, f => Math.Max(0, f.Weight) * Affinity(f.Tags));
                 }
 
                 var tiers = EligibleTiers(family);
@@ -874,7 +944,7 @@ namespace RPGGame.Data.ItemGeneration
                     candidates = useClass ? classPool : rest;
                 }
 
-                var pick = PickWeighted(rng, candidates, x => Math.Max(1, x.Bonus.Weight) * Tilt(x.Data?.Tags));
+                var pick = PickWeighted(rng, candidates, x => Math.Max(1, x.Bonus.Weight) * Affinity(x.Data?.Tags));
                 _item.ActionBonuses.Add(new ActionBonus { Name = pick.Bonus.Name, Description = pick.Bonus.Description, Weight = pick.Bonus.Weight });
                 foreach (var tag in pick.Data?.Tags ?? new List<string>())
                     AddInfluence(tag);

@@ -435,7 +435,9 @@ namespace RPGGame
             Action subject = action ?? combatEvent.Action ?? new Action { Name = "MaterialSynth" };
             // A token matches directly (own events vs a foe's hit on the hero kept apart), or through an Alias rule
             // (ONMISS -> COUNTAS ONTAKEHIT) whose source event matches this event.
-            var aliases = CrossWires.Aliases(hero);
+            // CHANCE on an alias (item cross-wires, 2026-11-30: tiers scale the chance) rolls once per combat event.
+            var aliases = CrossWires.Aliases(hero)
+                .Where(a => !(a.Chance > 0 && a.Chance < 1) || RandomUtility.NextDouble() < a.Chance).ToList();
             var aliasTarget = takeHitOnly ? combatEvent.Source : combatEvent.Target;
             bool Direct(string token) => takeHitOnly == IsTakeHitToken(token)
                 && WhenMatches(token, subject, combatEvent, hero, gainedFocus, appliedSlow);

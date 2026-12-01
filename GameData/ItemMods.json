@@ -3203,38 +3203,52 @@
       "tiers": [
         {
           "keyword": "Warmed by Flame",
-          "min": 5.15,
-          "max": 8.58,
-          "level": 3,
+          "min": 4.29,
+          "max": 6.86,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Kissed by Flame",
-          "min": 8.58,
-          "max": 12.01,
-          "level": 12,
+          "keyword": "Touched by Flame",
+          "min": 6.86,
+          "max": 9.44,
+          "level": 6,
           "weight": 140
         },
         {
+          "keyword": "Kissed by Flame",
+          "min": 9.44,
+          "max": 12.87,
+          "level": 14,
+          "weight": 180
+        },
+        {
           "keyword": "Wreathed in Flame",
-          "min": 12.01,
+          "min": 12.87,
           "max": 16.3,
           "level": 25,
-          "weight": 180
+          "weight": 220
         },
         {
           "keyword": "Forged in Flame",
           "min": 16.3,
-          "max": 21.45,
-          "level": 45,
-          "weight": 220
+          "max": 20.59,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Crowned in Flame",
+          "min": 20.59,
+          "max": 24.89,
+          "level": 60,
+          "weight": 300
         },
         {
           "keyword": "Born of Flame",
-          "min": 21.45,
-          "max": 27.46,
-          "level": 70,
-          "weight": 260
+          "min": 24.89,
+          "max": 29.18,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3247,46 +3261,60 @@
       "template": "Poisonous",
       "weight": 10,
       "tags": [
-        "poison",
         "onconnect",
+        "poison",
         "rogue"
       ],
       "integer": false,
       "tiers": [
         {
           "keyword": "Grazed by the Serpent",
-          "min": 1.2,
-          "max": 2.0,
-          "level": 3,
+          "min": 1.0,
+          "max": 1.6,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Kissed by the Serpent",
-          "min": 2.0,
-          "max": 2.8,
-          "level": 12,
+          "keyword": "Nicked by the Serpent",
+          "min": 1.6,
+          "max": 2.2,
+          "level": 6,
           "weight": 140
         },
         {
+          "keyword": "Kissed by the Serpent",
+          "min": 2.2,
+          "max": 3.0,
+          "level": 14,
+          "weight": 180
+        },
+        {
           "keyword": "Bitten by the Serpent",
-          "min": 2.8,
+          "min": 3.0,
           "max": 3.8,
           "level": 25,
-          "weight": 180
+          "weight": 220
         },
         {
           "keyword": "Fed by the Serpent",
           "min": 3.8,
-          "max": 5.0,
-          "level": 45,
-          "weight": 220
+          "max": 4.8,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Sworn to the Serpent",
+          "min": 4.8,
+          "max": 5.8,
+          "level": 60,
+          "weight": 300
         },
         {
           "keyword": "Crowned by the Serpent",
-          "min": 5.0,
-          "max": 6.4,
-          "level": 70,
-          "weight": 260
+          "min": 5.8,
+          "max": 6.8,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3299,46 +3327,60 @@
       "template": "serrated",
       "weight": 10,
       "tags": [
+        "barbarian",
         "bleed",
-        "onconnect",
-        "barbarian"
+        "onconnect"
       ],
       "integer": false,
       "tiers": [
         {
           "keyword": "Scarred for the Fallen",
-          "min": 24.0,
-          "max": 40.0,
-          "level": 3,
+          "min": 20.0,
+          "max": 32.0,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Bled for the Fallen",
-          "min": 40.0,
-          "max": 56.0,
-          "level": 12,
+          "keyword": "Cut for the Fallen",
+          "min": 32.0,
+          "max": 44.0,
+          "level": 6,
           "weight": 140
         },
         {
+          "keyword": "Bled for the Fallen",
+          "min": 44.0,
+          "max": 60.0,
+          "level": 14,
+          "weight": 180
+        },
+        {
           "keyword": "Wept for the Fallen",
-          "min": 56.0,
+          "min": 60.0,
           "max": 76.0,
           "level": 25,
-          "weight": 180
+          "weight": 220
         },
         {
           "keyword": "Sworn for the Fallen",
           "min": 76.0,
-          "max": 100.0,
-          "level": 45,
-          "weight": 220
+          "max": 96.0,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Emptied for the Fallen",
+          "min": 96.0,
+          "max": 116.0,
+          "level": 60,
+          "weight": 300
         },
         {
           "keyword": "Drowned for the Fallen",
-          "min": 100.0,
-          "max": 128.0,
-          "level": 70,
-          "weight": 260
+          "min": 116.0,
+          "max": 136.0,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3364,18 +3406,46 @@
           "weight": 100
         },
         {
-          "keyword": "Listening",
+          "keyword": "Attentive",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Hearkening",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Listening",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Keen-Eared",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "All-Hearing",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Omniscient",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -3400,18 +3470,46 @@
           "weight": 100
         },
         {
-          "keyword": "Attuned",
+          "keyword": "Pitched",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Tempered",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Attuned",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Consonant",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Harmonized",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Symphonic",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -3429,25 +3527,53 @@
       "integer": true,
       "tiers": [
         {
-          "keyword": "Charged",
-          "min": 8,
-          "max": 12,
+          "keyword": "Primed",
+          "min": 5,
+          "max": 8,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Charged-Up",
-          "min": 11,
-          "max": 17,
-          "level": 25,
+          "keyword": "Charged",
+          "min": 8,
+          "max": 11,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Overcharged",
-          "min": 14,
-          "max": 22,
-          "level": 55,
+          "keyword": "Crackling",
+          "min": 11,
+          "max": 15,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Charged-Up",
+          "min": 15,
+          "max": 19,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Surging",
+          "min": 19,
+          "max": 24,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Supercharged",
+          "min": 24,
+          "max": 29,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Thunderstruck",
+          "min": 29,
+          "max": 34,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -3472,18 +3598,46 @@
           "weight": 100
         },
         {
-          "keyword": "Doubled",
+          "keyword": "Matched",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Twinned",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Doubled",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Mirrored",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Redoubled",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Manifold",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -3496,30 +3650,59 @@
       "weight": 5.0,
       "tags": [
         "opener",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Danced at Dawn",
-          "min": 10,
-          "max": 15,
-          "level": 8,
+          "keyword": "Danced Before Dawn",
+          "min": 6,
+          "max": 10,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Danced in Daylight",
-          "min": 14,
-          "max": 21,
-          "level": 30,
+          "keyword": "Danced at Dawn",
+          "min": 10,
+          "max": 14,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Danced Beneath the Sun",
-          "min": 18,
-          "max": 27,
-          "level": 60,
+          "keyword": "Danced at Sunrise",
+          "min": 14,
+          "max": 19,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Danced in Daylight",
+          "min": 19,
+          "max": 24,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Danced at Noon",
+          "min": 24,
+          "max": 30,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Danced Beneath the Sun",
+          "min": 30,
+          "max": 36,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Danced Upon the Sun",
+          "min": 36,
+          "max": 42,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3533,30 +3716,59 @@
       "weight": 5.0,
       "tags": [
         "finisher",
-        "rule"
+        "rule",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Given by Weary Hands",
-          "min": 10,
-          "max": 15,
-          "level": 8,
+          "keyword": "Given by Steady Hands",
+          "min": 6,
+          "max": 10,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Given by Dying Hands",
-          "min": 14,
-          "max": 21,
-          "level": 30,
+          "keyword": "Given by Tired Hands",
+          "min": 10,
+          "max": 14,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Given by Dead Hands",
-          "min": 18,
-          "max": 27,
-          "level": 60,
+          "keyword": "Given by Weary Hands",
+          "min": 14,
+          "max": 19,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Given by Failing Hands",
+          "min": 19,
+          "max": 24,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Given by Dying Hands",
+          "min": 24,
+          "max": 30,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Given by Cold Hands",
+          "min": 30,
+          "max": 36,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Given by Dead Hands",
+          "min": 36,
+          "max": 42,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3569,6 +3781,7 @@
       "template": "Bloodbound",
       "weight": 5.0,
       "tags": [
+        "barbarian",
         "bloodprice",
         "rule"
       ],
@@ -3576,24 +3789,52 @@
       "tiers": [
         {
           "keyword": "Lent Against Debt",
-          "min": 12,
-          "max": 18,
-          "level": 8,
+          "min": 8,
+          "max": 12,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Gambled by Debt",
-          "min": 17,
-          "max": 25,
-          "level": 30,
+          "keyword": "Borrowed Against Debt",
+          "min": 12,
+          "max": 16,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Bound by Blood Debt",
-          "min": 22,
-          "max": 32,
-          "level": 60,
+          "keyword": "Pledged Against Debt",
+          "min": 16,
+          "max": 22,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Gambled by Debt",
+          "min": 22,
+          "max": 28,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Sold for Debt",
+          "min": 28,
+          "max": 36,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Bound by Blood Debt",
+          "min": 36,
+          "max": 44,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Damned by Blood Debt",
+          "min": 44,
+          "max": 51,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -3604,34 +3845,75 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Spiteful",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "bone",
+        "cloth",
+        "countas",
+        "glass",
         "material",
+        "oncritical",
+        "ontakehit",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Petty",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Spiteful",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Sullen",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Vengeful",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Bitter",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Spiteful",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Rancorous",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Vengeful",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Implacable",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bone",
+        "Cloth",
+        "Glass"
       ]
     },
     {
@@ -3640,34 +3922,75 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Resonant",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "bone",
+        "cloth",
+        "countas",
         "material",
-        "rule"
+        "oncombo",
+        "ontakehit",
+        "rule",
+        "willow",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Humming",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Resonant",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Droning",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Thrumming",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Chiming",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Resonant",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Pealing",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Thrumming",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Sonorous",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bone",
+        "Cloth",
+        "Willow"
       ]
     },
     {
@@ -3676,34 +3999,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Measured",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "countas",
         "material",
-        "rule"
+        "mithril",
+        "onconsecutiveattack",
+        "onfocus",
+        "rule",
+        "silver",
+        "warrior",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Careful-Handed",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Measured",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Deliberate",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Metered",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Paced",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Measured",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Calibrated",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Metered",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Metronomic",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Mithril",
+        "Silver"
       ]
     },
     {
@@ -3712,34 +4074,75 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Syncopated",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "bronze",
+        "countas",
+        "glass",
         "material",
-        "rule"
+        "oncritical",
+        "onturn",
+        "rogue",
+        "rule",
+        "unknown",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Offbeat",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Syncopated",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Skipping",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Polyrhythmic",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Lilting",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Syncopated",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Swung",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Polyrhythmic",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Contrapuntal",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bronze",
+        "Glass",
+        "Unknown"
       ]
     },
     {
@@ -3748,34 +4151,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Headhunter's",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "countas",
+        "iron",
         "material",
+        "obsidian",
+        "onhealththreshold",
+        "onkill",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Tracker's",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Headhunter's",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Stalker's",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Skullreaver's",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Bounty-Hunter's",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Headhunter's",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Manhunter's",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Skullreaver's",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Kingslayer's",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Iron",
+        "Obsidian"
       ]
     },
     {
@@ -3784,34 +4226,71 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Frayed",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "bone",
+        "cloth",
         "material",
-        "rule"
+        "ontakehit",
+        "rule",
+        "temphp"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Worn-Edged",
-          "min": 1,
-          "max": 1,
+          "min": 2,
+          "max": 4,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Frayed",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Threadbare",
+          "min": 4,
+          "max": 6,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Unraveling",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Tattered",
+          "min": 6,
+          "max": 8,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Frayed",
+          "min": 8,
+          "max": 10,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Shredded",
+          "min": 10,
+          "max": 12,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Unraveling",
+          "min": 12,
+          "max": 14,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Unwoven",
+          "min": 14,
+          "max": 17,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bone",
+        "Cloth"
       ]
     },
     {
@@ -3820,12 +4299,13 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Smouldering",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
-        "apply",
         "burn",
         "material",
-        "rule"
+        "onodd",
+        "rule",
+        "wood"
       ],
       "integer": true,
       "tiers": [
@@ -3837,19 +4317,50 @@
           "weight": 100
         },
         {
-          "keyword": "Smouldering",
+          "keyword": "Glowing",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Smoking",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Smouldering",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Simmering",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Seething",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Volcanic",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Wood"
       ]
     },
     {
@@ -3858,10 +4369,15 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Gritted",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "crystal",
+        "harden",
         "material",
-        "rule"
+        "onconnect",
+        "rule",
+        "stone",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
@@ -3873,19 +4389,51 @@
           "weight": 100
         },
         {
-          "keyword": "Gritted",
+          "keyword": "Set-Jawed",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Stubborn",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Gritted",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Steel-Jawed",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Ironjawed",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Unbreaking",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Crystal",
+        "Stone"
       ]
     },
     {
@@ -3894,34 +4442,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Grim",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "countas",
+        "gold",
+        "iron",
         "material",
-        "rule"
+        "onhealththreshold",
+        "onslow",
+        "rule",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Dour",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Grim",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Somber",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Funereal",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Bleak",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Grim",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Mournful",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Funereal",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Deathly",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Gold",
+        "Iron"
       ]
     },
     {
@@ -3930,34 +4517,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Weighted",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "countas",
+        "gold",
         "material",
-        "rule"
+        "oncomboend",
+        "onslow",
+        "rule",
+        "steel",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Heavy-Set",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Weighted",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Stout",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Anchored",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Ballasted",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Weighted",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Laden",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Anchored",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Immovable",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Gold",
+        "Steel"
       ]
     },
     {
@@ -3966,34 +4592,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Exultant",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "barbarian",
+        "countas",
         "material",
-        "rule"
+        "onattack",
+        "oncomboend",
+        "rogue",
+        "rule",
+        "shadow",
+        "steel"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Glad",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Exultant",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Cheerful",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Triumphant",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Jubilant",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Exultant",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Elated",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Triumphant",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Glorious",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Shadow",
+        "Steel"
       ]
     },
     {
@@ -4002,34 +4667,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Restless",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "countas",
         "material",
-        "rule"
+        "mithril",
+        "onattack",
+        "onconsecutiveattack",
+        "rogue",
+        "rule",
+        "shadow",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Fidgeting",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Restless",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Twitching",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Unsleeping",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Antsy",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Restless",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Unquiet",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Unsleeping",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Ceaseless",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Mithril",
+        "Shadow"
       ]
     },
     {
@@ -4038,34 +4742,73 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Scrying",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "countas",
         "material",
-        "rule"
+        "obsidian",
+        "onfocus",
+        "onkill",
+        "rogue",
+        "rule",
+        "silver",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Peering",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Scrying",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Glimpsing",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Farseeing",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Gazing",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Scrying",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Seeing",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Farseeing",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "All-Seeing",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Obsidian",
+        "Silver"
       ]
     },
     {
@@ -4074,34 +4817,77 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Rhythmic",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "bronze",
+        "countas",
+        "crystal",
         "material",
-        "rule"
+        "onconnect",
+        "onturn",
+        "rule",
+        "stone",
+        "unknown",
+        "warrior",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Tapping",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Rhythmic",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Clapping",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Drumming",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Stomping",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Rhythmic",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Pounding",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Drumming",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Earthshaking",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bronze",
+        "Crystal",
+        "Stone",
+        "Unknown"
       ]
     },
     {
@@ -4110,34 +4896,74 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Prismatic",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "countas",
+        "crystal",
         "material",
-        "rule"
+        "oncombo",
+        "onconnect",
+        "rule",
+        "stone",
+        "willow",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Glinting",
-          "min": 1,
-          "max": 1,
+          "min": 20,
+          "max": 30,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Prismatic",
-          "min": 1,
-          "max": 1,
-          "level": 25,
+          "keyword": "Gleaming",
+          "min": 30,
+          "max": 40,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Iridescent",
-          "min": 2,
-          "max": 2,
-          "level": 55,
+          "keyword": "Shimmering",
+          "min": 40,
+          "max": 55,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Prismatic",
+          "min": 55,
+          "max": 70,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Dazzling",
+          "min": 70,
+          "max": 85,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Iridescent",
+          "min": 85,
+          "max": 100,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Radiant",
+          "min": 100,
+          "max": 100,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Crystal",
+        "Stone",
+        "Willow"
       ]
     },
     {
@@ -4146,10 +4972,15 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Cryptic",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "bronze",
+        "focus",
         "material",
-        "rule"
+        "onturn",
+        "rule",
+        "unknown",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
@@ -4161,19 +4992,51 @@
           "weight": 100
         },
         {
-          "keyword": "Cryptic",
+          "keyword": "Hooded",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Shrouded",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Cryptic",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Arcane",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Enigmatic",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Unknowable",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Bronze",
+        "Unknown"
       ]
     },
     {
@@ -4182,11 +5045,13 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Peculiar",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
-        "apply",
+        "expose",
         "material",
-        "rule"
+        "onfirsthit",
+        "rule",
+        "strange"
       ],
       "integer": true,
       "tiers": [
@@ -4198,19 +5063,50 @@
           "weight": 100
         },
         {
-          "keyword": "Peculiar",
+          "keyword": "Quirky",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Curious",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Peculiar",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Outlandish",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Bizarre",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Eldritch",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Strange"
       ]
     },
     {
@@ -4219,9 +5115,12 @@
       "affix": "prefix",
       "kind": "mod",
       "template": "Ominous",
-      "weight": 1.0,
+      "weight": 4.0,
       "tags": [
+        "celestial",
+        "fortify",
         "material",
+        "onaftermiss",
         "rule"
       ],
       "integer": true,
@@ -4234,19 +5133,50 @@
           "weight": 100
         },
         {
-          "keyword": "Ominous",
+          "keyword": "Shadowed",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Portentous",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Ominous",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Baleful",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Doom-Laden",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Apocalyptic",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "materials": [
+        "Celestial"
       ]
     },
     {
@@ -4257,32 +5187,64 @@
       "template": "Vampiric",
       "weight": 2.0,
       "tags": [
+        "barbarian",
+        "crystal",
         "heal",
         "onconnect",
-        "rule"
+        "rule",
+        "stone",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Tasted of Blood",
-          "min": 4,
-          "max": 8,
-          "level": 8,
+          "min": 3,
+          "max": 5,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Bathed in Blood",
-          "min": 6,
-          "max": 11,
-          "level": 30,
+          "keyword": "Sipped of Blood",
+          "min": 5,
+          "max": 7,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Drowned in Blood",
+          "keyword": "Drank of Blood",
           "min": 7,
-          "max": 14,
-          "level": 60,
+          "max": 9,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Bathed in Blood",
+          "min": 9,
+          "max": 11,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Steeped in Blood",
+          "min": 11,
+          "max": 14,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Drowned in Blood",
+          "min": 14,
+          "max": 17,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Made of Blood",
+          "min": 17,
+          "max": 20,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4295,6 +5257,9 @@
       "template": "Thorned",
       "weight": 2.0,
       "tags": [
+        "barbarian",
+        "bone",
+        "cloth",
         "ontakehit",
         "reflect",
         "rule"
@@ -4303,25 +5268,59 @@
       "tiers": [
         {
           "keyword": "Rested on Edge",
-          "min": 15,
-          "max": 30,
-          "level": 8,
+          "min": 11,
+          "max": 18,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Cradled on Edge",
-          "min": 21,
-          "max": 42,
-          "level": 30,
+          "keyword": "Sat on Edge",
+          "min": 18,
+          "max": 25,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Crowned on Edge",
-          "min": 27,
-          "max": 54,
-          "level": 60,
+          "keyword": "Slept on Edge",
+          "min": 25,
+          "max": 34,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Cradled on Edge",
+          "min": 34,
+          "max": 43,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Raised on Edge",
+          "min": 43,
+          "max": 54,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Crowned on Edge",
+          "min": 54,
+          "max": 65,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Enthroned on Edge",
+          "min": 65,
+          "max": 76,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "slots": [
+        "head",
+        "chest",
+        "legs",
+        "feet"
       ],
       "suffixKind": "rare"
     },
@@ -4333,31 +5332,61 @@
       "template": "Butcher's",
       "weight": 2.0,
       "tags": [
+        "barbarian",
         "bleed",
+        "damage",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Worn to the Skin",
-          "min": 2,
-          "max": 3,
-          "level": 8,
+          "min": 1,
+          "max": 2,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Worn to the Bone",
-          "min": 3,
-          "max": 4,
-          "level": 30,
+          "keyword": "Worn to the Flesh",
+          "min": 2,
+          "max": 3,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Worn to the Marrow",
+          "keyword": "Worn to the Sinew",
+          "min": 3,
+          "max": 4,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Worn to the Bone",
           "min": 4,
           "max": 5,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Worn to the Marrow",
+          "min": 5,
+          "max": 6,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Worn to the Soul",
+          "min": 6,
+          "max": 7,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Worn to Nothing",
+          "min": 7,
+          "max": 8,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4370,30 +5399,61 @@
       "template": "Leaden",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "damage",
+        "rule",
+        "slow",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Held for a Moment",
-          "min": 10,
-          "max": 15,
-          "level": 8,
+          "min": 6,
+          "max": 10,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Held in Breath",
-          "min": 14,
-          "max": 21,
-          "level": 30,
+          "keyword": "Held for a Beat",
+          "min": 10,
+          "max": 14,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Held Beyond Breath",
-          "min": 18,
-          "max": 27,
-          "level": 60,
+          "keyword": "Held for a Sigh",
+          "min": 14,
+          "max": 19,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Held in Breath",
+          "min": 19,
+          "max": 24,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Held Past Breath",
+          "min": 24,
+          "max": 30,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Held Beyond Breath",
+          "min": 30,
+          "max": 36,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Held Forever",
+          "min": 36,
+          "max": 42,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4406,30 +5466,60 @@
       "template": "Bloodied",
       "weight": 2.0,
       "tags": [
+        "barbarian",
+        "crit",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Carried til Dusk",
+          "keyword": "Carried til Noon",
           "min": 1,
-          "max": 2,
-          "level": 8,
+          "max": 1,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Carried til Waking",
+          "keyword": "Carried til Dusk",
           "min": 1,
-          "max": 3,
-          "level": 30,
+          "max": 2,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Carried til the Grave",
+          "keyword": "Carried til Midnight",
           "min": 2,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Carried til Waking",
+          "min": 2,
+          "max": 3,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Carried til Winter",
+          "min": 3,
+          "max": 4,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Carried til the Grave",
+          "min": 4,
           "max": 4,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Carried Beyond the Grave",
+          "min": 4,
+          "max": 5,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4442,31 +5532,68 @@
       "template": "Towering",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "armor",
+        "barbarian",
+        "rule",
+        "speed"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Named After an Uncle",
-          "min": 30,
-          "max": 50,
-          "level": 8,
+          "keyword": "Named After a Neighbor",
+          "min": 20,
+          "max": 32,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Named After a Father",
-          "min": 42,
-          "max": 70,
-          "level": 30,
+          "keyword": "Named After a Cousin",
+          "min": 32,
+          "max": 44,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Named After a King",
-          "min": 54,
-          "max": 90,
-          "level": 60,
+          "keyword": "Named After an Uncle",
+          "min": 44,
+          "max": 60,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Named After a Father",
+          "min": 60,
+          "max": 76,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Named After a Lord",
+          "min": 76,
+          "max": 96,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Named After a King",
+          "min": 96,
+          "max": 116,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Named After a God",
+          "min": 116,
+          "max": 136,
+          "level": 80,
+          "weight": 340
         }
+      ],
+      "slots": [
+        "head",
+        "chest",
+        "legs",
+        "feet"
       ],
       "suffixKind": "rare"
     },
@@ -4478,30 +5605,61 @@
       "template": "Ponderous",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "barbarian",
+        "damage",
+        "rule",
+        "speed"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Burden of Friends",
-          "min": 10,
-          "max": 15,
-          "level": 8,
+          "keyword": "Burden of Strangers",
+          "min": 6,
+          "max": 10,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Burden of Kin",
-          "min": 14,
-          "max": 21,
-          "level": 30,
+          "keyword": "Burden of Friends",
+          "min": 10,
+          "max": 14,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Burden of Ancestors",
-          "min": 18,
-          "max": 27,
-          "level": 60,
+          "keyword": "Burden of Neighbors",
+          "min": 14,
+          "max": 19,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Burden of Kin",
+          "min": 19,
+          "max": 24,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Burden of Elders",
+          "min": 24,
+          "max": 30,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Burden of Ancestors",
+          "min": 30,
+          "max": 36,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Burden of Ages",
+          "min": 36,
+          "max": 42,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4514,30 +5672,60 @@
       "template": "Headsman's",
       "weight": 2.0,
       "tags": [
+        "damage",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Claimed by Few",
-          "min": 20,
-          "max": 30,
-          "level": 8,
+          "keyword": "Claimed by Many",
+          "min": 12,
+          "max": 20,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Claimed by None",
-          "min": 28,
-          "max": 42,
-          "level": 30,
+          "keyword": "Claimed by Some",
+          "min": 20,
+          "max": 28,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Claimed by Death",
-          "min": 36,
-          "max": 54,
-          "level": 60,
+          "keyword": "Claimed by Few",
+          "min": 28,
+          "max": 38,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Claimed by One",
+          "min": 38,
+          "max": 48,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Claimed by None",
+          "min": 48,
+          "max": 60,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Claimed by Death",
+          "min": 60,
+          "max": 72,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Claimed by the Void",
+          "min": 72,
+          "max": 85,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4550,30 +5738,60 @@
       "template": "Berserker's",
       "weight": 2.0,
       "tags": [
+        "barbarian",
+        "damage",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Roused by Rage",
-          "min": 15,
-          "max": 25,
-          "level": 8,
+          "keyword": "Stirred by Rage",
+          "min": 10,
+          "max": 16,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Lost to Rage",
-          "min": 21,
-          "max": 35,
-          "level": 30,
+          "keyword": "Roused by Rage",
+          "min": 16,
+          "max": 22,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Consumed by Rage",
-          "min": 27,
-          "max": 45,
-          "level": 60,
+          "keyword": "Woken by Rage",
+          "min": 22,
+          "max": 30,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Lost to Rage",
+          "min": 30,
+          "max": 38,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Ruled by Rage",
+          "min": 38,
+          "max": 48,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Consumed by Rage",
+          "min": 48,
+          "max": 58,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Become Rage",
+          "min": 58,
+          "max": 68,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4586,10 +5804,11 @@
       "template": "Concussive",
       "weight": 2.0,
       "tags": [
-        "apply",
-        "every",
+        "glass",
         "oncritical",
-        "rule"
+        "rogue",
+        "rule",
+        "stun"
       ],
       "integer": true,
       "tiers": [
@@ -4597,22 +5816,50 @@
           "keyword": "Short of Will",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Lost of Will",
+          "keyword": "Low of Will",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Lacking of Will",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Lost of Will",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Bereft of Will",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Robbed of Will",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Emptied of Will",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4625,33 +5872,64 @@
       "template": "Prying",
       "weight": 2.0,
       "tags": [
-        "apply",
-        "every",
+        "crystal",
+        "expose",
         "onconnect",
-        "rule"
+        "rogue",
+        "rule",
+        "stone",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Dipped in Starlight",
+          "keyword": "Dipped in Dusk",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Dipped in Moonlight",
+          "keyword": "Dipped in Starlight",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Dipped in Twilight",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Dipped in Moonlight",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Dipped in Midnight",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Dipped in Eclipse",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Dipped in the Void",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4664,33 +5942,63 @@
       "template": "Sapping",
       "weight": 2.0,
       "tags": [
-        "apply",
-        "every",
+        "crystal",
         "onconnect",
-        "rule"
+        "rule",
+        "stone",
+        "weaken",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Absent for a While",
+          "keyword": "Absent for a Breath",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Absent for Long",
+          "keyword": "Absent for a While",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Absent for an Hour",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Absent for Long",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Absent for Years",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Absent Forever",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Absent from Memory",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4703,32 +6011,62 @@
       "template": "Envenomed",
       "weight": 2.0,
       "tags": [
-        "apply",
+        "onodd",
         "poison",
-        "rule"
+        "rogue",
+        "rule",
+        "wood"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Whispered in Secret",
-          "min": 1,
-          "max": 1,
-          "level": 8,
+          "min": 2,
+          "max": 3,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Hushed in Secret",
-          "min": 1,
-          "max": 1,
-          "level": 30,
+          "keyword": "Murmured in Secret",
+          "min": 3,
+          "max": 4,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Buried in Secret",
-          "min": 2,
-          "max": 2,
-          "level": 60,
+          "keyword": "Spoken in Secret",
+          "min": 4,
+          "max": 6,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Hushed in Secret",
+          "min": 6,
+          "max": 8,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Sealed in Secret",
+          "min": 8,
+          "max": 10,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Buried in Secret",
+          "min": 10,
+          "max": 12,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Lost in Secret",
+          "min": 12,
+          "max": 14,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4741,32 +6079,61 @@
       "template": "Jester's",
       "weight": 2.0,
       "tags": [
-        "buff",
         "onmiss",
-        "rule"
+        "rogue",
+        "rule",
+        "tech"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Lost and Found",
           "min": 1,
-          "max": 2,
-          "level": 8,
+          "max": 1,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Lost and Found Again",
+          "keyword": "Lost and Found Twice",
           "min": 1,
-          "max": 3,
-          "level": 30,
+          "max": 2,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Lost and Found Forever",
+          "keyword": "Lost and Found Again",
           "min": 2,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Lost and Found Thrice",
+          "min": 2,
+          "max": 3,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Lost and Found Always",
+          "min": 3,
+          "max": 4,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Lost and Found Forever",
+          "min": 4,
           "max": 4,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Never Lost",
+          "min": 4,
+          "max": 5,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4779,30 +6146,59 @@
       "template": "Silvered",
       "weight": 2.0,
       "tags": [
+        "damage",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Kept in Hope",
-          "min": 20,
-          "max": 30,
-          "level": 8,
+          "min": 12,
+          "max": 20,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Kept in Faith",
-          "min": 28,
-          "max": 42,
-          "level": 30,
+          "keyword": "Kept in Prayer",
+          "min": 20,
+          "max": 28,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Kept in Devotion",
-          "min": 36,
-          "max": 54,
-          "level": 60,
+          "keyword": "Kept in Trust",
+          "min": 28,
+          "max": 38,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Kept in Faith",
+          "min": 38,
+          "max": 48,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Kept in Vigil",
+          "min": 48,
+          "max": 60,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Kept in Devotion",
+          "min": 60,
+          "max": 72,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Kept in Sanctity",
+          "min": 72,
+          "max": 85,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4815,30 +6211,59 @@
       "template": "Giantslaying",
       "weight": 2.0,
       "tags": [
+        "damage",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Carried by a Cousin",
-          "min": 20,
-          "max": 30,
-          "level": 8,
+          "min": 12,
+          "max": 20,
+          "level": 1,
           "weight": 100
         },
         {
           "keyword": "Carried by a Brother",
-          "min": 28,
-          "max": 42,
-          "level": 30,
+          "min": 20,
+          "max": 28,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Carried by a Legion",
-          "min": 36,
-          "max": 54,
-          "level": 60,
+          "keyword": "Carried by a Clan",
+          "min": 28,
+          "max": 38,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Carried by a Company",
+          "min": 38,
+          "max": 48,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Carried by an Army",
+          "min": 48,
+          "max": 60,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Carried by a Legion",
+          "min": 60,
+          "max": 72,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Carried by a Nation",
+          "min": 72,
+          "max": 85,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4851,9 +6276,10 @@
       "template": "Hourglass",
       "weight": 2.0,
       "tags": [
-        "apply",
-        "buff",
-        "rule"
+        "agi",
+        "onstatusapply",
+        "rule",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
@@ -4861,22 +6287,50 @@
           "keyword": "Brushed by Time",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
+        },
+        {
+          "keyword": "Touched by Time",
+          "min": 1,
+          "max": 1,
+          "level": 6,
+          "weight": 140
         },
         {
           "keyword": "Kissed by Time",
           "min": 1,
-          "max": 1,
-          "level": 30,
-          "weight": 140
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Held by Time",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
         },
         {
           "keyword": "Embraced by Time",
           "min": 2,
           "max": 2,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Kept by Time",
+          "min": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Outside of Time",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4889,10 +6343,10 @@
       "template": "Ember-Woven",
       "weight": 2.0,
       "tags": [
-        "apply",
-        "buff",
-        "burn",
-        "rule"
+        "int",
+        "onstatusapply",
+        "rule",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
@@ -4900,22 +6354,50 @@
           "keyword": "Spun from Sparks",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
+        },
+        {
+          "keyword": "Spun from Cinders",
+          "min": 1,
+          "max": 1,
+          "level": 6,
+          "weight": 140
         },
         {
           "keyword": "Woven from Embers",
           "min": 1,
-          "max": 1,
-          "level": 30,
-          "weight": 140
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Woven from Coals",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Forged from Flame",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Forged from Wildfire",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Forged from the Sun",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4928,7 +6410,10 @@
       "template": "Ledgered",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "focus",
+        "oncash",
+        "rule",
+        "wizard"
       ],
       "integer": true,
       "tiers": [
@@ -4936,22 +6421,50 @@
           "keyword": "Owed to a Stranger",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Owed to an Heir",
+          "keyword": "Owed to a Friend",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Owed to a Brother",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Owed to an Heir",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Owed to a House",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Owed to a Dynasty",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Owed to the Crown",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -4964,30 +6477,59 @@
       "template": "Mismatched",
       "weight": 2.0,
       "tags": [
+        "damage",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Spotted by Dew",
-          "min": 8,
-          "max": 12,
-          "level": 8,
+          "min": 5,
+          "max": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Rusted by Dew",
-          "min": 11,
-          "max": 17,
-          "level": 30,
+          "keyword": "Beaded by Dew",
+          "min": 8,
+          "max": 11,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Eaten by Rust",
-          "min": 14,
-          "max": 22,
-          "level": 60,
+          "keyword": "Tarnished by Dew",
+          "min": 11,
+          "max": 15,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Rusted by Dew",
+          "min": 15,
+          "max": 19,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Pitted by Rust",
+          "min": 19,
+          "max": 24,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Eaten by Rust",
+          "min": 24,
+          "max": 29,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Crumbled to Rust",
+          "min": 29,
+          "max": 34,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5000,30 +6542,60 @@
       "template": "Linked",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "damage",
+        "rule",
+        "warrior"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Shared by Friends",
-          "min": 6,
-          "max": 10,
-          "level": 8,
+          "keyword": "Shared by Strangers",
+          "min": 4,
+          "max": 6,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Cherished by Lovers",
-          "min": 8,
-          "max": 14,
-          "level": 30,
+          "keyword": "Shared by Friends",
+          "min": 6,
+          "max": 9,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Sworn by Soulmates",
-          "min": 11,
-          "max": 18,
-          "level": 60,
+          "keyword": "Bound by Friends",
+          "min": 9,
+          "max": 12,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Cherished by Lovers",
+          "min": 12,
+          "max": 15,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Sworn by Lovers",
+          "min": 15,
+          "max": 19,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Sworn by Soulmates",
+          "min": 19,
+          "max": 23,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Sworn Beyond Death",
+          "min": 23,
+          "max": 27,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5036,30 +6608,62 @@
       "template": "Winged",
       "weight": 2.0,
       "tags": [
-        "rule"
+        "harden",
+        "onattack",
+        "rogue",
+        "rule",
+        "shadow"
       ],
       "integer": true,
       "tiers": [
         {
-          "keyword": "Hidden by Mist",
+          "keyword": "Hidden by Haze",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Hidden by Rain",
+          "keyword": "Hidden by Mist",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Hidden by Fog",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Hidden by Rain",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Hidden by Gale",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Hidden by Storm",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Hidden by Tempest",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5073,31 +6677,61 @@
       "weight": 2.0,
       "tags": [
         "heal",
+        "obsidian",
         "onkill",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Fed by a Sister",
-          "min": 8,
-          "max": 12,
-          "level": 8,
+          "min": 5,
+          "max": 8,
+          "level": 1,
           "weight": 100
+        },
+        {
+          "keyword": "Nursed by a Sister",
+          "min": 8,
+          "max": 11,
+          "level": 6,
+          "weight": 140
         },
         {
           "keyword": "Mended by a Sister",
           "min": 11,
-          "max": 17,
-          "level": 30,
-          "weight": 140
+          "max": 15,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Healed by a Sister",
+          "min": 15,
+          "max": 19,
+          "level": 25,
+          "weight": 220
         },
         {
           "keyword": "Raised by a Sister",
-          "min": 14,
-          "max": 22,
+          "min": 19,
+          "max": 24,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Blessed by a Sister",
+          "min": 24,
+          "max": 29,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Reborn by a Sister",
+          "min": 29,
+          "max": 34,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5110,30 +6744,61 @@
       "template": "Hunter's",
       "weight": 2.0,
       "tags": [
+        "armor",
+        "mark",
+        "rogue",
         "rule"
       ],
       "integer": true,
       "tiers": [
         {
           "keyword": "Hidden Nearby",
-          "min": 15,
-          "max": 25,
-          "level": 8,
+          "min": 10,
+          "max": 16,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Hidden Beneath",
-          "min": 21,
-          "max": 35,
-          "level": 30,
+          "keyword": "Hidden Close",
+          "min": 16,
+          "max": 22,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Hidden Below the World",
-          "min": 27,
-          "max": 45,
-          "level": 60,
+          "keyword": "Hidden Within",
+          "min": 22,
+          "max": 30,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Hidden Beneath",
+          "min": 30,
+          "max": 38,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Hidden Deep",
+          "min": 38,
+          "max": 48,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Hidden Below the World",
+          "min": 48,
+          "max": 58,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Hidden Beyond the World",
+          "min": 58,
+          "max": 68,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5146,9 +6811,10 @@
       "template": "Trophy-Strung",
       "weight": 2.0,
       "tags": [
-        "buff",
-        "every",
+        "hit",
+        "obsidian",
         "onkill",
+        "rogue",
         "rule"
       ],
       "integer": true,
@@ -5157,22 +6823,50 @@
           "keyword": "Admired by a Child",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
+        },
+        {
+          "keyword": "Admired by a Village",
+          "min": 1,
+          "max": 1,
+          "level": 6,
+          "weight": 140
         },
         {
           "keyword": "Worshipped by a Child",
           "min": 1,
-          "max": 1,
-          "level": 30,
-          "weight": 140
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Worshipped by a Village",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Worshipped by a City",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Worshipped by a Nation",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Worshipped by the World",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5185,8 +6879,11 @@
       "template": "Bountied",
       "weight": 2.0,
       "tags": [
-        "buff",
+        "crit",
+        "mark",
+        "obsidian",
         "onkill",
+        "rogue",
         "rule"
       ],
       "integer": true,
@@ -5195,22 +6892,50 @@
           "keyword": "Forgotten",
           "min": 1,
           "max": 1,
-          "level": 8,
+          "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Forgotten and Remembered",
+          "keyword": "Overlooked",
           "min": 1,
           "max": 1,
-          "level": 30,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Whispered",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Forgotten and Remembered",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Remembered",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Remembered Forever",
           "min": 2,
-          "max": 2,
+          "max": 3,
           "level": 60,
-          "weight": 180
+          "weight": 300
+        },
+        {
+          "keyword": "Sung Forever",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ],
       "suffixKind": "rare"
@@ -5223,6 +6948,7 @@
       "template": "Follow-Through",
       "weight": 1.5,
       "tags": [
+        "damage",
         "rule",
         "slot"
       ],
@@ -5230,24 +6956,52 @@
       "tiers": [
         {
           "keyword": "Following",
-          "min": 10,
-          "max": 15,
+          "min": 6,
+          "max": 10,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Follow-Through",
-          "min": 14,
-          "max": 21,
-          "level": 25,
+          "keyword": "Trailing",
+          "min": 10,
+          "max": 14,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Unbroken",
-          "min": 18,
-          "max": 27,
-          "level": 55,
+          "keyword": "Continuing",
+          "min": 14,
+          "max": 19,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Follow-Through",
+          "min": 19,
+          "max": 24,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Relentless",
+          "min": 24,
+          "max": 30,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Unbroken",
+          "min": 30,
+          "max": 36,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Unending",
+          "min": 36,
+          "max": 42,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -5259,6 +7013,7 @@
       "template": "Third-Strike",
       "weight": 1.5,
       "tags": [
+        "damage",
         "rule",
         "slot"
       ],
@@ -5266,24 +7021,52 @@
       "tiers": [
         {
           "keyword": "Thrice-Struck",
-          "min": 12,
-          "max": 18,
+          "min": 8,
+          "max": 12,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Third-Strike",
-          "min": 17,
-          "max": 25,
-          "level": 25,
+          "keyword": "Thrice-Rung",
+          "min": 12,
+          "max": 16,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Triple-Tolled",
-          "min": 22,
-          "max": 32,
-          "level": 55,
+          "keyword": "Triplet",
+          "min": 16,
+          "max": 22,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Third-Strike",
+          "min": 22,
+          "max": 28,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Trinity",
+          "min": 28,
+          "max": 36,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Triple-Tolled",
+          "min": 36,
+          "max": 44,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Thrice-Blessed",
+          "min": 44,
+          "max": 51,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -5295,6 +7078,7 @@
       "template": "Late-Blooming",
       "weight": 1.5,
       "tags": [
+        "damage",
         "rule",
         "slot"
       ],
@@ -5302,24 +7086,52 @@
       "tiers": [
         {
           "keyword": "Patient",
-          "min": 8,
-          "max": 12,
+          "min": 5,
+          "max": 8,
           "level": 1,
           "weight": 100
         },
         {
-          "keyword": "Late-Blooming",
-          "min": 11,
-          "max": 17,
-          "level": 25,
+          "keyword": "Waiting",
+          "min": 8,
+          "max": 11,
+          "level": 6,
           "weight": 140
         },
         {
-          "keyword": "Long-Awaited",
-          "min": 14,
-          "max": 22,
-          "level": 55,
+          "keyword": "Biding",
+          "min": 11,
+          "max": 15,
+          "level": 14,
           "weight": 180
+        },
+        {
+          "keyword": "Late-Blooming",
+          "min": 15,
+          "max": 19,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Ripening",
+          "min": 19,
+          "max": 24,
+          "level": 40,
+          "weight": 260
+        },
+        {
+          "keyword": "Long-Awaited",
+          "min": 24,
+          "max": 29,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Harvest",
+          "min": 29,
+          "max": 34,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -5331,6 +7143,7 @@
       "template": "Sighting",
       "weight": 1.5,
       "tags": [
+        "crit",
         "rule",
         "slot"
       ],
@@ -5344,18 +7157,46 @@
           "weight": 100
         },
         {
-          "keyword": "Sighting",
+          "keyword": "Spotting",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Marking",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Sighting",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Targeting",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Deadeyed",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Hawkeyed",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ]
     },
@@ -5367,6 +7208,7 @@
       "template": "Steadied",
       "weight": 1.5,
       "tags": [
+        "hit",
         "rule",
         "slot"
       ],
@@ -5380,18 +7222,46 @@
           "weight": 100
         },
         {
-          "keyword": "Steadied",
+          "keyword": "Settled",
           "min": 1,
           "max": 1,
-          "level": 25,
+          "level": 6,
           "weight": 140
+        },
+        {
+          "keyword": "Braced",
+          "min": 1,
+          "max": 2,
+          "level": 14,
+          "weight": 180
+        },
+        {
+          "keyword": "Steadied",
+          "min": 2,
+          "max": 2,
+          "level": 25,
+          "weight": 220
+        },
+        {
+          "keyword": "Planted",
+          "min": 2,
+          "max": 2,
+          "level": 40,
+          "weight": 260
         },
         {
           "keyword": "Unshaking",
           "min": 2,
-          "max": 2,
-          "level": 55,
-          "weight": 180
+          "max": 3,
+          "level": 60,
+          "weight": 300
+        },
+        {
+          "keyword": "Mountain-Still",
+          "min": 3,
+          "max": 3,
+          "level": 80,
+          "weight": 340
         }
       ]
     },

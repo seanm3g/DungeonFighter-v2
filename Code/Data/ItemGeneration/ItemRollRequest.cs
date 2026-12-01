@@ -92,6 +92,9 @@ namespace RPGGame.Data.ItemGeneration
         public List<ItemRollLine> Lines { get; } = new();
         public List<string> RollUps { get; } = new();
 
+        /// <summary>Affinity channel tokens the lines were weighed against (material, class, slot, dungeon).</summary>
+        public Dictionary<string, List<string>> Affinity { get; } = new();
+
         /// <summary>Filters the base pick had to loosen (class, tier) because nothing matched.</summary>
         public List<string> Relaxed { get; } = new();
     }
