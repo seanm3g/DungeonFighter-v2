@@ -162,7 +162,7 @@ QUALITY_LADDER = [  # keyword, min, max, level, weight
 RARITY_COLUMNS = {
     # MinLevel, MinLines, MaxLines, Explode. Each line picks its pool by lootSystem.itemGeneration.poolWeights
     # (the first is the guaranteed action), so rarity only says how many lines an item gets.
-    "Common": (1, 1, 2, 0.5),  # the action, and half the time one descriptor suffix (user 2026-11-15: min 1, max 2)
+    "Common": (1, 1, 1, 0.0),  # one line (user 2026-11-30: max 1); half of Commons roll none (bareCommonChance)
     "Uncommon": (1, 2, 4, 0.30),
     "Rare": (1, 4, 6, 0.35),
     "Epic": (1, 5, 7, 0.40),

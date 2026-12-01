@@ -450,8 +450,9 @@ namespace RPGGame.Tests.Unit.Data
             var counts = Roll(new ItemRollRequest { ItemLevel = 30, Rarity = "Common", AllowRollUps = false }, 400)
                 .Select(x => x.Spec.Lines.Count - Math.Max(0, x.Item.MinGeneratedActionBonuses - 1)).ToList();
             int bare = counts.Count(c => c == 0);
-            TestBase.AssertTrue(counts.All(c => c is 0 or 1 or 2) && counts.Contains(1) && counts.Contains(2),
-                $"Commons roll 0, 1 or 2 lines ({bare} x0, {counts.Count(c => c == 1)} x1, {counts.Count(c => c == 2)} x2)",
+            // User 2026-11-30: a Common has at most one line.
+            TestBase.AssertTrue(counts.All(c => c is 0 or 1) && counts.Contains(1),
+                $"Commons roll 0 or 1 line ({bare} x0, {counts.Count(c => c == 1)} x1, {counts.Count(c => c >= 2)} x2+)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             // User 2026-11-30: half of Commons are just a material and base, no prefix or suffix.
             double share = bare / (double)Math.Max(1, counts.Count);
