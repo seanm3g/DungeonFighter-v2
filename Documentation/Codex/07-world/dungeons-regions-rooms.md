@@ -97,7 +97,7 @@ offers three dungeons at the difficulty anchor −1, 0 and +1, plus Custom diffi
 |---|---|---|
 | Activity | `dormant` (16), `cycling` (71), `active` (15) | hazard frequency and acts per fight |
 | Structure | `elegant` (44), `dilapidated` (13) | hero d20 + / − hero level, capped at `combat.roomStructureRollShiftCap` (2); both cancel |
-| Terrain | `scorched` (13), `flooded` (11), `overgrown` (17) | every hazard also gets burn / slow / poison (poison 0.25% max HP) |
+| Terrain | `scorched` (13), `flooded` (11), `overgrown` (17) | every hazard also gets burn / slow / poison (the hazard's poison is the 1–2% of max HP from [environment-and-travel.md](environment-and-travel.md); the terrain's 0.25% setting is not read) |
 | Terrain | `exposed` (70) | everyone in the room crits one face lower (19-20) |
 | Element | `earth`, `fire`, `water`, `air` | flavor |
 | Unstable | `unstableThresholdMod` n | hit, combo, crit and crit-miss thresholds shift by n for every fighter |

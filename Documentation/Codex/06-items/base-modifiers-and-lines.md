@@ -17,8 +17,8 @@ book in slot order.
 - A base modifier changes or enhances another system (a status, a resource, a condition, a skill node, the set count,
   a rule) and never grants a % stat bonus (2026-11-17). No base modifier uses DAMAGE, SPEED, AMP, CRIT, HIT, COMBO,
   MULTIHIT, attribute, NEXT, BUFF, HEAL or REFLECT verbs.
-- Every item carries its modifier, Commons and starters included. A Common is stats, a material and its modifier: no
-  cards (starters keep theirs) and no mechanic prefixes.
+- Every item carries its modifier, Commons and starters included. A Common is a material, its modifier and at most one
+  stat line (half of Commons have none, 2026-11-30): no cards (starters keep theirs) and no mechanic prefixes.
 - Base modifiers grow in complexity with tier, not in size.
 - One line per body stat per item; a suffix never repeats a prefix's stat.
 - New content uses existing verbs and events first.
@@ -54,7 +54,7 @@ learned node), `SETCOUNT n` (the piece counts n more toward its set). Keyword ta
 
 ```mermaid
 flowchart TD
-    N["line count from rarity"] --> A["cards reserved<br/>(1, Common 0)"]
+    N["line count from rarity<br/>(bare Common: 0)"] --> A["cards reserved<br/>(1, Common 0)"]
     N --> SUF["suffixes by kind<br/>common · uncommon · rare"]
     N --> W["weighted lines"]
     W --> P{"pool<br/>stat 50 · material 25 · action 15"}

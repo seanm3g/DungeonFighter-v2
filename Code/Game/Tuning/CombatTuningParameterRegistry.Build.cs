@@ -103,8 +103,11 @@ namespace RPGGame.Tuning
 
             // Combo start
             list.Add(IntParam("comboSequenceBaseMax", tab, CombatTuningLayer.ComboAffordance, "Combo start",
-                "Combo sequence base max", "Default combo strip length before gear", 1, 8,
+                "Combo sequence base max", "Strip length with a starter weapon", 1, 8,
                 () => cfg().LootSystem.ComboSequenceBaseMax, v => cfg().LootSystem.ComboSequenceBaseMax = v));
+            list.Add(IntParam("comboSlotsPerWeaponTier", tab, CombatTuningLayer.ComboAffordance, "Combo start",
+                "Combo slots per weapon tier", "Strip slots a non-starter weapon adds per tier", 0, 4,
+                () => cfg().LootSystem.ComboSlotsPerWeaponTier, v => cfg().LootSystem.ComboSlotsPerWeaponTier = v));
             list.Add(IntParam("comboIntelligenceThreshold", tab, CombatTuningLayer.ComboAffordance, "Combo start",
                 "Combo INT threshold", "INT for ordered strip + ComboRouter", 1, 30,
                 () => cfg().LootSystem.ComboSequenceIntelligenceThreshold,

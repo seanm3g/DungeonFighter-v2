@@ -16,7 +16,9 @@ the end-of-dungeon loot reveal, and room-search consumables.
   is locked inside a dungeon. Change it after you leave." The loot moment is at the end of the dungeon.
 - **Swapping never destroys**: the replaced piece goes back to the bag.
 - **Requirements gate, not class**: any class wears anything whose attribute gates it meets.
-- **A new hero starts with a full kit**: a class weapon with its starter card and four Leather armor pieces.
+- **A new hero starts with a full kit**: a class weapon with its plain hit (BRUTE SWING,
+  LONG CUT, GUT STAB, ARCANE BLAST) and four Leather armor pieces; the class starter card comes with the first found
+  item that carries a card.
 - **Saves follow the rules**: a loaded item is brought up to the current base modifier and Common rules.
 
 ## How it works

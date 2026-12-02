@@ -57,12 +57,12 @@ flowchart LR
 
    | Order | Flag | Applies |
    |---|---|---|
-   | 1 | `causesBleed` | bleed, 2 per tick |
+   | 1 | `causesBleed` | bleed: queues 2 × duration in total (duration at least 1) |
    | 2 | `causesWeaken` | weaken |
-   | 3 | `causesSlow` | slow 50% (heroes only; enemies are unaffected) |
-   | 4 | `causesPoison` | poison, 2 per tick |
+   | 3 | `causesSlow` | slow 50% (hero or enemy) |
+   | 4 | `causesPoison` | poison: + duration percentage points of max HP per tick (at least 1%) |
    | 5 | `causesStun` | stun for that many turns |
-   | 6 | `causesBurn` | burn, 3 per tick |
+   | 6 | `causesBurn` | burn: queues 3 × duration in total (duration at least 1) |
 
    A hazard carrying only `causesAcid` (Corroding Brine) has no effect. Terrain tags and Infused add flags to every
    hazard; a flag lower in the order than one the hazard already has never applies. `damageMultiplier` and the

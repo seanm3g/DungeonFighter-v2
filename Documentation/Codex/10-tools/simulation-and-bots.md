@@ -27,7 +27,7 @@ them.
 - `--patch <name>` loads a balance patch for that run only, without changing the active one.
 - The fundamentals sims also accept `--set path=value` to override one config leaf.
 - `--seed N` replays the dice. A seed of any size folds deterministically into the 32-bit range.
-- Each tool run prints one provenance line first: `build=<fingerprint> commit=<version>[+dirty] data=<hash of the static
+- Each tool run prints one provenance line first: `build=<fingerprint> git=<version>[+dirty] data=<hash of the static
   data sets> patch=<name>@<hash>`.
 - A run whose patch, or a base of that patch, fails to load stops with exit code 3 rather than running on default
   values. An explicit override allows the run anyway.

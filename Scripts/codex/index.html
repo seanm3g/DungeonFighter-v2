@@ -1,4 +1,4 @@
-<title>DungeonFighter Codex</title>
+<title>Demon Fighter Codex</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -102,7 +102,7 @@ article tr:last-child td { border-bottom: none; }
 
 <div class="shell">
   <nav class="rail" id="rail" aria-label="Codex contents">
-    <div class="brand"><a href="#home">DungeonFighter Codex</a><small id="updated"></small></div>
+    <div class="brand"><a href="#home">Demon Fighter Codex</a><small id="updated"></small></div>
     <div class="search"><input id="q" type="search" placeholder="Search all pages" aria-label="Search all pages"></div>
     <div id="nav" class="nav"></div>
     <div id="results" class="results" hidden></div>
@@ -191,7 +191,7 @@ article tr:last-child td { border-bottom: none; }
     document.getElementById("lvl").textContent = LEVEL_NAMES[page.level] || page.level;
     document.getElementById("sec").textContent = page.level === "L2" ? sectionTitle(page.section) : "";
     document.getElementById("plink").textContent = "#" + page.id;
-    document.title = page.id === "home" ? "DungeonFighter Codex" : page.title + " · DungeonFighter Codex";
+    document.title = page.id === "home" ? "Demon Fighter Codex" : page.title + " · Demon Fighter Codex";
 
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.id === page.id));
     const i = pages.indexOf(page), prev = pages[i - 1], next = pages[i + 1];

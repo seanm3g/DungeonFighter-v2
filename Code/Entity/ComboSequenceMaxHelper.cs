@@ -3,36 +3,51 @@ using System;
 namespace RPGGame
 {
     /// <summary>
-    /// Effective max combo sequence length from <see cref="LootSystemConfig"/> plus class-tier upgrades, Wizard (Wand) weapon bonus, and all equipped gear:
-    /// catalog <see cref="Item.ExtraActionSlots"/> and affix <c>ExtraActionSlots</c> lines (see <see cref="EquipmentBonusCalculator.GetStatBonus"/>).
-    /// No ceiling (2026-11-29, user): the strip is as long as level, class tiers, gear, STRIPSLOT rules and the lab add up to;
-    /// <see cref="LootSystemConfig.ComboSequenceAbsoluteMax"/> is no longer read here.
+    /// Effective max combo sequence length. Heroes (2026-11-30, user: "weapons dictate the length of the combo"):
+    /// <see cref="LootSystemConfig.ComboSequenceBaseMax"/> (1 = a starter weapon or none) + <see cref="WeaponTierSlots"/>
+    /// (<see cref="LootSystemConfig.ComboSlotsPerWeaponTier"/> × tier for a non-starter weapon), then all equipped gear's
+    /// <see cref="Item.ExtraActionSlots"/> lines, passive STRIPSLOT rules and Action Lab slots on top. Class tiers, the Wand
+    /// bonus and <see cref="LootSystemConfig.ComboSlotCapByLevel"/> no longer add or cap hero slots. Enemies keep the older
+    /// formula (base + class tiers + Wand + gear). No ceiling.
     /// </summary>
     public static class ComboSequenceMaxHelper
     {
+        /// <summary>Strip slots this weapon adds over the base: per-tier knob × tier, 0 for a starter or a non-weapon.</summary>
+        public static int WeaponTierSlots(Item? weapon)
+        {
+            if (weapon is not WeaponItem w || w.IsStarterItem)
+                return 0;
+            int perTier = Math.Max(0, GameConfiguration.Instance?.LootSystem?.ComboSlotsPerWeaponTier ?? 1);
+            return perTier * Math.Max(1, w.Tier);
+        }
+
+        /// <summary>Strip length the weapon alone gives: base + <see cref="WeaponTierSlots"/>.</summary>
+        public static int WeaponStripLength(Item? weapon) => BaseMax() + WeaponTierSlots(weapon);
+
+        private static int BaseMax() => Math.Max(1, GameConfiguration.Instance?.LootSystem?.ComboSequenceBaseMax ?? 1);
+
         public static int GetEffectiveMax(Character? character)
         {
-            var loot = GameConfiguration.Instance?.LootSystem;
-            int baseMax = loot?.ComboSequenceBaseMax ?? 2;
-            if (baseMax < 1)
-                baseMax = 1;
+            int baseMax = BaseMax();
             int gearSlots = character?.Equipment?.GetEquipmentStatBonus("ExtraActionSlots", character) ?? 0;
-            // The equipped weapon type's intrinsic slot (e.g. Wand) rides in the gear total but is a class slot: keep it under the level cap.
+            // The equipped weapon type's intrinsic slot (Wand) rides in the gear total; it is not a gear slot.
             int weaponTypeSlots = character?.Equipment != null
                 ? ClassPresentationConfig.GetEquippedWeaponComboSlotBonus(character.Equipment.Weapon is WeaponItem w ? w.WeaponType : null)
                 : 0;
             gearSlots -= Math.Max(0, Math.Min(gearSlots, weaponTypeSlots));
-            int classSlots = character?.Progression?.GetClassUpgradeActionSlotBonus() ?? 0;
             int labSlots = character?.ActionLabActionSlotBonus ?? 0;
-            // Passive STRIPSLOT n rules (2026-11-29): extra strip slots from skills and gear lines, past the level cap like item slots.
-            if (character != null && character is not Enemy)
+
+            if (character is Enemy)
+            {
+                int classSlots = character.Progression?.GetClassUpgradeActionSlotBonus() ?? 0;
+                return baseMax + Math.Max(0, classSlots) + Math.Max(0, weaponTypeSlots) + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
+            }
+
+            // Passive STRIPSLOT n rules (2026-11-29): extra strip slots from skills and gear lines.
+            if (character != null)
                 gearSlots += Math.Max(0, (int)Math.Round(CrossWires.Passive(character, "STRIPSLOT")));
-            int earned = baseMax + Math.Max(0, classSlots) + Math.Max(0, weaponTypeSlots);
-            // lootSystem.comboSlotCapByLevel: base / class / weapon-type slots only count up to what the hero's level allows; item slots bypass it.
-            int levelCap = character != null && character is not Enemy ? loot?.GetComboSlotCapForLevel(character.Level) ?? 0 : 0;
-            if (levelCap > 0)
-                earned = Math.Min(earned, Math.Max(1, levelCap));
-            return earned + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
+            int weaponSlots = WeaponTierSlots(character?.Equipment?.Weapon);
+            return baseMax + weaponSlots + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
         }
 
         /// <summary>

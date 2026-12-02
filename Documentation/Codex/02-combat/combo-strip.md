@@ -17,7 +17,8 @@ starts.
 - A plain HIT resets the chain (D2.1); a failed link resets it (D2.10); reaching the strip end ends the turn with the
   combo complete, and the chain does not loop unless a card loops it (D2.11).
 - Routing cards always work, whatever the hero's INT (D2.6).
-- INT is growth: it raises AMP and, through class tiers, earns slots.
+- INT is growth: it raises AMP. The weapon sets the strip's length (2026-11-30): a better weapon tier means a longer
+  strip.
 - The strip is frozen during an encounter.
 
 ## How it works
@@ -49,21 +50,24 @@ flowchart TD
 rises by `comboThresholdRisePerSlot` (1) every `comboThresholdRiseEvery` (1) slots, capped at 20, so a natural 20 always
 continues. Gear and card shifts move the base, not the risen value. Base 14: slot 1 needs 14, slot 2 15, slot 3 16.
 
-**Slot count**:
+**Slot count** (2026-11-30):
 
 ```
-earned = comboSequenceBaseMax + class tier slots + weapon-type slot     capped by comboSlotCapByLevel
-slots  = earned + gear extra-slot lines + passive STRIPSLOT rules        no ceiling
+slots = comboSequenceBaseMax + comboSlotsPerWeaponTier × weapon tier (0 for a starter weapon or none)
+        + gear extra-slot lines + passive STRIPSLOT rules                   no ceiling
 ```
 
 | Part | bal-v91 |
 |---|---|
 | `lootSystem.comboSequenceBaseMax` | 1 |
-| Class tier slots | each class path adds one slot per tier band reached (class points 1 / 20 / 60 / 120, `classPresentation.tierThresholds`) |
-| Weapon-type slot | `classPresentation.wandEquippedComboSlotBonus` 0 |
-| `lootSystem.comboSlotCapByLevel` | L1 1 · L2 2 · L10 3 · L15 4 · L25 5 · L45 6 · L70 7 · L90 8 |
+| Weapon tier slots | `lootSystem.comboSlotsPerWeaponTier` 1 × the tier of a non-starter weapon: T1 = 2 slots … T5 = 6 |
+| Gear and rule slots | extra-slot lines on worn gear, passive `STRIPSLOT n` rules |
 
-Gear and rule slots ignore the level cap (2026-11-29). A strip longer than its slot count is trimmed from the end,
+Class tiers, the Wand bonus and the level cap (`comboSlotCapByLevel`) no longer add or cap hero slots. Enemies keep the
+older count: base + one slot per class tier band reached (class points 1 / 20 / 60 / 120,
+`classPresentation.tierThresholds`) + weapon-type slot (`wandEquippedComboSlotBonus` 0) + gear.
+
+A strip longer than its slot count is trimmed from the end,
 keeping cards the weapon requires.
 
 **AMP.** Base AMP comes from effective INT on a curve: 1.0 at INT 0, rising as 1 + 1.48 × (INT ÷ 99)^1.1 to 2.48 at
@@ -77,8 +81,8 @@ normal attack gets no AMP. Enemies use the same curve on their INT.
 **Routing** (after a card fires): a pending strip op wins; otherwise the card's routing field, first match: jump to
 slot n, jump ahead n slots, skip next, repeat previous, loop to start, stop early (step 0), random slot, disable this
 slot for the fight; otherwise the next slot. Disabled slots are skipped; a shuffle maps "next" through a per-fight
-permutation. A loop to start keeps the chain alive into the next lap (step keeps growing, 2026-11-29); a plain wrap
-resets it to 0.
+permutation. A loop to start keeps the step counting into the next lap (2026-11-29); a plain wrap resets it to 0.
+Either way the turn's free swings stop at the lap boundary: the next turn starts at slot 1.
 
 **Strip ops** (per fight): `strip_jump[:n]`, `strip_skip`, `strip_repeat`, `strip_loop`, `strip_stop`,
 `strip_random`, `strip_disable`, `strip_shuffle`, `strip_replace_next:CARD` (card mechanics; rule verb
@@ -103,7 +107,7 @@ move the step otherwise.
 | Strip ops state (pending route, disabled slots, shuffle, replace-next, jumped-over slots) | per fight |
 | Replay queue | per fight |
 
-- **Reads**: the hero's cards and slot count inputs (class points, level, gear lines, `STRIPSLOT` rules), effective INT
+- **Reads**: the hero's cards and slot count inputs (weapon tier, gear lines, `STRIPSLOT` rules), effective INT
   and gear AMP, the flags of each swing ([dice-and-rolls.md](dice-and-rolls.md)), strip ops and replays from card and
   rule verbs ([rule-vocabulary.md](../03-rules/rule-vocabulary.md)).
 - **Produces**: the card for each slot, the slot's AMP multiplier, the next slot, free-swing eligibility.
@@ -114,7 +118,7 @@ move the step otherwise.
 
 ```mermaid
 flowchart LR
-    BUILD["Hero build: cards, class points,<br/>level, gear slots"] --> STRIP["Strip + slot count"]
+    BUILD["Hero build: cards, weapon tier,<br/>gear slots"] --> STRIP["Strip + slot count"]
     INT["INT, gear AMP"] --> AMP["AMP per slot"]
     STRIP -->|"card in slot"| SW["Swing resolver"]
     AMP --> SW
@@ -133,8 +137,8 @@ flowchart LR
 | `comboSystem.comboThresholdRisePerSlot` / `comboThresholdRiseEvery` / `comboThresholdRiseStartSlot` | 1 / 1 / 2 |
 | `comboSystem.comboAmplifierMax` / `comboAmplifierMaxTech` / `comboAmplifierCurveExponent` / `comboAmplifierOverflowPerPoint` | 2.5 / 110 / 1.1 / 0.004 |
 | `combat.retriggerDamageMultiplier` | 0.5 |
-| `lootSystem.comboSequenceBaseMax`, `lootSystem.comboSlotCapByLevel` | 1, table above |
-| `classPresentation.tierThresholds`, `wandEquippedComboSlotBonus` | [1, 20, 60, 120], 0 |
+| `lootSystem.comboSequenceBaseMax` / `comboSlotsPerWeaponTier` | 1 / 1 |
+| `classPresentation.tierThresholds`, `wandEquippedComboSlotBonus` (enemy slots only) | [1, 20, 60, 120], 0 |
 
 Card routing fields (Actions data): jump to slot, jump relative, skip next, repeat previous, loop to start, stop early,
 disable slot, random, opener / finisher, chain-position rows. Cadence timing (ACTION ×N grants spread over slots, TURN

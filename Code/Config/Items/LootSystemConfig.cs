@@ -9,8 +9,15 @@ namespace RPGGame
         public double GoldDropMultiplier { get; set; }
         public double ItemValueMultiplier { get; set; }
 
-        /// <summary>Starting combo sequence length before gear <see cref="Item.ExtraActionSlots"/>, named class-tier upgrades, and Wand intrinsic bonus.</summary>
-        public int ComboSequenceBaseMax { get; set; } = 2;
+        /// <summary>
+        /// Combo strip length with a starter weapon (or none). Since 2026-11-30 the weapon sets the strip: a non-starter weapon adds
+        /// <see cref="ComboSlotsPerWeaponTier"/> × its tier on top (tier 1 = 2 … tier 5 = 6 at the defaults); gear
+        /// <see cref="Item.ExtraActionSlots"/> and STRIPSLOT rules add after that (<see cref="ComboSequenceMaxHelper"/>).
+        /// </summary>
+        public int ComboSequenceBaseMax { get; set; } = 1;
+
+        /// <summary>Strip slots a non-starter weapon adds per tier (2026-11-30). Starter weapons add none.</summary>
+        public int ComboSlotsPerWeaponTier { get; set; } = 1;
 
         /// <summary>Retired 2026-11-29: the strip has no ceiling (<see cref="ComboSequenceMaxHelper"/> ignores it). Kept so patches that set it still load.</summary>
         public int ComboSequenceAbsoluteMax { get; set; } = 8;
@@ -35,8 +42,8 @@ namespace RPGGame
         public bool MaterialPieceTriggers { get; set; }
 
         /// <summary>
-        /// Level cap on combo strip slots as [level, slots] anchors (e.g. [[1,1],[10,3]]): the highest anchor at or below the
-        /// hero's level caps base + class slots. Gear and Action Lab sandbox slots are added on top. Empty = no level cap (legacy). Action Lab sandbox slots bypass it.
+        /// Retired for heroes 2026-11-30 (the weapon's tier sets the strip now; <see cref="ComboSequenceMaxHelper"/> no longer reads it).
+        /// Level cap on combo strip slots as [level, slots] anchors (e.g. [[1,1],[10,3]]). Kept so patches that set it still load.
         /// </summary>
         public System.Collections.Generic.List<int[]> ComboSlotCapByLevel { get; set; } = new();
 
@@ -74,7 +81,9 @@ namespace RPGGame
             if (ItemValueMultiplier <= 0)
                 ItemValueMultiplier = 1.0;
             if (ComboSequenceBaseMax < 1)
-                ComboSequenceBaseMax = 2;
+                ComboSequenceBaseMax = 1;
+            if (ComboSlotsPerWeaponTier < 0)
+                ComboSlotsPerWeaponTier = 0;
             if (ComboSequenceAbsoluteMax < ComboSequenceBaseMax)
                 ComboSequenceAbsoluteMax = ComboSequenceBaseMax;
             if (ComboSequenceIntelligenceThreshold <= 0)

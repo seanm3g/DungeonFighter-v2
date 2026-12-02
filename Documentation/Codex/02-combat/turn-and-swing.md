@@ -13,8 +13,8 @@ and enemies use the same swing; a hostile room acts on its own slow clock.
 
 - Speed is tempo: a faster actor's turn comes round sooner (AGI's job, D2.4).
 - The turn is the chain (D2.8): a combo roll fires a strip card and earns a free roll at the next slot before anyone
-  else acts. The chain stops on a failed roll, at the end of the strip (no loop unless a card loops it, D2.11) or on a
-  stun.
+  else acts. The chain stops on a failed roll, at the end of the strip or on a stun (D2.11). A card that loops the
+  strip back to slot 1 also ends the turn's free swings, but the step keeps counting into the next lap instead of resetting to 0.
 - A chain costs less time than its swings added up: avg swing × (1 + 0.25 × (n − 1)) (D2.12).
 - A crit miss costs recovery: that swing's time doubles (D2.5).
 - Nothing in a fight asks the player for input; the strip cannot be reordered while an encounter runs.
@@ -50,45 +50,83 @@ gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard 
 (1 + this swing's speed bonus %), then × (1 + 0.15 × Stagger stacks) (Stagger spent) and ÷ (1 + 0.10 × Haste stacks)
 (one Haste stack falls). The actor's next-action time moves forward by that much and the clock advances with it.
 
-**A turn**:
+### Order of operations
 
-```mermaid
-flowchart TD
-    R{"ready actor"} -->|hero or enemy| S{"stunned?"}
-    S -->|yes| SK["log the skip, tick timers,<br/>next turn after one swing time"]
-    S -->|no| SW["swing"]
-    SW --> T["charge the swing's duration<br/>(opens a chain)"]
-    T --> F{"combo roll advanced the strip<br/>without wrapping?"}
-    F -->|yes| FS["free swing at the next slot;<br/>charge only the chain's extra cost"] --> F
-    F -->|no| END["after the turn"]
-    SK --> END
-    END --> B["the actor's Bleed ticks"]
-    B --> H{"hero?"}
-    H -->|yes| HR["state events; gear HP regen"]
-    H -->|no| DT["state events; poison, burn, acid tick<br/>on both sides if 5 s passed"]
-    END --> RT{"die showed the room's<br/>trigger face?"}
-    RT -->|yes| RB["room takes a bonus action"]
-    R -->|hostile room| ENV["room acts if it chooses to,<br/>else waits 1 s"]
-```
+A fight nests three loops: the **fight** runs **turns** until one side falls, and a turn runs one or more **swings**.
+Each list below runs in exactly this order; a step that names a lower loop runs that whole loop before the next step.
 
-- Chain cost: after n swings the actor has paid avg(swing durations) × (1 + 0.25 × (n − 1)) (`comboChainGrowth`);
-  each free swing charges only the increase.
-- Free swings stop at strip length − 1 or 20, on a failed roll, on a wrap back to slot 1, on a stun, or when either
-  side falls.
-- Poison, burn and acid tick only in the after-turn step of an enemy turn, and only if 5 s of combat clock passed
-  since that type last ticked; a long hero chain delays them to the enemy's next turn.
-- Every hero swing (free swings included) counts as one turn for the turn counter rules read as `TURN`.
+#### 1. Fight start
 
-**Fight start**, in order: reset the clock and both actors' combo step; start the fight narrative; reset standing
-stance, carried-over stores and the hero's per-fight rule state; add the actors to the clock (with first-strike
-offsets); make each side the other's target; the enemy's and room's `ONFIGHTSTART` lines run; the hero's
-`ONFIGHTSTART` is raised.
+1. Reset the clock and both actors' combo step.
+2. Start the fight narrative.
+3. Reset standing stance, carried-over stores and the hero's per-fight rule state.
+4. Put the actors on the clock (with first-strike offsets) and make each side the other's target.
+5. The enemy's and the room's `ONFIGHTSTART` lines run.
+6. The hero's `ONFIGHTSTART` is raised.
 
-**Fight end**: `ONFIGHTEND` is raised if the hero won; the kill gets its moment on the board; the fight narrative
-closes (carry-over stores saved, end summary shown); both actors' thresholds and the hero's combo reset; the hero's
-encounter statuses are wiped. HP is not restored ([dungeon-run.md](../01-game-flow/dungeon-run.md)).
+#### 2. The fight loop
 
-**One swing**:
+Repeat while both the hero and the enemy live:
+
+1. **Pick who acts**: the living actor with the lowest next-action time at or before now (ties: alphabetically first
+   name). If nobody is ready, jump the clock to the next ready time and pick again.
+2. **Announce** the actor's turn.
+3. **Run that actor's turn** (§3 for a hero or enemy, §4 for a hostile room).
+4. **Pause** for display pacing (skipped in sims).
+5. **Room bonus action**: if a swing in that turn rolled the room's trigger face, the room acts now, on top of its own
+   turns (hero and enemy turns only).
+6. **Check for an end**: hero dead → loss; enemy dead → win; otherwise loop.
+
+Guards: a single pick that takes more than 1000 passes, or 100 picks in a row with nobody ready, ends the fight.
+
+#### 3. A hero or enemy turn
+
+1. **Stunned?** Log the skip, tick the actor's timers, and push its next turn back by one swing time. Go to step 4.
+2. **First swing** (§5) at the current strip slot.
+3. **Free combo swings**: while the last swing's combo roll moved the strip forward without wrapping to slot 1, swing
+   again at the next slot (§5). Stop on a failed roll, a wrap, a stun, either side falling, or after strip length − 1
+   (at most 20) free swings. Each free swing charges only what it adds to the chain's cost:
+   avg(swing durations) × (1 + 0.25 × (n − 1)) after n swings (`comboChainGrowth`).
+4. **The actor's Bleed ticks.**
+5. **After-turn upkeep**, which differs by side:
+
+   | Hero turn | Enemy turn |
+   |---|---|
+   | a. State events for both sides (`ONHPBELOW`, `ONWEAROFF`, …) | a. If the hero is dead, stop here |
+   | b. Gear HP regen | b. Poison, burn and acid tick on **both** sides, each type only if 5 s of clock passed since it last ticked |
+   | | c. State events for both sides |
+
+   So DoTs other than Bleed only tick after an enemy turn: a long hero chain delays them to the enemy's next turn.
+
+Every hero swing (free swings included) counts as one turn for rules that read `TURN`.
+
+#### 4. A hostile room's turn
+
+The room has its own clock entry (15 s base). On its turn it acts if it chooses to (a hazard action on its targets);
+otherwise it shows a quiet beat and waits 1 s.
+
+#### 5. One swing
+
+1. **Pre-roll hooks**, which differ by side:
+   - Hero swing: the hero's turn start (counts `TURN`), then the enemy's lines hear `ONENEMYACT`.
+   - Enemy swing: the hero's lines hear `ONENEMYACT`, then the enemy's own lines hear `ONTURN`, then its next-swing
+     grants apply.
+2. **Tick the actor's timers.**
+3. **Roll**: build thresholds, roll the d20, pick the card (the strip card, or for an enemy a non-combo action from its
+   kit, [enemies.md](../07-world/enemies.md)), and set the flags: hit, combo, crit, crit miss
+   ([dice-and-rolls.md](dice-and-rolls.md)).
+4. **Open the card's swing scope**: from here events also reach the swung card's own rules.
+5. **Outcome**, hit or miss:
+   - **Hit**: a. `SWING` rules before damage (hero swings only) → b. damage for each hit, then `ONEACHHIT` for that
+     hit → c. the status pass: the card's statuses (×2 on a crit), then enemy written lines and on-hit affixes, then
+     the card's rules, then material triggers → d. `ONSTATUSAPPLY` for statuses gained → e. a kill or a health
+     milestone crossed raises its event, and each re-runs the status pass (c) for it → f. advance the combo step.
+   - **Miss**: a. miss-time effects → b. the up-next strip card's `ONMISS` (`ONCRITICALMISS` on a crit miss) and the
+     chain ends.
+6. **Replay**: a queued strip-card replay runs now (one level deep).
+7. **Spend own-action statuses**: Rattle, Weaken and Focus; then state events.
+8. **Log beat**: the swing result goes to the combat log.
+9. **Charge time**: the swing's duration (above), or for a free swing only the chain's extra cost.
 
 ```mermaid
 sequenceDiagram
@@ -100,33 +138,38 @@ sequenceDiagram
     participant RE as Rule engine
     participant CL as Combat log
     TC->>SR: actor and target
-    SR->>RE: enemy turn hooks (ONTURN, ONENEMYACT)
-    SR->>ST: tick the actor's timers
-    SR->>DI: build thresholds, roll d20, pick card
-    DI-->>SR: band, hit / combo / crit / crit miss
-    SR->>RE: open the card's swing scope
-    alt hit
+    SR->>RE: 1. pre-roll hooks (TURN start or ONENEMYACT, ONTURN)
+    SR->>ST: 2. tick the actor's timers
+    SR->>DI: 3. thresholds, d20, card
+    DI-->>SR: hit / combo / crit / crit miss
+    SR->>RE: 4. open the card's swing scope
+    alt 5. hit
         SR->>RE: SWING rules (before damage)
         SR->>DM: damage per hit
         DM-->>SR: HP lost, ward, lifesteal
         SR->>RE: ONEACHHIT per hit
         SR->>ST: statuses (×2 on crit)
-        SR->>RE: card rules, enemy rules, material triggers
-        SR->>RE: kill, health milestone, ONSTATUSAPPLY
+        SR->>RE: enemy lines, card rules, material triggers
+        SR->>RE: ONSTATUSAPPLY
+        SR->>RE: kill or milestone (re-runs the status pass)
         SR->>SR: advance combo step
-    else miss
+    else 5. miss
         SR->>ST: miss-time effects
         SR->>RE: up-next card's ONMISS, chain ended
     end
-    SR->>SR: replay queued strip card (one level)
-    SR->>ST: spend Rattle, Weaken, Focus; state events
-    SR->>CL: swing result
-    SR->>TC: duration (or chain extra)
+    SR->>SR: 6. replay queued strip card (one level)
+    SR->>ST: 7. spend Rattle, Weaken, Focus, then state events
+    SR->>CL: 8. swing result
+    SR->>TC: 9. duration (or chain extra)
 ```
 
-**Enemy turns** run the same swing. The enemy picks its strip card or a non-combo action from its kit
-([enemies.md](../07-world/enemies.md)); before the roll its own lines hear `ONTURN`, its next-swing grants apply and
-the hero's lines hear `ONENEMYACT`. Enemies earn free combo swings too.
+#### 6. Fight end
+
+1. `ONFIGHTEND` is raised if the hero won.
+2. The kill gets its moment on the board.
+3. The fight narrative closes (carry-over stores saved, end summary shown).
+4. Both actors' thresholds and the hero's combo reset.
+5. The hero's encounter statuses are wiped. HP is not restored ([dungeon-run.md](../01-game-flow/dungeon-run.md)).
 
 ## System flow
 
@@ -143,8 +186,8 @@ the hero's lines hear `ONENEMYACT`. Enemies earn free combo swings too.
 - **Produces**: HP changes, statuses, combo step changes, the swing result for the log, the actor's next turn time.
 - **Raises**: `ONFIGHTSTART`, `ONFIGHTEND`, `ONENEMYACT`, `ONTURN`, and every swing event (see
   [events-and-resolution.md](../03-rules/events-and-resolution.md)).
-- **Order inside a swing**: pre-roll hooks → timers → thresholds → d20 and card → flags → card swing scope opens →
-  hit or miss outcome → replay → spend own-action statuses → log beat → duration charged.
+- **Order**: fight start → fight loop → turn → swing → fight end, step by step in
+  Order of operations under [How it works](#how-it-works).
 
 ```mermaid
 flowchart LR

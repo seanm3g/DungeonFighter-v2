@@ -59,6 +59,7 @@ convert cards, 13 starter / unique cards, 3 enemy-only.
 | Pool gates | `class`, `action`, `item`, `weapon`, `unique`, `starter`, `enemy`, `environment`, `reserve_pool` | `enemy` / `environment` cards never go on hero gear; `reserve_pool` stays out of weighted random picks |
 | Class and hybrid | `barbarian`, `warrior`, `rogue`, `wizard`; weapon tags `mace`, `sword`, `dagger`, `wand`; hybrids `hybrid, <name>, <classA>, <classB>` | gear pools, `CLASS` conditions, `PER TAGS <class>` |
 | Starters | `startingweapon`, `weapon_basic`, `required` | the starting weapon's cards; never rolled on gear |
+| First card | `firstcard` | the class starter (CRUSH, STRIKE, STAB, BOLT): the hero's first found item that carries a card is forced to carry its class's `firstcard` card |
 | Roles | `setup`, `payoff`, `engine`, `core`, archetype names (`wrath`, `weave`, ...), `opener`, `finisher` | rule conditions (TAG, PREV, NEXT, IFTAG, PERTAG) |
 | Mechanic tags | `swift` +10% speed, `bludgeon` +15% damage, `focus` +10% AMP, `insight` +2 accuracy | queued on the next roll after a hit, unless the card's own rules GRANT that stat |
 | Roll tags | `confidence` crit-miss threshold −2, `footwork` hit −2, `target` combo −2, `aim` crit −2 | this roll only |
@@ -70,11 +71,13 @@ A worn TAGAS line makes a swing count as having a tag for conditions, PER TAGS a
 ```mermaid
 flowchart TD
     CAT["Actions<br/>active set"] --> START["Starting weapon<br/>startingweapon tag"]
+    CAT --> FIRST["First card-carrying drop<br/>firstcard tag"]
     CAT --> GEAR["Rolled gear<br/>gear action pool"]
     CAT --> NODE["Skill node<br/>unlockActionName"]
     CAT --> CLS["Class unlocks<br/>ClassActions"]
     CAT --> SET["Worn material set<br/>convertAction"]
     START --> POOL["Hero's action pool<br/>and combo strip"]
+    FIRST --> POOL
     GEAR --> POOL
     NODE --> POOL
     CLS --> POOL
@@ -93,7 +96,8 @@ weighted by rarity × the item's influence tilt:
 | Rare | 8 |
 | Epic | 4 |
 | Legendary | 2 |
-| anything rarer | 1 |
+| Transcendent | 1 |
+| unrecognized | 32 (as Common) |
 
 The card's tags then feed the item's influence for later lines ([../06-items/item-generation.md](../06-items/item-generation.md)).
 

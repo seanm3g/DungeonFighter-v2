@@ -114,7 +114,7 @@ namespace RPGGame.Tests.Unit
 
         private static void TestClassTierUpgradeGrantsActionSlot()
         {
-            Console.WriteLine("\n--- Testing Class Tier Upgrade Grants Action Slot ---");
+            Console.WriteLine("\n--- Testing Class Tier Upgrade Grants No Action Slot ---");
 
             var cfg = GameConfiguration.Instance;
             var backupLoot = cfg.LootSystem;
@@ -135,21 +135,15 @@ namespace RPGGame.Tests.Unit
                 var sword = TestDataBuilders.Weapon().WithWeaponType(WeaponType.Sword).Build();
                 character.EquipItem(sword, "weapon");
                 var manager = new LevelUpManager(character);
+                int before = ComboSequenceMaxHelper.GetEffectiveMax(character);
 
-                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(character),
-                    "base slots before class upgrade", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                var firstLevel = manager.LevelUpWithInfo();
-                TestBase.AssertEqual(0, firstLevel.ActionSlotIncrease,
-                    "first pre-tier class point does not grant a slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(character),
-                    "capacity unchanged before first threshold", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
+                // 2026-11-30: the weapon's tier sets strip length; class tiers grant no slots.
+                manager.LevelUpWithInfo();
                 var secondLevel = manager.LevelUpWithInfo();
-                TestBase.AssertEqual(1, secondLevel.ActionSlotIncrease,
-                    "crossing first class threshold reports one gained slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(3, ComboSequenceMaxHelper.GetEffectiveMax(character),
-                    "capacity increases after class threshold", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(0, secondLevel.ActionSlotIncrease,
+                    "crossing a class threshold grants no slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(before, ComboSequenceMaxHelper.GetEffectiveMax(character),
+                    "capacity unchanged by class tiers", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {

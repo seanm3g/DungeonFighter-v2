@@ -282,7 +282,7 @@ namespace RPGGame.Tests.Unit.Game
 
         private static void TestStarterWandGrantsExtraActionSlot()
         {
-            Console.WriteLine("\n--- Testing starter Wand grants +1 action slot when equipped ---");
+            Console.WriteLine("\n--- Testing starter Wand adds no action slot when equipped ---");
 
             var cfg = GameConfiguration.Instance;
             var backupLoot = cfg.LootSystem;
@@ -322,8 +322,8 @@ namespace RPGGame.Tests.Unit.Game
                     "Starter wand should equip",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-                TestBase.AssertEqual(3, ComboSequenceMaxHelper.GetEffectiveMax(player),
-                    "Equipped starter Wand should grant base 2 + 1 class slot = 3",
+                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(player),
+                    "Equipped starter Wand keeps the base length (starters add no slots; no Wand bonus since 2026-11-30)",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally

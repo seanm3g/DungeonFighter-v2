@@ -368,7 +368,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
         {
             int slots = Math.Max(0, item.ExtraActionSlots);
             if (item is WeaponItem weapon)
-                slots += ClassPresentationConfig.GetEquippedWeaponComboSlotBonus(weapon.WeaponType);
+                slots += ComboSequenceMaxHelper.WeaponTierSlots(weapon);
             return slots;
         }
     }

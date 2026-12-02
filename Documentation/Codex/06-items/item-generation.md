@@ -18,7 +18,9 @@ to make a random item. This page is the full reference: each step's inputs, deci
 - **Mods are families with tier ladders**: each tier has its own keyword, value range, item level and rarity cap.
 - **Material first**: the material is set before any line, because it decides when the piece's lines fire and which
   material-locked families can roll.
-- **Everything rolled tilts what comes next** (influence), so a piece drifts toward a theme.
+- **Affinity, not class**: a mod family's weight leans toward the piece's material, slot, the dungeon's identity and
+  what the piece already rolled (2026-11-30). Class never weights a mod line directly; class comes through the
+  material and the item.
 - **Class lean, not class lock**: 40% of drops come from the hero's classes; a weapon is its family's material 90% of
   the time; any class wears anything.
 - **Reproducible**: one item seed, one random stream per stage. Adding a roll to one stage never shifts another
@@ -42,16 +44,17 @@ flowchart LR
     BASE --> MAT["7 material"]
     RAR --> MAT
     BASE --> MOD["8 base modifier"]
-    MOD --> INF[("influence tokens")]
+    MOD --> INF[("affinity sets:<br/>material, slot, dungeon, coherence")]
     MAT --> INF
     BASE --> INF
+    REQ -->|"dungeon identity"| INF
     RAR -->|"item rarity: line count, kinds"| SUF["9 suffixes"]
     RAR -->|"drop rarity: tier gates"| LINES["10 weighted lines"]
     IL -->|"tier level gates"| LINES
     MAT -->|"material-locked families"| LINES
-    INF -->|"tilt"| SUF
-    INF -->|"tilt"| LINES
-    INF -->|"tilt"| ACT["11 cards"]
+    INF -->|"weight ×"| SUF
+    INF -->|"weight ×"| LINES
+    INF -->|"weight ×"| ACT["11 cards"]
     SUF --> LINES --> ACT --> FIN["12 finish + name"]
     LINES -.->|"each line adds tags"| INF
     ACT -.->|"card tags"| INF
@@ -67,13 +70,13 @@ flowchart LR
 | 6 | Rarity | drop rarity, then a roll-up | RarityTable | `rarityRollUp`, `itemAffixByRarity.rarityWeights` | `rarity`, `rarity-up` |
 | 7 | Material | the piece's material and so its `ONMATERIAL` event | PrefixMaterialQuality material rows, MaterialBuilds | `weaponClassMaterialShare`, `armorClassMaterialShare` | `material` |
 | 8 | Base modifier | the built-in rule, values rolled | the base's `modifier` | — | `implicit` |
-| 9 | Line count + suffixes | how many lines; descriptor / animal / poetic suffix | RarityTable, ItemMods | `suffixKinds`, `poeticSuffixChance` | `explode`, `suffixes`, `lines` |
-| 10 | Weighted lines | each remaining line's pool, family, tier, value | ItemMods, Modifications, StatBonuses | `poolWeights`, `influenceAffinity`, `influenceCap`, `tierRollUp`, `hybridPartShare` | `pools`, `lines` |
+| 9 | Line count + suffixes | how many lines (bare Commons 0); descriptor / animal / poetic suffix | RarityTable, ItemMods | `bareCommonChance`, `suffixKinds`, `poeticSuffixChance` | `bare`, `explode`, `suffixes`, `lines` |
+| 10 | Weighted lines | each remaining line's pool, family, tier, value | ItemMods, Modifications, StatBonuses | `poolWeights`, `affinity.*`, `tierRollUp`, `hybridPartShare` | `pools`, `lines` |
 | 11 | Cards | the cards the piece grants | Actions (gear-rollable cards) | `guaranteedActionLines`, `weaponActionClassShare` | `lines` |
 | 12 | Finish | tags, requirements, Common strip, name | — | `commonsArePlain` | — |
 
 **Streams.** One item seed (from the request, else the loot random source) feeds a separate random stream per stage:
-the stage's stream = hash(seed, stage name). Steps 2, 3 and 5 share `base`; step 9's suffix lines, 10 and 11 share
+the stage's stream = hash(seed, stage name); the bare-Common roll has its own `bare` stream. Steps 2, 3 and 5 share `base`; step 9's suffix lines, 10 and 11 share
 `lines`.
 
 **Roll-ups.** After a ranked roll: a `chance` to step up one rank; each success rolls again at `chance × decay`, at
@@ -109,6 +112,7 @@ Not rolled: starter gear is built straight from its catalog row and only gets it
 | Constraint | Effect |
 |---|---|
 | hero level, dungeon level | the loot-level formula (step 1) |
+| dungeon theme | the dungeon identity's material, statuses and region lever join the affinity (step 8) |
 | item level | overrides the formula; also turns off the item-level roll-up and LOOTLEVEL rules |
 | hero | class paths (step 3), DROP rules (step 7), LOOTLEVEL rules (step 1), magic find (roll-ups) |
 | slot / weapon or not / weapon type | pin the slot; a weapon type also pins the class and the base's type |
@@ -169,7 +173,7 @@ RarityTable rows unlocked at the item level (`MinLevel`; all are 1 today), picke
 
 | Rarity | Weight | Share | Lines (min–max) | Explode |
 |---|---|---|---|---|
-| Common | 90000 | 90% | 1–2 | 0.5 |
+| Common | 90000 | 90% | 1–1 (half bare: 0) | 0 |
 | Uncommon | 8500 | 8.5% | 2–4 | 0.3 |
 | Rare | 1200 | 1.2% | 4–6 | 0.35 |
 | Epic | 250 | 0.25% | 5–7 | 0.4 |
@@ -198,32 +202,33 @@ Shadow; Wand / wizard Willow, Silver, Crystal. A DROP rule names a class; a mate
 nothing. The material replaces any material prefix on the piece; what it gives is its flat attribute, its set count
 and **which event `ONMATERIAL` means** on the piece ([materials-and-sets.md](materials-and-sets.md)).
 
-### Step 8: base modifier and influence
+### Step 8: base modifier and affinity
 
 The base's `modifier` template becomes the piece's built-in rule: each `{lo-hi}` becomes a whole number in range; the
 text never changes. Every item gets it, Commons and starters included; every one is an `ONMATERIAL` trigger
 (Bludgeon: `ONMATERIAL EVERY 2 -> APPLY stagger 1`). A template that does not parse gives no modifier. Catalog
 modifiers do not scale with item level. Tiers 1–5 are in [base-modifiers-and-lines.md](base-modifiers-and-lines.md).
 
-**Influence** is a token set describing the piece; later picks lean toward families, pools and cards whose tags match.
+**Affinity.** Four token sets describe the piece, and a family's (or card's) weight is multiplied by each set its tags
+touch (stream-free, `lootSystem.itemGeneration.affinity`):
 
-| Source | Tokens |
-|---|---|
-| Base modifier | statuses / stores it applies, adds or boosts; tags, classes, targets and weapons in its conditions; the tags of a card it names |
-| Base | the class, the slot, the weapon type |
-| Slot event family | every listenable event of the slot (weapon hit, head dice, body defense, legs combo, feet time) |
-| Material | the material, its MaterialBuilds keyword, event and class |
+| Channel | Tokens | × when any tag matches |
+|---|---|---|
+| Material | the material, its MaterialBuilds keyword and event, `affinity.materialTags` for it (Steel: combo, damage) | 2.5 (`materialMatch`) |
+| Slot | `affinity.slotTags` for the slot (weapon: damage, crit, bleed, ...; feet: speed, haste, ...), every listenable event of the slot's event family | 1.75 (`slotMatch`) |
+| Dungeon | for a dungeon reward: the identity's material, its affix status, its region's status and lever | 1.5 (`dungeonMatch`) |
+| Coherence | the base modifier (statuses / stores, tags, targets, weapons, named cards), the weapon type, each rolled line's family name and tags, each card's tags; class names never count | min(2, 1 + 0.25 × shared tags) (`coherencePerMatch`, `coherenceCap`) |
 
-Each rolled line adds its family name and tags; each card adds its tags. Tokens compare lower-case with spaces, `_` and
-`-` removed.
+Tokens compare lower-case with spaces, `_` and `-` removed.
 
 ```
-tilt(tags) = min(influenceCap, 1 + influenceAffinity × matching tags)      (cap 3, affinity 0.5)
+affinity(tags) = min(8, material × slot × dungeon × coherence)      (cap `affinity.cap` 8)
 ```
 
 ### Step 9: line count and suffixes
 
-Line count = the rarity's `MinLines`, then, while below `MaxLines`, an `Explode` chance to add one more (stream
+A Common is bare half the time (`bareCommonChance` 0.5, stream `bare`): 0 lines, only material and base modifier.
+Otherwise line count = the rarity's `MinLines`, then, while below `MaxLines`, an `Explode` chance to add one more (stream
 `explode`). Everything after fills it:
 
 ```
@@ -232,12 +237,14 @@ line count = cards (reserved)  +  suffixes  +  weighted lines
 
 ```mermaid
 flowchart TD
-    L0["line count = MinLines<br/>+1 per Explode hit, up to MaxLines"] --> L1{"Common?"}
+    B0{"Common and bare roll<br/>under 0.5?"} -->|yes| B1["0 lines"]
+    B0 -->|no| L0["line count = MinLines<br/>+1 per Explode hit, up to MaxLines"]
+    L0 --> L1{"Common?"}
     L1 -->|yes| L2["cards = 0"]
     L1 -->|no| L3["cards = 1 (guaranteedActionLines)"]
     L2 --> L4["suffix kinds for the item rarity,<br/>trimmed to lines left, highest kind first"]
     L3 --> L4
-    L4 --> L5["each kind: family by weight × tilt,<br/>up to 3 tries"]
+    L4 --> L5["each kind: family by weight × affinity,<br/>up to 3 tries"]
     L5 --> L6["weighted = count − cards − suffixes"]
     L6 --> L7{"weighted lines left?"}
     L7 -->|yes| L8{"any open pool?"}
@@ -272,8 +279,8 @@ Each remaining line in turn (so each tilts the next):
 | mechanic | 0 | rare suffixes only |
 
 Open pools: weight > 0, not closed, something eligible left (a Common: stat only). Pick by weight × pool tilt (the best
-tilt among the pool's eligible families; action's tilt is 1). Then a family of that pool by `weight × tilt` (suffix
-families never roll here).
+affinity among the pool's eligible families, capped at 3 by `affinity.poolTiltCap`; action's tilt is 1). Then a family
+of that pool by `weight × affinity` (suffix families never roll here).
 
 **Allowed family**: not already on the item; its `slots` allow the slot; its `materials` (if any) include the item's
 material; and by kind:
@@ -287,11 +294,11 @@ material; and by kind:
 | `slots` | always |
 
 **Eligible tier**: tier `level` (or `slotLevel[slot]`) ≤ item level, its `slots` allow the slot, and the drop rarity ≤
-its `maxRarity`.
+its `maxRarity`; of those, only the top 3 item-level steps the family allows can roll (`affinity.tierWindow`).
 
 ```mermaid
 flowchart TD
-    F0["eligible families"] --> F1["family by weight × tilt"]
+    F0["eligible families"] --> F1["family by weight × affinity"]
     F1 --> F2["eligible tiers"]
     F2 --> F3["tier by tier weight"]
     F3 --> F4{"tier roll-up?<br/>8%, decay 0.5, max 2"}
@@ -314,7 +321,8 @@ tooltips and the name read it.
 Cards = reserved + action-pool picks, raised to the base's `minActionBonuses` (not on a Common). Each: candidates are
 gear-rollable cards (not starters, unique rows or set converts) not already on the piece. A weapon picks from its own
 class's cards (class or hybrid tags) 70% of the time (`weaponActionClassShare`), else from the rest; other slots use
-the whole pool. Pick by `max(1, weight) × tilt(card tags)`; the card's tags join the influence. A weapon also always
+the whole pool. Pick by `max(1, weight) × affinity(card tags)`; the card's tags join the coherence set. The hero's first item that
+carries a card is forced to carry its class's `firstcard` card (CRUSH, STRIKE, STAB, BOLT) instead. A weapon also always
 grants its type's basic card, outside the line count, so a Common weapon never leaves the strip empty.
 
 ### Step 12: finish
@@ -350,11 +358,11 @@ Illustrative (numbers from the real tables, not one seed). A level 8 Barbarian c
 | 6 | Uncommon (8.5%); roll-up misses | Uncommon |
 | 7 | 90% Mace family → Bone / Steel / Iron | Steel |
 | 8 | `ONMATERIAL EVERY 2 -> APPLY stagger 1` | every 2nd Steel event (chain end) staggers the foe |
-| | influence | barbarian, weapon, mace, attack-family events, steel, Steel's keyword and event, stagger |
+| | affinity sets | material: steel, Steel's keyword and event, combo, damage · slot: weapon tags, attack-family events · coherence: mace, stagger |
 | 9 | Uncommon: 2 lines, explode 30% hits once, then misses | 3 lines = 1 card + 1 animal suffix + 1 weighted |
-| | animal suffix: Strength (tags str, strength, barbarian → tilt 1.5) | "of the Bear" (tier 3, L6), +24% STR |
-| 10 | stat 50 × tilt vs material 25 × tilt vs action 15 | stat → Brutality (barbarian tag), "Heavy" (L6) |
-| 11 | weapon: 70% barbarian cards, by weight × tilt | one barbarian card |
+| | animal suffix: Strength (no material, slot or coherence match → affinity 1) | "of the Bear" (tier 3, L6), +24% STR |
+| 10 | stat 50 × tilt vs material 25 × tilt vs action 15 | stat → Brutality (damage: Steel material × slot match), "Heavy" (L6) |
+| 11 | weapon: 70% barbarian cards, by weight × affinity | one barbarian card |
 | 12 | name | **Heavy Steel Bludgeon of the Bear** |
 
 ### After the drop
@@ -384,7 +392,7 @@ flowchart LR
     ITEM --> BAG["loot reveal → bag"]
 ```
 
-- **Owns**: nothing persistent; per roll, the influence set, open / closed pools and used families.
+- **Owns**: nothing persistent; per roll, the affinity sets, open / closed pools and used families.
 - **Reads**: the request, the hero (class paths, worn DROP / LOOTLEVEL rules, magic find), the catalogs and knobs.
 - **Writes**: one item and its roll record.
 - **Events**: none raised; rolls happen outside combat (dungeon end, trade-up, new game).
@@ -401,7 +409,7 @@ flowchart LR
 | Modifications | `mod` templates (`Effect`, `crossWire` rule text) |
 | PrefixMaterialQuality | step 7 material rows (`Name`, `ItemRank`, `Effect`, `MinValue`) and the Quality family's rows |
 | StatBonuses | `suffix` templates |
-| MaterialBuilds | material keyword, event and class for influence |
+| MaterialBuilds | material keyword and event for the material affinity set |
 | Actions | step 11 candidates (tags, weight) |
 | BaseModifiers | fallback modifiers for loaded items whose base is gone |
 | Card set ItemMods / Modifications | extra families join when their name is free. The ground-up set adds 92: 78 material-locked material-pool prefixes (Etched Bone, Bound Iron, ...) and 14 mechanic-pool families (13 prefixes such as Steady, Deep, Warded, which never roll, and the rare suffix "of Long Reach") |
@@ -421,7 +429,11 @@ flowchart LR
 | `suffixKinds` | Common [common]; Uncommon [uncommon]; Rare, Epic [rare]; Legendary [uncommon, rare]; Mythic [common, uncommon, rare] | 9 |
 | `poeticSuffixChance` | 0 | 9 |
 | `poolWeights` | stat 50, material 25, action 15, mechanic 0 | 10 |
-| `influenceAffinity` / `influenceCap` | 0.5 / 3.0 | 8–11 |
+| `affinity.materialMatch` / `slotMatch` / `dungeonMatch` | 2.5 / 1.75 / 1.5 | 8–11 |
+| `affinity.coherencePerMatch` / `coherenceCap` / `cap` / `poolTiltCap` | 0.25 / 2 / 8 / 3 | 8–11 |
+| `affinity.tierWindow` | 3 | 10 |
+| `affinity.materialTags` / `slotTags` | per material / per slot token lists | 8 |
+| `bareCommonChance` | 0.5 | 9 |
 | `hybridPartShare` | 0.6 | 10 |
 | `weaponActionClassShare` | 0.7 | 11 |
 | `commonsArePlain` | true | 12, load |

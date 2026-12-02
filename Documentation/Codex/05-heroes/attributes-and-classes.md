@@ -4,7 +4,7 @@
 
 Four attributes set what a hero is good at; four class paths, one per weapon type, set who the hero is. A class is not
 picked: it is the weapon the hero levels with. Each level puts one class point on the equipped weapon's path; points
-buy that path's skill tree, open class tiers (a title word and a strip slot), and pull loot toward that class.
+buy that path's skill tree, open class tiers (a title word), and pull loot toward that class.
 
 **Zoom out:** [Heroes](README.md) · **Related:** [character-model.md](character-model.md), [skill-trees.md](skill-trees.md),
 [../02-combat/dice-and-rolls.md](../02-combat/dice-and-rolls.md), [../02-combat/combo-strip.md](../02-combat/combo-strip.md),
@@ -26,8 +26,8 @@ buy that path's skill tree, open class tiers (a title word and a strip slot), an
   cards, trees and materials the player can see.
 - Content is built from **12 archetypes**, three per class, one per class material (2026-11-29). A material's event
   is the archetype's heartbeat: `ONMATERIAL` on gear and on that branch's skill nodes fires on it.
-- No class gets a strip slot from its weapon (`classPresentation.wandEquippedComboSlotBonus` 0). Long strips come from
-  class tiers, the level cap, gear slot lines and `STRIPSLOT` rules.
+- The weapon sets the strip's length (2026-11-30): long strips come from a higher-tier weapon, gear slot lines and
+  `STRIPSLOT` rules. Class tiers and level add no slots.
 
 ## How it works
 
@@ -36,7 +36,7 @@ buy that path's skill tree, open class tiers (a title word and a strip slot), an
 | Attribute | Formula | Knobs |
 |---|---|---|
 | STR | hero damage × (1 + (STR + primary) × 0.025). A STR-primary hero counts STR twice. No flat attribute damage while the per-point knob is above 0 | `combat.strengthDamagePerPoint` 0.025 |
-| AGI | swing time × agility factor. The factor runs from 1.0 at AGI 1 to 0.3 at AGI 300: `1.0 + (0.3 − 1.0) × ((AGI − 1) / 299)^0.8`. Hero AGI above 130 counts at 10%; AGI from class material sets and grants counts in full | `combat.agilityMin` 1, `agilityMax` 300, `agilityMinSpeedMultiplier` 1, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent` 0.8, `heroAgilitySpeedSoftCap` 130, `heroAgilitySpeedOverCapEfficiency` 0.1, `heroAgilitySoftCapExemptsSets` true |
+| AGI | swing time × agility factor. The factor runs from 1.0 at AGI 10 (and below) to 0.3 at AGI 300: `1.0 + (0.3 − 1.0) × ((AGI − 10) / 290)^0.8`. Hero AGI above 130 counts at 10%; AGI from class material sets and grants counts in full | `combat.agilityMin` 10, `agilityMax` 300, `agilityMinSpeedMultiplier` 1, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent` 0.8, `heroAgilitySpeedSoftCap` 130, `heroAgilitySpeedOverCapEfficiency` 0.1, `heroAgilitySoftCapExemptsSets` true |
 | TEC | milestones, each lowering one threshold by 1 (cumulative): HIT at 10 / 15 / 20 / 25 / 35; COMBO at 30 / 40 / 45 / 55 / 60; CRIT at 50 / 75 / 90 / 95 / 100. Nothing above TEC 60 lowers the combo threshold | `combat.techniqueMilestones` |
 | INT | base AMP = 1 + 1.48 × (INT / 99)^1.1 up to INT 99, then rising linearly to 2.5 at INT 110, then +0.004 per point. × gear AMP lines. Strip slot k deals AMP^(k − 1) | `comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110, `comboAmplifierCurveExponent` 1.1, `comboAmplifierOverflowPerPoint` 0.004, `singleAmpFormula` true |
 
@@ -55,21 +55,20 @@ flowchart LR
     LV --> CP["+1 class point<br/>on that path"]
     CP --> SP["skill points<br/>= points − spent"]
     CP --> T{"tier threshold?<br/>1 · 20 · 60 · 120"}
-    T -->|yes| TS["title word<br/>+1 strip slot"]
-    TS --> CAP["level cap on earned slots"]
-    G["gear slot lines,<br/>STRIPSLOT rules"] --> STRIP["strip length"]
-    CAP --> STRIP
+    T -->|yes| TS["title word"]
+    WT["weapon tier<br/>(starter = 0)"] --> STRIP["strip length"]
+    G["gear slot lines,<br/>STRIPSLOT rules"] --> STRIP
 ```
 
 - One class point per level on the equipped weapon's path; none without a weapon. Points are lifetime: learning ranks
   spends from "available" (points − Σ cost × rank), never from the total. No class starts with bonus points
   (`earlyGame.startingClassPointsBonus` 0 for every class).
-- Class tiers at 1 / 20 / 60 / 120 points (`classPresentation.tierThresholds`). Each tier reached on any path adds one
-  strip slot (at most 4 per path). The title reads "Fighter" with no points, then the tier words Adept, Expert, Master,
+- Class tiers at 1 / 20 / 60 / 120 points (`classPresentation.tierThresholds`). A tier changes the title only; it adds no
+  strip slot. The title reads "Fighter" with no points, then the tier words Adept, Expert, Master,
   Paragon; with two paths it shows the duo name (Warbrute, Ravager, ...).
-- **Strip length** = 1 (`lootSystem.comboSequenceBaseMax`) + class tier slots, capped by level
-  (`lootSystem.comboSlotCapByLevel`: L1 1, L2 2, L10 3, L15 4, L25 5, L45 6, L70 7, L90 8), then + gear slot lines and
-  `STRIPSLOT n` rules, which bypass the cap. There is no absolute ceiling.
+- **Strip length** = 1 (`lootSystem.comboSequenceBaseMax`) + `lootSystem.comboSlotsPerWeaponTier` (1) × the tier of a
+  non-starter weapon (T1 = 2 slots … T5 = 6; a starter weapon or none adds 0), then + gear slot lines and `STRIPSLOT n`
+  rules. There is no level cap and no ceiling ([../02-combat/combo-strip.md](../02-combat/combo-strip.md)).
 
 ### The four classes and their archetypes
 
@@ -122,18 +121,17 @@ flowchart LR
     EFF --> SPD["swing time"]
     EFF --> THR["hit / combo / crit thresholds"]
     EFF --> AMP["AMP per slot"]
-    CP["class points"] --> LEN["strip length"]
-    LV["level"] --> LEN
+    WPN["weapon tier"] --> LEN["strip length"]
     GEAR --> LEN
     CP --> LOOT["loot class lean"]
 ```
 
 - **Owns**: base attributes and class points (saved).
-- **Reads**: gear, buffs, skill passives and set bonuses for the effective values; the level for the slot cap.
+- **Reads**: gear, buffs, skill passives and set bonuses for the effective values; the weapon's tier for strip length.
 - **Writes**: the damage multiplier, swing time, threshold shifts and AMP that combat uses each swing; strip length;
   the hero's class paths for loot.
 - **Order**: thresholds take the TEC shifts each attack after they reset; AMP is read per strip slot when it resolves;
-  strip length is re-checked on every gear change and level change, trimming removable cards from the end.
+  strip length is re-checked on every gear change, trimming removable cards from the end.
 
 ## Data and knobs
 
@@ -144,10 +142,10 @@ flowchart LR
 | `combat.techniqueMilestones` | 19 rows, above |
 | `comboSystem.comboAmplifierMax` / `MaxTech` / `CurveExponent` / `OverflowPerPoint` | 2.5 / 110 / 1.1 / 0.004 |
 | `classPresentation.tierThresholds` | 1, 20, 60, 120 |
-| `classPresentation.wandEquippedComboSlotBonus` | 0 |
+| `classPresentation.wandEquippedComboSlotBonus` (enemy slots only) | 0 |
 | `classPresentation` names, strip styles, signature statuses, duo names | above |
 | `lootSystem.comboSequenceBaseMax` | 1 |
-| `lootSystem.comboSlotCapByLevel` | [1,1] [2,2] [10,3] [15,4] [25,5] [45,6] [70,7] [90,8] |
+| `lootSystem.comboSlotsPerWeaponTier` | 1 |
 | `earlyGame.startingClassPointsBonus` | 0 each |
 
 ## Connections

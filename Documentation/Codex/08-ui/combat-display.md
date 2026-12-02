@@ -33,7 +33,7 @@ F9 toggles the board (default on); F7 cycles board → mechanical log → narrat
 | View | Center column, top to bottom |
 |---|---|
 | Board (in Combat) | enemy strip; turn timeline; enemy health; the hero's previous → now → next cards beside the turn queue (hero, enemy, room in speed order); hero health; hero strip at the bottom. Clicking between the health bars swaps the middle between combo cards and the log. Between fights in a run an interlude box holds the log. |
-| Log | action strip (11 rows, 5 card slots); sequence HUD (2 rows + 1 gap); framed combat log |
+| Log | action strip (11 rows, at least 5 card slots); sequence HUD (2 rows + 1 gap); framed combat log |
 
 **Timeline.** A row of small cards under the enemy strip: the two turns before the last (grayed, behind a divider), the
 current slot over NOW, and the next turns projected as if every roll landed its combo action. It is rebuilt each paint
@@ -96,7 +96,7 @@ right-click saves a combat scene record and copies it.
 ### Strip and cards
 
 Each strip slot shows a card panel: name, swing damage and speed (flat or %), AMP, combo role (opener, finisher,
-position), metadata, description and modifier tail. The strip has 5 fixed display slots. After a swing the card's
+position), metadata, description and modifier tail. The strip shows at least 5 display slots, more when the strip is longer. After a swing the card's
 border flashes Miss, Hit or ComboComplete. A combo-tension value (0 on the opener, 1 when the finisher is next) drives
 the card states, an accelerating glow around the next card and a vignette; a miss resets it to 0. A red vignette shows
 while the hero is at or below 20% HP. Dragging cards to reorder works only outside a dungeon run.

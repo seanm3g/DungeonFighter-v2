@@ -35,7 +35,7 @@ always leave at least one center column.
 |---|---|---|
 | Left panel | x 1, width 40 (floor 16), full height | hero name, level, HP, attributes, defense, d20 threshold bars, statuses, gear, sets and class tags; scrolls with the wheel when it overflows |
 | Center column | from x 42, width = visible width − 40 − 30 − 3 | the current screen: menus, inventory, the combat log or the combat board |
-| Action strip | top 11 rows of the center (floor 5), 5 fixed card slots | the hero's combo cards; moves to the bottom of the center while the combat board owns the center |
+| Action strip | top 11 rows of the center (floor 5), at least 5 card slots, more when the strip is longer | the hero's combo cards; moves to the bottom of the center while the combat board owns the center |
 | Sequence HUD band | 2 rows + 1 gap row under the strip | the swing math (8 columns); reserved only during a dungeon run and in the Action Lab |
 | Combat log | the rest of the center, framed; text column = center width − 4 | the scrolling log |
 | Right panel | width 30 (floor 14), at the right edge, full height | location and enemy (name, HP, statuses, thresholds), or inventory actions on the hub |
@@ -52,6 +52,7 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | PreWeaponPathIntro | path intro text | any key or click advances |
 | CharacterCreation | the new hero | confirm |
 | GameLoop (hub) | hub tabs: inventory, skill tree, dungeon, action sequence, trade-up, settings, main menu, quit | tab tokens `hub:*`, numbers |
+| CharacterInfo | the hero's detailed character sheet in the center of the persistent layout | Escape returns to the main menu |
 | Inventory | item grid or list, item description, equipment, combo strip editing; F1 detail view | numbers, numpad filters, M material filter, drag on the strip (only outside a dungeon) |
 | SkillTree | the class tree, selected node, status line | arrows / click select, L or Enter learn, T or Tab switch path tree, Page Up / Down scroll |
 | RegionTravel | travel map, route, travel events | destination choice |
@@ -131,7 +132,7 @@ Speed, F7, F10 and F5 are per session and not saved. A speed change tints the ce
 
 ### Settings window
 
-A separate window with a grouped sidebar of 20 panels. Player: Gameplay, Travel, Audio, Text & Animation, Appearance,
+A separate window with a grouped sidebar of 22 panels. Player: Gameplay, Travel, Audio, Text & Animation, Appearance,
 OpenAI. Developer (developer build): Cheats, Game Variables, Actions, Status Effects, Enemies, Items, Item Affixes,
 Material Builds, Patches, Flavor Text, Spreadsheet Import. Balance (developer build): Combat Tuning, Classes, Item
 Generation. Testing (developer build). About. Each panel loads its values when shown and saves in a fixed order on

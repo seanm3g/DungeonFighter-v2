@@ -110,7 +110,7 @@ The hero HP curve applies per level step so hero HP stays on the same growth as 
 
 | Category | Player-selectable | Holds |
 |---|---|---|
-| Balance | yes | balance patches (226 local; overlays and full) |
+| Balance | yes | balance patches (220 local; overlays and full) |
 | Audio | yes | `cueMap`, `stateMusicMap`; `default` is shared |
 | Game settings | no (legacy) | first-run seed for player settings |
 
@@ -119,7 +119,7 @@ temporary file and replaces the old one, keeping a backup. Settings → Patches 
 patches; saving tuning from Settings asks Update or Save As. Balance patches are shared through version control, but
 new ones must be added explicitly (the folder is excluded by default).
 
-The patch profile (local, not shared) names the active balance and audio patch. On first run it is created from the
+The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
 shipped defaults: balance `7-30-26`, audio `default`.
 
 ### Player settings

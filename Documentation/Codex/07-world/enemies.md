@@ -106,7 +106,7 @@ skipped.
 | CONCUSS | 105% | 1.0 | on crit: stun | crit-threshold debuffs |
 | PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing, Fortify |
 
-`aliases` (232) map flavor names to templates; a name with no keyword match uses its archetype's default template.
+`aliases` (232) map flavor names to templates; a name with no alias match becomes a plain attack (every enemy action name resolves today).
 
 **Packs.** Rats (7), Giant Ants (5) and Bats (3) are packs. Bodies = `round(authored × packSizeCurve(level))`, at least
 2, at most authored (`packSizeCurve` 0.2 at L1, 0.27 L2, 0.36 L3, 0.48 L4, 0.65 L5, rising to 1 from L11). A pack swings

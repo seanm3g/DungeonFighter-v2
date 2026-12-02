@@ -76,7 +76,7 @@ A card line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` has no even
 | Step | Rule |
 |---|---|
 | Written amount | the number on the line; `%` marks a percent (of max HP, of the hit, of the event amount, by verb) |
-| Skill scaling | a skill node's amounts × rank × node power (temporary and worn ranks count); NEXTROLL and SPEND read the written number |
+| Skill scaling | a skill node's amounts × rank × node power (temporary and worn ranks count); NEXTROLL, SPEND, RANK, AMPLIFY and CHARGE read the written number |
 | PER | × the PER count (÷ div, floored); 0 skips the line |
 | Crit | inside a crit, × the crit amplifier, except HEAL n% and REFLECT / DAMAGE n% that read off the hit |
 | AMPLIFY | × (1 + the sum of AMPLIFY percents on the line's owner) |
@@ -131,8 +131,8 @@ back after k of the holder's turns). See [../04-cards/verbs-and-cadence.md](../0
 | Skill nodes | `crossWire` on SkillTrees nodes |
 | Enemies, rooms, dungeons | `rules` (EnemyAffixes, EnemyPrefixes), `enemyRules` / `heroRules` (RoomAffixes), `heroRules` (EnemyAffixes dungeons) |
 
-Knobs read by verbs: `combat.statusMaxStacks` 4, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack`
-0.20, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
+Knobs read by verbs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack`
+0.15, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
 
 ## Connections
 

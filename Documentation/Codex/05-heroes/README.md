@@ -13,7 +13,7 @@ flowchart LR
     LVL --> STATS["Attributes<br/>STR AGI TEC INT"]
     LVL --> CP["Class point<br/>on the weapon's path"]
     LVL --> HP["Max HP<br/>(health curve)"]
-    CP --> TIER["Class tier<br/>title + strip slot"]
+    CP --> TIER["Class tier<br/>title word"]
     CP --> SP["Skill points"]
     SP --> TREE["Skill trees<br/>rule nodes, cards"]
     TREE --> RB[("Rule book")]

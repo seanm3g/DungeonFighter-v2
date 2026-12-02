@@ -63,13 +63,15 @@ and no rewards; clearing it goes to the weapon pick, leaving it returns to the o
 The weapon pick shows one card per starter weapon (Weapons rows tagged `starter`, values re-rolled for every new game).
 Picking one:
 
-1. equips the weapon with its starting cards (Actions rows tagged `startingWeapon` for that weapon: one card becomes the
-   weapon's action, several become its bonus actions), with any attribute requirement cleared;
+1. equips the weapon with its starting cards (the active card set's cards tagged `startingWeapon` for that weapon type,
+   all added as its bonus actions; in the ground-up set that is only the plain hit), with any attribute requirement
+   cleared. The class starter card (CRUSH, STRIKE, STAB, BOLT, tagged `firstcard`) arrives on the hero's first found
+   item that carries a card;
 2. applies `earlyGame.startingClassPointsBonus` for that class (0 for all four today);
 3. equips the starter armor (Armor rows tagged `starter`, first per slot: helmet, armor, boots, stamped Leather);
 4. adds default cards and builds the strip after all gear is on;
-5. shows "You selected <weapon>." and opens the inventory. No dungeon offer is generated and no run starts here;
-   leaving the inventory goes to the hub, and the first dungeon comes from the normal dungeon pick (step 2).
+5. shows "You selected <weapon>." and opens the inventory. A starting dungeon offer is generated in the background,
+   but no run starts here; leaving the inventory goes to the hub, and the first dungeon comes from the normal dungeon pick (step 2).
 
 No extra armor piece is rolled; the first items arrive with the first clear.
 

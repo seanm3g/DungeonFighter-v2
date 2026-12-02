@@ -171,10 +171,9 @@ namespace RPGGame
         private LevelUpInfo HandleWeaponBasedLevelUpWithInfo(WeaponItem equippedWeapon, int newLevel)
         {
             string className = GetClassName(equippedWeapon.WeaponType);
-            int actionSlotsBefore = _character.Progression.GetClassUpgradeActionSlotBonus();
-
             _character.Progression.AwardClassPoint(equippedWeapon.WeaponType);
-            int actionSlotIncrease = Math.Max(0, _character.Progression.GetClassUpgradeActionSlotBonus() - actionSlotsBefore);
+            // Class tiers no longer add strip slots (2026-11-30): the weapon's tier sets combo length.
+            int actionSlotIncrease = 0;
             int available = _character.Progression.GetAvailableSkillPoints(equippedWeapon.WeaponType);
             
             var levelUpInfo = new LevelUpInfo

@@ -3,8 +3,8 @@
 # Progression and saves
 
 What a hero keeps between runs and how it is stored. XP comes from rooms, kills, finds and clears. Each level adds
-attributes, HP (with a full heal) and one class point on the equipped weapon's path; that point is both a skill point
-and progress toward extra strip slots. Each hero is one save record; a death turns it into a tombstone that can never
+attributes, HP (with a full heal) and one class point on the equipped weapon's path; that point is a skill point (strip
+slots come from the weapon's tier, not from levels). Each hero is one save record; a death turns it into a tombstone that can never
 be loaded again.
 
 **Zoom out:** [Game flow](README.md) · **Related:** [dungeon-run.md](dungeon-run.md), [state-machine.md](state-machine.md),
@@ -88,9 +88,8 @@ flowchart LR
 | Heal | current HP = effective max HP (gear included) | — |
 | Class point | +1 to the weapon's class: Mace Barbarian, Sword Warrior, Dagger Rogue, Wand Wizard; the class's tree root is granted once it has points | — |
 | Skill points | per class: its class points − points spent in its tree | [../05-heroes/skill-trees.md](../05-heroes/skill-trees.md) |
-| Strip slots | each class with points past its first tier threshold adds its tier band index (capped) as extra slots | [../05-heroes/attributes-and-classes.md](../05-heroes/attributes-and-classes.md) |
 
-The level-up screen shows the new level, attribute gains, class title, extra slots, available skill points and class
+The level-up screen shows the new level, attribute gains, class title, available skill points and class
 point totals.
 
 **Unlock ladder.** Each hero keeps the set of systems it has met, saved by name, plus free "seen" keys (such as
@@ -202,8 +201,7 @@ flowchart LR
 
 - Fed by: the run ([dungeon-run.md](dungeon-run.md)), enemy XP rewards ([../07-world/enemies.md](../07-world/enemies.md)).
 - Feeds: attributes and classes ([../05-heroes/attributes-and-classes.md](../05-heroes/attributes-and-classes.md)),
-  skill points ([../05-heroes/skill-trees.md](../05-heroes/skill-trees.md)), strip slots
-  ([../02-combat/combo-strip.md](../02-combat/combo-strip.md)), ONLEVELUP / ONDEATH rules
+  skill points ([../05-heroes/skill-trees.md](../05-heroes/skill-trees.md)), ONLEVELUP / ONDEATH rules
   ([../03-rules/events-and-resolution.md](../03-rules/events-and-resolution.md)).
 - Saves: items ([../06-items/equipment-and-inventory.md](../06-items/equipment-and-inventory.md)), base modifiers
   ([../06-items/base-modifiers-and-lines.md](../06-items/base-modifiers-and-lines.md)), the strip

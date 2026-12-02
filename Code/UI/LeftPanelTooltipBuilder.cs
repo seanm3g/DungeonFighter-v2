@@ -375,7 +375,7 @@ namespace RPGGame
                 string nextText = next > pts ? $", next tier at {next}" : ", top tier";
                 addWrapped($"  {label}: {pts} pts{nextText}; skill points free {progression.GetAvailableSkillPoints(path)} = {pts} − {progression.GetSpentSkillPoints(path)} spent.");
             }
-            addWrapped($"Tier gates: {string.Join(", ", pres.TierThresholds)} points (ClassPresentation.TierThresholds). Each tier reached on any path adds 1 action slot (now +{progression.GetClassUpgradeActionSlotBonus()}).");
+            addWrapped($"Tier gates: {string.Join(", ", pres.TierThresholds)} points (ClassPresentation.TierThresholds). The weapon's tier sets combo length, not class tiers.");
             addWrapped("Which combo actions unlock at each tier (and optional extra point gates) comes from GameData/ClassActions.json, usually filled from the CLASS ACTIONS sheet when you pull from Google Sheets.");
         }
 
@@ -724,19 +724,13 @@ namespace RPGGame
         /// <summary>Spells out <see cref="ComboSequenceMaxHelper.GetEffectiveMax"/>.</summary>
         private static void AppendActionSlotBreakdown(Character c, Action<string> addWrapped)
         {
-            var loot = GameConfiguration.Instance.LootSystem;
-            int baseMax = Math.Max(1, loot?.ComboSequenceBaseMax ?? 2);
-            int gear = Math.Max(0, c.Equipment.GetEquipmentStatBonus("ExtraActionSlots", c));
-            int cls = Math.Max(0, c.Progression.GetClassUpgradeActionSlotBonus());
-            int levelCap = loot?.GetComboSlotCapForLevel(c.Level) ?? 0;
-            int earned = baseMax + cls;
-            addWrapped($"Equation: base {baseMax} + class tiers {cls} = {earned}" +
-                (levelCap > 0 && earned > levelCap ? $", capped at {levelCap} for level {c.Level}" : "") +
-                $", + gear {gear}" +
-                (c.ActionLabActionSlotBonus > 0 ? $", + lab {c.ActionLabActionSlotBonus}" : "") +
-                $" = {ComboSequenceMaxHelper.GetEffectiveMax(c)} (skill and gear strip-slot rules add on top; no ceiling).");
-            addWrapped("Gear: ExtraActionSlots on items and affixes (not limited by the level cap). Class tiers: +1 per tier reached on each class path.");
-            addWrapped("Tuning: LootSystem.ComboSequenceBaseMax / comboSlotCapByLevel.");
+            int weapon = ComboSequenceMaxHelper.WeaponStripLength(c.Equipment.Weapon);
+            int total = ComboSequenceMaxHelper.GetEffectiveMax(c);
+            addWrapped($"Equation: weapon {weapon} + gear and strip-slot rules {Math.Max(0, total - weapon - c.ActionLabActionSlotBonus)}" +
+                (c.ActionLabActionSlotBonus > 0 ? $" + lab {c.ActionLabActionSlotBonus}" : "") +
+                $" = {total}.");
+            addWrapped("Weapon: a starter weapon gives 1 slot; every other weapon gives 1 + its tier (tier 1 = 2 … tier 5 = 6).");
+            addWrapped("Tuning: LootSystem.ComboSequenceBaseMax / ComboSlotsPerWeaponTier.");
         }
 
         private static void AppendWeaponDotSource(Action<string> addWrapped, string modEffect, string unit)

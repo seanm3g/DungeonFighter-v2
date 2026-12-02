@@ -77,7 +77,7 @@ lines and the card it is swinging. The full event list is on [rule-vocabulary.md
 | 2. Hits | each hit: a `ward` charge on the defender blocks it; a damaging hit raises ONEACHHIT / ONEACHHITTAKEN as an isolated chain; the attacker's and defender's hit tallies count |
 | 3. Crit scope | from here, inside a crit, rule amounts are multiplied by the crit amplifier (heals and reflects that read off the hit excepted) |
 | 4. Statuses landed | the statuses the hit landed (compared before and after) pass the defender's guards (CONVERT, IMMUNE, `resist`), then are published once as ONSTATUSAPPLY / ONSUFFER |
-| 5. Enemy on-hit | an enemy's on-hit affix lines roll their chance |
+| 5. Enemy lines | the enemy's written lines hear its own swing or the hit it took, then an enemy's on-hit affix lines roll their chance |
 | 6. Card rules | the card's own non-SWING lines for this event, as their own chain |
 | 7. Hit streak | updates (a miss resets it unless EXEMPT STREAK holds) |
 | 8. Verb cash and cost | a card CASH / DETONATE spends after a connecting hit; a card `cost` pays (hit or miss) |

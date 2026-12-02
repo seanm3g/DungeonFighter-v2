@@ -89,9 +89,9 @@ completion and death. Other screens fall back to a generic choice list.
 | `get_variable` / `set_variable` | read / change one knob in memory |
 | `save_variable_changes` | write config to disk; blocked by default because it would overwrite the active patch |
 | `get_balance_context` | active patch, targets, and warnings (difficulty slider not 1, data folder override) |
-| `start_dungeon_sim` | background DUNGEONSIM job: levels, patch, shards, heroes, dungeons, seed, classes, bot, region mix / theme, damage band overrides |
+| `start_dungeon_sim` | background DUNGEONSIM job: levels, patch, shards, heroes, dungeons, seed, classes, bot, region mix / theme, damage anchor overrides (`L=multiplier,...`) |
 | `start_balance_loop` | background measure / solve / bot check over band midpoints ([balance-pipeline.md](balance-pipeline.md)) |
-| `start_bo_solve` | background band solve: level, target, patch, knob, seed, tolerance, max rounds |
+| `start_bo_solve` | background band solve: level, target, patch, knob, seed, tolerance, max rounds, Spark slots, anchor overrides |
 | `start_balance_scan` | background wide scan: patch, median levels, dungeon levels, heroes, compare-with |
 | `start_median_check` | background median catalog build check per level |
 | `get_balance_job` | progress tail and, when done, the parsed result |

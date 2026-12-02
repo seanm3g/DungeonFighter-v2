@@ -116,6 +116,8 @@ Save/load: `Character.SaveCharacter()` / `Character.LoadCharacterAsync()` → de
 
 Combo slot rise (2026-11-15, `Documentation/COMBO_SLOT_RISE_2026-11-15.md`): `ThresholdManager.GetComboThreshold` adds +`comboSystem.comboThresholdRisePerSlot` per `comboThresholdRiseEvery` strip slots from `comboThresholdRiseStartSlot` (defaults 1 / 1 / 2, capped at 20); adjusters change the stored base only.
 
+Weapon sets combo length (2026-11-30, `ComboSequenceMaxHelper.GetEffectiveMax`): hero strip = `lootSystem.comboSequenceBaseMax` (1: a starter weapon or none) + `comboSlotsPerWeaponTier` (1) × a non-starter weapon's tier (T1 = 2 … T5 = 6), then gear `ExtraActionSlots`, STRIPSLOT rules and lab slots on top. Class tiers, the Wand +1 and `comboSlotCapByLevel` no longer add or cap hero slots (enemies keep base + class + Wand + gear).
+
 Status effect handlers live in `Code/Combat/Effects/` and `Code/Combat/Combat/Effects/AdvancedStatusEffects/`.
 
 ### Menu System (`Code/Game/Menu/`)

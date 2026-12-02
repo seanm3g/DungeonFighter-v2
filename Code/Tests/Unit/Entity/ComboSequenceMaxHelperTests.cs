@@ -18,9 +18,9 @@ namespace RPGGame.Tests.Unit.Entity
             _testsRun = _testsPassed = _testsFailed = 0;
 
             TestEffectiveMaxBasePlusEquippedExtraSlots();
-            TestEffectiveMaxIncludesClassUpgradeSlots();
-            TestEffectiveMaxWandWeaponGrantsOneSlot();
-            TestLevelCapHoldsWandSlotButNotItemSlots();
+            TestClassTiersAddNoSlots();
+            TestWeaponTierSetsStripLength();
+            TestLevelCapNoLongerApplies();
             TestEffectiveMaxIncludesActionLabBonus();
             TestTrimRemovesNonRequiredWhenOverCap();
 
@@ -63,45 +63,22 @@ namespace RPGGame.Tests.Unit.Entity
             }
         }
 
-        private static void TestEffectiveMaxIncludesClassUpgradeSlots()
+        private static void TestClassTiersAddNoSlots()
         {
-            Console.WriteLine("\n--- Testing GetEffectiveMax includes class upgrade slots ---");
+            Console.WriteLine("\n--- Testing class tiers add no strip slots (weapon sets length) ---");
             var cfg = GameConfiguration.Instance;
             var backupLoot = cfg.LootSystem;
             var backupClassPresentation = cfg.ClassPresentation;
             try
             {
-                cfg.LootSystem = new LootSystemConfig
-                {
-                    ComboSequenceBaseMax = 2,
-                    ComboSequenceAbsoluteMax = 6
-                };
-                cfg.ClassPresentation = new ClassPresentationConfig
-                {
-                    TierThresholds = new[] { 2, 4, 6, 8 }
-                };
+                cfg.LootSystem = new LootSystemConfig { ComboSequenceBaseMax = 1 };
+                cfg.ClassPresentation = new ClassPresentationConfig { TierThresholds = new[] { 2, 4, 6, 8 } };
 
                 var c = TestDataBuilders.Character().WithName("ClassSlotTest").Build();
-
-                c.Progression.WarriorPoints = 1;
-                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "pre-tier class point does not add a slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                c.Progression.WarriorPoints = 2;
-                TestBase.AssertEqual(3, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "first warrior tier adds one slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
                 c.Progression.WarriorPoints = 4;
-                TestBase.AssertEqual(4, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "second warrior tier adds another slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
                 c.Progression.RoguePoints = 2;
-                TestBase.AssertEqual(5, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "class slots sum across paths", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                c.Equipment.Feet = new FeetItem("Boots", 1, 1) { ExtraActionSlots = 3 };
-                TestBase.AssertEqual(8, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "class plus gear slots add up with no ceiling", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(1, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "class tiers do not lengthen the strip", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {
@@ -110,30 +87,37 @@ namespace RPGGame.Tests.Unit.Entity
             }
         }
 
-        private static void TestEffectiveMaxWandWeaponGrantsOneSlot()
+        private static void TestWeaponTierSetsStripLength()
         {
-            Console.WriteLine("\n--- Testing GetEffectiveMax Wand weapon grants +1 slot ---");
+            Console.WriteLine("\n--- Testing weapon tier sets strip length ---");
             var cfg = GameConfiguration.Instance;
             var backupLoot = cfg.LootSystem;
             try
             {
-                cfg.LootSystem = new LootSystemConfig
-                {
-                    ComboSequenceBaseMax = 2,
-                    ComboSequenceAbsoluteMax = 8
-                };
+                cfg.LootSystem = new LootSystemConfig { ComboSequenceBaseMax = 1, ComboSlotsPerWeaponTier = 1 };
 
-                var c = TestDataBuilders.Character().WithName("WandSlotTest").Build();
-                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "no weapon", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                var c = TestDataBuilders.Character().WithName("WeaponSlotTest").Build();
+                TestBase.AssertEqual(1, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "no weapon: 1", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-                c.Equipment.Weapon = new WeaponItem("Stick", 1, 5, 0.5, WeaponType.Wand);
-                TestBase.AssertEqual(3, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "Wand equipped adds one slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                var starter = new WeaponItem("Stick", 1, 5, 0.5, WeaponType.Wand);
+                starter.Tags.Add("starter");
+                c.Equipment.Weapon = starter;
+                TestBase.AssertEqual(1, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "starter weapon: 1 (no Wand bonus)", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 c.Equipment.Weapon = new WeaponItem("Sword", 1, 5, 0.5, WeaponType.Sword);
                 TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "non-Wand weapon does not add class slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    "tier 1 weapon: 2", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+                c.Equipment.Weapon = new WeaponItem("Wand", 3, 5, 0.5, WeaponType.Wand);
+                TestBase.AssertEqual(4, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "tier 3 wand: 4", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+                c.Equipment.Weapon = new WeaponItem("Blade", 5, 5, 0.5, WeaponType.Sword);
+                c.Equipment.Feet = new FeetItem("Boots", 1, 1) { ExtraActionSlots = 1 };
+                TestBase.AssertEqual(7, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "tier 5 weapon 6 + 1 gear slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {
@@ -141,9 +125,9 @@ namespace RPGGame.Tests.Unit.Entity
             }
         }
 
-        private static void TestLevelCapHoldsWandSlotButNotItemSlots()
+        private static void TestLevelCapNoLongerApplies()
         {
-            Console.WriteLine("\n--- Testing comboSlotCapByLevel caps Wand slot, item slots add on top ---");
+            Console.WriteLine("\n--- Testing comboSlotCapByLevel no longer caps hero slots ---");
             var cfg = GameConfiguration.Instance;
             var backupLoot = cfg.LootSystem;
             try
@@ -151,18 +135,13 @@ namespace RPGGame.Tests.Unit.Entity
                 cfg.LootSystem = new LootSystemConfig
                 {
                     ComboSequenceBaseMax = 1,
-                    ComboSequenceAbsoluteMax = 8,
                     ComboSlotCapByLevel = new() { new[] { 1, 1 }, new[] { 10, 3 } }
                 };
 
                 var c = TestDataBuilders.Character().WithName("LevelCapTest").Build();
-                c.Equipment.Weapon = new WeaponItem("Stick", 1, 5, 0.5, WeaponType.Wand);
-                TestBase.AssertEqual(1, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "L1 Wand capped to 1 slot", ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                c.Equipment.Body = new ChestItem("Vest", 1, 1) { ExtraActionSlots = 1 };
-                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(c),
-                    "item slot adds past the level cap", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                c.Equipment.Weapon = new WeaponItem("Mace", 4, 5, 0.5, WeaponType.Mace);
+                TestBase.AssertEqual(5, ComboSequenceMaxHelper.GetEffectiveMax(c),
+                    "L1 hero with a tier 4 weapon gets 5", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {

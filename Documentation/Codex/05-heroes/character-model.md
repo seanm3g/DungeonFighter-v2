@@ -62,7 +62,7 @@ flowchart TD
     D --> E["current HP = max (full heal)"]
     E --> F["+1 class point on the weapon's path"]
     F --> G{"new class tier?"}
-    G -->|yes| H["+1 strip slot, title word"]
+    G -->|yes| H["title word"]
     G -->|no| I
     H --> I["class cards refresh"]
     I --> J["ONLEVELUP rules fire<br/>(amount = new level)"]

@@ -67,7 +67,7 @@ flowchart LR
 | Item data builder | ItemMods (families and tier ladders); Weapons and Armor columns `class`, damage / defense range, `modifier`; RarityTable `MinLevel`, `MinLines`, `MaxLines`, `Explode` | its ladder tables + StatBonuses, Modifications, PrefixMaterialQuality, Actions, BaseModifiers. A base-modifiers-only mode rewrites only the Weapons / Armor modifiers and keeps a hand-edited ItemMods |
 | Redesign card set builder | card set `redesign-2026-11-27` (cards + aliases for every retired name) | the 2026-11-27 redesign card tables |
 | Ground-up draft generators | per-class, hybrid and general draft lists (cards, nodes, gear lines, enemy counters) and the ground-up design document | archetype tables |
-| Ground-up card set builder | card set `groundup-2026-11-29`: cards, aliases, four class trees (29 nodes each) and six hybrid trees, gear line templates and families (material lines carry a `materials` filter) | the ground-up drafts |
+| Ground-up card set builder | card set `groundup-2026-11-29`: cards, aliases, four class trees (33 nodes each) and six hybrid trees (9 nodes each), gear line templates and families (material lines carry a `materials` filter) | the ground-up drafts |
 | Currency-to-trigger migration | rule lines across content | rewrites lines that read or pay a material currency onto that currency's trigger event (2026-11-29, currencies off) |
 | Card rules converter | Actions `rules` | moves legacy effect columns (verb, scale, bundles) into rule lines |
 | Tag appliers | `tags` on Actions, Enemies, Rooms, Weapons / Armor, Modifications / PrefixMaterialQuality | the shared tag vocabulary |

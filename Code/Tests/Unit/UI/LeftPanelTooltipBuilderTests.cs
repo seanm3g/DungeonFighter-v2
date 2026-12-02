@@ -99,7 +99,12 @@ namespace RPGGame.Tests.Unit.UI
                 "Speed tooltip shows AGI base in attribute section",
                 ref run, ref passed, ref failed);
 
-            var ampLines = LeftPanelTooltipBuilder.BuildLines(c, LeftPanelHoverState.Prefix + "stat:amp", 50, 40);
+            // Weapon-less hero has a 1-slot strip since 2026-11-30; give it a second slot for the per-slot AMP lines.
+            int oldBase = GameConfiguration.Instance.LootSystem.ComboSequenceBaseMax;
+            GameConfiguration.Instance.LootSystem.ComboSequenceBaseMax = 2;
+            System.Collections.Generic.List<string> ampLines;
+            try { ampLines = LeftPanelTooltipBuilder.BuildLines(c, LeftPanelHoverState.Prefix + "stat:amp", 50, 40); }
+            finally { GameConfiguration.Instance.LootSystem.ComboSequenceBaseMax = oldBase; }
             TestBase.AssertTrue(ampLines.Any(l => l.Contains("Base per combo step", StringComparison.Ordinal)),
                 "AMP tooltip describes per-step base multiplier",
                 ref run, ref passed, ref failed);

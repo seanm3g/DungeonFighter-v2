@@ -166,14 +166,14 @@ Statuses go on the target (APPLY), resources on yourself (ADD).
 
 | Rule id | Card text | Kind | Does |
 |---|---|---|---|
-| `harden` | **Guard** | resource | +0.20 × the armor damage-reduction constant in Defense per stack (`combat.statusHardenDefensePerStack`), no cap; lasts 3 of your turns, refreshed on each gain; only SPEND / CASH / PURGE / STEAL remove it |
+| `harden` | **Guard** | resource | +0.15 × the armor damage-reduction constant in Defense per stack (`combat.statusHardenDefensePerStack`), cap 3 (`combat.statusMaxStacks`); lasts 3 of your turns, refreshed on each gain; besides wearing off, SPEND / CASH / PURGE / STEAL remove it |
 | `rattle` | **Rattle** | status | −1 to the holder's attack and spell rolls per stack, cap 5 (`combat.statusExtraMaxStacks`); wears off after its next roll; every hit of a multi-hit swing takes it |
 | `stagger` | **Stagger** | status | the holder's next action takes +15% longer per stack, then it is spent |
 | `brittle` | **Brittle** | status | the next crit against it deals +25% per stack, then spent; lasts 3 of its turns |
 | `haste` | **Haste** | resource | your actions 10% faster per stack; one stack falls off after each of your actions |
 | `mark` | **Mark** | status | the next hit that lands on it is a critical |
-| `expose` | **Expose** | status | −0.20 × the constant in Defense per stack, up to 4 (`combat.statusMaxStacks`); applying at the cap strips armor |
-| `focus` | **Focus** | resource | +20% damage per stack |
+| `expose` | **Expose** | status | −0.15 × the constant in Defense per stack, up to 3 (`combat.statusMaxStacks`); applying at the cap strips armor |
+| `focus` | **Focus** | resource | +15% damage per stack |
 | `weaken` | **Weaken** | status | the holder deals ×0.5 damage while it lasts |
 
 The damage-over-time statuses (bleed, burn, poison, acid) and the rest are on
@@ -257,7 +257,7 @@ A PER of 0 skips the line.
 | `TAKEN n%` | damage you take from hits and ticks (`TAKEN -20%` = 20% less) |
 | `MAXHP n` / `MAXHP n%` | more max HP (heroes) |
 | `FIND n`, `LOOTLEVEL n` | magic find, item level of drops |
-| `STRIPSLOT n` | n more strip slots past the level cap (the absolute maximum still holds) |
+| `STRIPSLOT n` | n more strip slots on top of the weapon's slots (no ceiling) |
 
 ### Which owners may use which verbs
 
@@ -327,7 +327,7 @@ flowchart LR
 
 - Rule lines live in the `rules`, `crossWire`, `modifier`, `enemyRules` and `heroRules` fields
   ([owners-and-rule-book.md](owners-and-rule-book.md#data-and-knobs)).
-- Status knobs: `combat.statusMaxStacks` 4, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.20.
+- Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.15.
 - `combat.materialCurrencies` false: currency reads and mints do nothing; FULLEST reads resources.
 - `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8: CASH rates ([../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md)).
 

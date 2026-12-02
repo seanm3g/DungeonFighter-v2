@@ -1,11 +1,11 @@
-# DungeonFighter Codex
+# Demon Fighter Codex
 
 The game's systems and the information that flows between them, from one page down to every rule. It is the
 reference for the rewrite: engine- and language-agnostic, and it describes the game as it behaves today. Designers read
 it for what each system is for, its rules and its levers in data; engineers read it for what each system owns, reads,
 produces and when.
 
-Player-facing name: **Demon Fighter**. The codex describes the current build as of 2026-11-30 and is refreshed nightly.
+Demon Fighter is the player-facing name (the code and repository keep DungeonFighter). The codex describes the current build as of 2026-11-30 and is refreshed nightly.
 
 **How to read it:** this page (L0) → a section (L1) → a subsystem page (L2). Every subsystem page has the same parts:
 design intent, how it works, system flow, data and knobs, connections. Layout and writing rules:

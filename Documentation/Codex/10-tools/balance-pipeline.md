@@ -71,7 +71,8 @@ flowchart LR
    scale `s` is modelled as `logit p(s) = logit(target) + slope × (ln s − ln s*)`, with an exact posterior over
    (`s*`, `slope`) on a grid.
    - Each round runs one batch of fresh-seed dungeons at the scale that shrinks the uncertainty on `s*` the most.
-   - The solve stops when the 90% interval on `s*` is within ±10%, or after 12 rounds.
+   - The solve stops when the 90% interval on `s*` is within ±7%, or after 16 rounds (the loop's settings; bo-solve run
+     on its own defaults to ±10% and 12 rounds).
    - Scales are limited to 0.25–4×. A solve that hits the limit applies the limit value and is reported, so a later
      pass can go further.
    - Health is solved the same way, with a log-log fit of hero actions against scale.
