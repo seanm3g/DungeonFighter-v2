@@ -64,8 +64,12 @@ namespace RPGGame.UI
                 string desc = RuleText.Plain(ActionLoader.GetActionData(action)?.Description);
                 lines.Add(Line(desc.Length > 0 ? $"  ▸ {action.ToUpperInvariant()} — {desc}" : $"  ▸ {action.ToUpperInvariant()}", Colors.Cyan));
             }
-            foreach (string rule in RuleText.Lines(item.ImplicitRule, item.Name))
-                lines.Add(Line($"  ◆ {rule}", Colors.Gold));
+            foreach (string rule in RuleText.ItemModifier(item))
+            {
+                var line = Line("  ◆ ", Colors.Gold);
+                line.AddRange(ModifierTooltipFormatter.MaterialLeadSegments(rule, item, Colors.Gold));
+                lines.Add(line);
+            }
 
             // 5. The next set step only.
             if (hero != null && SetLine(hero, item, slot) is { } set)

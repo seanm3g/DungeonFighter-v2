@@ -63,6 +63,39 @@ namespace RPGGame.UI
             return lines.Where(l => l.Length > 0).ToList();
         }
 
+        /// <summary>
+        /// An item's base modifier, one line per rule, with the ONMATERIAL lead ("On material trigger") written as the
+        /// piece's material ("Obsidian (every 2): 1 brittle on the target"). A piece with no material reads its fallback
+        /// event's label (on connect).
+        /// </summary>
+        public static List<string> ItemModifier(Item? item) =>
+            item == null
+                ? new List<string>()
+                : Lines(item.ImplicitRule, item.Name ?? "").Select(l => WithMaterial(l, item.Material)).ToList();
+
+        /// <summary>The ONMATERIAL event's generic label as rule text writes it.</summary>
+        public static string MaterialLeadLabel =>
+            RPGGame.Combat.Events.TriggerEvents.Label(RPGGame.Combat.Rules.MaterialTrigger.Token) ?? "On material trigger";
+
+        /// <summary>The material word a modifier line leads with ("Obsidian"), or "" for a piece with no material.</summary>
+        public static string MaterialWord(string? material)
+        {
+            string name = RPGGame.Data.MaterialBuildData.CanonicalMaterialName(material);
+            return name.Length == 0 ? "" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.ToLowerInvariant());
+        }
+
+        /// <summary><paramref name="line"/> with a leading "On material trigger" replaced by the material's name.</summary>
+        public static string WithMaterial(string line, string? material)
+        {
+            string label = MaterialLeadLabel;
+            if (string.IsNullOrEmpty(line) || !line.StartsWith(label, StringComparison.OrdinalIgnoreCase))
+                return line;
+            string word = MaterialWord(material);
+            if (word.Length == 0)
+                word = RPGGame.Combat.Events.TriggerEvents.Label(RPGGame.Combat.Rules.MaterialTrigger.Fallback) ?? "On connect";
+            return word + line.Substring(label.Length);
+        }
+
         /// <summary>A skill node's effect as one line: its authored text with tokens scaled by power, else its rules, else its payoff.</summary>
         public static string SkillNode(SkillTreeNodeDefinition? node)
         {

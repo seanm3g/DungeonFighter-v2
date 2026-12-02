@@ -18,6 +18,7 @@ namespace RPGGame.Tests.Unit.Rebuild
             Lines_Describe_Rules_One_Per_Line();
             Every_Skill_Node_Reads_Without_Braces();
             Rolled_Item_Cards_Read_Without_Braces();
+            Material_Trigger_Reads_As_Material();
 
             TestBase.PrintSummary("RuleText Tests", _run, _passed, _failed);
         }
@@ -40,6 +41,23 @@ namespace RPGGame.Tests.Unit.Rebuild
 
             var rolled = RuleText.Lines("WHILE -> DAMAGE {n}%", "Test", rolledValue: 12);
             TestBase.AssertTrue(rolled.Count == 1 && rolled[0].Contains("12"), $"{{n}} takes the rolled value ({string.Join(" | ", rolled)})", ref _run, ref _passed, ref _failed);
+        }
+
+        /// <summary>2026-12-02 user: an item's ONMATERIAL lead names its material ("Obsidian (every 2): ..."), drawn in the material's color.</summary>
+        private static void Material_Trigger_Reads_As_Material()
+        {
+            var item = new Item(ItemType.Weapon, "Test") { Material = "Obsidian", ImplicitRule = "ONMATERIAL EVERY 2 -> APPLY brittle 1" };
+            var lines = RuleText.ItemModifier(item);
+            TestBase.AssertTrue(lines.Count == 1 && lines[0].StartsWith("Obsidian (every 2)") && !lines[0].Contains("material trigger"),
+                $"the trigger reads as the material ({string.Join(" | ", lines)})", ref _run, ref _passed, ref _failed);
+
+            var segs = ModifierTooltipFormatter.MaterialLeadSegments(lines[0], item, global::Avalonia.Media.Colors.White);
+            TestBase.AssertTrue(segs.Count == 2 && segs[0].Text == "Obsidian" && segs[0].Color != segs[1].Color,
+                "the material word is its own colored segment", ref _run, ref _passed, ref _failed);
+
+            item.Material = "";
+            TestBase.AssertFalse(RuleText.ItemModifier(item)[0].Contains("material trigger"),
+                "a piece with no material reads its fallback event", ref _run, ref _passed, ref _failed);
         }
 
         private static void Every_Skill_Node_Reads_Without_Braces()

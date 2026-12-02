@@ -386,7 +386,7 @@ namespace RPGGame.Tests.Unit.Data
             if (item == null)
                 return;
             var firstRule = ModifierTooltipFormatter.Rules(item).FirstOrDefault();
-            string? expected = firstRule == null ? null : string.Concat(ModifierTooltipFormatter.StyleRule(firstRule).Select(s => s.Text));
+            string? expected = firstRule == null ? null : string.Concat(ModifierTooltipFormatter.StyleRule(firstRule, item).Select(s => s.Text));
             var tooltip = ItemTooltipFormatter.BuildItemTooltipLines(null, item, "Weapon", 60, includeExtendedDetails: false)
                 .Select(line => string.Concat(line.Select(seg => seg.Text)))
                 .ToList();

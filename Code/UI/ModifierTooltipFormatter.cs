@@ -26,6 +26,37 @@ namespace RPGGame
         public static Color NumberColor => ColorPalette.Success.GetColor();
         public static Color WarnColor => ColorPalette.Warning.GetColor();
 
+        /// <summary>The color a material's name draws in (its palette color; skill gold when it has none).</summary>
+        public static Color MaterialColor(string? material) =>
+            RPGGame.UI.ColorSystem.Themes.ItemThemeProvider.TryGetMaterialPaletteColor(RPGGame.UI.RuleText.MaterialWord(material), out var c)
+                ? c
+                : SkillColor;
+
+        /// <summary>
+        /// One base-modifier line (from <see cref="RPGGame.UI.RuleText.ItemModifier"/>) as segments: the leading material
+        /// word, which is the rule's trigger, in the material's color; the rest in <paramref name="rest"/>.
+        /// </summary>
+        public static List<ColoredText> MaterialLeadSegments(string line, Item? item, Color rest)
+        {
+            string word = RPGGame.UI.RuleText.MaterialWord(item?.Material);
+            if (word.Length > 0 && line.StartsWith(word, StringComparison.Ordinal))
+                return new List<ColoredText> { new(word, MaterialColor(item!.Material)), new(line.Substring(word.Length), rest) };
+            return new List<ColoredText> { new(line, rest) };
+        }
+
+        /// <summary>An item's whole base modifier as one segment list, rules joined with "; " (empty when it has none).</summary>
+        public static List<ColoredText> ModifierSegments(Item? item, Color rest)
+        {
+            var segs = new List<ColoredText>();
+            foreach (string line in RPGGame.UI.RuleText.ItemModifier(item))
+            {
+                if (segs.Count > 0)
+                    segs.Add(new ColoredText("; ", rest));
+                segs.AddRange(MaterialLeadSegments(line, item, rest));
+            }
+            return segs;
+        }
+
         /// <summary>The parsed rules of <paramref name="item"/>'s base modifier (empty when it has none).</summary>
         public static List<CrossWireRule> Rules(Item? item)
         {
@@ -51,7 +82,7 @@ namespace RPGGame
             foreach (var rule in Rules(item))
             {
                 var line = new List<ColoredText> { new("  ", Prose) };
-                line.AddRange(StyleRule(rule));
+                line.AddRange(StyleRule(rule, item));
                 lines.Add(line);
                 foreach (var payoff in PayoffLines(rule, item, hero))
                 {
@@ -64,15 +95,24 @@ namespace RPGGame
         }
 
         /// <summary>One rule as <c>lead → effect</c> (no arrow when the rule has no lead), keywords styled.</summary>
-        public static List<ColoredText> StyleRule(CrossWireRule rule)
+        public static List<ColoredText> StyleRule(CrossWireRule rule, Item? item = null)
         {
             string text = RPGGame.UI.RuleText.Line(rule);
+            if (item != null)
+                text = RPGGame.UI.RuleText.WithMaterial(text, item.Material);
             var (lead, effect) = Split(rule, text);
             var tokens = Tokens(rule);
             var segs = new List<ColoredText>();
             if (lead != null)
             {
-                segs.AddRange(Style(lead, tokens, Prose));
+                string word = RPGGame.UI.RuleText.MaterialWord(item?.Material);
+                if (word.Length > 0 && RPGGame.Combat.Rules.MaterialTrigger.IsToken(rule.When) && lead.StartsWith(word, StringComparison.Ordinal))
+                {
+                    segs.Add(new ColoredText(word, MaterialColor(item!.Material)));
+                    segs.AddRange(Style(lead.Substring(word.Length), tokens, Prose));
+                }
+                else
+                    segs.AddRange(Style(lead, tokens, Prose));
                 segs.Add(new ColoredText("  →  ", Arrow));
             }
             segs.AddRange(Style(effect, tokens, Prose));

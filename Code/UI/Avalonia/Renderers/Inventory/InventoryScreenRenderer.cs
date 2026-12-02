@@ -715,17 +715,14 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
         private static List<List<ColoredText>> BuildTriggerLines(Item item)
         {
             var result = new List<List<ColoredText>>();
-            void Add(string label, List<string> summaries)
+            // The trigger reads as the piece's material ("Obsidian (every 2): ..."), drawn in the material's color.
+            var modifier = ModifierTooltipFormatter.ModifierSegments(item, AsciiArtAssets.Colors.White);
+            if (modifier.Count > 0)
             {
-                if (summaries.Count == 0)
-                    return;
-                var b = new ColoredTextBuilder();
-                b.Add(label, ColorPalette.Cyan.GetColor());
-                b.Add(string.Join("; ", summaries), AsciiArtAssets.Colors.White);
-                result.Add(b.Build());
+                var line = new List<ColoredText> { new ColoredText("Modifier: ", ColorPalette.Cyan.GetColor()) };
+                line.AddRange(modifier);
+                result.Add(line);
             }
-
-            Add("Modifier: ", RPGGame.UI.RuleText.Lines(item.ImplicitRule, item.Name ?? ""));
             return result;
         }
 

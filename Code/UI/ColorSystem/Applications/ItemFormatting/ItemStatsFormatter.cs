@@ -185,12 +185,13 @@ namespace RPGGame.UI.ColorSystem.Applications.ItemFormatting
                 lines.Add(setLine.Build());
             }
 
-            if (ItemTriggerBundleDisplay.FormatModifier(item) is { } modifier)
+            if (ModifierTooltipFormatter.ModifierSegments(item, Colors.White) is { Count: > 0 } modifier)
             {
                 var modifierLine = new ColoredTextBuilder();
                 modifierLine.Add("  Modifier: ", ColorPalette.Info);
-                modifierLine.Add(modifier, Colors.White);
-                lines.Add(modifierLine.Build());
+                var line = modifierLine.Build();
+                line.AddRange(modifier);
+                lines.Add(line);
             }
 
 

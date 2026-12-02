@@ -100,7 +100,7 @@ namespace RPGGame.LootReveal
                     string desc = RuleText.Plain(data?.Description);
                     beats.Add(desc.Length > 0 ? $"▸ {action.ToUpperInvariant()} — {desc}" : $"▸ {action.ToUpperInvariant()}");
                 }
-                foreach (string rule in RuleText.Lines(item.ImplicitRule, item.Name))
+                foreach (string rule in RuleText.ItemModifier(item))
                     beats.Add($"◆ {rule}");
             }
             if (rank >= 4)
