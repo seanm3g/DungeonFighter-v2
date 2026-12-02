@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame;
@@ -700,12 +700,15 @@ namespace RPGGame.Tests.Unit
             bool moved = false;
             for (int i = 0; i < 20 && !moved; i++)
             {
+                // ONCE: each try is a new fight, or only the first shuffle fires (one deal can leave every status in place).
+                CrossWires.ResetFight(r.Hero);
                 Rewrites.ResetFight(r.Hero);
                 Swing(r);
                 moved = strip.Skip(1).Any(c => Rewrites.ApplyCard(r.Hero, c, ActionRules.For(c))
                     .Zip(ActionRules.For(c)).Any(p => !string.Equals(p.First.Store, p.Second.Store, StringComparison.OrdinalIgnoreCase)));
             }
-            Check(moved, "WILD CARD: your cards' statuses are dealt out again");
+            string seen = string.Join(", ", strip.Select(c => c.Name + ":" + string.Join("/", ActionRules.For(c).Select(x => x.Store))));
+            Check(moved, $"WILD CARD: your cards' statuses are dealt out again{(moved ? "" : $" (strip {seen})")}");
             Rewrites.ResetFight(r.Hero);
         }
     }

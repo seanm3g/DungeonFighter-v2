@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using RPGGame;
 using RPGGame.Tests;
@@ -38,6 +38,7 @@ namespace RPGGame.Tests.Unit.Handlers.Inventory
         {
             var sm = new GameStateManager();
             var c = TestDataBuilders.Character().WithName("StripRm").Build();
+            c.ActionLabActionSlotBonus = 1; // no weapon = a 1-slot strip (2026-11-30); the test needs two cards
             var junk = TestDataBuilders.Item().WithName("Junk").Build();
             c.Inventory.Add(junk);
 
@@ -71,6 +72,7 @@ namespace RPGGame.Tests.Unit.Handlers.Inventory
         {
             var sm = new GameStateManager();
             var c = TestDataBuilders.Character().WithName("StripBlock").Build();
+            c.ActionLabActionSlotBonus = 1; // no weapon = a 1-slot strip (2026-11-30); the test needs two cards
             c.Inventory.Add(TestDataBuilders.Item().WithName("BlockItem").Build());
 
             var a1 = TestDataBuilders.CreateMockAction("B1");

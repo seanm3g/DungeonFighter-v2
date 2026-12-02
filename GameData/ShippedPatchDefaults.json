@@ -1,4 +1,5 @@
 {
   "defaultBalancePatch": "bal-v93",
-  "defaultAudioPatch": "default"
+  "defaultAudioPatch": "default",
+  "defaultCardSet": "groundup-2026-11-29"
 }

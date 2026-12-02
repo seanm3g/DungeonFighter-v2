@@ -236,8 +236,14 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
                 finisherAction.ActionAttackBonuses = null;
                 var enemy = new Enemy("TestEnemy", 1, 100, 5, 5, 5, 5);
 
-                // Step 1: Execute SetupStrike (has "For next ACTION: +3 COMBO")
+                // Step 1: Execute SetupStrike (has "For next ACTION: +3 COMBO"). A plain combo roll, not a natural 20: a crit
+                // changes the banked amount (seen as COMBO+6), which is not what this test checks.
+                int setupMin = GameConfiguration.Instance.RollSystem.ComboThreshold.Min;
+                int setupRoll = Math.Min(19, Math.Max(setupMin <= 0 ? 15 : setupMin + 1, 15));
+                Dice.SetTestRoll(setupRoll);
+                ActionSelector.SetStoredActionRoll(character, setupRoll);
                 var result1 = ActionExecutionFlow.Execute(character, enemy, null, null, setupAction, null, lastUsed, lastCritMiss);
+                Dice.ClearTestRoll();
                 if (!result1.Hit || !result1.IsCombo) continue;
 
                 successCount++;

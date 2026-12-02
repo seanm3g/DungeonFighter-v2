@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using RPGGame;
 using RPGGame.Combat.Events;
@@ -204,7 +204,7 @@ namespace RPGGame.Tests.Unit
             }
             // 2026-11-29: the 18 store-to-store cross-wires are trigger bridges now (COUNTAS, or EVERY n on the trigger).
             int mods = LootDataCache.Load().Modifications.Count(m => AffixTemplates.Is(m, CrossWires.RuleEffect)
-                && (m.CrossWire.Contains("COUNTAS") || m.CrossWire.Contains("EVERY 3") || m.CrossWire.Contains("COUNT:")) && CrossWireRule.Parse(m.CrossWire) != null);
+                && (m.CrossWire.Contains("COUNTAS") || m.CrossWire.Contains("EVERY 3") || m.CrossWire.Contains("COUNT:")) && CrossWireRule.Parse(m.CrossWire.Replace("{n}", "1")) != null); // rolled value, as RuleLint does
             TestBase.AssertTrue(mods >= 18, $"18+ cross-wire RULE prefixes parse ({mods})", ref _run, ref _passed, ref _failed);
             int caps = trees?.Trees.SelectMany(t => t.Nodes).Count(n => !string.IsNullOrWhiteSpace(n.Persist)) ?? 0;
             TestBase.AssertEqual(4, caps, "4 class Persistence capstones", ref _run, ref _passed, ref _failed);

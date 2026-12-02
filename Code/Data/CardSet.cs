@@ -9,7 +9,7 @@ namespace RPGGame.Data
     /// The active card set (2026-11-27, Documentation/CARD_REDESIGN_2026-11-27.md): <c>GameData/CardSets/&lt;id&gt;/</c> holds an
     /// Actions.json that replaces the card catalog and an ActionAliases.json that maps every retired card name to a card
     /// in the set, so saves, starter tables, enemy kits, skill nodes and material converts keep resolving.
-    /// Chosen by env <c>DF_CARD_SET</c>, else <see cref="GameSettings.CardSet"/>; none = the normal catalog.
+    /// Chosen by env <c>DF_CARD_SET</c>, else <see cref="GameSettings.CardSet"/>, else the shipped <c>defaultCardSet</c>; none or "default" = the normal catalog.
     /// Written by <c>Scripts/build-card-set.py</c>.
     /// </summary>
     public static class CardSet
@@ -24,6 +24,9 @@ namespace RPGGame.Data
                 string? id = System.Environment.GetEnvironmentVariable("DF_CARD_SET");
                 if (string.IsNullOrWhiteSpace(id))
                     id = GameSettings.Instance?.CardSet;
+                // Neither names a set: play the shipped one (ShippedPatchDefaults.json defaultCardSet).
+                if (string.IsNullOrWhiteSpace(id))
+                    id = RPGGame.Config.ShippedPatchDefaults.Load().DefaultCardSet;
                 return string.IsNullOrWhiteSpace(id) || id.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? null : id.Trim();
             }
         }
@@ -101,6 +104,20 @@ namespace RPGGame.Data
                 ErrorHandler.LogWarning($"Card set aliases unreadable ({path}): {ex.Message}", "CardSet");
                 return new Dictionary<string, string>();
             }
+        }
+
+        /// <summary>
+        /// Reloads what the active set replaces or overlays (cards, skill trees, enemy prefixes and affixes, room affixes)
+        /// after <c>DF_CARD_SET</c> changes mid-process. Item mod and modification overlays only add rows and stay loaded.
+        /// </summary>
+        public static void ReloadCatalogs()
+        {
+            ActionLoader.ReloadActions(ActionsPath() ?? GameConstants.GetGameDataFilePath(GameConstants.ActionsJson));
+            if (GameConfiguration.Instance is { } config)
+                config.SkillTrees = SkillTreesConfig.TryLoadFromGameDataFile() ?? SkillTreesConfig.CreateEmpty();
+            EnemyPrefixLoader.SetForTests(null);
+            AffixDataLoader.SetForTests(null, null);
+            RPGGame.Combat.Rules.RuleBook.Invalidate();
         }
     }
 }

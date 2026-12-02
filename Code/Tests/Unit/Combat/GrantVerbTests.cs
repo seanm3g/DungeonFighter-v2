@@ -89,7 +89,7 @@ namespace RPGGame.Tests.Unit.Combat
             hero.Level = 40;
             hero.Progression.BarbarianPoints = hero.Progression.WarriorPoints = hero.Progression.RoguePoints = hero.Progression.WizardPoints = 80;
             hero.Progression.EnsureSkillTreeRootsGranted();
-            hero.Equipment.Weapon = TestDataBuilders.Weapon().WithName(name + "Weapon").WithWeaponType(WeaponType.Sword).Build();
+            hero.Equipment.Weapon = TestDataBuilders.Weapon().WithName(name + "Weapon").WithWeaponType(WeaponType.Sword).WithTier(3).Build();
             hero.Equipment.Weapon!.Modifications.Add(new Modification { Name = "Granting", Effect = CrossWires.RuleEffect, CrossWire = rule, RolledValue = 1 });
             foreach (var a in strip)
                 hero.AddToCombo(a);

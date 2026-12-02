@@ -17,6 +17,13 @@ namespace RPGGame.Config
 
         [JsonPropertyName("defaultAudioPatch")]
         public string DefaultAudioPatch { get; set; } = PatchProfile.DefaultPatchName;
+
+        /// <summary>
+        /// Card set new installs play (2026-12-02): used when neither <c>DF_CARD_SET</c> nor
+        /// <c>GeneralSettings.cardSet</c> names one. Blank or "default" = <c>GameData/Actions.json</c>.
+        /// </summary>
+        [JsonPropertyName("defaultCardSet")]
+        public string? DefaultCardSet { get; set; }
     }
 
     /// <summary>

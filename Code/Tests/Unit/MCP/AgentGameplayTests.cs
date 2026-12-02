@@ -1,3 +1,4 @@
+﻿using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -98,7 +99,7 @@ namespace RPGGame.Tests.Unit.MCP
 
                 var game = wrapper.Game!;
                 TestBase.AssertTrue(game.CurrentState == GameState.DungeonSelection,
-                    $"Expected DungeonSelection, got {game.CurrentState}",
+                    $"Reaches DungeonSelection (got {game.CurrentState} via {string.Join(" > ", _trail)})",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 int customInput = FindCustomDungeonMenuInput(game);
@@ -144,19 +145,30 @@ namespace RPGGame.Tests.Unit.MCP
                 await game.HandleInput(MainMenuHandler.NewFighterKey);
         }
 
+        /// <summary>States <see cref="AdvanceToDungeonSelection"/> passed through (shown when it ends somewhere else).</summary>
+        private static readonly List<string> _trail = new();
+
         private static async Task AdvanceToDungeonSelection(GameWrapper wrapper)
         {
             var game = wrapper.Game!;
+            _trail.Clear();
             await StartNewGameFromMenu(game);
+            _trail.Add(game.CurrentState.ToString());
             await game.HandleInput("2"); // skip training (Rebuild 1.8: no path intro)
-            await game.HandleInput("1"); // weapon: the first dungeon runs straight away (Rebuild 1.8)
+            _trail.Add(game.CurrentState.ToString());
+            await game.HandleInput("1"); // weapon (then the inventory hub, or the first dungeon on older flows)
+            _trail.Add(game.CurrentState.ToString());
             // Rebuild 2.4: the loot reveal runs first (Continue walks it, applying each pre-marked choice).
             for (int guard = 0; guard < 60 && RPGGame.LootReveal.LootRevealSession.Active != null; guard++)
                 await game.HandleInput("1");
+            _trail.Add(game.CurrentState.ToString());
             if (game.CurrentState == GameState.DungeonCompletion)
                 await game.HandleInput("1"); // dungeon selection
             else if (game.CurrentState == GameState.GameLoop)
                 await game.HandleInput("1"); // enter dungeons
+            if (game.CurrentState == GameState.Inventory)
+                await game.HandleInput(InventoryMenuHandler.HubDungeonSelect); // the weapon pick lands on the inventory hub
+            _trail.Add(game.CurrentState.ToString());
         }
 
         private static int FindCustomDungeonMenuInput(GameCoordinator game)

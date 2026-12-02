@@ -59,6 +59,16 @@ namespace RPGGame.Utils.Testing
             // material-trigger tests turn them off for their own checks.
             var previousCurrencies = RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride;
             RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = true;
+            // The game ships a card set (ShippedPatchDefaults defaultCardSet, 2026-12-02); the suites use the base catalog
+            // (GameData/Actions.json, SkillTrees.json) as fixture data, whatever the local settings pick. Card-set suites
+            // (GroundUpCard*, EnemyRoomAffix) switch to their set themselves.
+            string? previousCardSet = System.Environment.GetEnvironmentVariable("DF_CARD_SET");
+            bool pinCardSet = _depth == 1 && previousCardSet != "default";
+            if (pinCardSet)
+            {
+                System.Environment.SetEnvironmentVariable("DF_CARD_SET", "default");
+                RPGGame.Data.CardSet.ReloadCatalogs();
+            }
             try
             {
                 return method.Invoke(null, callArgs);
@@ -72,6 +82,11 @@ namespace RPGGame.Utils.Testing
             {
                 CharacterFileManager.SaveDirectoryOverride = previousSaveDir;
                 RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = previousCurrencies;
+                if (pinCardSet)
+                {
+                    System.Environment.SetEnvironmentVariable("DF_CARD_SET", previousCardSet);
+                    RPGGame.Data.CardSet.ReloadCatalogs();
+                }
                 _depth--;
                 patchSnapshot?.RestoreAndReport();
             }
