@@ -19,11 +19,15 @@
   "heroTurnsAnchors": [
     {
       "level": 1,
-      "turns": 3
+      "turns": 2.5
     },
     {
       "level": 10,
       "turns": 10
+    },
+    {
+      "level": 20,
+      "turns": 10.5
     }
   ],
   "heroTurnsTolerance": 1.5,
