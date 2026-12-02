@@ -23,7 +23,7 @@ reach any of them by name.
 
 ## How it works
 
-**Statuses** (store id, usual holder, effect, how it ends; bal-v91):
+**Statuses** (store id, usual holder, effect, how it ends; bal-v93):
 
 | Id (card text) | Holder | Effect | Ends |
 |---|---|---|---|
@@ -134,7 +134,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v91 |
+| Knob | bal-v93 |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
 | `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |

@@ -165,7 +165,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Data / knob | Value (bal-v91) | Effect |
+| Data / knob | Value (bal-v93) | Effect |
 |---|---|---|
 | Enemies | 128 rows | `name`, `region`, `biome`, `location`, `rarity`, `archetype`, `baseAttributes`, `growthPerLevel`, `healthPercent`, `healthGrowthPercent`, `tempo`, `actions`, `kit`, `isLiving`, `resolvedPackSize`, `tags`, `description` |
 | EnemyActions | 15 `templates`, 232 `aliases` | enemy mechanics |
@@ -173,8 +173,8 @@ flowchart LR
 | `enemySystem.identity` | enabled; intensity 0.5 → 1 by L50; `speedExponent` 0.3; `referenceAgilityStrengthRatio` 2.15; `referenceHealthGrowthPercent` 4.29; `referenceBaseAttribute` 3 | identity mode and `calibration` anchors |
 | `enemySystem.baselineStats` | health 125, attributes 5, armor 0, weaponDamage 2 | reference stats |
 | `enemySystem.progressionScales` | baseHealthScale 1, healthGrowthScale 2.8, attributeGrowthScale 1.25, combatTempoScale 1, progressionShape 0.5, pivot 10 | level growth |
-| `enemySystem.healthCurve` | L1 0.38, L2 0.60, L3-5 0.55, L6-10 1.60, L11-15 2.21, L16-20 2.50, ... L96-100 1388 | HP by band |
-| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3-5 2.65, L6-10 2.13, L11-15 3.55, L16-20 6.99, ... L96-100 2947 | damage by band |
+| `enemySystem.healthCurve` | per level to L20: L1 0.26, L2 0.45, L3 0.61, L4 0.95, L5 1.23, L6 1.64, L7 1.46, L8 1.59, L9 1.59, L10 1.68, L11 1.65, L12 1.87, L13 1.92, L14 1.94, L15 2.17, L16 2.18, L17 2.15, L18 2.25, L19 2.41, L20 2.56; then 5-level bands L21-25 15.3 ... L96-100 1388 | HP by band |
+| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3 1.99, L4 1.85, L5 1.44, L6 1.68, L7 1.70, L8 1.87, L9 1.84, L10 1.87, L11-12 3.09, L13 3.55, L14 4.13, L15 4.65, L16-17 5.96, L18-20 6.26; then 5-level bands L21-25 21.9 ... L96-100 2947 | damage by band |
 | `enemySystem.levelOneHealthMultiplierFloor` | 0.2 | L1 HP floor |
 | `enemySystem.attributeScale` / `armorScale` | 0.8 / 1 | final attribute and armor scale |
 | `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |

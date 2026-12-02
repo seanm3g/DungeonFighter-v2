@@ -199,7 +199,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v91) | Effect |
+| Knob | Value (bal-v93) | Effect |
 |---|---|---|
 | `dungeonScaling.postFightHealPercent` | 0 | % of max HP healed after each won fight |
 | `dungeonScaling.roomCountBase` / `roomCountPerLevel` / `maxRoomCount` | 2 / 0.5 / 4 | rooms per dungeon ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)) |

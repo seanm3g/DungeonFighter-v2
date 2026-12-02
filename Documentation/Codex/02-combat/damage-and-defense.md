@@ -44,7 +44,7 @@ simulations all show the same number.
    thresholds.
 10. **Class tag charm (hero).** × the Mark of Class charm on cards carrying the hero's top class tag.
 11. **Floor to a whole number.** A multi-hit carries each tick's fraction into the next tick.
-12. **Material convert flat** is added (only while material currencies are on; off in bal-v91).
+12. **Material convert flat** is added (only while material currencies are on; off in bal-v93).
 13. **Cap** at `combat.maximumDamageCap` (hero) / `enemyMaximumDamageCap` (enemy), both 999999. Raw damage of 0 on a
     single hit becomes 1.
 14. **Outgoing status.** × 0.5 if Weakened (`statusWeakenDamageMultiplier`) × (1 + 0.15 × Focus stacks, cap 3)
@@ -129,7 +129,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v91 |
+| Knob | bal-v93 |
 |---|---|
 | `combat.armorReductionFactor` (K) | 275 |
 | `combat.playerBaseArmor` | 6 |
@@ -145,7 +145,7 @@ flowchart LR
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
 | `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
-| `enemySystem.damageCurve.bands` L1 / L2 / L3–5 / L6–10 / L11–15 / L16–20 | 0.938 / 1.329 / 2.649 / 2.133 / 3.547 / 6.993 |
+| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11–12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.844 / 1.870 / 3.088 / 3.547 / 4.131 / 4.648 / 5.962 / 6.259 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block

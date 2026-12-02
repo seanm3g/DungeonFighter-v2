@@ -88,8 +88,9 @@ bottom up:
 - chains may be at most 16 deep; deeper fails to load.
 
 Saving an overlay writes only its differences from the resolved base, so it stays an overlay. The active patch,
-`bal-v91`, resolves through 15 overlays (`bal-v90-tec60`, `bal-v90`, `bal-v89`, …, `bal-v78a`) to the full patch
-`bal-v77`; a long chain is flattened into a new full patch before it reaches the limit.
+`bal-v93`, is a full (flattened) patch with no base: `bal-v91`'s resolved values with the enemy HP and damage curves
+re-fit per level from L1 to L20 for fight length (about 2.5 hero actions per fight at L1, rising to 10 at L10 and
+held near 10–10.5 to L20). A long chain is flattened into a new full patch like this before it reaches the limit.
 
 ### Curves and bands
 
@@ -120,7 +121,7 @@ patches; saving tuning from Settings asks Update or Save As. Balance patches are
 new ones must be added explicitly (the folder is excluded by default).
 
 The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
-shipped defaults: balance `7-30-26`, audio `default`.
+shipped defaults: balance `bal-v93`, audio `default`.
 
 ### Player settings
 
@@ -185,8 +186,8 @@ flowchart LR
 |---|---|
 | Balance patch | `base` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
-| Patch profile | `activeBalancePatch` (now `bal-v91`), `activeAudioPatch` (`default`) |
-| Shipped defaults | `defaultBalancePatch` (`7-30-26`), `defaultAudioPatch` (`default`) |
+| Patch profile | `activeBalancePatch` (now `bal-v93`), `activeAudioPatch` (`default`) |
+| Shipped defaults | `defaultBalancePatch` (`bal-v93`), `defaultAudioPatch` (`default`) |
 | Audio patch | `cueMap` {cue: file, volume, rateLimitMs}, `stateMusicMap` {state: cue} |
 | Player settings | `gameSettings`, `audioPreferences`, `uiFontPreferences`, `openAiPreferences` |
 

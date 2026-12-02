@@ -57,7 +57,7 @@ slots = comboSequenceBaseMax + comboSlotsPerWeaponTier × weapon tier (0 for a s
         + gear extra-slot lines + passive STRIPSLOT rules                   no ceiling
 ```
 
-| Part | bal-v91 |
+| Part | bal-v93 |
 |---|---|
 | `lootSystem.comboSequenceBaseMax` | 1 |
 | Weapon tier slots | `lootSystem.comboSlotsPerWeaponTier` 1 × the tier of a non-starter weapon: T1 = 2 slots … T5 = 6 |
@@ -132,7 +132,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v91 |
+| Knob | bal-v93 |
 |---|---|
 | `comboSystem.comboThresholdRisePerSlot` / `comboThresholdRiseEvery` / `comboThresholdRiseStartSlot` | 1 / 1 / 2 |
 | `comboSystem.comboAmplifierMax` / `comboAmplifierMaxTech` / `comboAmplifierCurveExponent` / `comboAmplifierOverflowPerPoint` | 2.5 / 110 / 1.1 / 0.004 |

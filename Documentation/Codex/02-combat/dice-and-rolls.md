@@ -19,7 +19,7 @@ roll extra dice.
   COMBO never drops below 4.
 - Crit is read from the die, not the total: accuracy helps land and combo, never crit.
 - A crit amplifies the swing's effects; a crit miss is a miss with 2× recovery time (D2.5).
-- bal-v91 (2026-11-30): TEC stops lowering the combo threshold after TEC 60.
+- bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60.
 
 ## How it works
 
@@ -139,7 +139,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v91 |
+| Knob | bal-v93 |
 |---|---|
 | `rollSystem.missThreshold` / `basicAttackThreshold` / `comboThreshold` | 1–5 / 6–13 / 14–19 |
 | `rollSystem.criticalThreshold`, `combat.criticalHitThreshold` | 20 |

@@ -54,7 +54,7 @@ bar(L)     = round(run XP(L) × runs(L) × anchor × scale),  at least 1
 - `anchor` = `progression.baseXPToLevel2` / bar(1) when that knob is above 0, else 1.
 - `scale` = `progression.xpScalingFactor` when above 0, else 1.
 
-With bal-v91:
+With bal-v93:
 
 | Level | base XP | one run | runs | bar |
 |---|---|---|---|---|
@@ -185,7 +185,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v91) | Effect |
+| Knob | Value (bal-v93) | Effect |
 |---|---|---|
 | `progression.enemyXPBase` / `enemyXPPerLevel` | 25 / 5 | base XP per content level |
 | `progression.baseXPToLevel2` | 0 (off) | pins the L1→2 bar and scales the whole curve |

@@ -119,7 +119,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Term | Meaning | Owner |
 |---|---|---|
 | Configuration | Every tuning value the game reads, loaded from settings and the active balance patch. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
-| Balance patch | A versioned JSON of knob values (bal-v91, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
+| Balance patch | A versioned JSON of knob values (bal-v93, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | Knob | One config value a patch can set (`lootSystem.itemGeneration.poolWeights`). | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | DUNGEONSIM | Headless mode: real dungeons at a fixed level, HP carried between fights. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | Rules bot / synergy bot / smart bot | The sim players: fast priority lists / plus set and skill synergy (default) / simulation picks. | [simulation and bots](10-tools/simulation-and-bots.md) |

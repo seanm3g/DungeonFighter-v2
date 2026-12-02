@@ -164,7 +164,7 @@ flowchart LR
 | Data / knob | Value | Meaning |
 |---|---|---|
 | `realClearAnchors` | L1 92, L10 85, L15 65, L20 70, L35 70, L50 65, L75 30, L100 0 | clear % target |
-| `heroTurnsAnchors` / `heroTurnsTarget` | L1 3 → L10 10 / 10 | hero actions per fight |
+| `heroTurnsAnchors` / `heroTurnsTarget` | L1 2.5 → L10 10 → L20 10.5 / 10 | hero actions per fight |
 | `realClearTolerance` / `heroTurnsTolerance` | 4 / 1.5 | gate tolerance |
 | `perEnemyTurnsTolerance` | 4 | per-enemy fight length tolerance |
 | `classParityMaxSpread` | 10 | class spread limit (points) |
