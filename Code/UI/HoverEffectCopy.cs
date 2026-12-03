@@ -211,8 +211,20 @@ namespace RPGGame
         {
             if (action.Target == TargetType.Self)
                 return true;
-            return action.Advanced?.SelfTargetEffects != null
-                && action.Advanced.SelfTargetEffects.Any(e => string.Equals(e, effectId, StringComparison.OrdinalIgnoreCase));
+            if (action.Advanced?.SelfTargetEffects != null
+                && action.Advanced.SelfTargetEffects.Any(e => string.Equals(e, effectId, StringComparison.OrdinalIgnoreCase)))
+                return true;
+            // Card rules (2026-12-03): ADD puts the status on you, APPLY on the target (STRIKE "-> ADD harden 1" hovered
+            // as "to the target").
+            bool adds = false, applies = false;
+            foreach (var rule in RPGGame.Combat.Rules.ActionRules.Written(action))
+                for (var r = rule; r != null; r = r.Then)
+                    if (string.Equals(r.Store, effectId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        adds |= r.Verb == "ADD";
+                        applies |= r.Verb == "APPLY";
+                    }
+            return adds && !applies;
         }
 
         private static string AlreadyOnYou(Character hero, string id) => id switch

@@ -376,13 +376,13 @@ namespace RPGGame.Tests.Unit.UI
                     && strikeTip.Contains("Defense", StringComparison.Ordinal),
                     "action-pool hover explains what STRIKE does (Guard -> Defense) without Alt",
                     ref run, ref passed, ref failed);
-                // GAME BUG (2026-12-03): STRIKE's rule is "-> ADD harden 1" (Guard on the swinger), but
+                // Fixed 2026-12-03 (was a game bug): STRIKE's rule is "-> ADD harden 1" (Guard on the swinger), but
                 // HoverEffectCopy.IsSelfTarget only reads Target / SelfTargetEffects, so the hover says
                 // "Applies Guard to the target". Expected to fail until IsSelfTarget reads card-rule ADD.
                 TestBase.AssertTrue(
                     strikeTip.Contains("Guard to you", StringComparison.Ordinal)
                     && !strikeTip.Contains("Guard to the target", StringComparison.Ordinal),
-                    "GAME BUG: STRIKE hover says Guard goes on you (card rule ADD harden), not on the target",
+                    "STRIKE hover says Guard goes on you (card rule ADD harden; fixed 2026-12-03)",
                     ref run, ref passed, ref failed);
                 var coloredStrike = CombatActionStripBuilder.BuildColoredActionTooltipLines(charWithCombo, strikeAction, 24, includeExtendedDetails: false);
                 string coloredStrikeText = string.Join("\n", coloredStrike.ConvertAll(line =>

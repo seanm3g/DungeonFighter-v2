@@ -193,10 +193,10 @@ namespace RPGGame
             analyzer3.UpdateFinalHealth(49, 100); // Below 50%
             var evt3 = new BattleEvent { Actor = "Enemy", Target = "Hero", Damage = 1 };
             var narratives3 = analyzer3.AnalyzeEvent(evt3, GameSettings.Instance);
-            // GAME BUG (2026-12-03): BattleEventAnalyzer builds its NarrativeTriggerEvaluator in the constructor with
+            // Fixed 2026-12-03 (was a game bug): BattleEventAnalyzer built its NarrativeTriggerEvaluator in the constructor with
             // 0 starting HP and empty names, and Initialize() never passes the real values on, so health-threshold,
             // health-lead and intense-battle narratives never fire in BattleNarrative. Expected to fail until fixed.
-            Assert(narratives3.Count > 0, "GAME BUG: Below 50% health should trigger (evaluator never gets Initialize's HP)");
+            Assert(narratives3.Count > 0, "Below 50% health triggers (fixed 2026-12-03: the evaluator now gets Initialize's HP)");
 
             // Test defeat
             var analyzer4 = new BattleEventAnalyzer(textProvider, new NarrativeStateManager(), tauntSystem);

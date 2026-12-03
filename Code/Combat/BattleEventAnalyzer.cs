@@ -12,7 +12,7 @@ namespace RPGGame
         private readonly NarrativeTextProvider textProvider;
         private readonly NarrativeStateManager stateManager;
         private readonly TauntSystem tauntSystem;
-        private readonly NarrativeTriggerEvaluator triggerEvaluator;
+        private NarrativeTriggerEvaluator triggerEvaluator;
 
         // References for health calculations
         private int initialPlayerHealth;
@@ -48,6 +48,10 @@ namespace RPGGame
             this.initialEnemyHealth = initialEnemyHealth;
             this.finalPlayerHealth = initialPlayerHealth;
             this.finalEnemyHealth = initialEnemyHealth;
+            // The evaluator reads names and starting HP: rebuild it with the battle's values (2026-12-03: it kept the
+            // constructor's empty names and 0 HP, so health-threshold and intense-battle lines could never fire).
+            triggerEvaluator = new NarrativeTriggerEvaluator(
+                textProvider, stateManager, tauntSystem, playerName, enemyName, currentLocation, initialPlayerHealth, initialEnemyHealth);
         }
 
         /// <summary>
