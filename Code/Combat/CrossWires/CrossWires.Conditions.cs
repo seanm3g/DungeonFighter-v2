@@ -192,10 +192,8 @@ namespace RPGGame
             "LASTROLL" => LastRoll(hero),
             "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
             "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
-            // Units in your fullest material store (2026-11-27, CONVERT: one card that scales with whichever set you wear).
-            "FULLEST" => MaterialTrigger.CurrenciesOn
-                ? FullestStore.GetBuild(hero) is { } fb ? hero.Effects.GetMaterialKeyword(fb.Keyword) : 0
-                : FullestStore.GetResource(hero) is { } fr ? Stores.Get(hero, fr) : 0,
+            // Units in your fullest resource (material currencies removed 2026-12-03).
+            "FULLEST" => FullestStore.GetResource(hero) is { } fr ? Stores.Get(hero, fr) : 0,
             "TURN" => HeroEventHub.FightTurns(hero),
             "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
             "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),

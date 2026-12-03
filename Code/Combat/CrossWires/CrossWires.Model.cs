@@ -141,12 +141,6 @@ namespace RPGGame
 
         /// <summary>A card line written with no event (2026-11-27): reads as ONCONNECT, described as the card's plain effect.</summary>
         public bool Bare { get; set; }
-        /// <summary>A material set's earn rule (owner kind Set): mints the set's currency by the set's own amount
-        /// (pieces, feed material, charm, MINTBONUS) while 2+ pieces are worn. Built by <see cref="Combat.Rules.RuleBook"/>.</summary>
-        public MaterialBuildData? SetBuild { get; init; }
-        /// <summary>With <see cref="SetBuild"/>: a Listening prefix's mint (owned by the piece): <see cref="Amount"/> × the
-        /// listener share of the set's mint, only while the set is formed.</summary>
-        public bool Listener { get; init; }
         /// <summary>HEAL n HP: a flat heal (HEAL n alone is % of max HP).</summary>
         public bool Flat { get; init; }
         /// <summary>APPLY from an action card's trigger bundle: uses the card's status settings (<see cref="Combat.Rules.ActionRules"/>).</summary>

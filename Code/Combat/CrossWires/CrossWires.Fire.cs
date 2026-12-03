@@ -86,8 +86,6 @@ namespace RPGGame
                 return false;
             if (rule.Coded != null)
                 return rule.Coded(hero, evt);
-            if (rule.SetBuild != null)
-                return FireSetEarn(hero, rule, rule.SetBuild, evt);
             var target = takeHit ? evt?.Source ?? HeroEventHub.CurrentTarget(hero) : evt?.Target ?? HeroEventHub.CurrentTarget(hero);
             if (ReferenceEquals(target, hero))
                 target = HeroEventHub.CurrentTarget(hero);
@@ -287,9 +285,6 @@ namespace RPGGame
                 return false;
             switch (rule.Verb)
             {
-                case "ADD" when MaterialBuildsLoader.FindByKeyword(rule.Store.ToUpperInvariant()) != null:
-                    MaterialSetController.MintKeyword(hero, rule.Store.ToUpperInvariant(), units, $"{rule.Source} · rule");
-                    return true;
                 case "ADD":
                     if (rule.Store.Equals("temphp", StringComparison.OrdinalIgnoreCase))
                         units = Math.Max(1, (int)Math.Round(hero.GetEffectiveMaxHealth() * units / 100.0)); // temp HP is % max HP
@@ -309,34 +304,6 @@ namespace RPGGame
                 }
             }
             return false;
-        }
-
-        /// <summary>A set's earn rule: the set's mint amount while 2+ pieces are worn (no crit amplification, as before).</summary>
-        private static bool FireSetEarn(Character hero, CrossWireRule rule, MaterialBuildData build, CombatEvent? evt)
-        {
-            if (MaterialSetController.CountEquipped(hero, build.Material) < MaterialBuildData.StackUnlockCount)
-                return false;
-            int amount = MaterialSetController.ComputeMintPerTrigger(hero, build, includeMintBonus: false);
-            if (amount <= 0)
-                return false;
-            double setAmp = AmplifyFor(hero, _firingOwner);
-            if (Math.Abs(setAmp - 1) > 1e-9)
-                amount = Math.Max(1, (int)Math.Round(amount * setAmp));
-            if (rule.Listener)
-            {
-                double share = GameConfiguration.Instance.Combat.ListenerMintShare;
-                int listened = Math.Max(1, (int)Math.Round(amount * share * Math.Max(1.0, rule.Amount)));
-                string label = TriggerEvents.Label(rule.When) ?? rule.When;
-                MaterialSetController.MintKeyword(hero, build.Keyword, listened, $"{rule.Source} · Listening: {label}");
-                return true;
-            }
-            string whenLabel = MaterialBuildData.FormatWhenLabel(build.Synthesis);
-            string? actionName = evt?.Action?.Name;
-            string cause = string.IsNullOrWhiteSpace(actionName) || actionName == "MaterialSynth"
-                ? whenLabel
-                : $"{actionName} · {whenLabel}";
-            MaterialSetController.MintKeyword(hero, build.Keyword, amount, cause);
-            return true;
         }
 
         private static string DescribeStrip(string op, double n)

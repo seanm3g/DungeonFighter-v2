@@ -392,15 +392,15 @@ namespace RPGGame
                     matched.Add(entry);
             }
             string name = evt?.Type.ToString() ?? "event";
-            bool setMinted = false;
+            bool fired = false;
             using var context = WithEvent(evt?.Damage ?? 0, takeHitOnly ? "taken" : evt != null && ReferenceEquals(evt.Source, hero) ? "dealt" : null);
             foreach (var entry in RuleEngine.InOrder(matched, takeHitOnly ? null : evt?.Action, hero))
                 if (FireOwned(hero, entry, evt?.Damage ?? 0, evt, takeHitOnly))
                 {
                     RuleEngine.Record(hero, entry, name);
-                    setMinted |= entry.Rule.SetBuild != null;
+                    fired = true;
                 }
-            return setMinted;
+            return fired;
         }
 
         /// <summary>New fight: EVERY counters restart.</summary>
