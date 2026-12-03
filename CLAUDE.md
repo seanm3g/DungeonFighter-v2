@@ -240,5 +240,5 @@ Code/bin/Debug/net8.0/DF.exe --run-tests      # or Scripts/run-tests.ps1 [filter
 # totals + failing tests print on stderr as "TEST TOTALS: ..." (stdout can be cut short by tests that capture Console.Out)
 ```
 
-Unit tests in `Code/Tests/Unit/`. Test runs pin the base catalog (`DF_CARD_SET=default`, set in `TestAssembly.Invoke`, reloaded by `CardSet.ReloadCatalogs`) whatever the local settings pick; card-set suites (`GroundUpCard*`, `EnemyRoomAffixTests`) switch to their set themselves.
-Key test files: `ActionExecutionComponentsTest`, `BattleNarrativeManagersTest`, `GameDataGeneratorTest`, `TierDistributionTest`, `ColoredTextBuilderTest`.
+Unit tests in `Code/Tests/Unit/`. Tests cover only the game as it ships (2026-12-03 pass): test runs pin the shipped card set (`ShippedPatchDefaults.json defaultCardSet`, set in `TestAssembly.Invoke`) whatever the local settings pick; prefer fixtures built in the test (cards, rules, skill nodes: `Unit/Combat/TestSkillNodes.cs`) over catalog names, and delete tests whose subject the game no longer runs.
+A full run runs each suite once and isolates crashes per suite (`ComprehensiveTestRunner.RunSuiteSafely`); register new suites in a system runner (`Code/Tests/Runners/*SystemTestRunner.cs`). `--run-test-filter Name` runs an exact suite name (any test class with `RunAllTests()`), else substring matches; `DF_TEST_FAILS_FILE=path` writes every failure.
