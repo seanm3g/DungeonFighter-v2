@@ -199,6 +199,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "StatusTriggerSkill", () => RPGGame.Tests.Unit.StatusTriggerSkillTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "SynergyPass", () => RPGGame.Tests.Unit.Combat.SynergyPassTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "GrantVerb", () => RPGGame.Tests.Unit.Combat.GrantVerbTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "RuleParser", () => RPGGame.Tests.Unit.Combat.RuleParserTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "MixedMaterials", () => RPGGame.Tests.Unit.MixedMaterialsTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "HybridTrees", () => RPGGame.Tests.Unit.HybridTreesTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "BuildGlue", () => RPGGame.Tests.Unit.Combat.BuildGlueTests.RunAllTests()));

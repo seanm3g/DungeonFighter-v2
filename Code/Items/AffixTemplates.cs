@@ -85,7 +85,7 @@ namespace RPGGame
                 BloodPrice => $"WHILE -> DAMAGE {n}%",
                 _ => null
             };
-            if (text != null && CrossWires.RuleFromText(text, source) is { } rule)
+            if (text != null && RPGGame.Combat.Rules.RuleParser.Cached(text, source) is { } rule)
                 yield return rule;
         }
 

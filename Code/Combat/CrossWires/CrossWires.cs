@@ -20,42 +20,8 @@ namespace RPGGame
         /// <summary>General item rule prefixes (lifesteal, reflect, conditional damage, tilt…).</summary>
         public const string RuleEffect = "RULE";
 
-        private static readonly Dictionary<string, CrossWireRule?> _parsed = new(StringComparer.Ordinal);
-        private static readonly object _lock = new();
         private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _everyCounters = new();
         private static bool? _treesHavePassive;
-
-        private static CrossWireRule? Cached(string spec, string source)
-        {
-            lock (_lock)
-            {
-                string key = source + "|" + spec;
-                if (!_parsed.TryGetValue(key, out var rule))
-                {
-                    rule = CrossWireRule.Parse(spec, source);
-                    _parsed[key] = rule;
-                }
-                return rule;
-            }
-        }
-
-        private static readonly Dictionary<string, CrossWireRule?> _scaled = new(StringComparer.Ordinal);
-
-        private static CrossWireRule? Scaled(string spec, string source, double scale)
-        {
-            if (Math.Abs(scale - 1.0) < 1e-9)
-                return Cached(spec, source);
-            lock (_lock)
-            {
-                string key = source + "|" + spec + "|" + scale.ToString("R", CultureInfo.InvariantCulture);
-                if (!_scaled.TryGetValue(key, out var rule))
-                {
-                    rule = CrossWireRule.Parse(spec, source)?.WithScale(scale);
-                    _scaled[key] = rule;
-                }
-                return rule;
-            }
-        }
 
         /// <summary>Rules carried by an item prefix (<c>;</c>-separated, <c>{n}</c> = rolled value).</summary>
         public static IEnumerable<CrossWireRule> RulesOf(Modification mod, string source)
@@ -66,7 +32,7 @@ namespace RPGGame
             string text = mod.CrossWire.Replace("{n}", RolledText(mod), StringComparison.Ordinal);
             foreach (string part in text.Split(';'))
             {
-                var rule = Cached(part.Trim(), source);
+                var rule = RuleParser.Cached(part.Trim(), source);
                 if (rule != null)
                     yield return rule;
             }
@@ -120,7 +86,7 @@ namespace RPGGame
                 var rules = new List<CrossWireRule>();
                 foreach (string part in node.CrossWire.Split(';'))
                 {
-                    var rule = Scaled(part.Trim(), node.Name, scale);
+                    var rule = RuleParser.Scaled(part.Trim(), node.Name, scale);
                     if (rule != null)
                         rules.Add(rule);
                 }
