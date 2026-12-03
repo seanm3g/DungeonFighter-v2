@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -308,7 +308,7 @@ namespace RPGGame.Combat.Rules
 
         /// <summary>
         /// Self keys upper-case (TECH = TEC); status ids lower-case; mints keep their spelling (RAGE). A <c>COUNT:event</c> key
-        /// is registered in <see cref="CrossWireRule.CountedEvents"/> so combat events are tallied for it.
+        /// names its event canonically; the rule lists that hold it register the event (<see cref="RuleBook.RegisterCounts"/>).
         /// </summary>
         private static string KeyOf(string raw)
         {
@@ -318,11 +318,10 @@ namespace RPGGame.Combat.Rules
             // RANK:node_id keeps the node id's spelling.
             if (up.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) && raw.Length > CrossWireRule.RankKeyPrefix.Length)
                 return CrossWireRule.RankKeyPrefix + raw[CrossWireRule.RankKeyPrefix.Length..];
-            // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT), and marks it counted.
+            // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT).
             if (up.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal) && raw.Length > CrossWireRule.CountKeyPrefix.Length)
             {
                 string counted = TriggerEvents.TryGet(raw[CrossWireRule.CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CrossWireRule.CountKeyPrefix.Length..];
-                CrossWireRule.CountedEvents.TryAdd(counted, 0);
                 return CrossWireRule.CountKeyPrefix + counted;
             }
             return CrossWireRule.SelfKeys.Contains(up) ? up : raw;

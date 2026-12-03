@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -9,9 +9,9 @@ namespace RPGGame.Combat.Rules
     /// <summary>
     /// Text to <see cref="CrossWireRule"/>: the rule language's one parser (items, skills, cards, enemies, rooms). Pure apart
     /// from its memo cache: it reads no hero, combat or fight state. It does read the static vocabularies
-    /// (<see cref="TriggerEvents"/>, <see cref="Stores"/> ids, <see cref="Rewrites"/> parts, <see cref="VerbSpec"/>), registers
-    /// the events a <c>COUNT:event</c> key names in <see cref="CrossWireRule.CountedEvents"/>, and logs a COUNTAS line it
-    /// rejects.
+    /// (<see cref="TriggerEvents"/>, <see cref="Stores"/> ids, <see cref="Rewrites"/> parts, <see cref="VerbSpec"/>) and logs a
+    /// COUNTAS line it rejects. It has no side effects on game state: the events a <c>COUNT:event</c> key names are
+    /// registered where rule lists are built (<see cref="RuleBook.RegisterCounts"/>: rule books and card rules).
     /// <code>WHEN [EVERY n] [ONCE] [CHANCE n%] [ONCE PER span] [COOLDOWN n] [LIMIT n] [AFTER n] [IF cond [AND cond]...]
     ///   -> VERB ... [ALL|RANDOM|LOWEST] [THEN VERB ...]</code>
     /// </summary>

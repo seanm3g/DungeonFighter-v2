@@ -120,6 +120,38 @@ namespace RPGGame.Combat.Rules
         private static bool ReadsCount(CrossWireRule r) =>
             IsCount(r.Per?.Arg) || r.Conditions.Any(c => IsCount(c.Key) || IsCount(c.RefKey) || c.Or?.Any(o => IsCount(o.Key) || IsCount(o.RefKey)) == true);
 
+        /// <summary>
+        /// Marks the events <paramref name="rule"/>'s COUNT:event keys name (its conditions, OR alternatives, PER, store and
+        /// THEN, recursively) as counted (<see cref="CrossWireRule.CountedEvents"/>), so combat events are tallied for them.
+        /// Called where rule lists are built: each rule book build and each card's written rules (the parser has no side
+        /// effects).
+        /// </summary>
+        internal static void RegisterCounts(CrossWireRule? rule)
+        {
+            for (var r = rule; r != null; r = r.Then)
+            {
+                RegisterCount(r.Per?.Arg);
+                RegisterCount(r.Store);
+                foreach (var c in r.Conditions)
+                    RegisterCount(c);
+            }
+        }
+
+        private static void RegisterCount(RuleCondition c)
+        {
+            RegisterCount(c.Key);
+            RegisterCount(c.RefKey);
+            if (c.Or != null)
+                foreach (var o in c.Or)
+                    RegisterCount(o);
+        }
+
+        private static void RegisterCount(string? key)
+        {
+            if (key != null && key.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal) && key.Length > CrossWireRule.CountKeyPrefix.Length)
+                CrossWireRule.CountedEvents.TryAdd(key[CrossWireRule.CountKeyPrefix.Length..], 0);
+        }
+
         /// <summary>True when <paramref name="hero"/>'s book reads a COUNT:event tally.</summary>
         public static bool HasCount(Character hero)
         {
@@ -148,6 +180,8 @@ namespace RPGGame.Combat.Rules
                 book.HasMute = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MUTE");
                 book.HasMaxHp = book.Entries.Any(e => e.Rule.IsPassive && e.Rule.Verb == "MAXHP");
                 book.HasCount = book.Entries.Any(e => ReadsCount(e.Rule));
+                foreach (var e in book.Entries)
+                    RegisterCounts(e.Rule);
                 book.Signature = sig;
             }
             finally

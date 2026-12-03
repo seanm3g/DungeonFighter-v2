@@ -59,7 +59,7 @@ namespace RPGGame.Combat.Events
                         var info = new Rules.RuleEventInfo(amount, dir, hit);
                         // The enemy's written lines (affixes, prefix, room; 2026-11-28), then the card it is swinging.
                         if (written)
-                            CrossWires.OnHub(hero, token, arg, amount, info);
+                            Rules.RuleEngine.DispatchHub(hero, token, arg, amount, info);
                         if (enemyCard != null)
                             Rules.ActionRules.OnHub(hero, enemyCard, token, arg, info);
                     });
@@ -91,7 +91,7 @@ namespace RPGGame.Combat.Events
         /// <param name="info">The event's amount, direction and hit number, handed to every rule that hears it.</param>
         private static void Resolve(Character hero, string token, string? arg, int amount, RPGGame.Action? card, Rules.RuleEventInfo info)
         {
-            CrossWires.OnHub(hero, token, arg, amount, info);
+            Rules.RuleEngine.DispatchHub(hero, token, arg, amount, info);
             if (card != null)
                 Rules.ActionRules.OnHub(hero, card, token, arg, info);
             Raised?.Invoke(hero, token, arg);

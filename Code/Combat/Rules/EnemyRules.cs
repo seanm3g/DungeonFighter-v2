@@ -151,7 +151,7 @@ namespace RPGGame.Combat.Rules
                 && (takeHit
                     ? evt.Type == CombatEventType.ActionHit && !evt.IsMiss && ReferenceEquals(evt.Target, enemy)
                     : RPGGame.Actions.Conditional.ActionTriggerGate.MatchesConditionToken(token, card, evt));
-            CrossWires.OnCombatEvent(enemy, Matches, takeHit, evt);
+            RuleEngine.DispatchCombat(enemy, Matches, takeHit, evt);
         }
 
         /// <summary>The enemy landed a hit on <paramref name="target"/>: its on-hit rules roll their chance and apply.</summary>

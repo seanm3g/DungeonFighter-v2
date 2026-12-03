@@ -81,6 +81,8 @@ namespace RPGGame.Combat.Rules
                 if (CrossWireRule.Parse(line, source ?? "action") is { } rule)
                 {
                     rule.Bare = bare;
+                    // The events the card's COUNT:event keys name are tallied from now on (the parser registers nothing).
+                    RuleBook.RegisterCounts(rule);
                     list.Add(rule);
                 }
                 else
@@ -106,7 +108,6 @@ namespace RPGGame.Combat.Rules
         }
 
         private static readonly ConditionalWeakTable<Action, Holder> _cache = new();
-        private static readonly EffectHandlerRegistry EffectRegistry = new();
 
         /// <summary>A card status flag (pierce, confuse, disrupt, ...) a card line can APPLY through its status columns.</summary>
         public static bool IsCardStatus(string? id) => id != null && StatusIds.Contains(id);
@@ -303,7 +304,7 @@ namespace RPGGame.Combat.Rules
             var gained = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!Fire(entry.Rule, action, evt, source, target, messages))
+                if (!RuleVerbs.FireCard(entry.Rule, action, evt, source, target, messages))
                     continue;
                 any = true;
                 if (IsOwnGain(entry.Rule, "focus"))
@@ -317,7 +318,7 @@ namespace RPGGame.Combat.Rules
             // CausesSlow columns only cover old effect columns), so its reaction lines answer.
             foreach (var entry in reactive)
             {
-                if (!gained.Contains(ReactsToOwnGain(entry.Rule.When)!) || !Fire(entry.Rule, action, evt, source, target, messages))
+                if (!gained.Contains(ReactsToOwnGain(entry.Rule.When)!) || !RuleVerbs.FireCard(entry.Rule, action, evt, source, target, messages))
                     continue;
                 any = true;
                 if (hero != null)
@@ -394,7 +395,7 @@ namespace RPGGame.Combat.Rules
             var hero = source as Character;
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!Fire(entry.Rule, upCard, evt, source, target, messages))
+                if (!RuleVerbs.FireCard(entry.Rule, upCard, evt, source, target, messages))
                     continue;
                 any = true;
                 if (hero != null)
@@ -494,7 +495,7 @@ namespace RPGGame.Combat.Rules
             var messages = new List<string>();
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!Fire(entry.Rule, card, evt, hero, target, messages, info))
+                if (!RuleVerbs.FireCard(entry.Rule, card, evt, hero, target, messages, info))
                     continue;
                 any = true;
                 RuleEngine.Record(hero, entry, name);
@@ -502,297 +503,6 @@ namespace RPGGame.Combat.Rules
             foreach (string line in messages)
                 RPGGame.DebugLogger.WriteCombatDebug("ActionRules", line);
             return any;
-        }
-
-        /// <param name="info">The hub event's info when the card hears a hub event (null on its own swing's events).</param>
-        private static bool Fire(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
-            RuleEventInfo? info = null)
-        {
-            // Card lines read conditions, gates and PER like item rules (2026-11-27: Lead / Close faces, ONCE, PER SELF SLOT).
-            // GRANT (NEXT / BUFF) goes through the item rule path, which checks conditions, gates and PER itself.
-            // The card's key rides on the rule context (CHARGE, AMPLIFY SELF, CHARGES read it).
-            bool saved = DelayedRules.JustQueued;
-            DelayedRules.JustQueued = false;
-            bool ok = FireCard(rule, action, evt, source, target, messages, info);
-            bool queued = DelayedRules.JustQueued;
-            DelayedRules.JustQueued = saved;
-            // THEN (2026-11-29): the second effect lands when the first took effect.
-            if (ok && !queued && rule.Then != null)
-                FireCard(rule.Then, action, evt, source, target, messages, info);
-            return ok;
-        }
-
-        /// <summary>The rule context a card's line is read with: the card's key, its event and hub info, no owner.</summary>
-        private static RuleContext CardContext(Character holder, Actor? target, Action action, CombatEvent? evt, RuleEventInfo? info) =>
-            new(holder) { Target = target, Event = evt, Action = action, CardKey = "CARD:" + action.Name, Info = info };
-
-        private static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
-            RuleEventInfo? info)
-        {
-            double per = 1.0;
-            // AFTER n (2026-11-29): a line landing from the queue skips its conditions and gates (read when it fired).
-            bool landing = DelayedRules.TakeReplay(rule);
-            if (source is Character self && rule.Verb is not ("NEXT" or "BUFF"))
-            {
-                var condTarget = ReferenceEquals(target, source) ? null : target;
-                var c = CardContext(self, condTarget, action, evt, info);
-                if (!landing && !CrossWires.ConditionsHold(c, rule))
-                    return false;
-                if (!landing && !CrossWires.PassesGates(self, rule))
-                    return false;
-                if (!landing && rule.After > 0)
-                {
-                    // Lands at the holder's turn start, outside any hub event (no info).
-                    DelayedRules.Queue(self, rule, () => Fire(rule, action, evt, source, target, new List<string>()));
-                    return true;
-                }
-                // SWING applies its own PER.
-                if (rule.Per != null && rule.Verb != "SWING")
-                {
-                    per = CrossWires.PerValue(c, rule.Per);
-                    if (per <= 0)
-                        return false;
-                }
-            }
-            // 2026-11-28: AMPLIFY lines on this card scale its amounts; RANK / AMPLIFY / CHARGE from the card.
-            if (source is Character ampHero)
-                per *= CrossWires.AmplifyForCard(CardContext(ampHero, target, action, evt, info), action);
-            switch (rule.Verb)
-            {
-                case "RANK" when source is Character ranker && !rule.IsPassive:
-                    RuleState.For(ranker).AddTempRank(rule.Store, (int)Math.Round(rule.Amount), rule.Scope);
-                    return true;
-                case "AMPLIFY" when source is Character amplifier && !rule.IsPassive:
-                    RuleState.For(amplifier).AddTempAmplify(rule.Store == "SELF" ? "CARD:" + action.Name : rule.Store, rule.Amount, rule.Scope);
-                    return true;
-                case "CHARGE" when source is Character charger:
-                    RuleState.For(charger).AddCharges("CARD:" + action.Name, (int)Math.Round(rule.Amount), rule.Scope);
-                    return true;
-                // A card's CASH / DETONATE / RELEASE on another event or with gates fires like an item's (its plain
-                // ONCONNECT line is the card's verb, run by VerbPresets).
-                case "CASH" or "DETONATE" when !rule.IsPlainOnConnect && source is Character casher:
-                    return VerbPresets.CashFromRule(casher, target, rule) > 0;
-                case "RELEASE" when !rule.IsPlainOnConnect && source is Character releaser:
-                    VerbPresets.QueueRelease(releaser, rule.Amount);
-                    return true;
-                case "SWING":
-                    return Swing(source, target, rule, evt, messages, "CARD:" + action.Name, info);
-                case "STRIP":
-                    return Strip(source, action, rule, messages);
-                case "RETRIGGER":
-                    return Retrigger(source, action, rule, messages);
-                case "NEXTROLL":
-                {
-                    int face = (int)Math.Round(rule.Amount);
-                    CombatTriggerContext.SetPendingReplaceRollFace(source, face);
-                    messages.Add($"{source.Name}'s next roll becomes {face}.");
-                    return true;
-                }
-                case "CRITFACE":
-                    return CritFace(source, (int)Math.Round(rule.Amount), rule.Scope == "fight", messages);
-                case "ADD" when rule.Store.Equals("salvage", StringComparison.OrdinalIgnoreCase):
-                {
-                    int charges = Math.Max(1, (int)Math.Round(rule.Amount));
-                    CombatTriggerContext.AddMissSalvageCharges(source, charges);
-                    messages.Add($"{source.Name} gains miss salvage ({charges}).");
-                    return true;
-                }
-                case "HEAL" when !rule.Flat && !rule.Percent && source is Character healer:
-                {
-                    // HEAL n = n% of max HP (the item-rule reading), × PER.
-                    int hp = Math.Max(1, (int)Math.Round(healer.GetEffectiveMaxHealth() * rule.Amount * per / 100.0));
-                    return HealFlat(source, hp, messages);
-                }
-                case "HEAL":
-                {
-                    int amount = action.Advanced?.HealAmount ?? 0;
-                    if (amount <= 0 && rule.Amount > 0)
-                        amount = Math.Max(1, (int)Math.Round(rule.Amount * per));
-                    return HealFlat(source, amount, messages);
-                }
-                case "NEXT" or "BUFF" when source is Character granter && granter is not Enemy:
-                    // GRANT on a card (2026-11-24): the same timed-bonus engine item and skill rules use.
-                    return CrossWires.FireCardGrant(CardContext(granter, null, action, evt, info), rule);
-                case "APPLY" when rule.CardStatus:
-                    return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount * per : null, action, source, target, messages);
-                case "APPLY":
-                {
-                    if (ReferenceEquals(source, target))
-                        return false;
-                    bool any = false;
-                    var targets = source is Character applier ? RuleTargets.Resolve(applier, target, rule.TargetMode) : new List<Actor> { target };
-                    foreach (var t in targets)
-                    {
-                        int added = Stores.Add(t, rule.Store, (int)Math.Round(rule.Amount * per));
-                        HeroEventHub.OnRuleApplied(source, t, rule.Store.ToLowerInvariant(), added);
-                        any |= added > 0;
-                    }
-                    return any;
-                }
-                case "MUTE" when source is Character && !rule.IsPassive:
-                {
-                    if (ReferenceEquals(source, target) || target is not Character muted)
-                        return false;
-                    CrossWires.ApplyMute(source, muted, rule);
-                    return true;
-                }
-                // 2026-11-29: DAMAGE (n, or n% of the hit), PAY, CLEANSE, IMMUNE FOR turns.
-                case "DAMAGE" when !rule.IsPassive:
-                {
-                    int dmg = rule.Percent ? (int)Math.Floor(Math.Max(0, evt?.Damage ?? 0) * rule.Amount * per / 100.0 + 1e-9)
-                        : (int)Math.Round(rule.Amount * per);
-                    return CrossWires.DealDamage(source, target, rule, dmg);
-                }
-                case "PAY" or "CLEANSE" or "IMMUNE" when !rule.IsPassive:
-                    return CrossWires.FireSelfVerb(source, rule, per);
-                case "PURGE" or "STEAL" or "PASS":
-                    return CrossWires.MoveStore(source, target, rule, per);
-                case "REWRITE" or "SHUFFLE" or "NEXTROOM" or "SKIPROOM":
-                    return CrossWires.FireMeta(source, target, rule);
-                case "ADD":
-                    return Stores.Add(source, rule.Store, (int)Math.Round(rule.Amount * per)) > 0;
-            }
-            return false;
-        }
-
-        // ------------------------------------------------------------------ verb bodies (shared with item / skill rules)
-
-        /// <summary>
-        /// Item, set and skill SWING lines whose event this hit raises (ONCONNECT, ONATTACK, ONCRITICAL, ONCOMBO, ...): they land
-        /// on this swing before damage, after the card's own (wiring audit 2026-11-27).
-        /// </summary>
-        public static bool DispatchOwnedSwing(Character hero, Actor target, Action card, CombatEvent evt, List<string> messages)
-        {
-            var matched = RuleBook.For(hero)
-                .Where(e => e.Rule.Verb == "SWING" && !e.Rule.IsPassive && ActionTriggerGate.MatchesConditionToken(e.Rule.When, card, evt))
-                .ToList();
-            bool any = false;
-            foreach (var entry in RuleEngine.InOrder(matched, card, hero))
-            {
-                var rule = entry.Rule;
-                if (!CrossWires.ConditionsHold(hero, target, rule, 0, evt, card) || !CrossWires.PassesGates(hero, rule))
-                    continue;
-                if (!Swing(hero, target, rule, evt, messages))
-                    continue;
-                any = true;
-                RuleEngine.Record(hero, entry, evt.Type.ToString());
-            }
-            return any;
-        }
-
-        /// <summary>SWING stat n%: this swing's damage / speed / amp (PER scales it; heroes only).</summary>
-        /// <param name="cardKey">The card's key when a card's own line swings (its CHARGES), else null.</param>
-        private static bool Swing(Actor source, Actor target, CrossWireRule rule, CombatEvent? evt, List<string> messages,
-            string? cardKey = null, RuleEventInfo? info = null)
-        {
-            if (source is not Character hero || hero is Enemy)
-                return false;
-            double v = rule.Amount;
-            if (rule.Per != null)
-                v *= CrossWires.PerValue(new RuleContext(hero)
-                    { Target = target, Event = evt, Action = evt?.Action, CardKey = cardKey, Info = info }, rule.Per);
-            if (v == 0)
-                return false;
-            switch (rule.Store)
-            {
-                case "DAMAGE":
-                    hero.Effects.ConsumedDamageModPercent += v;
-                    messages.Add($"{source.Name} gains {v:+0;-0}% damage this swing.");
-                    return true;
-                case "SPEED":
-                    hero.Effects.ConsumedSpeedModPercent += v;
-                    messages.Add($"{source.Name} gains {v:+0;-0}% speed this swing.");
-                    return true;
-                case "AMP":
-                    hero.Effects.ConsumedAmpModPercent += v;
-                    messages.Add($"{source.Name} gains {v:+0;-0}% amp this swing.");
-                    return true;
-            }
-            return false;
-        }
-
-        /// <summary>STRIP op[:arg] n.</summary>
-        public static bool Strip(Actor source, Action? action, CrossWireRule rule, List<string> messages)
-        {
-            var (id, arg) = SplitOp(rule.Store);
-            string count = ((int)Math.Max(1, Math.Round(rule.Amount))).ToString(CultureInfo.InvariantCulture);
-            return StripMutationApplier.TryApply(id, arg, count, action ?? new Action { Name = rule.Source }, source, messages);
-        }
-
-        /// <summary>RETRIGGER next|opener|finisher|slot:n.</summary>
-        public static bool Retrigger(Actor source, Action? action, CrossWireRule rule, List<string> messages)
-        {
-            var (id, arg) = SplitOp(rule.Store);
-            string count = ((int)Math.Max(1, Math.Round(rule.Amount))).ToString(CultureInfo.InvariantCulture);
-            return RetriggerScheduler.TrySchedule(id, arg, count, action ?? new Action { Name = rule.Source }, source, messages);
-        }
-
-        /// <summary>CRITFACE n: crits on natural faces n+ (this fight for a hero with <paramref name="fight"/>).</summary>
-        public static bool CritFace(Actor source, int minFace, bool fight, List<string> messages)
-        {
-            if (minFace < 2 || minFace > 20)
-                return false;
-            CombatTriggerContext.SetCritFaceMin(source, minFace);
-            if (fight && source is Character hero && hero is not Enemy)
-            {
-                var items = new List<ActionAttackBonusItem>
-                {
-                    new() { Type = RollModificationManager.SetCriticalHitThresholdType, Value = minFace }
-                };
-                CadenceScopedBuffApplicator.DepositToScope(hero, "FIGHT", items, 1);
-            }
-            messages.Add($"{source.Name}: crit on natural faces ≥ {minFace}.");
-            return true;
-        }
-
-        /// <summary>HEAL n HP: a flat heal (a crit amplifies it).</summary>
-        public static bool HealFlat(Actor source, int amount, List<string> messages)
-        {
-            if (amount <= 0)
-                return false;
-            amount *= CritAmplifier.For(source);
-            ActionUtilities.ApplyHealing(source, amount);
-            messages.Add($"{source.Name} heals {amount}.");
-            return true;
-        }
-
-        /// <summary>The card's status, with the card's settings (a crit lands it extra times).</summary>
-        private static bool ApplyCardStatus(string id, double? magnitude, Action action, Actor source, Actor target, List<string> messages)
-        {
-            bool landed = ApplyStatusOnce(id, action, source, target, messages, magnitude);
-            int critApps = landed ? CritAmplifier.For(source) : 1;
-            int extra = 0;
-            for (int i = 1; i < critApps; i++)
-                if (ApplyStatusOnce(id, action, source, target, new List<string>(), magnitude))
-                    extra++;
-            if (extra > 0)
-                messages.Add($"    Critical: {id} lands {extra + 1} times");
-            return landed;
-        }
-
-        private static bool ApplyStatusOnce(string mechanicId, Action action, Actor source, Actor target, List<string> messages,
-            double? magnitude)
-        {
-            string effectType = ActionMechanicsRegistry.NormalizeMechanicId(mechanicId) switch
-            {
-                "confuse" => "confusion",
-                "stat_drain" => "statdrain",
-                var x => x
-            };
-            var recipient = RPGGame.Actions.Execution.ActionEffectTargetResolver.ResolveStatusEffectRecipient(action, effectType, source, target);
-            var effectAction = StatusEffectActionResolver.ResolveActionForEffectApplication(action, effectType);
-            // DoT rules use their value: poison = % of max HP per tick, burn / bleed = stacks.
-            if (magnitude is > 0 && effectAction != null && effectType is "poison" or "burn" or "bleed")
-            {
-                effectAction = StatusEffectActionResolver.CreateActionWithStatusEffect(effectType) ?? effectAction;
-                if (effectType == "poison")
-                    effectAction.PoisonPercentToAdd = magnitude.Value;
-                else if (effectType == "burn")
-                    effectAction.BurnAmountToAdd = Math.Max(1, (int)Math.Round(magnitude.Value));
-                else
-                    effectAction.BleedAmountToAdd = Math.Max(1, (int)Math.Round(magnitude.Value));
-            }
-            return EffectRegistry.ApplyEffect(effectType, recipient, effectAction, messages);
         }
 
         // ------------------------------------------------------------------ helpers
@@ -826,12 +536,6 @@ namespace RPGGame.Combat.Rules
                 "INTELLIGENCE" => "INT",
                 _ => key
             };
-        }
-
-        private static (string Id, string? Arg) SplitOp(string op)
-        {
-            int colon = op.IndexOf(':');
-            return colon > 0 ? (op[..colon], op[(colon + 1)..]) : (op, null);
         }
 
         private static int? ParseFace(string? arg, double? value, int min, int max)

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RPGGame.Combat.Events;
 using System.Linq;
 
 namespace RPGGame.Combat.Rules
@@ -19,7 +20,10 @@ namespace RPGGame.Combat.Rules
     /// a log line), so loops end and long chains of different rules run. <see cref="MaxGeneration"/> is only a backstop.</item>
     /// <item>D6.16: every fire is recorded with its owner and generation (<see cref="Trace"/>).</item>
     /// </list>
-    /// Hero-side only for now; enemy and room owners (D6.15) arrive with their migration.
+    /// Dispatch lives here (2026-12-03): <see cref="DispatchHub"/> (hub events), <see cref="DispatchCombat"/> (combat-pipeline
+    /// events, heroes and enemies) and <see cref="DispatchOwnedSwing"/> (owned SWING lines before damage) match a rule book's
+    /// triggered rules, order them, fire each through <see cref="RuleVerbs"/> and record it. Card lines are matched by
+    /// <see cref="ActionRules"/> (the card's own gate) and fire through <see cref="RuleVerbs.FireCard"/>.
     /// </summary>
     public static class RuleEngine
     {
@@ -229,6 +233,106 @@ namespace RPGGame.Combat.Rules
                 if (item != null && string.Equals(item.GearAction?.Trim(), swing.Name.Trim(), StringComparison.OrdinalIgnoreCase))
                     return item;
             return null;
+        }
+
+        // ------------------------------------------------------------------ dispatch (2026-12-03, CrossWires breakup step 3)
+
+        /// <summary>
+        /// A hub event (ONCASH, ONSTATUSAPPLY, ONSTOREFULL, ONSELFCOST, ONENEMYACT, ONFIGHTSTART, state and per-hit events) on
+        /// <paramref name="hero"/>'s rule book: counts it for COUNT:event, then fires the matching triggered rules in order
+        /// (<see cref="InOrder"/>) through <see cref="RuleVerbs.FireOwned"/>, recording each that resolved.
+        /// </summary>
+        /// <param name="info">The event's amount, direction and hit number (AMOUNT / DEALT / TAKEN / HIT); null reads
+        /// <paramref name="amount"/> as AMOUNT.</param>
+        public static void DispatchHub(Character hero, string token, string? arg, int amount, RuleEventInfo? info = null)
+        {
+            Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
+            string name = arg == null ? token : token + ":" + arg;
+            var matched = RuleBook.For(hero).Where(e => !e.Rule.IsPassive && RPGGame.Combat.Events.HeroEventHub.Matches(e.Rule.When, token, arg)).ToList();
+            var c = new RuleContext(hero) { EventAmount = amount, Info = info };
+            foreach (var entry in InOrder(matched))
+                if (RuleVerbs.FireOwned(c, entry))
+                    Record(hero, entry, name);
+        }
+
+        /// <summary>
+        /// A combat-pipeline event on <paramref name="hero"/>'s rule book (heroes: <see cref="MaterialSetController"/>;
+        /// enemies: <see cref="EnemyRules"/>): the LASTROLL / COUNT:event / fight tally bookkeeping, then the matching
+        /// triggered rules (emitted events, COUNTAS lines left out) in order, with the item that granted the swing's card
+        /// first, each recorded when it resolved.
+        /// </summary>
+        /// <param name="whenMatches">Already gated for take-hit vs own events, aliases included.</param>
+        /// <returns>True when a rule resolved.</returns>
+        internal static bool DispatchCombat(Character hero, Func<string, bool> whenMatches, bool takeHitOnly, CombatEvent? evt = null)
+        {
+            // LASTROLL: the natural roll of the hero's latest own swing (hit or miss), read until the next one.
+            if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero)
+                && evt.Type is CombatEventType.ActionHit or CombatEventType.ActionMiss or CombatEventType.ActionCritical)
+                RuleState.For(hero).Fight.LastRoll = Math.Max(0, evt.NaturalRollValue);
+            // COUNT:event tallies (2026-11-29): the events some rule book or card reads a count of (RuleBook.RegisterCounts).
+            if (!CrossWireRule.CountedEvents.IsEmpty)
+                foreach (string token in CrossWireRule.CountedEvents.Keys)
+                    if (RPGGame.Combat.Events.TriggerEvents.TryGet(token, out var cdef) && cdef.Emitted && whenMatches(token))
+                        Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
+            // Fight tallies (2026-11-29).
+            if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero))
+            {
+                // A crit is published as an ActionHit with IsCritical (nothing raises ActionCritical).
+                if (evt.Type == CombatEventType.ActionCritical
+                    || (evt.Type == CombatEventType.ActionHit && evt.IsCritical && !evt.IsMiss))
+                    Tallies.Count(hero, "CRITS");
+                else if (evt.Type == CombatEventType.ActionMiss)
+                    Tallies.Count(hero, "MISSES");
+            }
+            var matched = new List<RuleEntry>();
+            foreach (var entry in RuleBook.For(hero))
+            {
+                var rule = entry.Rule;
+                if (rule.IsPassive || rule.Verb == "COUNTAS" || !RPGGame.Combat.Events.TriggerEvents.TryGet(rule.When, out var def) || !def.Emitted)
+                    continue;
+                if (whenMatches(rule.When))
+                    matched.Add(entry);
+            }
+            string name = evt?.Type.ToString() ?? "event";
+            bool fired = false;
+            var c = new RuleContext(hero)
+            {
+                Event = evt,
+                EventAmount = evt?.Damage ?? 0,
+                Info = new RuleEventInfo(evt?.Damage ?? 0,
+                    takeHitOnly ? "taken" : evt != null && ReferenceEquals(evt.Source, hero) ? "dealt" : null, 0)
+            };
+            foreach (var entry in InOrder(matched, takeHitOnly ? null : evt?.Action, hero))
+                if (RuleVerbs.FireOwned(c, entry, takeHitOnly))
+                {
+                    Record(hero, entry, name);
+                    fired = true;
+                }
+            return fired;
+        }
+
+        /// <summary>
+        /// Item, set and skill SWING lines whose event this hit raises (ONCONNECT, ONATTACK, ONCRITICAL, ONCOMBO, ...): they land
+        /// on this swing before damage, after the card's own (wiring audit 2026-11-27).
+        /// </summary>
+        public static bool DispatchOwnedSwing(Character hero, Actor target, Action card, CombatEvent evt, List<string> messages)
+        {
+            var matched = RuleBook.For(hero)
+                .Where(e => e.Rule.Verb == "SWING" && !e.Rule.IsPassive
+                    && RPGGame.Actions.Conditional.ActionTriggerGate.MatchesConditionToken(e.Rule.When, card, evt))
+                .ToList();
+            bool any = false;
+            foreach (var entry in InOrder(matched, card, hero))
+            {
+                var rule = entry.Rule;
+                if (!CrossWires.ConditionsHold(hero, target, rule, 0, evt, card) || !RuleVerbs.PassesGates(hero, rule))
+                    continue;
+                if (!RuleVerbs.SwingThisHit(hero, target, rule, evt, messages))
+                    continue;
+                any = true;
+                Record(hero, entry, evt.Type.ToString());
+            }
+            return any;
         }
 
         /// <summary>Records a resolved rule (D6.16).</summary>

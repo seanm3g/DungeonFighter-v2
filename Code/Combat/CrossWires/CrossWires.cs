@@ -43,9 +43,6 @@ namespace RPGGame
             return ((int)Math.Round(v, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Attribute points ONSTATUSAPPLY BUFF rules have granted (never reset; sim fight logs diff it).</summary>
-        public static long StatusBuffPointsGranted { get; private set; }
-
         /// <summary>Learned skill nodes' rules (scaled by rank x power), with their node.</summary>
         public static IEnumerable<(SkillTreeNodeDefinition Node, CrossWireRule Rule)> LearnedNodeRules(Character hero)
         {
@@ -124,9 +121,7 @@ namespace RPGGame
                 .Select(e => e.Rule)
                 .ToList();
 
-        // ------------------------------------------------------------------ triggered rules
-
-        // ------------------------------------------------------------------ owners in flight (2026-11-28)
+        // ------------------------------------------------------------------ owners and AMPLIFY (2026-11-28)
 
         // The owner / card / event being fired travel in a RuleContext parameter (2026-12-03); per-hero tables live in
         // RuleState. This is a pure re-entrancy guard (AMPLIFY conditions reading values that read AMPLIFY), not semantics.
@@ -241,75 +236,6 @@ namespace RPGGame
             Rewrites.ResetDungeon(hero);
             Tallies.ResetDungeon(hero);
             RuleBook.Invalidate(hero);
-        }
-
-        /// <summary>Fires <paramref name="entry"/>'s rule with its owner on the context.</summary>
-        private static bool FireOwned(in RuleContext c, RuleEntry entry, bool takeHit = false) =>
-            Fire(c with { Owner = entry.Owner }, entry.Rule, takeHit);
-
-        /// <summary>Hub events (ONCASH, ONBEAT, ONSTATUSAPPLY, ONSTOREFULL, ONSELFCOST, ONENEMYACT).</summary>
-        /// <param name="info">The event's amount, direction and hit number (AMOUNT / DEALT / TAKEN / HIT); null reads
-        /// <paramref name="amount"/> as AMOUNT.</param>
-        public static void OnHub(Character hero, string token, string? arg, int amount, RuleEventInfo? info = null)
-        {
-            Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
-            string name = arg == null ? token : token + ":" + arg;
-            var matched = RuleBook.For(hero).Where(e => !e.Rule.IsPassive && HeroEventHub.Matches(e.Rule.When, token, arg)).ToList();
-            var c = new RuleContext(hero) { EventAmount = amount, Info = info };
-            foreach (var entry in RuleEngine.InOrder(matched))
-                if (FireOwned(c, entry))
-                    RuleEngine.Record(hero, entry, name);
-        }
-
-        /// <summary>Combat-pipeline events, matched with the minting path's WHEN check.</summary>
-        /// <param name="whenMatches">Already gated for take-hit vs own events, aliases included (MaterialSetController).</param>
-        /// <returns>True when a material set or a Listening piece minted.</returns>
-        internal static bool OnCombatEvent(Character hero, Func<string, bool> whenMatches, bool takeHitOnly, CombatEvent? evt = null)
-        {
-            // LASTROLL: the natural roll of the hero's latest own swing (hit or miss), read until the next one.
-            if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero)
-                && evt.Type is CombatEventType.ActionHit or CombatEventType.ActionMiss or CombatEventType.ActionCritical)
-                RuleState.For(hero).Fight.LastRoll = Math.Max(0, evt.NaturalRollValue);
-            // COUNT:event tallies (2026-11-29): the events some parsed line counts (gear, skills or cards).
-            if (!CrossWireRule.CountedEvents.IsEmpty)
-                foreach (string token in CrossWireRule.CountedEvents.Keys)
-                    if (TriggerEvents.TryGet(token, out var cdef) && cdef.Emitted && whenMatches(token))
-                        Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
-            // Fight tallies (2026-11-29).
-            if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero))
-            {
-                // A crit is published as an ActionHit with IsCritical (nothing raises ActionCritical).
-                if (evt.Type == CombatEventType.ActionCritical
-                    || (evt.Type == CombatEventType.ActionHit && evt.IsCritical && !evt.IsMiss))
-                    Tallies.Count(hero, "CRITS");
-                else if (evt.Type == CombatEventType.ActionMiss)
-                    Tallies.Count(hero, "MISSES");
-            }
-            var matched = new List<RuleEntry>();
-            foreach (var entry in RuleBook.For(hero))
-            {
-                var rule = entry.Rule;
-                if (rule.IsPassive || rule.Verb == "COUNTAS" || !TriggerEvents.TryGet(rule.When, out var def) || !def.Emitted)
-                    continue;
-                if (whenMatches(rule.When))
-                    matched.Add(entry);
-            }
-            string name = evt?.Type.ToString() ?? "event";
-            bool fired = false;
-            var c = new RuleContext(hero)
-            {
-                Event = evt,
-                EventAmount = evt?.Damage ?? 0,
-                Info = new RuleEventInfo(evt?.Damage ?? 0,
-                    takeHitOnly ? "taken" : evt != null && ReferenceEquals(evt.Source, hero) ? "dealt" : null, 0)
-            };
-            foreach (var entry in RuleEngine.InOrder(matched, takeHitOnly ? null : evt?.Action, hero))
-                if (FireOwned(c, entry, takeHitOnly))
-                {
-                    RuleEngine.Record(hero, entry, name);
-                    fired = true;
-                }
-            return fired;
         }
 
         /// <summary>New fight: EVERY counters restart.</summary>

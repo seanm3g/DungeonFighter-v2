@@ -125,7 +125,7 @@ namespace RPGGame.Tests.Unit
             hero.Equipment.Head = new HeadItem("Cap", 1, 1);
             hero.Equipment.Head.Modifications.Add(RuleMod("Brimming", $"ONSTOREFULL -> PLAY {card}"));
             RuleBook.Invalidate(hero);
-            CrossWires.OnHub(hero, "ONSTOREFULL", "RAGE", 0);
+            RuleEngine.DispatchHub(hero, "ONSTOREFULL", "RAGE", 0);
             bool got = RetriggerScheduler.TryConsume(hero, out var forced);
             TestBase.AssertTrue(got && string.Equals(forced?.Name, card, StringComparison.OrdinalIgnoreCase),
                 $"an item line on ONSTOREFULL plays {card}", ref _run, ref _passed, ref _failed);
@@ -144,11 +144,11 @@ namespace RPGGame.Tests.Unit
             RuleBook.Invalidate(hero);
 
             var onPayoff = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = payoff };
-            CrossWires.OnCombatEvent(hero, w => w == "ONCONNECT", false, onPayoff);
+            RuleEngine.DispatchCombat(hero, w => w == "ONCONNECT", false, onPayoff);
             TestBase.AssertTrue(!RetriggerScheduler.TryConsume(hero, out _), "a payoff hit does not answer itself", ref _run, ref _passed, ref _failed);
 
             var onSetup = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = setup };
-            CrossWires.OnCombatEvent(hero, w => w == "ONCONNECT", false, onSetup);
+            RuleEngine.DispatchCombat(hero, w => w == "ONCONNECT", false, onSetup);
             bool got = RetriggerScheduler.TryConsume(hero, out var forced);
             TestBase.AssertTrue(got && forced?.Name == "REACT PAYOFF 2", $"a setup hit makes the item play the payoff ({forced?.Name})", ref _run, ref _passed, ref _failed);
         }

@@ -446,7 +446,7 @@ namespace RPGGame
                     && CrossWires.ConditionsHold(hero, aliasTarget, a, combatEvent.Damage, combatEvent)));
             Func<string, bool> matches = Matches;
             // Sets' earn rules and Listening prefixes resolve with item and skill rules in owner order (RuleBook).
-            any |= CrossWires.OnCombatEvent(hero, matches, takeHitOnly, combatEvent);
+            any |= RPGGame.Combat.Rules.RuleEngine.DispatchCombat(hero, matches, takeHitOnly, combatEvent);
             return any;
         }
 

@@ -356,7 +356,7 @@ namespace RPGGame.Tests.Unit
             Check(Get(r.Foe, "brittle") == 2, $"SURGICAL: its crit makes the foe Brittle 2 ({Get(r.Foe, "brittle")})");
             // The tally itself: a crit landing through the event path counts.
             r = Make("SURGICAL");
-            CrossWires.OnCombatEvent(r.Hero, _ => false, takeHitOnly: false, Hit(r, crit: true, roll: 20));
+            RuleEngine.DispatchCombat(r.Hero, _ => false, takeHitOnly: false, Hit(r, crit: true, roll: 20));
             Check(Tallies.Get(r.Hero, "CRITS") == 1, $"CRITS tally counts a landed crit ({Tallies.Get(r.Hero, "CRITS")})");
 
             Name("LOADED DICE");

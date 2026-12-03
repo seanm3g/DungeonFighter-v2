@@ -54,7 +54,7 @@ namespace RPGGame.Actions.Execution
                     result.StatusEffectMessages,
                     swingOnly: true);
                 // Item, set and skill SWING lines on this hit's events land here too, before damage.
-                RPGGame.Combat.Rules.ActionRules.DispatchOwnedSwing(
+                RPGGame.Combat.Rules.RuleEngine.DispatchOwnedSwing(
                     turnBonusCharacter, target, selected,
                     new CombatEvent(CombatEventType.ActionHit, source)
                     {

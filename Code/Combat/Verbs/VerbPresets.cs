@@ -321,7 +321,7 @@ namespace RPGGame
             double pct = CashDamagePercent(hero, target, id) * share;
             int spent = Cash(hero, target, id, share);
             if (spent > 0 && pct > 0)
-                CrossWires.QueueNextDamage(hero, pct);
+                RPGGame.Combat.Rules.RuleVerbs.QueueNextDamage(hero, pct);
             return spent;
         }
 

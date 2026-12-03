@@ -219,7 +219,7 @@ namespace RPGGame.Tests.Unit
             Wear(hero, "ONCONNECT -> SWING DAMAGE 20%");
             double before = hero.Effects.ConsumedDamageModPercent;
             var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = card };
-            ActionRules.DispatchOwnedSwing(hero, foe, card, hit, new List<string>());
+            RuleEngine.DispatchOwnedSwing(hero, foe, card, hit, new List<string>());
             Ok(Math.Abs(hero.Effects.ConsumedDamageModPercent - before - 20) < 1e-6, "an item SWING line adds to this swing");
             hero.Effects.ConsumedDamageModPercent = before;
         }
@@ -256,7 +256,7 @@ namespace RPGGame.Tests.Unit
         }
 
         private static void Connect(Character hero, Actor foe, Action card) =>
-            CrossWires.OnCombatEvent(hero, w => w == "ONCONNECT", false,
+            RuleEngine.DispatchCombat(hero, w => w == "ONCONNECT", false,
                 new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = card });
 
         private static void TestRankFromEvent()
@@ -508,36 +508,36 @@ namespace RPGGame.Tests.Unit
             HeroEventHub.ResetFight(hero);
             var perTurn = CrossWireRule.Parse("ONKILL ONCE PER TURN -> ADD harden 1", "t")!;
             Ok(perTurn.Once && perTurn.OncePer == "turn" && perTurn.Text.Contains("PER TURN"), "ONCE PER TURN parses (text kept whole)");
-            Ok(CrossWires.PassesGates(hero, perTurn) && !CrossWires.PassesGates(hero, perTurn), "ONCE PER TURN: the second match in a turn is held");
+            Ok(RuleVerbs.PassesGates(hero, perTurn) && !RuleVerbs.PassesGates(hero, perTurn), "ONCE PER TURN: the second match in a turn is held");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(CrossWires.PassesGates(hero, perTurn), "ONCE PER TURN: a new turn frees it");
+            Ok(RuleVerbs.PassesGates(hero, perTurn), "ONCE PER TURN: a new turn frees it");
 
             var cd = CrossWireRule.Parse("ONKILL COOLDOWN 2 -> ADD harden 1", "t")!;
-            Ok(CrossWires.PassesGates(hero, cd), "COOLDOWN 2 fires the first time");
+            Ok(RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 fires the first time");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(!CrossWires.PassesGates(hero, cd), "COOLDOWN 2 waits a turn later");
+            Ok(!RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 waits a turn later");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(CrossWires.PassesGates(hero, cd), "COOLDOWN 2 fires again two turns later");
+            Ok(RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 fires again two turns later");
 
             var lim = CrossWireRule.Parse("ONKILL LIMIT 2 -> ADD harden 1", "t")!;
-            Ok(CrossWires.PassesGates(hero, lim) && CrossWires.PassesGates(hero, lim) && !CrossWires.PassesGates(hero, lim),
+            Ok(RuleVerbs.PassesGates(hero, lim) && RuleVerbs.PassesGates(hero, lim) && !RuleVerbs.PassesGates(hero, lim),
                 "LIMIT 2 fires twice a fight");
             CrossWires.ResetFight(hero);
-            Ok(CrossWires.PassesGates(hero, lim), "LIMIT resets with the fight");
+            Ok(RuleVerbs.PassesGates(hero, lim), "LIMIT resets with the fight");
 
             var swing = CrossWireRule.Parse("ONKILL ONCE PER SWING -> ADD harden 1", "t")!;
             var card = Card("JAB");
             using (ActionRules.BeginSwing(hero, card))
-                Ok(CrossWires.PassesGates(hero, swing) && !CrossWires.PassesGates(hero, swing), "ONCE PER SWING holds within a swing");
+                Ok(RuleVerbs.PassesGates(hero, swing) && !RuleVerbs.PassesGates(hero, swing), "ONCE PER SWING holds within a swing");
             using (ActionRules.BeginSwing(hero, card))
-                Ok(CrossWires.PassesGates(hero, swing), "ONCE PER SWING frees on the next swing");
+                Ok(RuleVerbs.PassesGates(hero, swing), "ONCE PER SWING frees on the next swing");
 
             var dungeon = CrossWireRule.Parse("ONKILL ONCE PER DUNGEON -> ADD harden 1", "t")!;
-            Ok(CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON fires once");
+            Ok(RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON fires once");
             CrossWires.ResetFight(hero);
-            Ok(!CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON survives a new fight");
+            Ok(!RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON survives a new fight");
             CrossWires.ClearDungeonRuleState(hero);
-            Ok(CrossWires.PassesGates(hero, dungeon), "ONCE PER DUNGEON frees at dungeon end");
+            Ok(RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON frees at dungeon end");
             Ok(CrossWireRule.Parse("WHILE COOLDOWN 2 -> DAMAGE 5") == null && CrossWireRule.Parse("ONKILL LIMIT 0 -> ADD harden 1") == null,
                 "gates on a passive line, or LIMIT 0, do not parse");
             CrossWires.ResetFight(hero);
@@ -981,13 +981,13 @@ namespace RPGGame.Tests.Unit
                 if (affix != null)
                 {
                     var nr = CrossWireRule.Parse($"ONKILL -> NEXTROOM AFFIX {affix.Name.Replace(' ', '_')}", "t")!;
-                    Ok(CrossWires.FireMeta(hero, null, nr) && ReferenceEquals(next.RoomAffix, affix), "NEXTROOM AFFIX sets the next room's affix");
+                    Ok(RuleVerbs.FireMeta(hero, null, nr) && ReferenceEquals(next.RoomAffix, affix), "NEXTROOM AFFIX sets the next room's affix");
                 }
                 int before = next.GetEnemies().Count;
                 var less = CrossWireRule.Parse("ONKILL -> NEXTROOM ENEMIES -9", "t")!;
-                CrossWires.FireMeta(hero, null, less);
+                RuleVerbs.FireMeta(hero, null, less);
                 Ok(next.GetEnemies().Count == Math.Min(before, 1), $"NEXTROOM ENEMIES -n removes enemies, one stays ({before} -> {next.GetEnemies().Count})");
-                Ok(CrossWires.FireMeta(hero, null, CrossWireRule.Parse("ONKILL -> SKIPROOM 2", "t")!) && DungeonContext.TakeSkips(hero) == 2,
+                Ok(RuleVerbs.FireMeta(hero, null, CrossWireRule.Parse("ONKILL -> SKIPROOM 2", "t")!) && DungeonContext.TakeSkips(hero) == 2,
                     "SKIPROOM queues rooms to pass by");
             }
             else
@@ -1059,12 +1059,12 @@ namespace RPGGame.Tests.Unit
             Ok(CrossWireRule.Parse("ONKILL -> REWRITE ITEMS COLOR INTO red") == null && CrossWireRule.Parse("ONKILL -> REWRITE ITEMS EVENT INTO ONNOPE") == null
                 && CrossWireRule.Parse("WHILE -> REWRITE ITEMS IF INTO NONE") == null, "unknown parts, bad values and passive REWRITE do not parse");
 
-            CrossWires.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS STORE FROM bleed INTO burn", "t")!);
+            RuleVerbs.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS STORE FROM bleed INTO burn", "t")!);
             int b0 = Stores.Get(foe, "bleed"), u0 = Stores.Get(foe, "burn");
             HeroEventHub.Raise(hero, "ONFIGHTEND");
             Ok(Stores.Get(foe, "bleed") == b0 && Stores.Get(foe, "burn") > u0, "REWRITE STORE: the item's bleed line applies burn");
 
-            CrossWires.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS EVENT FROM ONFIGHTEND INTO ONROOMENTER", "t")!);
+            RuleVerbs.FireMeta(hero, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS EVENT FROM ONFIGHTEND INTO ONROOMENTER", "t")!);
             int u1 = Stores.Get(foe, "burn");
             HeroEventHub.Raise(hero, "ONFIGHTEND");
             Ok(Stores.Get(foe, "burn") == u1, "REWRITE EVENT: the line no longer hears its old event");
@@ -1079,8 +1079,8 @@ namespace RPGGame.Tests.Unit
             HeroEventHub.SetTarget(gated, foe);
             CrossWires.ResetFight(gated);
             Wear(gated, "ONFIGHTEND IF HP<10 -> ADD focus 1; ONROOMENTER ONCE -> ADD fortify 1");
-            CrossWires.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS IF INTO NONE", "t")!);
-            CrossWires.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS GATE INTO NONE", "t")!);
+            RuleVerbs.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS IF INTO NONE", "t")!);
+            RuleVerbs.FireMeta(gated, foe, CrossWireRule.Parse("ONKILL -> REWRITE ITEMS GATE INTO NONE", "t")!);
             int f0 = Stores.Get(gated, "focus"), fo0 = Stores.Get(gated, "fortify");
             HeroEventHub.Raise(gated, "ONFIGHTEND");
             HeroEventHub.Raise(gated, "ONROOMENTER");
@@ -1093,7 +1093,7 @@ namespace RPGGame.Tests.Unit
             var scribe = Hero("Scribe2");
             HeroEventHub.SetTarget(scribe, brute);
             HeroEventHub.SetTarget(brute, scribe);
-            CrossWires.FireMeta(scribe, brute, CrossWireRule.Parse("ONKILL -> REWRITE FOE ENEMY STORE FROM harden INTO fortify", "t")!);
+            RuleVerbs.FireMeta(scribe, brute, CrossWireRule.Parse("ONKILL -> REWRITE FOE ENEMY STORE FROM harden INTO fortify", "t")!);
             int bh = Stores.Get(brute, "harden"), bf = Stores.Get(brute, "fortify");
             EnemyRules.OnTurnStart(brute);
             Ok(Stores.Get(brute, "harden") == bh && Stores.Get(brute, "fortify") > bf, "REWRITE FOE ENEMY changes the enemy's own line");
@@ -1101,7 +1101,7 @@ namespace RPGGame.Tests.Unit
             var card = Card("FOCUSER", "ONGAIN:harden -> ADD focus 1");
             var carder = Hero("Carder2");
             HeroEventHub.SetTarget(carder, brute);
-            CrossWires.FireMeta(brute, carder, CrossWireRule.Parse("ONKILL -> REWRITE FOE CARDS STORE FROM focus INTO fortify", "t")!);
+            RuleVerbs.FireMeta(brute, carder, CrossWireRule.Parse("ONKILL -> REWRITE FOE CARDS STORE FROM focus INTO fortify", "t")!);
             int cf = Stores.Get(carder, "focus"), cfo = Stores.Get(carder, "fortify");
             using (ActionRules.BeginSwing(carder, card))
                 Stores.Add(carder, "harden", 1);
@@ -1325,6 +1325,28 @@ namespace RPGGame.Tests.Unit
                 Ok(Tallies.Get(plain, "COUNT:ONCRITICALMISS") >= 1, $"a card's COUNT key is tallied without gear reading it ({Tallies.Get(plain, "COUNT:ONCRITICALMISS")})");
                 Ok(CrossWireRule.Parse("ONKILL IF COUNT:ON_TAKE_HIT>=3 -> ADD focus 1")?.Conditions[0].Key == "COUNT:ONTAKEHIT",
                     "COUNT:event names its event canonically");
+                // 2026-12-03: the parser registers nothing; rule books and card rules register the events they COUNT.
+                bool dodgeCounted = CrossWireRule.CountedEvents.ContainsKey("ONDODGE");
+                try
+                {
+                    CrossWireRule.CountedEvents.TryRemove("ONDODGE", out _);
+                    Ok(CrossWireRule.Parse("ONKILL IF COUNT:ONDODGE>=1 -> ADD focus 1", "t") != null
+                        && !CrossWireRule.CountedEvents.ContainsKey("ONDODGE"), "parsing a COUNT key registers nothing");
+                    ActionRules.ParseWritten("-> SWING DAMAGE 2% PER COUNT:ONDODGE", "count-registration " + Guid.NewGuid());
+                    Ok(CrossWireRule.CountedEvents.ContainsKey("ONDODGE"), "a card's written rules register the events they COUNT");
+                    CrossWireRule.CountedEvents.TryRemove("ONDODGE", out _);
+                    var wearer = Hero("Count Wearer");
+                    Wear(wearer, "ONKILL -> ADD focus 1 THEN ADD harden 1 PER COUNT:ONDODGE");
+                    Ok(RuleBook.For(wearer).Any(e => e.Rule.Then != null) && CrossWireRule.CountedEvents.ContainsKey("ONDODGE"),
+                        "a rule book build registers the events its rules COUNT (THEN included)");
+                }
+                finally
+                {
+                    if (dodgeCounted)
+                        CrossWireRule.CountedEvents.TryAdd("ONDODGE", 0);
+                    else
+                        CrossWireRule.CountedEvents.TryRemove("ONDODGE", out _);
+                }
 
                 var listen = new Modification { Name = "Listening", Effect = ListenerAffix.EffectName, TriggerWhen = "ONMISS", RolledValue = 1 };
                 var glassHelm = new HeadItem("Glass Helm", 1, 1) { Material = "Glass" };
