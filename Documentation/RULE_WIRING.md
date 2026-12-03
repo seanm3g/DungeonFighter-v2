@@ -71,7 +71,8 @@ Order of checks when the event fires: owner reachable → gates → conditions �
 | rules-bot.json | the sim bot's card lists (and skill order, when given) |
 
 Sets in the repo: `redesign-2026-11-27` (37 cards, CARD_REDESIGN_2026-11-27.md) and `groundup-2026-11-29` (the archetype
-content of GROUND_UP_CONTENT_2026-11-29.md, written by `Scripts/build-groundup-set.py`).
+content of GROUND_UP_CONTENT_2026-11-29.md, first written by `Scripts/archive/build-groundup-set.py`; hand-edited since, so
+the JSON is the source of truth and the generators are archived).
 
 ## 2. Events
 
@@ -340,7 +341,7 @@ other side puts on you) are fight counters: `ADD ward 1`, `IF ward>=1`, `ONLOSE:
 | Tool | Does |
 |---|---|
 | `DF.exe RULELINT` | lints every card, item line, base modifier, affix template, skill node, material set, enemy line (affixes, prefixes, room `enemyRules`) and hero line from rooms and dungeons (`heroRules`), the active card set's copies included: parse errors, events an owner never hears, verbs an owner cannot use, PLAY of a missing card, tags no card carries, unknown skill nodes / stores, older spellings, currency reads while currencies are off. Run with `DF_CARD_SET` to lint a set |
-| `DF.exe RULECHECK file.json` | checks a content draft (corpus format: `owner` + `line` per entry): every line parses and suits its owner. Used on `Documentation/groundup/*.json` |
+| `DF.exe RULECHECK file.json` | checks a content draft (corpus format: `owner` + `line` per entry): every line parses and suits its owner. Was used on the ground-up drafts (`Documentation/archive/groundup/*.json`) |
 | `DF.exe RULEREF [path]` | regenerates RULES_REFERENCE.md, RULE_GRID.md and RULE_CORPUS.md from the code |
 | `DF.exe RULEPARSE file` | prints every parsed field of each line (compare two spellings of a rule) |
 | `DF.exe CARDSNAP [--compare old.tsv]` | seeded per-card behaviour snapshot; lists cards whose behaviour changed |

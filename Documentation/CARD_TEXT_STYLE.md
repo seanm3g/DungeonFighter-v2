@@ -1,8 +1,8 @@
 # Card text style (2026-11-30)
 
 One grammar for every card description, so cards read the same way and every number in a card's rules is on the card.
-Applies to the ground-up set (`Documentation/groundup/*.json` → `Scripts/build-groundup-set.py`); the build warns when a
-description is missing a value from its rules (`missing_numbers`).
+Applies to the ground-up set. The shipped JSON (`GameData/CardSets/groundup-2026-11-29/Actions.json`) is the source of
+truth since 2026-12-03; `python Scripts/lint-card-text.py` fails when a description is missing a value from its rules.
 
 ## Shape
 
