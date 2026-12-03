@@ -51,6 +51,21 @@ namespace RPGGame.Tests.Runners
             return failed == 0 && CrashedSuites.Count == 0 ? 0 : 1;
         }
 
+        /// <summary>
+        /// One-line totals (plus up to 50 failing tests) for the caller to print on stderr: a test that redirects
+        /// <c>Console.Out</c> (MCP output capture, background runs) can swallow the stdout summary.
+        /// </summary>
+        public static string SummaryLine()
+        {
+            var (total, passed, failed, _) = TestResultCollector.GetStatistics();
+            string crashed = CrashedSuites.Count == 0 ? "" : $" crashed-suites={CrashedSuites.Count}\n  " + string.Join("\n  ", CrashedSuites);
+            var failedNames = TestResultCollector.GetFailedTestsByCategory()
+                .SelectMany(kv => kv.Value.Select(t => $"{kv.Key}: {t.TestName}"))
+                .Take(50).ToList();
+            string list = failedNames.Count == 0 ? "" : "\n  " + string.Join("\n  ", failedNames);
+            return $"TEST TOTALS: total={total} passed={passed} failed={failed}{crashed}{list}";
+        }
+
         public static void RunAllTests()
         {
             // Clear previous results and start fresh

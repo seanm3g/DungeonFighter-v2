@@ -292,6 +292,8 @@ namespace RPGGame
                     BuildExecutionMetrics.RecordLaunchTime("TEST");
                     TestAssembly.Run("Runners.ComprehensiveTestRunner", "RunAllTests");
                     System.Environment.ExitCode = TestAssembly.Invoke<int>("Runners.ComprehensiveTestRunner", "ExitCode");
+                    // stderr: a test that swaps Console.Out can swallow the stdout summary.
+                    Console.Error.WriteLine(TestAssembly.Invoke<string>("Runners.ComprehensiveTestRunner", "SummaryLine"));
                     return;
                 }
 
