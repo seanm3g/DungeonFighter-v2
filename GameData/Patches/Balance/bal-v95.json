@@ -1,0 +1,17 @@
+{
+  "base": "bal-v94",
+  "description": "bal-v95 (from bal-v94, 2026-12-03 night): dungeon damage scale Ashen Land 0.718->0.56, Desert 1.592->1.40, Water Temple 1.120->1.25 (within-band dungeon spread)",
+  "enemySystem": {
+    "dungeonScale": {
+      "Ashen Land": {
+        "damage": 0.56
+      },
+      "Desert": {
+        "damage": 1.4
+      },
+      "Water Temple": {
+        "damage": 1.25
+      }
+    }
+  }
+}
