@@ -177,6 +177,7 @@ namespace RPGGame.Tests.Runners
             RunSuiteSafely("VerbPresetsTests", () => VerbPresetsTests.RunAllTests());
             RunSuiteSafely("HeroEventHubTests", () => HeroEventHubTests.RunAllTests());
             RunSuiteSafely("CardSetTests", () => CardSetTests.RunAllTests());
+            RunSuiteSafely("CardGrantThenTests", () => RPGGame.Tests.Unit.Combat.CardGrantThenTests.RunAllTests());
             RunSuiteSafely("GroundUpCardTests", () => GroundUpCardTests.RunAllTests());
             RunSuiteSafely("GroundUpCardLiveTests", () => GroundUpCardLiveTests.RunAllTests());
             RunSuiteSafely("ReactionLinesTests", () => ReactionLinesTests.RunAllTests());

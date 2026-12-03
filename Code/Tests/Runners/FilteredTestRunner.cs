@@ -250,6 +250,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "VerbPresets", () => RPGGame.Tests.Unit.VerbPresetsTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "HeroEventHub", () => RPGGame.Tests.Unit.HeroEventHubTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CardSet", () => RPGGame.Tests.Unit.CardSetTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "CardGrantThen", () => RPGGame.Tests.Unit.Combat.CardGrantThenTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "GroundUpCards", () => RPGGame.Tests.Unit.GroundUpCardTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "GroundUpLive", () => RPGGame.Tests.Unit.GroundUpCardLiveTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "ReactionLines", () => RPGGame.Tests.Unit.ReactionLinesTests.RunAllTests()));
