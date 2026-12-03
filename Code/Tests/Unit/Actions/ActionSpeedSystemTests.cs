@@ -34,6 +34,7 @@ namespace RPGGame.Tests.Unit.Actions
             TestFastActorGetsMultipleActionsDuringSlowRecovery();
             TestChainCostsSlowestSwing();
             TestFreeSwingDisplaysChainSpeed();
+            TestActualActionSpeedReadout();
 
             TestBase.PrintSummary("ActionSpeedSystem Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -354,6 +355,22 @@ namespace RPGGame.Tests.Unit.Actions
                     "outside a free swing the readout stays the solo swing time",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
+        }
+
+        /// <summary>Swing-time readout: positive for an action, 0 for none (moved from the unregistered ActionExecutionComponentsTest).</summary>
+        private static void TestActualActionSpeedReadout()
+        {
+            Console.WriteLine("\n--- Testing CalculateActualActionSpeed readout ---");
+
+            var character = new Character("Test", 1);
+            var action = new Action { Name = "Test Action", Length = 1.5 };
+            double speed = RPGGame.Combat.Formatting.ActionSpeedCalculator.CalculateActualActionSpeed(character, action);
+            TestBase.AssertTrue(speed > 0, $"Should calculate positive speed, got: {speed}",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            double none = RPGGame.Combat.Formatting.ActionSpeedCalculator.CalculateActualActionSpeed(character, null!);
+            TestBase.AssertTrue(none == 0, $"Should return 0 for null action, got: {none}",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         #endregion

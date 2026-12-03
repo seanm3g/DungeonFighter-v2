@@ -23,8 +23,6 @@ namespace RPGGame.Tests.Integration
 
             TestCompleteCombatFlow();
             TestMultipleActionSequences();
-            TestComboExecutionInCombat();
-            TestStatusEffectApplicationInCombat();
             TestEnvironmentalEffectsInCombat();
             TestCharacterProgressionThroughCombat();
 
@@ -60,30 +58,7 @@ namespace RPGGame.Tests.Integration
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        private static void TestComboExecutionInCombat()
-        {
-            Console.WriteLine("\n--- Testing Combo Execution in Combat ---");
 
-            var character = TestDataBuilders.Character().WithName("TestHero").Build();
-
-            // Test that combos can be executed in combat
-            TestBase.AssertTrue(character.ComboStep >= 0, 
-                "Character should support combo execution", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestStatusEffectApplicationInCombat()
-        {
-            Console.WriteLine("\n--- Testing Status Effect Application in Combat ---");
-
-            var character = TestDataBuilders.Character().WithName("TestHero").Build();
-            var enemy = TestDataBuilders.Enemy().WithName("TestEnemy").Build();
-
-            // Test that status effects can be applied in combat
-            TestBase.AssertTrue(true, 
-                "Status effects should be applicable in combat", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
 
         private static void TestEnvironmentalEffectsInCombat()
         {

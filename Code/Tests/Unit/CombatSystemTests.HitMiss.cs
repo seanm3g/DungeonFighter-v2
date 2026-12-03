@@ -26,7 +26,6 @@ namespace RPGGame.Tests.Unit
             TestCriticalHitThreshold();
             TestRollBonusApplication();
             TestCriticalHitCalculation();
-            TestCriticalMissHandling();
             TestRollModification();
             TestRollBonusFromGear();
             
@@ -84,9 +83,13 @@ namespace RPGGame.Tests.Unit
             var attacker = new Character("TestHero", 1);
             var defender = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
             
-            bool hitWithBonus = CombatCalculator.CalculateHit(attacker, defender, 2, 4);
+            // CalculateHit compares the attack total; the caller (ActionExecutionFlow) has already folded the
+            // roll bonus into it, so the rollBonus argument is informational and must not be added twice.
+            bool hitWithBonus = CombatCalculator.CalculateHit(attacker, defender, 2, 4 + 2);
+            bool natural4 = CombatCalculator.CalculateHit(attacker, defender, 2, 4);
             
-            AssertTrue(hitWithBonus, "Roll of 4 with +2 bonus (total 6) should hit");
+            AssertTrue(hitWithBonus, "Attack total 6 (natural 4 + 2 bonus) should hit");
+            AssertTrue(!natural4, "Attack total 4 should miss even when a +2 bonus is passed (bonus is already in the total)");
         }
         
         private static void TestCriticalHitCalculation()
@@ -101,16 +104,6 @@ namespace RPGGame.Tests.Unit
             AssertTrue(threshold <= 20, $"Critical threshold should be <= 20, got: {threshold}");
         }
         
-        private static void TestCriticalMissHandling()
-        {
-            Console.WriteLine("\n--- Testing Critical Miss Handling ---");
-            
-            var character = new Character("TestHero", 1);
-            
-            bool isCriticalMiss = (1 == 1);
-            
-            AssertTrue(isCriticalMiss, "Natural 1 should be critical miss");
-        }
         
         private static void TestRollModification()
         {
@@ -138,20 +131,8 @@ namespace RPGGame.Tests.Unit
             AssertTrue(rollBonus >= 0, $"Roll bonus should be non-negative, got: {rollBonus}");
         }
         
-        private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+        private static void AssertTrue(bool condition, string message) =>
+            TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {

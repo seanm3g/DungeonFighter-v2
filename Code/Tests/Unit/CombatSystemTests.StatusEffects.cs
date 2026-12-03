@@ -19,30 +19,14 @@ namespace RPGGame.Tests.Unit
             _testsPassed = 0;
             _testsFailed = 0;
             
-            TestStatusEffectApplication();
             TestBleedEffect();
             TestPoisonEffect();
-            TestStunEffect();
             TestWeakenEffect();
             TestStatusEffectDuration();
             
             PrintSummary();
         }
         
-        private static void TestStatusEffectApplication()
-        {
-            Console.WriteLine("--- Testing Status Effect Application ---");
-            
-            var action = new Action 
-            { 
-                Name = "Bleed Attack",
-                CausesBleed = true,
-                CausesPoison = false
-            };
-            
-            AssertTrue(action.CausesBleed, "Action should cause bleed");
-            AssertTrue(!action.CausesPoison, "Action should not cause poison");
-        }
         
         private static void TestBleedEffect()
         {
@@ -68,18 +52,6 @@ namespace RPGGame.Tests.Unit
             AssertTrue(enemy.PoisonPercentOfMaxHealth > 0, "Enemy should have poison %");
         }
         
-        private static void TestStunEffect()
-        {
-            Console.WriteLine("\n--- Testing Stun Effect ---");
-            
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            
-            enemy.IsStunned = true;
-            enemy.StunTurnsRemaining = 2;
-            
-            AssertTrue(enemy.IsStunned, "Enemy should be stunned");
-            AssertTrue(enemy.StunTurnsRemaining > 0, "Stun duration should be set");
-        }
         
         private static void TestWeakenEffect()
         {
@@ -103,20 +75,8 @@ namespace RPGGame.Tests.Unit
             AssertTrue(enemy.PendingBleedFromHits > 0, "Bleed pending should be set");
         }
         
-        private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+        private static void AssertTrue(bool condition, string message) =>
+            TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {

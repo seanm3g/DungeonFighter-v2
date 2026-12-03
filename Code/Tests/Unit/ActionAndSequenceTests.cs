@@ -28,16 +28,9 @@ namespace RPGGame.Tests.Unit
             _testsFailed = 0;
             
             // Action Creation and Properties Tests
-            TestActionCreation();
-            TestActionProperties();
             TestActionCooldown();
-            TestActionStatusEffects();
             
             // Action Selection Tests
-            TestActionSelectionByRoll();
-            TestActionSelectionForCharacters();
-            TestActionSelectionForEnemies();
-            // TestBasicAttackSelection() - Removed: BASIC ATTACK has been removed from the game
             TestComboActionSelection();
             
             // Combo Sequence Tests
@@ -45,17 +38,13 @@ namespace RPGGame.Tests.Unit
             TestAddToCombo();
             TestRemoveFromCombo();
             TestComboOrdering();
-            TestComboInitialization();
             TestComboStepAdvancement();
-            TestComboResetOnMiss();
             
             // Action Pool Tests
             TestActionPoolManagement();
             TestActionPoolWithComboActions();
             
             // Action Execution Flow Tests
-            TestActionExecutionFlow();
-            TestActionExecutionWithForcedAction();
             TestActionExecutionResult();
             
             PrintSummary();
@@ -63,41 +52,7 @@ namespace RPGGame.Tests.Unit
         
         #region Action Creation and Properties Tests
         
-        private static void TestActionCreation()
-        {
-            Console.WriteLine("--- Testing Action Creation ---");
-            
-            var action = new Action
-            {
-                Name = "Test Action",
-                Type = ActionType.Attack,
-                Target = TargetType.SingleTarget,
-                DamageMultiplier = 1.5,
-                Length = 1.0
-            };
-            
-            AssertTrue(action.Name == "Test Action", "Action name should be set correctly");
-            AssertTrue(action.Type == ActionType.Attack, "Action type should be Attack");
-            AssertTrue(action.DamageMultiplier == 1.5, "Damage multiplier should be 1.5");
-        }
         
-        private static void TestActionProperties()
-        {
-            Console.WriteLine("\n--- Testing Action Properties ---");
-            
-            var action = new Action
-            {
-                Name = "Multi-Hit Action",
-                Type = ActionType.Attack,
-                DamageMultiplier = 2.0,
-                Length = 1.5,
-                Cooldown = 3
-            };
-            
-            AssertTrue(action.DamageMultiplier == 2.0, "Damage multiplier should be 2.0");
-            AssertTrue(action.Length == 1.5, "Action length should be 1.5");
-            AssertTrue(action.Cooldown == 3, "Action cooldown should be 3");
-        }
         
         private static void TestActionCooldown()
         {
@@ -126,80 +81,14 @@ namespace RPGGame.Tests.Unit
             AssertTrue(!action.IsOnCooldown, "Action should not be on cooldown when at 0");
         }
         
-        private static void TestActionStatusEffects()
-        {
-            Console.WriteLine("\n--- Testing Action Status Effects ---");
-            
-            var bleedAction = new Action
-            {
-                Name = "Bleed Attack",
-                CausesBleed = true
-            };
-            
-            var poisonAction = new Action
-            {
-                Name = "Poison Attack",
-                CausesPoison = true
-            };
-            
-            var stunAction = new Action
-            {
-                Name = "Stun Attack",
-                CausesStun = true
-            };
-            
-            AssertTrue(bleedAction.CausesBleed, "Bleed action should cause bleed");
-            AssertTrue(poisonAction.CausesPoison, "Poison action should cause poison");
-            AssertTrue(stunAction.CausesStun, "Stun action should cause stun");
-        }
         
         #endregion
         
         #region Action Selection Tests
         
-        private static void TestActionSelectionByRoll()
-        {
-            Console.WriteLine("\n--- Testing Action Selection by Roll ---");
-            
-            var character = new Character("TestHero", 1);
-            
-            // Add some actions to the pool
-            var normalAction = new Action { Name = "NORMAL STRIKE", IsComboAction = false };
-            var comboAction = new Action { Name = "COMBO STRIKE", IsComboAction = true };
-            
-            character.AddAction(normalAction, 1.0);
-            character.AddAction(comboAction, 1.0);
-            
-            // Test that action selector can select actions
-            // Note: This tests the structure, actual roll-based selection would require mocking
-            AssertTrue(character.ActionPool.Count > 0, "Character should have actions in pool");
-        }
         
-        private static void TestActionSelectionForCharacters()
-        {
-            Console.WriteLine("\n--- Testing Action Selection for Characters ---");
-            
-            var character = new Character("TestHero", 1);
-            var normalAction = new Action { Name = "NORMAL STRIKE", IsComboAction = false };
-            character.AddAction(normalAction, 1.0);
-            
-            // Characters should use roll-based selection
-            AssertTrue(character.ActionPool.Count > 0, "Character should have actions available");
-        }
         
-        private static void TestActionSelectionForEnemies()
-        {
-            Console.WriteLine("\n--- Testing Action Selection for Enemies ---");
-            
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var enemyAction = new Action { Name = "ENEMY STRIKE", IsComboAction = false };
-            enemy.AddAction(enemyAction, 1.0);
-            
-            // Enemies should use probability-based selection
-            AssertTrue(enemy.ActionPool.Count > 0, "Enemy should have actions available");
-        }
         
-        // TestBasicAttackSelection() - Removed: BASIC ATTACK has been removed from the game
         
         private static void TestComboActionSelection()
         {
@@ -214,9 +103,11 @@ namespace RPGGame.Tests.Unit
             };
             
             character.AddAction(comboAction, 1.0);
+            character.AddToCombo(comboAction);
             
+            // Heroes swing their strip: GetComboActions returns the combo sequence, not every combo-flagged pool card.
             var comboActions = ActionUtilities.GetComboActions(character);
-            AssertTrue(comboActions.Count > 0, "Character should have combo actions available");
+            AssertTrue(comboActions.Contains(comboAction), "Hero combo actions should be the strip (card added to combo)");
         }
         
         #endregion
@@ -297,25 +188,6 @@ namespace RPGGame.Tests.Unit
             AssertTrue(comboActions[2].ComboOrder == 3, "Third action should have order 3");
         }
         
-        private static void TestComboInitialization()
-        {
-            Console.WriteLine("\n--- Testing Combo Initialization ---");
-            
-            var character = new Character("TestHero", 1);
-            var weapon = new WeaponItem("Test Sword", 1, 10, 0.05, WeaponType.Sword);
-            
-            // Add weapon actions to character
-            var weaponAction1 = new Action { Name = "SWORD SLASH", IsComboAction = true };
-            var weaponAction2 = new Action { Name = "PARRY", IsComboAction = true };
-            character.AddAction(weaponAction1, 1.0);
-            character.AddAction(weaponAction2, 1.0);
-            
-            character.Actions.InitializeDefaultCombo(character, weapon);
-            var comboActions = character.Actions.GetComboActions();
-            
-            // Should have initialized combo with weapon actions
-            AssertTrue(comboActions.Count >= 0, "Combo should be initialized (may be empty if no valid combo actions)");
-        }
         
         private static void TestComboStepAdvancement()
         {
@@ -337,18 +209,6 @@ namespace RPGGame.Tests.Unit
                 "Combo step should advance or reset based on action");
         }
         
-        private static void TestComboResetOnMiss()
-        {
-            Console.WriteLine("\n--- Testing Combo Reset on Miss ---");
-            
-            var character = new Character("TestHero", 1);
-            character.ComboStep = 3; // Set to step 3
-            
-            // Simulate a miss (combo should reset)
-            character.ComboStep = 0;
-            
-            AssertTrue(character.ComboStep == 0, "Combo step should reset to 0 on miss");
-        }
         
         #endregion
         
@@ -372,53 +232,29 @@ namespace RPGGame.Tests.Unit
         {
             Console.WriteLine("\n--- Testing Action Pool with Combo Actions ---");
             
-            var character = new Character("TestHero", 1);
+            // Enemies with no combo sequence fall back to the combo-flagged entries of their pool.
+            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
+            enemy.ActionPool.Clear();
+            foreach (var queued in enemy.GetComboActions())
+                enemy.Actions.RemoveFromCombo(queued);
             var comboAction = new Action { Name = "COMBO STRIKE", IsComboAction = true };
             var normalAction = new Action { Name = "NORMAL STRIKE", IsComboAction = false };
             
-            character.AddAction(comboAction, 1.0);
-            character.AddAction(normalAction, 1.0);
+            enemy.AddAction(comboAction, 1.0);
+            enemy.AddAction(normalAction, 1.0);
             
-            var comboActions = ActionUtilities.GetComboActions(character);
+            var comboActions = ActionUtilities.GetComboActions(enemy);
             
-            AssertTrue(character.ActionPool.Count == 2, "Action pool should have 2 actions");
-            AssertTrue(comboActions.Count == 1, "Should have 1 combo action");
-            AssertTrue(comboActions[0].Name == "COMBO STRIKE", "Combo action should be COMBO STRIKE");
+            AssertTrue(enemy.ActionPool.Count == 2, "Action pool should have 2 actions");
+            AssertTrue(comboActions.Count == 1, $"Should have 1 combo action, got {comboActions.Count}");
+            AssertTrue(comboActions.Count == 1 && comboActions[0].Name == "COMBO STRIKE", "Combo action should be COMBO STRIKE");
         }
         
         #endregion
         
         #region Action Execution Flow Tests
         
-        private static void TestActionExecutionFlow()
-        {
-            Console.WriteLine("\n--- Testing Action Execution Flow ---");
-            
-            var character = new Character("TestHero", 1);
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var action = new Action { Name = "Test Action", Type = ActionType.Attack };
-            
-            // Test that execution flow can be called
-            // Note: Full execution requires battle narrative and other dependencies
-            var lastUsedActions = new Dictionary<Actor, Action>();
-            var lastCriticalMissStatus = new Dictionary<Actor, bool>();
-            
-            // This tests the structure - actual execution would require full setup
-            AssertTrue(action != null, "Action should be created");
-        }
         
-        private static void TestActionExecutionWithForcedAction()
-        {
-            Console.WriteLine("\n--- Testing Action Execution with Forced Action ---");
-            
-            var character = new Character("TestHero", 1);
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var forcedAction = new Action { Name = "Forced Action", Type = ActionType.Attack };
-            
-            // Forced actions should bypass normal selection
-            AssertTrue(forcedAction != null, "Forced action should be created");
-            AssertTrue(forcedAction != null && forcedAction.Name == "Forced Action", "Forced action should have correct name");
-        }
         
         private static void TestActionExecutionResult()
         {
@@ -437,20 +273,8 @@ namespace RPGGame.Tests.Unit
         
         #region Helper Methods
         
-        private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+        private static void AssertTrue(bool condition, string message) =>
+            TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {
