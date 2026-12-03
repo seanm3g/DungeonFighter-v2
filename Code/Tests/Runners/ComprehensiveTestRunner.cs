@@ -29,6 +29,10 @@ namespace RPGGame.Tests.Runners
         /// </summary>
         internal static void RunSuiteSafely(string suiteName, System.Action run)
         {
+            // A full run reaches some suites through both a phase list and a system runner: run each suite once.
+            string key = suiteName.Substring(suiteName.LastIndexOf('.') + 1);
+            if (_ranThisRun != null && !_ranThisRun.Add(key))
+                return;
             try
             {
                 run();
@@ -43,6 +47,9 @@ namespace RPGGame.Tests.Runners
                     Console.WriteLine("       " + frame.Trim());
             }
         }
+
+        /// <summary>Suites already run in the current full run (null outside <see cref="RunAllTests"/>).</summary>
+        private static HashSet<string>? _ranThisRun;
 
         /// <summary>Process exit code for CI/tools: 0 when every recorded test passed and no suite crashed.</summary>
         public static int ExitCode()
@@ -78,6 +85,7 @@ namespace RPGGame.Tests.Runners
             TestResultCollector.Clear();
             CrashedSuites.Clear();
             TestBase.ClearBalancePacingForTests();
+            _ranThisRun = new HashSet<string>(StringComparer.Ordinal);
 
             Console.WriteLine(GameConstants.StandardSeparator);
             Console.WriteLine("  COMPREHENSIVE GAME TEST SUITE");
@@ -280,6 +288,7 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
 
             // Display overall summary
+            _ranThisRun = null;
             DisplayOverallSummary();
 
             if (CrashedSuites.Count > 0)
