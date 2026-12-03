@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Combat.Events;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.Data.ItemGeneration
 {
@@ -868,7 +869,7 @@ namespace RPGGame.Data.ItemGeneration
                         mod.ModLine = info;
                         if (ListenerAffix.IsListener(mod) && !ListenerAffix.RollEvent(mod, _item, rng))
                             return false;
-                        if (AffixTemplates.Is(mod, CrossWires.RuleEffect) && CrossWires.DescribeMod(mod) is { } ruleText)
+                        if (AffixTemplates.Is(mod, CrossWires.RuleEffect) && RuleDescriber.DescribeMod(mod) is { } ruleText)
                             mod.Description = ruleText;
                         _item.Modifications.Add(mod);
                         return true;

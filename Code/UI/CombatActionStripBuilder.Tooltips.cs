@@ -7,6 +7,7 @@ using RPGGame.Actions.RollModification;
 using RPGGame.Data;
 using RPGGame.Items.Helpers;
 using RPGGame.UI.Avalonia.Managers;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame
 {
@@ -579,7 +580,7 @@ namespace RPGGame
                     applyVerbSkipped = true;
                     continue;
                 }
-                yield return CrossWires.Describe(rule); // "On crit: heal 10 HP"
+                yield return RuleDescriber.Describe(rule); // "On crit: heal 10 HP"
             }
         }
 

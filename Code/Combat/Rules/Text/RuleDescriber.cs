@@ -1,19 +1,25 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
-using RPGGame.Actions.Conditional;
 using RPGGame.Combat.Events;
-using RPGGame.Combat.Rules;
 using RPGGame.Data;
 
-namespace RPGGame
+namespace RPGGame.Combat.Rules
 {
-    public static partial class CrossWires
+    /// <summary>
+    /// Rule text: turns a parsed <see cref="CrossWireRule"/> (or a RULE / CROSSWIRE item prefix) into its card line.
+    /// Reads only the rule's fields and catalogs (event labels, skill node names, material keywords, class tags);
+    /// never live combat state.
+    /// </summary>
+    public static class RuleDescriber
     {
-        // ------------------------------------------------------------------ text
+        /// <summary>Card text for a RULE / CROSSWIRE prefix with its rolled value: its rules, described.</summary>
+        public static string? DescribeMod(Modification mod)
+        {
+            var rules = CrossWires.RulesOf(mod, mod.Name ?? "").ToList();
+            return rules.Count == 0 ? null : string.Join("; ", rules.Select(RPGGame.UI.RuleText.Line));
+        }
 
         /// <summary>Card line, e.g. <c>On RAGE spent: +50% of it as CRISIS</c>.</summary>
         public static string Describe(CrossWireRule rule)
@@ -368,6 +374,26 @@ namespace RPGGame
                     var k when k.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) => $"{NodeName(k)} rank{cmp}",
                     _ => c.Op.Length == 0 ? $"with {c.Key} up" : c.Op == ">=" ? $"with {c.Key} {c.Value:0.##}+" : $"{c.Key}{cmp}"
                 }
+            };
+        }
+
+        private static string DescribeStrip(string op, double n)
+        {
+            int colon = op.IndexOf(':');
+            string head = colon > 0 ? op[..colon] : op;
+            string arg = colon > 0 ? op[(colon + 1)..] : "";
+            return head switch
+            {
+                "strip_jump" => $"jump to strip slot {(arg.Length > 0 ? arg : n.ToString("0", CultureInfo.InvariantCulture))}",
+                "strip_skip" => "skip the next strip slot",
+                "strip_repeat" => "repeat this strip slot",
+                "strip_loop" => "loop the strip",
+                "strip_stop" => "end the strip",
+                "strip_random" => "jump to a random strip slot",
+                "strip_shuffle" => "shuffle the strip",
+                "strip_replace_next" => $"the next strip action becomes {arg}",
+                "strip_disable" => "disable the next strip slot",
+                _ => op
             };
         }
     }

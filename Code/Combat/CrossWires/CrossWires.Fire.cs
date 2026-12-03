@@ -306,26 +306,6 @@ namespace RPGGame
             return false;
         }
 
-        private static string DescribeStrip(string op, double n)
-        {
-            int colon = op.IndexOf(':');
-            string head = colon > 0 ? op[..colon] : op;
-            string arg = colon > 0 ? op[(colon + 1)..] : "";
-            return head switch
-            {
-                "strip_jump" => $"jump to strip slot {(arg.Length > 0 ? arg : n.ToString("0", CultureInfo.InvariantCulture))}",
-                "strip_skip" => "skip the next strip slot",
-                "strip_repeat" => "repeat this strip slot",
-                "strip_loop" => "loop the strip",
-                "strip_stop" => "end the strip",
-                "strip_random" => "jump to a random strip slot",
-                "strip_shuffle" => "shuffle the strip",
-                "strip_replace_next" => $"the next strip action becomes {arg}",
-                "strip_disable" => "disable the next strip slot",
-                _ => op
-            };
-        }
-
         /// <summary>Whole units from a scaled amount: the fraction is a chance for one more (0.5 = half the time).</summary>
         private static int RoundUnits(double amount)
         {

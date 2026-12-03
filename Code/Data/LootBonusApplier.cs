@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Data;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame
 {
@@ -225,7 +226,7 @@ namespace RPGGame
             if (template.AttributeRequirements != null && template.AttributeRequirements.Count > 0)
                 clone.AttributeRequirements = new AttributeRequirements(new Dictionary<string, int>(template.AttributeRequirements));
             // Rule prefixes: the card shows the rules with the rolled value.
-            if (AffixTemplates.Is(clone, CrossWires.RuleEffect) && CrossWires.DescribeMod(clone) is { } ruleText)
+            if (AffixTemplates.Is(clone, CrossWires.RuleEffect) && RuleDescriber.DescribeMod(clone) is { } ruleText)
                 clone.Description = ruleText;
             return clone;
         }

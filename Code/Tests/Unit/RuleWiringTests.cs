@@ -892,7 +892,7 @@ namespace RPGGame.Tests.Unit
             Ok(Holds("ONCONNECT IF harden>TARGET bleed -> ADD focus 1"), "your harden above the target's bleed");
             Ok(!Holds("ONCONNECT IF TARGET bleed>=harden -> ADD focus 1"), "TARGET x op key reads your store on the right");
             Ok(Holds("ONCONNECT IF STR>=STR -> ADD focus 1") && Holds("ONCONNECT IF NOT STR>STR -> ADD focus 1"), "self keys on both sides");
-            string text = CrossWires.Describe(CrossWireRule.Parse("ONCONNECT IF HP<TARGET HP -> ADD focus 1", "t")!);
+            string text = RuleDescriber.Describe(CrossWireRule.Parse("ONCONNECT IF HP<TARGET HP -> ADD focus 1", "t")!);
             Ok(text.Contains("the target's HP"), $"described: {text}");
         }
 

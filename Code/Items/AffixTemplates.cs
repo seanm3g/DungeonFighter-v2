@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Combat.Events;
 using RPGGame.Data;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame
 {
@@ -176,7 +177,7 @@ namespace RPGGame
                 Opener => $"+{n}% damage on your strip's opener",
                 Finisher => $"+{n}% damage on your strip's finisher",
                 BloodPrice => $"Each action costs {GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent}% max HP, +{n}% damage",
-                CrossWires.RuleEffect or CrossWires.AffixEffect => CrossWires.DescribeMod(mod),
+                CrossWires.RuleEffect or CrossWires.AffixEffect => RuleDescriber.DescribeMod(mod),
                 _ => null
             };
         }

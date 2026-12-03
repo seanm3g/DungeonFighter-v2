@@ -102,7 +102,7 @@ namespace RPGGame.Data
                 var cells = Columns.Select(c => (object)Str(row, c.Field)).ToList();
                 string name = Str(row, "action");
                 var rules = ActionRules.ParseWritten(Str(row, "rules"), name);
-                cells.Add(string.Join("\n", rules.Select(CrossWires.Describe)));
+                cells.Add(string.Join("\n", rules.Select(RuleDescriber.Describe)));
                 cells.Add(Str(row, "description"));
                 cells.Add(Str(row, "cadenceBundlesJson"));
                 rows.Add(cells);

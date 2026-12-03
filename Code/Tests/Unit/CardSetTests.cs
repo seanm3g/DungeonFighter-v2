@@ -55,7 +55,7 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestBareDescribe));
             var rules = ActionRules.ParseWritten("-> APPLY stagger 1; ONCONNECT -> APPLY stagger 1", "BARE DESCRIBE");
-            string bare = CrossWires.Describe(rules[0]), named = CrossWires.Describe(rules[1]);
+            string bare = RuleDescriber.Describe(rules[0]), named = RuleDescriber.Describe(rules[1]);
             TestBase.AssertTrue(bare.Length > 0 && !bare.Contains(':') && named.Contains(':'), $"bare line reads as the plain effect ('{bare}' vs '{named}')", ref _run, ref _passed, ref _failed);
         }
 

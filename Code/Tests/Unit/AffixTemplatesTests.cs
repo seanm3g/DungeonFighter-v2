@@ -3,6 +3,7 @@ using System.Linq;
 using RPGGame;
 using RPGGame.Data;
 using RPGGame.Tests;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.Tests.Unit
 {
@@ -177,9 +178,9 @@ namespace RPGGame.Tests.Unit
             {
                 Name = "Following", Effect = CrossWires.RuleEffect, CrossWire = "WHILE IF SLOT=2 -> DAMAGE +{n}%", RolledValue = 12
             };
-            TestBase.AssertEqual("+12% damage on strip slot 2", CrossWires.DescribeMod(mod) ?? "", "slot line reads plainly", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual("+12% damage on strip slot 2", RuleDescriber.DescribeMod(mod) ?? "", "slot line reads plainly", ref _run, ref _passed, ref _failed);
             var late = new Modification { Name = "Patient", Effect = CrossWires.RuleEffect, CrossWire = "WHILE IF SLOT>=4 -> DAMAGE +{n}%", RolledValue = 9 };
-            TestBase.AssertEqual("+9% damage on strip slot 4 and later", CrossWires.DescribeMod(late) ?? "", "slot 4+ line reads plainly", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual("+9% damage on strip slot 4 and later", RuleDescriber.DescribeMod(late) ?? "", "slot 4+ line reads plainly", ref _run, ref _passed, ref _failed);
         }
     }
 }

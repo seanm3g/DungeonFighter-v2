@@ -4,6 +4,7 @@ using RPGGame;
 using RPGGame.Combat.Events;
 using RPGGame.Data;
 using RPGGame.Tests;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.Tests.Unit
 {
@@ -179,7 +180,7 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestRolledValueText));
             var mod = new Modification { Name = "Vampiric", Effect = CrossWires.RuleEffect, CrossWire = "ONCONNECT -> HEAL {n}%", RolledValue = 6.4 };
-            string? text = CrossWires.DescribeMod(mod);
+            string? text = RuleDescriber.DescribeMod(mod);
             TestBase.AssertTrue(text != null && text.Contains("6%"), $"card shows the rolled value ({text})", ref _run, ref _passed, ref _failed);
         }
 

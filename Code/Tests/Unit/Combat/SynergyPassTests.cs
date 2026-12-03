@@ -4,6 +4,7 @@ using System.Linq;
 using RPGGame.Combat.Events;
 using RPGGame.Data;
 using RPGGame.Data.ItemGeneration;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.Tests.Unit.Combat
 {
@@ -71,7 +72,7 @@ namespace RPGGame.Tests.Unit.Combat
             Check(CrossWireRule.Parse("WHILE -> STR 25 PER EXTRASLOTS")?.Per is { Kind: "self", Arg: "EXTRASLOTS" }, "bare self-key PER parses");
             Check(CrossWireRule.Parse("WHILE ONCE -> DAMAGE 5%") == null, "passive rules reject ONCE");
             Check(CrossWireRule.Parse("ONCONNECT -> NEXT BOGUS 5") == null, "NEXT rejects unknown stats");
-            Check(CrossWires.Describe(c!).Contains("next 2 status actions"), "NEXT describes its tag wait");
+            Check(RuleDescriber.Describe(c!).Contains("next 2 status actions"), "NEXT describes its tag wait");
         }
 
         private static void TestEveryCatalogRuleParses()
@@ -132,7 +133,7 @@ namespace RPGGame.Tests.Unit.Combat
             foreach (string sample in new[] { "WHILE IF ACTION CLEAVE -> TAGAS bludgeon", "WHILE IF CLASS wizard -> TAGAS focus",
                 "WHILE -> RANK b-kin 1", "WHILE -> SETCOUNT 1", "ONSTATUSAPPLY:bleed EVERY 2 -> APPLY brittle 1",
                 "ONCASH:RAGE -> APPLY stagger 1", "WHILE IF STEP>=3 -> EXEMPT COMBO", "ONMISS -> COUNTAS ONCRITICAL" })
-                Console.WriteLine("    " + CrossWires.Describe(CrossWireRule.Parse(sample, "test")!));
+                Console.WriteLine("    " + RuleDescriber.Describe(CrossWireRule.Parse(sample, "test")!));
             Check(CrossWireRule.Parse("ONCONNECT -> TAGAS focus") == null, "TAGAS is passive only");
             Check(CrossWireRule.Parse("WHILE -> RANK b-kin 50%") == null, "RANK takes whole ranks");
 

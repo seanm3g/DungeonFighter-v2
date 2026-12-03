@@ -45,7 +45,7 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertTrue(tag != null && tag.Store == "retrigger_tag:payoff" && Math.Abs(tag.Chance - 0.3) < 1e-9
                 && tag.Conditions.Any(c => c.Subject == "tag" && c.Key == "setup"), "RETRIGGER tag:payoff with CHANCE and IF TAG", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> PLAY", "t") == null, "PLAY needs a card", ref _run, ref _passed, ref _failed);
-            string text = play == null ? "" : CrossWires.Describe(play);
+            string text = play == null ? "" : RuleDescriber.Describe(play);
             TestBase.AssertTrue(text.Contains("plays FAN OF KNIVES"), $"describes as playing the card ('{text}')", ref _run, ref _passed, ref _failed);
         }
 

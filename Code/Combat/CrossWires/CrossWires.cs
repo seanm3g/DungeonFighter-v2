@@ -78,13 +78,6 @@ namespace RPGGame
             return ((int)Math.Round(v, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Card text for a RULE / CROSSWIRE prefix with its rolled value: its rules, described.</summary>
-        public static string? DescribeMod(Modification mod)
-        {
-            var rules = RulesOf(mod, mod.Name ?? "").ToList();
-            return rules.Count == 0 ? null : string.Join("; ", rules.Select(RPGGame.UI.RuleText.Line));
-        }
-
         /// <summary>Attribute points ONSTATUSAPPLY BUFF rules have granted (never reset; sim fight logs diff it).</summary>
         public static long StatusBuffPointsGranted { get; private set; }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.UI
 {
@@ -38,7 +39,7 @@ namespace RPGGame.UI
         }
 
         /// <summary>One plain line for a parsed rule.</summary>
-        public static string Line(CrossWireRule? rule) => rule == null ? "" : Plain(CrossWires.Describe(rule));
+        public static string Line(CrossWireRule? rule) => rule == null ? "" : Plain(RuleDescriber.Describe(rule));
 
         /// <summary>
         /// One line per rule in a rule source (<c>;</c>-separated CrossWires rules, as on a base modifier or a node).

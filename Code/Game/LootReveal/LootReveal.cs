@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Entity.Services;
 using RPGGame.UI;
+using RPGGame.Combat.Rules;
 
 namespace RPGGame.LootReveal
 {
@@ -106,7 +107,7 @@ namespace RPGGame.LootReveal
             if (rank >= 4)
             {
                 foreach (var mod in item.Modifications.Where(m => AffixTemplates.Is(m, CrossWires.RuleEffect)))
-                    if (CrossWires.DescribeMod(mod) is { Length: > 0 } unique)
+                    if (RuleDescriber.DescribeMod(mod) is { Length: > 0 } unique)
                         beats.Add($"★ {RuleText.Plain(unique)}");
             }
 
