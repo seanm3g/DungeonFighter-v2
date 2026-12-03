@@ -12,11 +12,12 @@ using RPGGame.Tests;
 
 namespace RPGGame.Tests.Unit
 {
-    /// <summary>Card sets and bare card lines (2026-11-27, Documentation/CARD_REDESIGN_2026-11-27.md).</summary>
+    /// <summary>Card sets (the shipped set's aliases, first card), bare card lines and card rules hearing hub events.</summary>
     public static class CardSetTests
     {
         private static int _run, _passed, _failed;
-        private const string SetId = "redesign-2026-11-27";
+        /// <summary>The shipped card set (ShippedPatchDefaults.json defaultCardSet).</summary>
+        private static string SetId => RPGGame.Config.ShippedPatchDefaults.Load().DefaultCardSet ?? "";
 
         public static void RunAllTests()
         {
@@ -26,8 +27,7 @@ namespace RPGGame.Tests.Unit
 
             TestBareLines();
             TestBareDescribe();
-            TestRedesignLinesParse();
-            TestRedesignAliasesResolve();
+            TestShippedAliasesResolve();
             TestSelfCostFiresCard();
             TestStatusApplyFeedsCard();
             TestEnemyCardHearsStatusApply();
@@ -65,38 +65,12 @@ namespace RPGGame.Tests.Unit
             return File.Exists(path) ? path : null;
         }
 
-        private static void TestRedesignLinesParse()
+        /// <summary>Every retired card name in the shipped set's alias table resolves to a card in the set.</summary>
+        private static void TestShippedAliasesResolve()
         {
-            TestBase.SetCurrentTestName(nameof(TestRedesignLinesParse));
-            string? path = SetFile("Actions.json");
-            TestBase.AssertTrue(path != null, "redesign card set is present", ref _run, ref _passed, ref _failed);
-            if (path == null)
-                return;
-            using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            int lines = 0;
-            foreach (var row in doc.RootElement.EnumerateArray())
-            {
-                string name = row.GetProperty("action").GetString() ?? "";
-                if (!row.TryGetProperty("rules", out var r) || r.ValueKind != JsonValueKind.String)
-                    continue;
-                string text = r.GetString() ?? "";
-                var parts = text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var parsed = ActionRules.ParseWritten(text, name);
-                lines += parts.Length;
-                foreach (string part in parts)
-                {
-                    string line = ActionRules.WithDefaultEvent(part, out _);
-                    TestBase.AssertTrue(CrossWireRule.Parse(line, name) != null, $"{name}: '{part}' parses", ref _run, ref _passed, ref _failed);
-                }
-                TestBase.AssertEqual(parts.Length, parsed.Count, $"{name}: every line kept", ref _run, ref _passed, ref _failed);
-            }
-            TestBase.AssertTrue(lines >= 60, $"set has its rule lines ({lines})", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestRedesignAliasesResolve()
-        {
-            TestBase.SetCurrentTestName(nameof(TestRedesignAliasesResolve));
+            TestBase.SetCurrentTestName(nameof(TestShippedAliasesResolve));
             string? actions = SetFile("Actions.json"), aliases = SetFile("ActionAliases.json");
+            TestBase.AssertTrue(actions != null && aliases != null, $"the shipped card set ({SetId}) has Actions.json and ActionAliases.json", ref _run, ref _passed, ref _failed);
             if (actions == null || aliases == null)
                 return;
             using var doc = JsonDocument.Parse(File.ReadAllText(actions));

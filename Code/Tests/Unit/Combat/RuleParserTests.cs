@@ -40,17 +40,17 @@ namespace RPGGame.Tests.Unit.Combat
 
         private static void TestTriggeredLine()
         {
-            var r = P("ONKILL EVERY 2 CHANCE 50% IF RAGE>=3 AND TARGET bleed -> APPLY bleed 2");
+            var r = P("ONKILL EVERY 2 CHANCE 50% IF focus>=3 AND TARGET bleed -> APPLY bleed 2");
             Check(r is { When: "ONKILL", Every: 2, Chance: 0.5, Verb: "APPLY", Store: "bleed", Amount: 2, Percent: false, Scope: "fight" },
                 "triggered line: event, EVERY, CHANCE, verb, store, amount");
-            Check(r != null && r.Conditions.Count == 2 && r.IfStore == "RAGE" && r.IfAtLeast == 3 && r.IfTargetStatus == "bleed",
+            Check(r != null && r.Conditions.Count == 2 && r.IfStore == "focus" && r.IfAtLeast == 3 && r.IfTargetStatus == "bleed",
                 "triggered line: conditions and their legacy mirrors");
-            Check(r is { Source: "test", Text: "ONKILL EVERY 2 CHANCE 50% IF RAGE>=3 AND TARGET bleed -> APPLY bleed 2" },
+            Check(r is { Source: "test", Text: "ONKILL EVERY 2 CHANCE 50% IF focus>=3 AND TARGET bleed -> APPLY bleed 2" },
                 "triggered line: source and text");
             Check(P("ONKILL ONCE -> HEAL 10 HP") is { Once: true, Verb: "HEAL", Amount: 10, Flat: true }, "HEAL n HP is flat");
             Check(P("ONCONNECT -> NEXT DAMAGE 20% FOR 3 DECAY IFTAG blade") is { Verb: "NEXT", Store: "DAMAGE", Turns: 3, Shape: "decay", IfTag: "blade" },
                 "NEXT with FOR / shape / IFTAG");
-            Check(P("ONKILL -> SPEND RAGE all") is { Verb: "SPEND", Store: "RAGE", Amount: CrossWireRule.SpendAllAmount }, "SPEND store all");
+            Check(P("ONKILL -> SPEND focus all") is { Verb: "SPEND", Store: "focus", Amount: CrossWireRule.SpendAllAmount }, "SPEND store all");
             Check(P("ONKILL -> STRIP jump:3") is { Verb: "STRIP", Store: "strip_jump:3", Amount: 1 }, "STRIP op keeps its arg, gains its prefix");
         }
 
@@ -90,7 +90,7 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Check(P("ONBEAT:3 -> ADD harden 1") is { When: "ONTURN", Every: 3 }, "ONBEAT:n = ONTURN EVERY n");
             Check(P("ONBEAT -> ADD harden 1") is { When: "ONTURN", Every: 4 }, "ONBEAT = ONTURN EVERY 4");
-            Check(P("ONKILL -> MINT RAGE 1") is { Verb: "ADD", Store: "RAGE" }, "MINT reads as ADD");
+            Check(P("ONKILL -> MINT harden 1") is { Verb: "ADD", Store: "harden" }, "MINT reads as ADD");
             Check(P("WHILE -> DAMAGE 5% PER STAT TECH 4") is { Per: { Kind: "self", Arg: "TEC", Div: 4 } }, "PER STAT TECH = PER TEC");
         }
 
@@ -144,7 +144,7 @@ namespace RPGGame.Tests.Unit.Combat
 
         private static readonly string[] PureLines =
         {
-            "ONKILL EVERY 2 CHANCE 50% IF RAGE>=3 AND TARGET bleed -> APPLY bleed 2",
+            "ONKILL EVERY 2 CHANCE 50% IF focus>=3 AND TARGET bleed -> APPLY bleed 2",
             "WHILE IF HP<50 -> DAMAGE 20% PER TARGET bleed 2",
             "ONCONNECT ONCE PER turn COOLDOWN 2 -> APPLY bleed 1 ALL",
             "ONKILL -> PAY 5 THEN APPLY bleed 2",

@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using RPGGame.Combat.Events;
+using RPGGame.Tests.Unit.Combat;
 
 namespace RPGGame.Tests.Unit
 {
     /// <summary>
-    /// Class tags (gear + strip, materials after the Core root), the cadence / market rules built on them, and the
-    /// formerly empty skill nodes: natural-roll passives, Concussive Crit, Precision multihit, Dagger crit-miss salvage.
+    /// Class tags from strip actions, the DROP rule feeding LootContext, and a CHANCE-gated ONCRITICAL rule.
+    /// Nodes are built in code (<see cref="Combat.TestSkillNodes"/>).
     /// </summary>
     public static class ClassTagsTests
     {
@@ -19,14 +20,14 @@ namespace RPGGame.Tests.Unit
             Console.WriteLine("=== ClassTags Tests ===\n");
             _testsRun = _testsPassed = _testsFailed = 0;
 
-            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            if (trees != null)
-                GameConfiguration.Instance.SkillTrees = trees;
-
-            TestMaterialCountsAfterRoot();
-            TestStripActionTagsCount();
-            TestMarketChanceInLootContext();
-            TestConcussiveCritStuns();
+            using (TestSkillNodes.With(null,
+                       TestSkillNodes.Rule("t-ct-market", "WHILE -> DROP warrior 50%", maxRank: 1),
+                       TestSkillNodes.Rule("t-ct-stun", "ONCRITICAL CHANCE 35% IF WEAPON mace -> APPLY stun 1", maxRank: 1)))
+            {
+                TestStripActionTagsCount();
+                TestMarketChanceInLootContext();
+                TestConcussiveCritStuns();
+            }
 
             TestBase.PrintSummary("ClassTags Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -55,31 +56,6 @@ namespace RPGGame.Tests.Unit
             hero.Actions.AddToCombo(action);
         }
 
-        private static void TestMaterialCountsAfterRoot()
-        {
-            var noPoints = MakeHero("NoRoot", WeaponType.Mace, 0);
-            noPoints.Weapon!.Material = "Bone";
-            TestBase.AssertEqual(0, ClassTags.Count(noPoints, ClassTags.Barbarian),
-                "Bone does not count as Barbarian before the Core root",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            var rooted = MakeHero("Rooted", WeaponType.Mace, 5);
-            rooted.Weapon!.Material = "Bone";
-            TestBase.AssertEqual(0, ClassTags.Count(rooted, ClassTags.Barbarian),
-                "Bone does not count before Level 1 is bought (no free unlocks)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-            rooted.Progression.TryLearnSkillNode("b-might", requirePrimaryPath: false);
-            rooted.Progression.TryLearnSkillNode("b-tribe", requirePrimaryPath: false);
-            TestBase.AssertEqual(1, ClassTags.Count(rooted, ClassTags.Barbarian),
-                "Bone counts as Barbarian once Tribe Metal (Level 1) is learned",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            rooted.Weapon!.Tags.Add("barbarian");
-            TestBase.AssertEqual(2, ClassTags.Count(rooted, ClassTags.Barbarian),
-                "a Barbarian-tagged Bone weapon counts twice (tag + material)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
         private static void TestStripActionTagsCount()
         {
             var hero = MakeHero("Strip", WeaponType.Dagger, 5);
@@ -95,12 +71,11 @@ namespace RPGGame.Tests.Unit
             var hero = MakeHero("Market", WeaponType.Sword, 20);
             TestBase.AssertEqual(0, LootContext.Create(hero).ClassMaterialChance.Count, "no market rule, no material bias",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            hero.Progression.LearnedSkillRanks["w-loot"] = 1;
-            double power = GameConfiguration.Instance.SkillTrees.GetNode("w-loot")?.Power ?? 1.0;
+            hero.Progression.LearnedSkillRanks["t-ct-market"] = 1;
             var ctx = LootContext.Create(hero);
             TestBase.AssertTrue(ctx.ClassMaterialChance.TryGetValue(ClassTags.Warrior, out double chance)
-                    && Math.Abs(chance - Math.Min(1.0, 0.5 * power)) < 1e-9,
-                "Muster Hall (WHILE -> DROP warrior 50%) biases drops toward Warrior materials",
+                    && Math.Abs(chance - 0.5) < 1e-9,
+                "a WHILE -> DROP warrior 50% node biases drops toward Warrior materials",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -119,7 +94,7 @@ namespace RPGGame.Tests.Unit
         private static void TestConcussiveCritStuns()
         {
             var hero = MakeHero("Concuss", WeaponType.Mace, 50);
-            hero.Progression.LearnedSkillRanks["b-stun"] = 1;
+            hero.Progression.LearnedSkillRanks["t-ct-stun"] = 1;
             var foe = TestDataBuilders.Enemy().WithName("Dummy").Build();
             // Rule node: ONCRITICAL CHANCE 35% IF WEAPON mace -> APPLY stun 1 (combat events reach rules via the mint path).
             var swing = new Action { Name = "TEST_SWING", Type = ActionType.Attack };
@@ -128,7 +103,7 @@ namespace RPGGame.Tests.Unit
                 {
                     Target = foe, Action = swing, NaturalRollValue = 20, IsCritical = true, Damage = 10
                 }, swing);
-            TestBase.AssertTrue(foe.IsStunned && foe.StunTurnsRemaining >= 1, "Mace crits with Concussive Crit stun (35% chance each)",
+            TestBase.AssertTrue(foe.IsStunned && foe.StunTurnsRemaining >= 1, "ONCRITICAL CHANCE 35% IF WEAPON mace -> APPLY stun 1: Mace crits stun",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
     }

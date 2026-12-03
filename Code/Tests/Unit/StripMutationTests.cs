@@ -139,22 +139,26 @@ namespace RPGGame.Tests.Unit
         }
 
         /// <summary>
-        /// Playtest 11-21: STRIP JUMP (slot 1) connecting as a combo must move the strip straight to slot 3, so the card the
+        /// Playtest 11-21: a strip_jump card (slot 1) connecting as a combo must move the strip straight to slot 3, so the card the
         /// board highlights next (ComboStep) is the one the hero actually swings, not slot 2.
         /// </summary>
         private static void TestStripJumpSwingLandsOnSlot3()
         {
             TestBase.SetCurrentTestName(nameof(TestStripJumpSwingLandsOnSlot3));
             CombatTriggerContext.ResetForBattle();
-            var jump = ActionLoader.GetAction("STRIP JUMP");
-            if (jump == null)
+            // Built in code (was the base catalog's STRIP JUMP card, retired from the shipped set).
+            var jump = new Action
             {
-                TestBase.AssertTrue(false, "STRIP JUMP loads", ref _run, ref _passed, ref _failed);
-                return;
-            }
+                Name = "STRIP JUMP",
+                Type = ActionType.Attack,
+                DamageMultiplier = 0.4,
+                Length = 0.4,
+                Rules = "ONCONNECT -> STRIP strip_jump 3",
+                IsComboAction = true,
+                ComboOrder = 1,
+                ComboRouting = new ComboRoutingProperties()
+            };
             var hero = MakeHeroWithStrip();
-            jump.IsComboAction = true;
-            jump.ComboOrder = 1;
             hero.Actions.AddToCombo(jump, maxComboLength: null);
             foreach (var (name, order) in new[] { ("B", 2), ("C", 3), ("D", 4) })
                 hero.Actions.AddToCombo(new Action

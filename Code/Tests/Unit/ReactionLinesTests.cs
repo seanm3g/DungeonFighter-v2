@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -125,7 +125,7 @@ namespace RPGGame.Tests.Unit
             hero.Equipment.Head = new HeadItem("Cap", 1, 1);
             hero.Equipment.Head.Modifications.Add(RuleMod("Brimming", $"ONSTOREFULL -> PLAY {card}"));
             RuleBook.Invalidate(hero);
-            RuleEngine.DispatchHub(hero, "ONSTOREFULL", "RAGE", 0);
+            RuleEngine.DispatchHub(hero, "ONSTOREFULL", "harden", 0);
             bool got = RetriggerScheduler.TryConsume(hero, out var forced);
             TestBase.AssertTrue(got && string.Equals(forced?.Name, card, StringComparison.OrdinalIgnoreCase),
                 $"an item line on ONSTOREFULL plays {card}", ref _run, ref _passed, ref _failed);

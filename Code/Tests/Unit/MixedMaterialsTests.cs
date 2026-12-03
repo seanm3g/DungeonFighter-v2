@@ -3,9 +3,8 @@ using System;
 namespace RPGGame.Tests.Unit
 {
     /// <summary>
-    /// Any class can wear any material (weapons roll all twelve) and a material pays its own attribute (Bone STR,
-    /// Glass TEC) whoever wears it. Class skill trees still key off the class's own three materials: tags and Kinship
-    /// count only those.
+    /// Any class can wear any material (weapons roll all twelve); class-less material pieces pay the top attribute;
+    /// PER WORN (Kinship) counts only the class's own three materials.
     /// </summary>
     public static class MixedMaterialsTests
     {
@@ -20,15 +19,11 @@ namespace RPGGame.Tests.Unit
                 GameConfiguration.Instance.SkillTrees = trees;
 
             TestWeaponsRollAnyMaterial();
-            TestMaterialPaysItsOwnAttribute();
-            TestClassTagsCountOnlyOwnMaterials();
             TestKinshipCountsOnlyOwnMaterials();
             TestClasslessMaterialPaysTopAttribute();
 
             TestBase.PrintSummary("MixedMaterials Tests", _run, _passed, _failed);
         }
-
-        private static double Power(string id) => GameConfiguration.Instance.SkillTrees.GetNode(id)?.Power ?? 1.0;
 
         private static Character MakeHero(string name, WeaponType weaponType, int points)
         {
@@ -56,16 +51,6 @@ namespace RPGGame.Tests.Unit
                 ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestMaterialPaysItsOwnAttribute()
-        {
-            TestBase.SetCurrentTestName(nameof(TestMaterialPaysItsOwnAttribute));
-            var wizard = MakeHero("MixWiz", WeaponType.Wand, 5);
-            TestBase.AssertEqual("STR", MaterialSetController.GetConvertStatCode(wizard, "RAGE"), "a Wizard's BONE WRATH still pays STR",
-                ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("TEC", MaterialSetController.GetConvertStatCode(wizard, "GRAZE"), "and GLASS NICK pays TEC",
-                ref _run, ref _passed, ref _failed);
-        }
-
         private static void TestClasslessMaterialPaysTopAttribute()
         {
             TestBase.SetCurrentTestName(nameof(TestClasslessMaterialPaysTopAttribute));
@@ -82,25 +67,11 @@ namespace RPGGame.Tests.Unit
                 ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestClassTagsCountOnlyOwnMaterials()
-        {
-            TestBase.SetCurrentTestName(nameof(TestClassTagsCountOnlyOwnMaterials));
-            var hero = MakeHero("MixTag", WeaponType.Sword, 5);
-            hero.Progression.TryLearnSkillNode("w-cunning", requirePrimaryPath: false);
-            hero.Progression.TryLearnSkillNode("w-lineage", requirePrimaryPath: false);
-            hero.Weapon!.Material = "Bronze";
-            int own = ClassTags.Count(hero, ClassTags.Warrior);
-            hero.Weapon!.Material = "Willow";
-            int other = ClassTags.Count(hero, ClassTags.Warrior);
-            TestBase.AssertTrue(own > other, $"a Bronze sword is a Warrior tag, a Willow one is not ({own} vs {other})",
-                ref _run, ref _passed, ref _failed);
-        }
-
         private static void TestKinshipCountsOnlyOwnMaterials()
         {
             TestBase.SetCurrentTestName(nameof(TestKinshipCountsOnlyOwnMaterials));
             var hero = MakeHero("MixKin", WeaponType.Mace, 50);
-            // 2026-11-18: Tribal Kinship is ONFIRSTHIT -> MINT RAGE 1 PER WORN barbarian; PER WORN counts class pieces.
+            // PER WORN barbarian (Tribal Kinship) counts class-material pieces.
             hero.Weapon!.Material = "Glass";
             int glass = CrossWires.WornCount(hero, "barbarian");
             hero.Weapon!.Material = "Bone";

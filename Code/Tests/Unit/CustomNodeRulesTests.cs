@@ -3,14 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Actions.Conditional;
 using RPGGame.Combat.Events;
+using RPGGame.Tests.Unit.Combat;
 
 namespace RPGGame.Tests.Unit
 {
     /// <summary>
-    /// The class-tree nodes that ran custom router code until 2026-11-18 and are rules now: Markets (DROP), Cadence
-    /// (COMBO PER TAGS), Synthesis (MINTBONUS), Level 2 - Barbarian (ARMOR PER LASTROLL), Snake Eyes (Loaded + NEXTROLL),
-    /// Second Wind (HEAL, ADD PER focus, SPEND), Second Chance (salvage) and Dagger Mastery (PER EXTRAHITS); plus the
-    /// nodes that were cut.
+    /// Rule grammar that replaced custom router code on 2026-11-18, run from learned skill nodes: DROP, COMBO PER TAGS,
+    /// ARMOR PER LASTROLL, the Loaded store + NEXTROLL, HEAL / ADD PER store / SPEND on combo end, the salvage store and
+    /// PER EXTRAHITS. The nodes are built in code (<see cref="TestSkillNodes"/>) from the rule lines those class nodes
+    /// had, so the tests do not depend on which nodes the shipped trees carry.
     /// </summary>
     public static class CustomNodeRulesTests
     {
@@ -18,32 +19,31 @@ namespace RPGGame.Tests.Unit
 
         public static void RunAllTests()
         {
-            Console.WriteLine("=== CustomNodeRules Tests ===\n");
+            Console.WriteLine("=== CustomNodeRules Tests ===" + System.Environment.NewLine);
             _run = _passed = _failed = 0;
-            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            if (trees != null)
-                GameConfiguration.Instance.SkillTrees = trees;
 
-            TestEveryConvertedNodeParses();
-            TestCutNodesAreGone();
-            TestNewGrammarParses();
-            TestMarketDrop();
-            TestCadenceCombo();
-            TestIronHideArmor();
-            TestSnakeEyes();
-            TestSecondWind();
-            TestSecondChance();
-            TestComboEndReadsStepReached();
-            TestDaggerMastery();
+            using (TestSkillNodes.With(null,
+                       TestSkillNodes.Rule("t-cnr-loot", "WHILE -> DROP barbarian 50%"),
+                       TestSkillNodes.Rule("t-cnr-cadence", "WHILE -> COMBO 1 PER TAGS rogue 2"),
+                       TestSkillNodes.Rule("t-cnr-lastroll", "WHILE -> ARMOR 1 PER LASTROLL"),
+                       TestSkillNodes.Rule("t-cnr-snake", "ONATTACK IF ROLL=2 -> ADD loaded 1; ONATTACK IF ROLL=12 -> ADD loaded 1; ONATTACK IF loaded>=2 -> NEXTROLL 20; ONATTACK IF loaded>=2 -> SPEND loaded 2"),
+                       TestSkillNodes.Rule("t-cnr-wind", "ONCOMBOEND -> HEAL 8; ONCOMBOEND -> ADD fortify 1 PER focus; ONCOMBOEND -> SPEND focus all"),
+                       TestSkillNodes.Rule("t-cnr-salvage", "ONCRITICALMISS IF WEAPON dagger -> ADD salvage 1"),
+                       TestSkillNodes.Rule("t-cnr-mastery", "ONCONNECT IF WEAPON dagger -> APPLY bleed 1 PER EXTRAHITS")))
+            {
+                TestNewGrammarParses();
+                TestMarketDrop();
+                TestCadenceCombo();
+                TestLastRollArmor();
+                TestSnakeEyes();
+                TestSecondWind();
+                TestSecondChance();
+                TestComboEndReadsStepReached();
+                TestDaggerMastery();
+            }
 
             TestBase.PrintSummary("CustomNodeRules Tests", _run, _passed, _failed);
         }
-
-        private static readonly string[] Converted =
-        {
-            "b-loot", "w-loot", "r-loot", "z-loot", "b-combo", "w-combo", "r-combo", "z-combo",
-            "b-synth", "w-synth", "r-synth", "z-synth", "b-lvl2", "r-snake", "w-wind", "r-critmiss", "r-mastery"
-        };
 
         private static Character Hero(string name, WeaponType weapon, params string[] nodes)
         {
@@ -67,36 +67,15 @@ namespace RPGGame.Tests.Unit
 
         private static void Fire(Character hero, CombatEvent evt) => MaterialSetController.DispatchCombatEvent(hero, evt, evt.Action);
 
-        private static void TestEveryConvertedNodeParses()
-        {
-            foreach (string id in Converted)
-            {
-                var node = GameConfiguration.Instance.SkillTrees.GetNode(id);
-                var parts = (node?.CrossWire ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-                bool ok = node != null && node.CustomEffectId == "rule" && parts.Length > 0
-                    && parts.All(p => CrossWireRule.Parse(p.Trim(), node.Name) != null);
-                TestBase.AssertTrue(ok, $"{id} is a rule node whose rules all parse", ref _run, ref _passed, ref _failed);
-                TestBase.AssertTrue(node == null || !RPGGame.UI.RuleText.HasTemplateBraces(RPGGame.UI.RuleText.SkillNode(node)),
-                    $"{id} card text has no template braces", ref _run, ref _passed, ref _failed);
-            }
-        }
-
-        private static void TestCutNodesAreGone()
-        {
-            foreach (string id in new[] { "z-archmage", "w-flow", "r-debt", "z-memory", "z-equation", "b-alloy" })
-                TestBase.AssertTrue(GameConfiguration.Instance.SkillTrees.GetNode(id) == null, $"{id} is cut",
-                    ref _run, ref _passed, ref _failed);
-        }
-
         private static void TestNewGrammarParses()
         {
-            TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> SPEND RAGE all")?.Amount >= CrossWireRule.SpendAllAmount,
+            TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> SPEND focus all")?.Amount >= CrossWireRule.SpendAllAmount,
                 "SPEND store all parses", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> SPEND RAGE 3")?.Amount == 3, "SPEND store n parses",
+            TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> SPEND focus 3")?.Amount == 3, "SPEND store n parses",
                 ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(CrossWireRule.Parse("ONKILL -> NEXTROLL 21") == null, "NEXTROLL rejects faces past 20",
                 ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(CrossWireRule.Parse("WHILE -> SPEND RAGE 1") == null, "SPEND is triggered only",
+            TestBase.AssertTrue(CrossWireRule.Parse("WHILE -> SPEND focus 1") == null, "SPEND is triggered only",
                 ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(CrossWireRule.Parse("WHILE -> DROP iron 10%") is { Verb: "DROP", Store: "iron" },
                 "DROP names a material too", ref _run, ref _passed, ref _failed);
@@ -104,9 +83,9 @@ namespace RPGGame.Tests.Unit
 
         private static void TestMarketDrop()
         {
-            var hero = Hero("DropHero", WeaponType.Mace, "b-loot");
+            var hero = Hero("DropHero", WeaponType.Mace, "t-cnr-loot");
             TestBase.AssertTrue(Math.Abs(CrossWires.DropChances(hero).GetValueOrDefault("barbarian") - 0.5) < 1e-9,
-                "Blood Market: 50% of armor drops are Barbarian materials", ref _run, ref _passed, ref _failed);
+                "DROP barbarian 50%: half of armor drops are Barbarian materials", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(0, CrossWires.DropChances(Hero("NoDrop", WeaponType.Mace)).Count, "no DROP rule, no bias",
                 ref _run, ref _passed, ref _failed);
         }
@@ -122,21 +101,21 @@ namespace RPGGame.Tests.Unit
                 hero.Actions.AddToCombo(a);
             }
             double before = CrossWires.Passive(hero, "COMBO");
-            hero.Progression.LearnedSkillRanks["r-combo"] = 1;
+            hero.Progression.LearnedSkillRanks["t-cnr-cadence"] = 1;
             int tags = ClassTags.Count(hero, ClassTags.Rogue);
             TestBase.AssertEqual(tags / 2, (int)Math.Round(CrossWires.Passive(hero, "COMBO") - before),
-                "Soft Cadence: +1 Combo per 2 Rogue tags", ref _run, ref _passed, ref _failed);
+                "COMBO 1 PER TAGS rogue 2: +1 Combo per 2 Rogue tags", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(tags / 2, ClassCadence.RuleSteps(hero), "the threshold tooltip reads the same steps",
                 ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestIronHideArmor()
+        private static void TestLastRollArmor()
         {
-            var hero = Hero("HideHero", WeaponType.Mace, "b-lvl2");
+            var hero = Hero("HideHero", WeaponType.Mace, "t-cnr-lastroll");
             var foe = new Character("HideFoe", 5);
             int before = hero.GetMaxArmor();
             Fire(hero, Swing(hero, foe, CombatEventType.ActionHit, 14));
-            TestBase.AssertEqual(before + 14, hero.GetMaxArmor(), "Level 2 - Barbarian: armor = last natural roll",
+            TestBase.AssertEqual(before + 14, hero.GetMaxArmor(), "ARMOR 1 PER LASTROLL: armor = last natural roll",
                 ref _run, ref _passed, ref _failed);
             Fire(hero, Swing(hero, foe, CombatEventType.ActionMiss, 3));
             TestBase.AssertEqual(before + 3, hero.GetMaxArmor(), "the next roll replaces it",
@@ -145,7 +124,7 @@ namespace RPGGame.Tests.Unit
 
         private static void TestSnakeEyes()
         {
-            var hero = Hero("SnakeHero", WeaponType.Dagger, "r-snake");
+            var hero = Hero("SnakeHero", WeaponType.Dagger, "t-cnr-snake");
             var foe = new Character("SnakeFoe", 5);
             Fire(hero, Swing(hero, foe, CombatEventType.ActionMiss, 2));
             TestBase.AssertEqual(1, Stores.Get(hero, "loaded"), "a natural 2 adds Loaded", ref _run, ref _passed, ref _failed);
@@ -159,24 +138,24 @@ namespace RPGGame.Tests.Unit
 
         private static void TestSecondWind()
         {
-            var hero = Hero("WindHero", WeaponType.Sword, "w-wind");
+            var hero = Hero("WindHero", WeaponType.Sword, "t-cnr-wind");
             var foe = new Character("WindFoe", 5);
             hero.CurrentHealth = hero.GetEffectiveMaxHealth() / 2;
             int hp = hero.CurrentHealth;
             Stores.Add(hero, "focus", 3);
             int fortify = Stores.Get(hero, "fortify");
             Fire(hero, new CombatEvent(CombatEventType.ComboEnded, hero) { Target = foe, Action = new Action { Name = "END", Type = ActionType.Attack } });
-            TestBase.AssertTrue(hero.CurrentHealth > hp, "Second Wind heals when the combo ends", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(hero.CurrentHealth > hp, "ONCOMBOEND -> HEAL heals when the combo ends", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(fortify + 3, Stores.Get(hero, "fortify"), "Focus becomes Fortify", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(0, Stores.Get(hero, "focus"), "Focus is spent", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestComboEndReadsStepReached()
         {
-            // ComboEnded fires after the step resets to 0; STEP must read the step the chain reached (Empty Fury).
+            // ComboEnded fires after the step resets to 0; STEP must read the step the chain reached.
             var hero = Hero("EndHero", WeaponType.Mace);
             var foe = new Character("EndFoe", 5);
-            var rule = CrossWireRule.Parse("ONCOMBOEND IF STEP>=3 -> MINT RAGE 1", "test")!;
+            var rule = CrossWireRule.Parse("ONCOMBOEND IF STEP>=3 -> ADD harden 1", "test")!;
             hero.ComboStep = 0;
             var ended = new CombatEvent(CombatEventType.ComboEnded, hero) { Target = foe, ComboStepReached = 4 };
             TestBase.AssertTrue(CrossWires.ConditionsHold(hero, foe, rule, 0, ended), "a chain that reached step 4 passes STEP>=3",
@@ -188,7 +167,7 @@ namespace RPGGame.Tests.Unit
 
         private static void TestSecondChance()
         {
-            var hero = Hero("ChanceHero", WeaponType.Dagger, "r-critmiss");
+            var hero = Hero("ChanceHero", WeaponType.Dagger, "t-cnr-salvage");
             var foe = new Character("ChanceFoe", 5);
             int before = Stores.Get(hero, "salvage");
             var miss = Swing(hero, foe, CombatEventType.ActionMiss, 1);
@@ -201,7 +180,7 @@ namespace RPGGame.Tests.Unit
 
         private static void TestDaggerMastery()
         {
-            var hero = Hero("MasteryHero", WeaponType.Dagger, "r-mastery");
+            var hero = Hero("MasteryHero", WeaponType.Dagger, "t-cnr-mastery");
             var foe = new Character("MasteryFoe", 5);
             var flurry = new Action { Name = "TEST_FLURRY", Type = ActionType.Attack };
             flurry.Advanced.MultiHitCount = 3;
@@ -213,7 +192,7 @@ namespace RPGGame.Tests.Unit
                 Fire(hero, Swing(hero, foe, CombatEventType.ActionHit, 10, flurry));
                 bleed += foe.BleedIntensity;
             }
-            TestBase.AssertTrue(bleed > 0, "Dagger Mastery: multi-hit Dagger actions add Bleed", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(bleed > 0, "APPLY bleed PER EXTRAHITS: multi-hit Dagger actions add Bleed", ref _run, ref _passed, ref _failed);
             foe.BleedIntensity = 0;
             Fire(hero, Swing(hero, foe, CombatEventType.ActionHit, 10));
             TestBase.AssertEqual(0, foe.BleedIntensity, "single-hit actions add none", ref _run, ref _passed, ref _failed);

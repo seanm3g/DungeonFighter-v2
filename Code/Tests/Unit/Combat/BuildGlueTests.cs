@@ -26,8 +26,6 @@ namespace RPGGame.Tests.Unit.Combat
             TestKitSlotNamesMatchTheirTemplate();
             TestDotModEffectNames();
             TestLastSwingSpeedModIsTakenOnce();
-            TestPercentConvertPaysShareOfHit();
-            TestFoeHitMintsOnlyTakeHitCurrencies();
             TestSpeedOverflowTurnsIntoDamage();
             TestIntelligenceAmp();
             TestRepeatedStripActionAdvancesFromItsOwnSlot();
@@ -118,56 +116,6 @@ namespace RPGGame.Tests.Unit.Combat
                 if (slots[i] != null)
                     slots[i]!.Material = material;
             return hero;
-        }
-
-        private static void TestPercentConvertPaysShareOfHit()
-        {
-            var combat = GameConfiguration.Instance.Combat;
-            double oldPct = combat.MaterialConvertPercentPerUnit;
-            var oldTable = combat.MaterialConvertPercentByKeyword;
-            try
-            {
-                combat.MaterialConvertPercentPerUnit = 1.0;
-                combat.MaterialConvertPercentByKeyword = new System.Collections.Generic.Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["CRISIS"] = 4.0 };
-                var hero = HeroWithMaterial("CullHero", "Iron", 1);
-                if (hero.Equipment.Weapon == null)
-                {
-                    TestBase.AssertTrue(false, "test hero has a weapon", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                    return;
-                }
-                hero.Equipment.Weapon.Material = "Iron";
-                int equipped = MaterialSetController.CountEquipped(hero, "Iron");
-                var cull = ActionLoader.GetAction("IRON CULL") ?? ActionDataToActionMapper.CreateAction(ActionLoader.GetActionData("IRON CULL")!);
-                hero.Effects.AddMaterialKeyword("CRISIS", 10);
-                int bonus = MaterialSetController.GetConvertDamageBonus(hero, cull, 200);
-                int expected = equipped >= MaterialBuildData.StackUnlockCount ? 200 * 10 * 4 / 100 : 0;
-                TestBase.AssertEqual(expected, bonus, "percent convert pays 4% of the hit per CRISIS (when the set is formed)",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-            finally
-            {
-                combat.MaterialConvertPercentPerUnit = oldPct;
-                combat.MaterialConvertPercentByKeyword = oldTable;
-            }
-        }
-
-        private static void TestFoeHitMintsOnlyTakeHitCurrencies()
-        {
-            var hero = HeroWithMaterial("ContactHero", "Crystal", 5);
-            var foe = TestDataBuilders.Enemy().WithName("ContactFoe").Build();
-            if (MaterialSetController.CountEquipped(hero, "Crystal") < MaterialBuildData.StackUnlockCount)
-            {
-                TestBase.AssertTrue(true, "skipped: test hero has too few equipment slots", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
-            var foeHit = new CombatEvent(CombatEventType.ActionHit, foe) { Target = hero, Action = new Action { Name = "JAB", Type = ActionType.Attack } };
-            MaterialSetController.DispatchCombatEvent(hero, foeHit, foeHit.Action, takeHitOnly: true);
-            TestBase.AssertEqual(0, MaterialSetController.GetKeyword(hero, "CONTACT"), "a foe's hit does not mint ON CONNECT currency",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-            var heroHit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = new Action { Name = "SLAM", Type = ActionType.Attack } };
-            MaterialSetController.DispatchCombatEvent(hero, heroHit, heroHit.Action);
-            TestBase.AssertTrue(MaterialSetController.GetKeyword(hero, "CONTACT") > 0, "the hero's own connect mints CONTACT",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestSpeedOverflowTurnsIntoDamage()

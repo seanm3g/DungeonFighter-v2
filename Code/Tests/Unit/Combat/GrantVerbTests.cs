@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RPGGame.Combat.Events;
@@ -178,7 +178,7 @@ namespace RPGGame.Tests.Unit.Combat
             var bad = new List<string>();
             foreach (var data in ActionLoader.GetAllActionData())
                 foreach (string part in (data.Rules ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    if (CrossWireRule.Parse(part, data.Name) == null)
+                    if (CrossWireRule.Parse(RPGGame.Combat.Rules.ActionRules.WithDefaultEvent(part, out _), data.Name) == null) // bare lines read as ONCONNECT
                         bad.Add($"{data.Name}: {part}");
             Check(bad.Count == 0, $"every card rule parses ({string.Join(" | ", bad.Take(5))})");
         }
