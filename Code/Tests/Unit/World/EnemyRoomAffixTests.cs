@@ -289,8 +289,11 @@ namespace RPGGame.Tests.Unit.World
 
         private static void TestPrefixEffects()
         {
-            Check(EnemyPrefixLoader.Get().Prefixes.Where(p => !p.BossOnly).All(p => p.Effects.Count > 0),
-                "every rollable prefix has effects");
+            // Base prefixes carry spawn levers (effects); the shipped card set's counter prefixes carry written rules.
+            var bare = EnemyPrefixLoader.Get().Prefixes
+                .Where(p => !p.BossOnly && p.Effects.Count == 0 && string.IsNullOrWhiteSpace(p.Rules))
+                .Select(p => p.Name).ToList();
+            Check(bare.Count == 0, "every rollable prefix has effects or rules" + (bare.Count > 0 ? $" (bare: {string.Join(", ", bare)})" : ""));
 
             var undead = WithPrefix("Alpha Wolf", "Undead");
             Check(RPGGame.Combat.StatusAffinity.IsImmune(undead, "poison"), "Undead: immune to Poison (prefix tags feed affinities)");
@@ -311,7 +314,11 @@ namespace RPGGame.Tests.Unit.World
             Check(tiny.MaxHealth < tinyBase.MaxHealth && EnemyAffixRuntime.Evasion(tiny) == 1, "Tiny: less HP and 1 harder to hit");
 
             var giant = WithPrefix("Alpha Wolf", "Giant");
-            Check(EnemyAffixRuntime.AttackTimeMultiplier(giant) > 1.0 && EnemyAffixRuntime.DamageMultiplier(giant) > 1.0,
+            var unprefixed = EnemyLoader.CreateEnemy("Alpha Wolf", 40)!;
+            EnemyAffixRuntime.ApplyHome(unprefixed, EnemyLoader.GetEnemyData("Alpha Wolf"), null);
+            // Compared with the same enemy without the prefix: the active patch's dungeonScale also scales DamageMultiplier.
+            Check(EnemyAffixRuntime.AttackTimeMultiplier(giant) > EnemyAffixRuntime.AttackTimeMultiplier(unprefixed)
+                  && EnemyAffixRuntime.DamageMultiplier(giant) > EnemyAffixRuntime.DamageMultiplier(unprefixed),
                 "Giant: slower swings, harder hits");
 
             var feral = WithPrefix("Alpha Wolf", "Feral");

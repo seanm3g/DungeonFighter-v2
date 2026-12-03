@@ -41,6 +41,7 @@ namespace RPGGame.Tests.Unit.Game
             TestSetCurrentRoom();
             TestAddCharacter();
             TestGetCharacterId();
+            TestComboStripEncounterLock();
 
             TestBase.PrintSummary("GameStateManager Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -294,6 +295,24 @@ namespace RPGGame.Tests.Unit.Game
             
             TestBase.AssertEqual(characterId, retrievedId,
                 "GetCharacterId should return the correct ID",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void TestComboStripEncounterLock()
+        {
+            Console.WriteLine("\n--- Testing Combo Strip Encounter Lock ---");
+
+            var manager = new GameStateManager();
+            TestBase.AssertTrue(!manager.IsComboStripEncounterLocked,
+                "Encounter lock starts false",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            manager.PushComboStripEncounterLock();
+            TestBase.AssertTrue(manager.IsComboStripEncounterLocked,
+                "Push sets encounter lock",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            manager.PopComboStripEncounterLock();
+            TestBase.AssertTrue(!manager.IsComboStripEncounterLocked,
+                "Pop clears encounter lock",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

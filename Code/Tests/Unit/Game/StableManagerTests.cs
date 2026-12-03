@@ -305,13 +305,21 @@ namespace RPGGame.Tests.Unit.Game
             TestBase.AssertTrue(feed.Any(l => l.Text.Contains(" - ") && (l.Text.Contains("->") || l.Text.Contains("miss"))),
                 $"live feed has play-by-play ({feed.Count} lines, e.g. '{feed.FirstOrDefault(l => l.Text.Contains("->"))?.Text}')", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            if (fighter.Status == StableFighterStatus.AwaitingExit)
+            // The halfway prompt is only reached when the run survives to it (random fights), so when the run already
+            // ended (dead or done) the prompt state is put on the fighter directly: these checks always run.
+            StableFighterStatus? endedAs = null;
+            if (fighter.Status != StableFighterStatus.AwaitingExit)
             {
-                var actions = handler.BuildView().Watch!.Actions;
-                TestBase.AssertTrue(actions.Any(a => a.Key == "card:1:c"), "fighter view offers Continue", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                Task.Run(() => handler.HandleInput("l")).Wait();
-                TestBase.AssertNotNull(handler.BuildView().Watch, "deciding keeps you in the fighter view", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                endedAs = fighter.Status;
+                fighter.PendingExit = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                fighter.Status = StableFighterStatus.AwaitingExit;
             }
+            var actions = handler.BuildView().Watch!.Actions;
+            TestBase.AssertTrue(actions.Any(a => a.Key == "card:1:c"), "fighter view offers Continue", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            Task.Run(() => handler.HandleInput("l")).Wait();
+            TestBase.AssertNotNull(handler.BuildView().Watch, "deciding keeps you in the fighter view", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            if (endedAs is { } ended)
+                fighter.Status = ended;   // no run is waiting on the staged prompt
             WaitFor(() => !fighter.IsBusy);
 
             Task.Run(() => handler.HandleInput("escape")).Wait();

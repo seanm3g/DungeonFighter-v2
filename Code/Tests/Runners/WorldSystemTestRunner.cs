@@ -34,6 +34,10 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("EnemyGenerationManagerTests", () => EnemyGenerationManagerTests.RunAllTests());
             Console.WriteLine();
+            ComprehensiveTestRunner.RunSuiteSafely("EnemyRoomAffixTests", () => EnemyRoomAffixTests.RunAllTests());
+            Console.WriteLine();
+            ComprehensiveTestRunner.RunSuiteSafely("DungeonEnemyGenerationTests", () => RPGGame.Tests.Unit.DungeonEnemyGenerationTests.RunAllTests());
+            Console.WriteLine();
             int run = 0, pass = 0, fail = 0;
             TagDefinitionsTests.RunAll(ref run, ref pass, ref fail);
             Console.WriteLine($"TagDefinitions: {pass}/{run} passed\n");

@@ -64,6 +64,7 @@ namespace RPGGame.Tests.Runners
             ("DeathScreenHandler", () => DeathScreenHandlerTests.RunAllTests()),
             ("LoadCharacterSelectionHandler", () => LoadCharacterSelectionHandlerTests.RunAllTests()),
             ("StableManager", () => RPGGame.Tests.Unit.Game.StableManagerTests.RunAllTests()),
+            ("GameStateManagerMultiCharacter", () => RPGGame.Tests.Unit.GameStateManagerMultiCharacterTests.RunAllTests()),
             ("DungeonExitChoiceHandler", () => DungeonExitChoiceHandlerTests.RunAllTests()),
             ("HandlerInitializer", () => HandlerInitializerTests.RunAllTests()),
             ("GameInputRouter", () => GameInputRouterTests.RunAllTests()),

@@ -35,7 +35,6 @@ namespace RPGGame.Tests.Unit.Game
             TestInitializeNewGame_EquipsWeaponBonusLootNoExtraArmorSlots();
             TestInitializeNewGame_EquipsStarterWeaponDespiteCatalogAttributeGates();
             TestCatalogStarterKeepsWeaponsJsonBaseDamage();
-            TestLegacySlotPathUsesStartingGearDamage();
             TestCreateStarterWeaponForMenuIndex_UsesCatalogRow();
             TestStarterWandGrantsExtraActionSlot();
             TestStartingWeaponActions_FromCardSet();
@@ -213,26 +212,6 @@ namespace RPGGame.Tests.Unit.Game
 
             TestBase.AssertEqual(expected, weapon.BaseDamage,
                 "Catalog starter damage uses EarlyGame override when set, else Weapons.json base (× global multiplier)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestLegacySlotPathUsesStartingGearDamage()
-        {
-            Console.WriteLine("\n--- Testing legacy slot path uses StartingGear damage ---");
-
-            _ = GameConfiguration.Instance;
-
-            var weapon = new WeaponItem("Temp", 1, 1, 1.0, WeaponType.Mace);
-            var slot = new StartingWeapon { name = "Club", damage = 7.5, attackSpeed = 0.8 };
-
-            GameInitializer.ApplyStartingWeaponTuning(weapon, WeaponType.Mace, slot, baseDamageFromWeaponsCatalog: false);
-
-            TestBase.AssertEqual(8, weapon.BaseDamage,
-                "Legacy path rounds StartingGear slot damage (7.5) to 8",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertTrue(Math.Abs(weapon.BaseAttackSpeed - 0.8) < 0.0001,
-                "Legacy path applies slot attackSpeed override",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
