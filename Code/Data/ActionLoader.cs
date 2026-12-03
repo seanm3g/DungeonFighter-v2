@@ -495,6 +495,18 @@ namespace RPGGame
             if (_actions == null)
                 return;
 
+            // Follow alias chains to a loaded card (2026-12-03): BARRIER -> BULWARK, and the shipped set retires BULWARK
+            // (-> CASH IN). Without this the stale pass below dropped BARRIER and a saved BARRIER loaded as nothing.
+            foreach (string key in _actionNameAliases.Keys.ToList())
+            {
+                string target = _actionNameAliases[key];
+                for (int hop = 0; hop < 8 && !_actions.ContainsKey(target)
+                     && _actionNameAliases.TryGetValue(target, out var next)
+                     && !string.Equals(next, target, StringComparison.OrdinalIgnoreCase); hop++)
+                    target = next;
+                _actionNameAliases[key] = target;
+            }
+
             // Keep aliases when either the canonical value or the legacy key exists in loaded data
             // (e.g. data key "MAGIC MISSLE" with canonical "MAGIC MISSILE" must stay for reverse lookup).
             var stale = _actionNameAliases
