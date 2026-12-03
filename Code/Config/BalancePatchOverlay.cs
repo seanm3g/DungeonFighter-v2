@@ -33,7 +33,23 @@ namespace RPGGame.Config
         {
             string dir = Path.GetDirectoryName(Path.GetFullPath(patchPath)) ?? ".";
             string file = baseName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? baseName : baseName + ".json";
-            return Path.IsPathRooted(file) ? file : Path.GetFullPath(Path.Combine(dir, file));
+            if (Path.IsPathRooted(file))
+                return file;
+            string sibling = Path.GetFullPath(Path.Combine(dir, file));
+            if (File.Exists(sibling))
+                return sibling;
+            // Retired patches move to archive/ (PatchProfileService.ArchiveFolderName): a live patch's base may be in
+            // there, and an archived patch's base may still be live in the parent folder.
+            string inArchive = Path.GetFullPath(Path.Combine(dir, PatchProfileService.ArchiveFolderName, file));
+            if (File.Exists(inArchive))
+                return inArchive;
+            if (string.Equals(Path.GetFileName(dir), PatchProfileService.ArchiveFolderName, StringComparison.OrdinalIgnoreCase))
+            {
+                string parent = Path.GetFullPath(Path.Combine(dir, "..", file));
+                if (File.Exists(parent))
+                    return parent;
+            }
+            return sibling;
         }
 
         /// <summary>

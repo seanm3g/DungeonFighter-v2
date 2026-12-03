@@ -225,8 +225,22 @@ namespace RPGGame.Config
             return defaultPath;
         }
 
-        public static string GetPatchFilePath(PatchCategory category, string patchName) =>
-            Path.Combine(GetCategoryFolder(category), SanitizePatchName(patchName) + ".json");
+        /// <summary>
+        /// Path of a patch file. Retired patches live in the category's <c>archive/</c> folder (kept loadable for old runs
+        /// and base chains, hidden from patch lists); a name found only there resolves to it.
+        /// </summary>
+        public static string GetPatchFilePath(PatchCategory category, string patchName)
+        {
+            string file = SanitizePatchName(patchName) + ".json";
+            string path = Path.Combine(GetCategoryFolder(category), file);
+            if (File.Exists(path))
+                return path;
+            string archived = Path.Combine(GetCategoryFolder(category), ArchiveFolderName, file);
+            return File.Exists(archived) ? archived : path;
+        }
+
+        /// <summary>Subfolder of a patch category that holds retired patches.</summary>
+        public const string ArchiveFolderName = "archive";
 
         public static string SanitizePatchName(string patchName)
         {

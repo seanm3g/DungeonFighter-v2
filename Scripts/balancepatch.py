@@ -26,7 +26,13 @@ def patch_path(name_or_path, patch_dir=None):
     if os.path.isfile(name_or_path):
         return os.path.abspath(name_or_path)
     d = patch_dir or PATCH_DIR
-    return os.path.join(d, name_or_path if name_or_path.endswith('.json') else name_or_path + '.json')
+    f = name_or_path if name_or_path.endswith('.json') else name_or_path + '.json'
+    # Retired patches live in archive/ (same rule as PatchProfileService / BalancePatchOverlay.BasePath).
+    for cand in (os.path.join(d, f), os.path.join(d, 'archive', f)) + \
+            ((os.path.join(os.path.dirname(d), f),) if os.path.basename(os.path.normpath(d)) == 'archive' else ()):
+        if os.path.isfile(cand):
+            return cand
+    return os.path.join(d, f)
 
 
 def read_raw(path):

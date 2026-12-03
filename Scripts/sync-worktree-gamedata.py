@@ -69,11 +69,14 @@ def main() -> int:
     seen: list = []
     while patch and patch not in seen:
         seen.append(patch)
-        src = src_gd / balance / f"{patch}.json"
+        rel = balance / f"{patch}.json"
+        if not (src_gd / rel).exists() and (src_gd / balance / "archive" / f"{patch}.json").exists():
+            rel = balance / "archive" / f"{patch}.json"  # retired patches live in archive/
+        src = src_gd / rel
         if not src.exists():
             print(f"main checkout has no {balance / (patch + '.json')}", file=sys.stderr)
             return 1
-        copy(src, dst_gd / balance / f"{patch}.json", a.dry_run, log)
+        copy(src, dst_gd / rel, a.dry_run, log)
         patch = load(src).get("base")
 
     if a.all:
