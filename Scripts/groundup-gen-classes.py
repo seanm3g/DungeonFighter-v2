@@ -89,7 +89,7 @@ warrior = [
 
 rogue = [
  card("r-card-stab", "core", "STAB", "starter payoff", "2 hits x 50% / 0.7", "Core", "Bleed 1. Close: Bleed 3 instead", "-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2"),
- card("r-card-feint", "core", "FEINT JAB", "setup", "60% / 0.5", "Core", "Expose 1", "-> APPLY expose 1"),
+ card("r-card-feint", "core", "FEINT JAB", "setup", "60% / 0.6", "Core", "Expose 1", "-> APPLY expose 1"),
  card("r-card-aim", "precision", "TAKING AIM", "setup", "60% / 0.7", "Common", "Crit on 18+ this fight. Crit: +30% damage on the next card", "-> CRITFACE 18; ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1"),
  card("r-card-surgical", "precision", "SURGICAL", "payoff", "120% / 1.1", "Common", "+5% damage per crit this fight. Crit: Brittle 2", "-> SWING DAMAGE 5% PER CRITS; ONCRITICAL -> APPLY brittle 2"),
  card("r-card-dice", "precision", "LOADED DICE", "engine", "50% / 0.6", "Uncommon", "Once per fight: your next roll is a 20", "ONCE -> NEXTROLL 20"),

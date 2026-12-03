@@ -18,7 +18,7 @@
   "archetype": "core",
   "name": "FEINT JAB",
   "role": "setup",
-  "body": "60% / 0.5",
+  "body": "60% / 0.6",
   "tier": "Core",
   "effect": "Expose 1",
   "owner": "card",

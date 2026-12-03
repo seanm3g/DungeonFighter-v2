@@ -309,7 +309,7 @@
     "rarity": "COMMON",
     "numberOfHits": "1",
     "damage": "60%",
-    "speed": "0.50",
+    "speed": "0.60",
     "block": "100",
     "tags": "class, rogue, dagger, setup, core",
     "rules": "-> APPLY expose 1"
