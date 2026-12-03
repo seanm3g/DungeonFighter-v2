@@ -20,46 +20,29 @@ namespace RPGGame.Tests.Unit
             _testsPassed = 0;
             _testsFailed = 0;
             Console.WriteLine("--- Action Selection Based on Dice Rolls Tests ---");
-            TestActionSelectionRoll1To5();
-            TestActionSelectionRoll6To13();
-            TestActionSelectionRoll14To20();
-            TestActionSelectionWithRollBonus();
-            TestActionSelectionNatural20();
+            TestActionSelectionEmptyPoolSelectsNothing();
+            TestActionSelectionWithStripCard();
             TestBase.PrintSummary("Action Selection Based on Dice Rolls", _testsRun, _testsPassed, _testsFailed);
         }
 
-        private static void TestActionSelectionRoll1To5()
+        private static void TestActionSelectionEmptyPoolSelectsNothing()
         {
-            Console.WriteLine("\n--- Testing Action Selection Roll 1-5 ---");
+            Console.WriteLine("\n--- Testing Action Selection with an empty pool ---");
             
             var character = CreateTestCharacter();
             ActionSelector.ClearStoredRolls();
             
-            // We can't directly control the roll, but we can test the selection logic
-            // by checking that low rolls don't select actions when they shouldn't
+            // A hero with no pool and no strip has nothing to swing, whatever the roll
+            // (roll-band selection is covered with fixed dice in ActionSelectorRollBasedTests).
             var action = ActionSelector.SelectActionByEntityType(character);
             
-            TestBase.AssertTrue(action == null, "Action should not be selected for rolls 1-5", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            // Note: Actual roll-based testing would require mocking the dice
+            TestBase.AssertTrue(action == null, "No action should be selected from an empty pool", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        private static void TestActionSelectionRoll6To13()
-        {
-            Console.WriteLine("\n--- Testing Action Selection Roll 6-13 ---");
-            
-            var character = CreateTestCharacter();
-            ActionSelector.ClearStoredRolls();
-            
-            // Test that rolls 6-13 should not select actions
-            var action = ActionSelector.SelectActionByEntityType(character);
-            
-            TestBase.AssertTrue(action == null, "Action should not be selected for rolls 6-13", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            // Note: Would need to mock dice to test specific roll ranges
-        }
 
-        private static void TestActionSelectionRoll14To20()
+        private static void TestActionSelectionWithStripCard()
         {
-            Console.WriteLine("\n--- Testing Action Selection Roll 14-20 ---");
+            Console.WriteLine("\n--- Testing Action Selection with a strip card ---");
             
             var character = CreateTestCharacter();
             var comboAction = new Action 
@@ -73,62 +56,17 @@ namespace RPGGame.Tests.Unit
             
             ActionSelector.ClearStoredRolls();
             
-            // Test that rolls 14-20 select combo actions
+            // A hero with a strip card always has something to swing
             var action = ActionSelector.SelectActionByEntityType(character);
             
-            TestBase.AssertTrue(action != null, "Action should be selected", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            // Note: Would need to mock dice to test specific roll ranges
+            TestBase.AssertTrue(action != null, "Action should be selected when the strip has a card", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        private static void TestActionSelectionWithRollBonus()
-        {
-            Console.WriteLine("\n--- Testing Action Selection with Roll Bonus ---");
-            
-            var character = CreateTestCharacter();
-            var comboAction = new Action 
-            { 
-                Name = "TEST COMBO", 
-                IsComboAction = true,
-                ComboOrder = 1
-            };
-            character.AddAction(comboAction, 1.0);
-            character.Actions.AddToCombo(comboAction);
-            
-            // Add roll bonus via gear or stats
-            character.Stats.Intelligence = 20; // High INT feeds combo AMP (not roll bonus)
-            
-            ActionSelector.ClearStoredRolls();
-            var action = ActionSelector.SelectActionByEntityType(character);
-            
-            TestBase.AssertTrue(action != null, "Action should be selected with roll bonus", ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
 
-        private static void TestActionSelectionNatural20()
-        {
-            Console.WriteLine("\n--- Testing Action Selection Natural 20 ---");
-            
-            var character = CreateTestCharacter();
-            var comboAction = new Action 
-            { 
-                Name = "TEST COMBO", 
-                IsComboAction = true,
-                ComboOrder = 1
-            };
-            character.AddAction(comboAction, 1.0);
-            character.Actions.AddToCombo(comboAction);
-            
-            // Natural 20 should always select combo action
-            ActionSelector.ClearStoredRolls();
-            var action = ActionSelector.SelectActionByEntityType(character);
-            
-            TestBase.AssertTrue(action != null, "Action should be selected on natural 20", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            // Note: Would need to mock dice to test natural 20 specifically
-        }
 
         private static Character CreateTestCharacter()
         {
             var character = new Character("TestHero", 1);
-            // BASIC ATTACK has been removed from the game
             return character;
         }
     }

@@ -25,7 +25,6 @@ namespace RPGGame.Tests.Unit
             _testsFailed = 0;
 
             TestActionSelection();
-            TestActionExecutionFlow();
             TestAttackActionExecution();
             TestHealActionExecution();
             TestActionCooldown();
@@ -48,44 +47,25 @@ namespace RPGGame.Tests.Unit
                 $"Actions should be available, got {allActions.Count}", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Test that we can get specific actions
-            var jabAction = ActionLoader.GetAction("JAB");
-            TestBase.AssertNotNull(jabAction, 
-                "JAB action should be available", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            if (jabAction != null)
+            // Every weapon's starter card (the L1 strip) loads from the shipped catalog as a swing.
+            foreach (WeaponType weaponType in Enum.GetValues(typeof(WeaponType)))
             {
-                TestBase.AssertTrue(jabAction.Type == ActionType.Attack || jabAction.Type == ActionType.Spell, 
-                    "JAB should be an attack or spell action", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                foreach (var starterName in RPGGame.Data.WeaponCards.StartingCards(weaponType))
+                {
+                    var starter = ActionLoader.GetAction(starterName);
+                    TestBase.AssertNotNull(starter, 
+                        $"{weaponType} starter card {starterName} should load", 
+                        ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    if (starter != null)
+                    {
+                        TestBase.AssertTrue(starter.Type == ActionType.Attack || starter.Type == ActionType.Spell, 
+                            $"{starterName} should be an attack or spell action (got {starter.Type})", 
+                            ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    }
+                }
             }
         }
 
-        private static void TestActionExecutionFlow()
-        {
-            Console.WriteLine("\n--- Testing Action Execution Flow ---");
-
-            // Test that action execution flow can be initialized
-            // Note: Full execution requires Actor instances which may need game state
-            ActionLoader.LoadActions();
-            var action = ActionLoader.GetAction("JAB");
-
-            TestBase.AssertNotNull(action, 
-                "Action should be available for execution", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            if (action != null)
-            {
-                TestBase.AssertTrue(!string.IsNullOrEmpty(action.Name), 
-                    "Action should have a name", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                TestBase.AssertTrue(action.DamageMultiplier >= 0, 
-                    $"Action damage multiplier should be >= 0, got {action.DamageMultiplier}", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-        }
 
         private static void TestAttackActionExecution()
         {
@@ -131,13 +111,6 @@ namespace RPGGame.Tests.Unit
                         $"{action.Name} should have valid target type for healing", 
                         ref _testsRun, ref _testsPassed, ref _testsFailed);
                 }
-            }
-            else
-            {
-                // No heal actions is acceptable
-                TestBase.AssertTrue(true, 
-                    "No heal actions found (acceptable)", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
 
@@ -201,11 +174,6 @@ namespace RPGGame.Tests.Unit
                         ref _testsRun, ref _testsPassed, ref _testsFailed);
                 }
             }
-
-            // At least some actions should have status effects
-            TestBase.AssertTrue(actionsWithEffects >= 0, 
-                $"Found {actionsWithEffects} actions with status effects", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestActionDamageCalculation()

@@ -395,7 +395,6 @@ namespace RPGGame.Tests.Unit
         private static Character CreateTestCharacter()
         {
             var character = new Character("TestHero", 1);
-            // BASIC ATTACK has been removed from the game
             return character;
         }
     }

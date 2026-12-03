@@ -151,7 +151,7 @@ namespace RPGGame.Tests.Unit
                 .WithStats(20, 10, 10, 10)
                 .Build();
 
-            // Low health so the first tick kills; remaining ticks must still count toward totalDamage.
+            // Health is set below once the per-hit damage is known; remaining ticks must still count toward totalDamage.
             var enemy = TestDataBuilders.Enemy()
                 .WithName("WeakEnemy")
                 .WithLevel(1)
@@ -176,6 +176,10 @@ namespace RPGGame.Tests.Unit
 
             int singleHitDamage = CombatCalculator.CalculateDamage(
                 character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll);
+
+            // Health just above one tick: the second tick kills, ticks 3-4 land on a dead target.
+            // Sized from the computed per-hit damage so balance changes don't make the kill miss.
+            enemy.CurrentHealth = singleHitDamage + 1;
 
             int totalDamage = MultiHitProcessor.ProcessMultiHit(
                 character, enemy, action, damageMultiplier, totalRoll,
@@ -1047,7 +1051,10 @@ namespace RPGGame.Tests.Unit
                 int tick1 = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, totalRoll, true, null, totalRoll, 1);
                 int total = MultiHitProcessor.ProcessMultiHit(
                     attacker, hero, action, 1.0, totalRoll, totalRoll, 0, 10, null, 0, null, totalRoll);
-                TestBase.AssertTrue(tick0 < tick1, "first tick uses 180% stance (more DR)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                // Stance vs later ticks on a fixed incoming amount (enemy swing damage alone can round both ticks to 0).
+                int mit0 = ClassDefenseCalculator.ApplyIncoming(hero, 100, false, 0).Remaining;
+                int mit1 = ClassDefenseCalculator.ApplyIncoming(hero, 100, false, 1).Remaining;
+                TestBase.AssertTrue(mit0 < mit1, $"first tick uses 180% stance (more DR): tick0={mit0} tick1={mit1}", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(tick0 + tick1, total, "ProcessMultiHit sums tick 0 + tick 1", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally

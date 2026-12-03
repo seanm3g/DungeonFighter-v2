@@ -22,7 +22,6 @@ namespace RPGGame.Tests.Unit
             _testsPassed = 0;
             _testsFailed = 0;
             Console.WriteLine("--- IsCombo Flag Tests (Bug Detection) ---");
-            // TestIsComboFlagOnBasicAttack() - Removed: BASIC ATTACK has been removed from the game
             TestIsComboFlagOnComboAction();
             TestIsComboFlagBasedOnRoll();
             TestIsComboFlagWithForcedAction();
@@ -32,115 +31,86 @@ namespace RPGGame.Tests.Unit
         private static void TestIsComboFlagOnComboAction()
         {
             Console.WriteLine("\n--- Testing IsCombo Flag on Combo Action ---");
-            
-            var character = CreateTestCharacter();
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var comboAction = new Action 
-            { 
-                Name = "TEST COMBO", 
-                IsComboAction = true,
-                ComboOrder = 1
-            };
-            character.AddAction(comboAction, 1.0);
-            character.Actions.AddToCombo(comboAction);
-            
-            var lastUsedActions = new Dictionary<Actor, Action>();
-            var lastCriticalMissStatus = new Dictionary<Actor, bool>();
-            
-            // Force combo action
-            var result = ActionExecutionFlow.Execute(
-                character, enemy, null, null, comboAction, null, 
-                lastUsedActions, lastCriticalMissStatus);
-            
-            // IsCombo should only be true if the roll was >= 14 (combo threshold)
-            // It should NOT be based on the action name
-            
-            if (result.SelectedAction != null)
+
+            // A strip card combos only when the attack total reaches the combo threshold resolved for that swing.
+            foreach (int natural in new[] { 10, 18 })
             {
-                var thresholdManager = RollModificationManager.GetThresholdManager();
-                int comboThreshold = thresholdManager.GetComboThreshold(character);
-                bool expectedIsCombo = result.AttackRoll >= comboThreshold;
-                
-                    TestBase.AssertTrue(result.IsCombo == expectedIsCombo, 
-                        $"IsCombo should be {expectedIsCombo} for combo action with roll {result.AttackRoll} (threshold: {comboThreshold}), got: {result.IsCombo}", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                var character = CreateTestCharacter();
+                var comboAction = new Action { Name = "TEST COMBO", IsComboAction = true, ComboOrder = 1 };
+                character.AddAction(comboAction, 1.0);
+                character.Actions.AddToCombo(comboAction);
+
+                var result = ExecuteWithRoll(character, comboAction, natural);
+                bool expected = result.SelectedAction != null
+                    && result.SelectedAction.IsComboAction
+                    && result.AttackRoll >= result.ResolvedComboThreshold;
+                TestBase.AssertTrue(result.IsCombo == expected,
+                    $"IsCombo should be {expected} for combo action with roll {result.AttackRoll} (threshold: {result.ResolvedComboThreshold}), got: {result.IsCombo}",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
 
         private static void TestIsComboFlagBasedOnRoll()
         {
             Console.WriteLine("\n--- Testing IsCombo Flag Based on Roll ---");
-            
+
             var character = CreateTestCharacter();
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var comboAction = new Action 
-            { 
-                Name = "TEST COMBO", 
-                IsComboAction = true,
-                ComboOrder = 1
-            };
+            var comboAction = new Action { Name = "TEST COMBO", IsComboAction = true, ComboOrder = 1 };
             character.AddAction(comboAction, 1.0);
             character.Actions.AddToCombo(comboAction);
-            
-            var lastUsedActions = new Dictionary<Actor, Action>();
-            var lastCriticalMissStatus = new Dictionary<Actor, bool>();
-            
-            // IsCombo should be based on whether the roll was >= 14 (combo threshold)
-            // This is now correctly implemented based on the roll value
-            
-            var thresholdManager = RollModificationManager.GetThresholdManager();
-            int comboThreshold = thresholdManager.GetComboThreshold(character);
-            
+
+            int comboThreshold = RollModificationManager.GetThresholdManager().GetComboThreshold(character);
             TestBase.AssertTrue(comboThreshold >= 14, $"Combo threshold should be >= 14, got: {comboThreshold}", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            
-            // Test that IsCombo is correctly set based on roll
-            var result = ActionExecutionFlow.Execute(
-                character, enemy, null, null, comboAction, null, 
-                lastUsedActions, lastCriticalMissStatus);
-            
-            if (result.SelectedAction != null)
-            {
-                bool expectedIsCombo = result.AttackRoll >= comboThreshold;
-                TestBase.AssertTrue(result.IsCombo == expectedIsCombo, 
-                    $"IsCombo should be {expectedIsCombo} based on roll {result.AttackRoll} (threshold: {comboThreshold}), got: {result.IsCombo}", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
+
+            var high = ExecuteWithRoll(character, comboAction, 20);
+            TestBase.AssertTrue(high.IsCombo,
+                $"Natural 20 on a strip card should combo (roll {high.AttackRoll}, threshold {high.ResolvedComboThreshold})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestIsComboFlagWithForcedAction()
         {
             Console.WriteLine("\n--- Testing IsCombo Flag with Forced Action ---");
-            
+
+            // Only combo (strip) cards combo: a forced non-combo swing never sets IsCombo, whatever the roll.
             var character = CreateTestCharacter();
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var forcedAction = new Action 
-            { 
-                Name = "FORCED ACTION", 
-                IsComboAction = false
-            };
-            
-            var lastUsedActions = new Dictionary<Actor, Action>();
-            var lastCriticalMissStatus = new Dictionary<Actor, bool>();
-            
-            var result = ActionExecutionFlow.Execute(
-                character, enemy, null, null, forcedAction, null, 
-                lastUsedActions, lastCriticalMissStatus);
-            
-            // IsCombo should be based on roll, not action name
-            // "FORCED ACTION" should only be marked as combo if roll >= 14
-            if (result.SelectedAction != null)
+            var forcedAction = new Action { Name = "FORCED ACTION", IsComboAction = false };
+
+            var result = ExecuteWithRoll(character, forcedAction, 18);
+            bool expected = result.SelectedAction != null
+                && result.SelectedAction.IsComboAction
+                && result.AttackRoll >= result.ResolvedComboThreshold;
+            TestBase.AssertTrue(result.IsCombo == expected,
+                $"IsCombo should be {expected} for forced action {result.SelectedAction?.Name} with roll {result.AttackRoll} (threshold: {result.ResolvedComboThreshold}), got: {result.IsCombo}",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            if (result.SelectedAction == forcedAction)
             {
-                var thresholdManager = RollModificationManager.GetThresholdManager();
-                int comboThreshold = thresholdManager.GetComboThreshold(character);
-                bool expectedIsCombo = result.AttackRoll >= comboThreshold;
-                
-                TestBase.AssertTrue(result.IsCombo == expectedIsCombo, 
-                    $"IsCombo should be {expectedIsCombo} for forced action with roll {result.AttackRoll} (threshold: {comboThreshold}), got: {result.IsCombo}", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(!result.IsCombo,
+                    $"A forced non-combo action should not combo at roll {result.AttackRoll}",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+            }
+        }
+
+        private static ActionExecutionResult ExecuteWithRoll(Character character, Action forced, int natural)
+        {
+            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
+            try
+            {
+                Dice.SetTestRoll(natural);
+                return ActionExecutionFlow.Execute(
+                    character, enemy, null, null, forced, null,
+                    new Dictionary<Actor, Action>(), new Dictionary<Actor, bool>());
+            }
+            finally
+            {
+                Dice.ClearTestRoll();
+                ActionSelector.ClearStoredRolls();
             }
         }
 
         private static Character CreateTestCharacter()
         {
             var character = new Character("TestHero", 1);
-            // BASIC ATTACK has been removed from the game
             return character;
         }
     }

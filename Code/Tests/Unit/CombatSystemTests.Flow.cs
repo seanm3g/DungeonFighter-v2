@@ -21,11 +21,8 @@ namespace RPGGame.Tests.Unit
             _testsFailed = 0;
             
             TestCombatTurnFlow();
-            TestActionExecutionInCombat();
             TestDamageApplication();
             TestHealingApplication();
-            TestMultiHitDamage();
-            TestMultiHitCount();
             
             PrintSummary();
         }
@@ -44,17 +41,6 @@ namespace RPGGame.Tests.Unit
                 $"Enemy health should decrease after damage: {initialEnemyHealth} -> {enemy.CurrentHealth}");
         }
         
-        private static void TestActionExecutionInCombat()
-        {
-            Console.WriteLine("\n--- Testing Action Execution in Combat ---");
-            
-            var character = new Character("TestHero", 1);
-            var enemy = new Enemy("TestEnemy", 1, 100, 10, 10, 10, 10);
-            var action = new Action { Name = "Test Action", Type = ActionType.Attack };
-            
-            AssertTrue(action != null, "Action should be created");
-            AssertTrue(character != null && enemy != null, "Combat entities should be created");
-        }
         
         private static void TestDamageApplication()
         {
@@ -87,49 +73,10 @@ namespace RPGGame.Tests.Unit
                 "Character health should not exceed max health");
         }
         
-        private static void TestMultiHitDamage()
-        {
-            Console.WriteLine("\n--- Testing Multi-Hit Damage ---");
-            
-            var action = new Action 
-            { 
-                Name = "Multi-Hit",
-                Advanced = new AdvancedMechanicsProperties 
-                { 
-                    MultiHitCount = 3
-                }
-            };
-            
-            AssertTrue(action.Advanced.MultiHitCount == 3, "Action should have 3 hits");
-        }
         
-        private static void TestMultiHitCount()
-        {
-            Console.WriteLine("\n--- Testing Multi-Hit Count ---");
-            
-            var action = new Action 
-            { 
-                Name = "Double Strike",
-                Advanced = new AdvancedMechanicsProperties { MultiHitCount = 2 }
-            };
-            
-            AssertTrue(action.Advanced.MultiHitCount == 2, "Action should have 2 hits");
-        }
         
-        private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+        private static void AssertTrue(bool condition, string message) =>
+            TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {

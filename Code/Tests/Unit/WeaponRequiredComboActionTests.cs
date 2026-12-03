@@ -19,7 +19,7 @@ namespace RPGGame.Tests.Unit
             Console.WriteLine("=== WeaponRequiredComboAction Tests ===\n");
 
             TestCannotRemoveLastRequiredBasicForSword();
-            TestWandRequiredBasicIsMagicMissileNotCast();
+            TestWandRequiredBasicIsStarterOnly();
             TestRestoreComboReInjectsRequiredBasic();
             TestCanRemoveRequiredBasicAfterClassTier();
             TestRestoreComboDoesNotReInjectRequiredBasicAfterClassTier();
@@ -27,7 +27,7 @@ namespace RPGGame.Tests.Unit
             TestBase.PrintSummary("WeaponRequiredComboAction Tests", _testsRun, _testsPassed, _testsFailed);
         }
 
-        /// <summary>The active card set's Sword required card (STRIKE in the base set, LONG CUT in the ground-up set).</summary>
+        /// <summary>The active card set's Sword required card (its starter card).</summary>
         private static string? SwordRequired => WeaponRequiredComboAction.TryGetRequiredBasicActionName(WeaponType.Sword);
 
         private static void TestCannotRemoveLastRequiredBasicForSword()
@@ -37,7 +37,7 @@ namespace RPGGame.Tests.Unit
             var requiredCard = ActionLoader.GetAction(SwordRequired ?? "");
             if (requiredCard == null)
             {
-                TestBase.AssertTrue(true, "TestCannotRemoveLastRequiredBasicForSword skipped (no Sword required card)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "TestCannotRemoveLastRequiredBasicForSword: no Sword required card", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -50,7 +50,7 @@ namespace RPGGame.Tests.Unit
                 .FirstOrDefault(a => string.Equals(a.Name, SwordRequired, StringComparison.OrdinalIgnoreCase));
             if (requiredInCombo == null)
             {
-                TestBase.AssertTrue(true, "TestCannotRemoveLastRequiredBasicForSword skipped (Sword required card not in combo after rebuild)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "TestCannotRemoveLastRequiredBasicForSword: Sword required card not in combo after rebuild", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -62,12 +62,12 @@ namespace RPGGame.Tests.Unit
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        private static void TestWandRequiredBasicIsMagicMissileNotCast()
+        private static void TestWandRequiredBasicIsStarterOnly()
         {
-            Console.WriteLine("\n--- TestWandRequiredBasicIsMagicMissileNotCast ---");
+            Console.WriteLine("\n--- TestWandRequiredBasicIsStarterOnly ---");
             ActionLoader.LoadActions();
 
-            // The Wand's required card is its starter card (MAGIC MISSILE in the base set, ARCANE BLAST in the ground-up set).
+            // The Wand's required card is its starter card.
             var required = WeaponRequiredComboAction.TryGetRequiredBasicActionName(WeaponType.Wand);
             TestBase.AssertTrue(
                 required != null && RPGGame.Data.WeaponCards.StartingCards(WeaponType.Wand).Contains(required, StringComparer.OrdinalIgnoreCase),
@@ -75,10 +75,11 @@ namespace RPGGame.Tests.Unit
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var requiredAction = required == null ? null : ActionLoader.GetAction(required);
-            var cast = ActionLoader.GetAction("CAST");
-            if (requiredAction == null || cast == null || string.Equals(cast.Name, required, StringComparison.OrdinalIgnoreCase))
+            // Any other spell card is not compelled; built in code so the test does not depend on catalog names.
+            var otherSpell = TestDataBuilders.CreateMockAction("OTHER SPELL", ActionType.Spell);
+            if (requiredAction == null)
             {
-                TestBase.AssertTrue(true, "TestWandRequiredBasicIsMagicMissileNotCast skipped (missing action data)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, $"Wand required card '{required}' should load from the catalog", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -91,8 +92,8 @@ namespace RPGGame.Tests.Unit
                 $"{required} should be required for equipped Wand",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertFalse(
-                WeaponRequiredComboAction.IsRequiredBasicForEquippedWeapon(character, cast),
-                $"CAST should not be required when {required} is the Wand's required card",
+                WeaponRequiredComboAction.IsRequiredBasicForEquippedWeapon(character, otherSpell),
+                $"Another spell should not be required when {required} is the Wand's required card",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -102,7 +103,7 @@ namespace RPGGame.Tests.Unit
             ActionLoader.LoadActions();
             if (ActionLoader.GetAction(SwordRequired ?? "") == null)
             {
-                TestBase.AssertTrue(true, "TestRestoreComboReInjectsRequiredBasic skipped (no Sword required card)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "TestRestoreComboReInjectsRequiredBasic: no Sword required card", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -111,15 +112,11 @@ namespace RPGGame.Tests.Unit
             character.EquipItem(sword, "weapon");
             CharacterSerializer.RebuildCharacterActions(character);
 
-            var withoutRequired = character.GetComboActions()
-                .Select(a => a.Name)
-                .Where(n => !string.Equals(n, SwordRequired, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            if (withoutRequired.Count == 0)
-            {
-                TestBase.AssertTrue(true, "TestRestoreComboReInjectsRequiredBasic skipped (combo is only the required card)", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
+            // Saved strip without the required card (a free card only); the starter strip is 1 slot, so build it in code.
+            var freeAction = TestDataBuilders.CreateMockAction("FREE CUT");
+            freeAction.IsComboAction = true;
+            character.AddAction(freeAction, 1.0);
+            var withoutRequired = new System.Collections.Generic.List<string> { "FREE CUT" };
 
             TestBase.AssertTrue(
                 character.RestoreComboFromActionNames(withoutRequired),
@@ -137,7 +134,7 @@ namespace RPGGame.Tests.Unit
             ActionLoader.LoadActions();
             if (ActionLoader.GetAction(SwordRequired ?? "") == null)
             {
-                TestBase.AssertTrue(true, "TestCanRemoveRequiredBasicAfterClassTier skipped (no Sword required card)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "TestCanRemoveRequiredBasicAfterClassTier: no Sword required card", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -153,7 +150,7 @@ namespace RPGGame.Tests.Unit
                     .FirstOrDefault(a => string.Equals(a.Name, SwordRequired, StringComparison.OrdinalIgnoreCase));
                 if (requiredInCombo == null)
                 {
-                    TestBase.AssertTrue(true, "TestCanRemoveRequiredBasicAfterClassTier skipped (Sword required card not in combo after rebuild)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    TestBase.AssertTrue(false, "TestCanRemoveRequiredBasicAfterClassTier: Sword required card not in combo after rebuild", ref _testsRun, ref _testsPassed, ref _testsFailed);
                     return;
                 }
 
@@ -172,7 +169,7 @@ namespace RPGGame.Tests.Unit
             ActionLoader.LoadActions();
             if (ActionLoader.GetAction(SwordRequired ?? "") == null)
             {
-                TestBase.AssertTrue(true, "TestRestoreComboDoesNotReInjectRequiredBasicAfterClassTier skipped (no Sword required card)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "TestRestoreComboDoesNotReInjectRequiredBasicAfterClassTier: no Sword required card", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 

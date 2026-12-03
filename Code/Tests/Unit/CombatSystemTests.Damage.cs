@@ -133,20 +133,8 @@ namespace RPGGame.Tests.Unit
             AssertTrue(damage2 >= damage1, $"Damage with 2.0x multiplier ({damage2}) should be >= damage with 1.0x ({damage1})");
         }
         
-        private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+        private static void AssertTrue(bool condition, string message) =>
+            TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {

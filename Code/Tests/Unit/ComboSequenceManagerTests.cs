@@ -264,17 +264,14 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestWeapon",
-                GearAction = "JAB",
+                GearAction = "INIT_WEAPON_ACTION",
                 WeaponType = WeaponType.Sword
             };
             
             // Add the weapon action to character's action pool
-            var weaponAction = ActionLoader.GetAction("JAB");
-            if (weaponAction != null)
-            {
-                weaponAction.IsComboAction = true;
-                character.AddAction(weaponAction, 1.0);
-            }
+            var weaponAction = TestDataBuilders.CreateMockAction("INIT_WEAPON_ACTION");
+            weaponAction.IsComboAction = true;
+            character.AddAction(weaponAction, 1.0);
             
             manager.InitializeDefaultCombo(character, weapon);
             
@@ -377,24 +374,12 @@ namespace RPGGame.Tests.Unit
             var character = TestDataBuilders.Character().WithName("DuplicateAllowedTest").Build();
             
             // Create two different Action instances with the same name (simulating duplicate from item)
-            var action1 = ActionLoader.GetAction("JAB");
-            if (action1 == null)
-            {
-                TestBase.AssertTrue(false, "JAB action not found in ActionLoader", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
+            var action1 = TestDataBuilders.CreateMockAction("DUP_JAB");
             action1.IsComboAction = true;
             action1.ComboOrder = 1;
             character.AddActionAllowDuplicates(action1, 1.0);
             
-            var action2 = ActionLoader.GetAction("JAB");
-            if (action2 == null)
-            {
-                TestBase.AssertTrue(false, "JAB action not found in ActionLoader (second instance)", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
+            var action2 = TestDataBuilders.CreateMockAction("DUP_JAB");
             action2.IsComboAction = true;
             action2.ComboOrder = 2;
             character.AddActionAllowDuplicates(action2, 1.0);
@@ -404,7 +389,7 @@ namespace RPGGame.Tests.Unit
             manager.AddToCombo(action2);
             
             var comboActions = manager.GetComboActions();
-            int jabCount = comboActions.Count(a => a.Name == "JAB");
+            int jabCount = comboActions.Count(a => a.Name == "DUP_JAB");
             
             TestBase.AssertTrue(jabCount >= 2,
                 $"Should allow multiple instances of same action name in combo, got {jabCount}",
@@ -419,16 +404,9 @@ namespace RPGGame.Tests.Unit
             var character = TestDataBuilders.Character().WithName("MultipleDuplicateTest").Build();
             
             // Create three instances of the same action (simulating item with 3x same action)
-            var action1 = ActionLoader.GetAction("ECHO SPELL");
-            var action2 = ActionLoader.GetAction("ECHO SPELL");
-            var action3 = ActionLoader.GetAction("ECHO SPELL");
-            
-            if (action1 == null || action2 == null || action3 == null)
-            {
-                TestBase.AssertTrue(false, "ECHO SPELL action not found in ActionLoader", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
+            var action1 = TestDataBuilders.CreateMockAction("DUP_ECHO");
+            var action2 = TestDataBuilders.CreateMockAction("DUP_ECHO");
+            var action3 = TestDataBuilders.CreateMockAction("DUP_ECHO");
             
             action1.IsComboAction = true;
             action1.ComboOrder = 1;
@@ -447,7 +425,7 @@ namespace RPGGame.Tests.Unit
             manager.AddToCombo(action3);
             
             var comboActions = manager.GetComboActions();
-            int arcaneEchoCount = comboActions.Count(a => a.Name == "ECHO SPELL");
+            int arcaneEchoCount = comboActions.Count(a => a.Name == "DUP_ECHO");
             
             TestBase.AssertTrue(arcaneEchoCount >= 3,
                 $"Should allow 3 instances of same action in combo, got {arcaneEchoCount}",
@@ -462,15 +440,8 @@ namespace RPGGame.Tests.Unit
             var character = TestDataBuilders.Character().WithName("DuplicateRemovalTest").Build();
             
             // Create two instances of the same action
-            var action1 = ActionLoader.GetAction("TAUNT");
-            var action2 = ActionLoader.GetAction("TAUNT");
-            
-            if (action1 == null || action2 == null)
-            {
-                TestBase.AssertTrue(false, "TAUNT action not found in ActionLoader", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                return;
-            }
+            var action1 = TestDataBuilders.CreateMockAction("DUP_TAUNT");
+            var action2 = TestDataBuilders.CreateMockAction("DUP_TAUNT");
             
             action1.IsComboAction = true;
             action1.ComboOrder = 1;
@@ -484,14 +455,14 @@ namespace RPGGame.Tests.Unit
             manager.AddToCombo(action1);
             manager.AddToCombo(action2);
             
-            var beforeCount = manager.GetComboActions().Count(a => a.Name == "TAUNT");
+            var beforeCount = manager.GetComboActions().Count(a => a.Name == "DUP_TAUNT");
             TestBase.AssertTrue(beforeCount >= 2,
-                $"Should have 2 instances of TAUNT in combo before removal, got {beforeCount}",
+                $"Should have 2 instances of DUP_TAUNT in combo before removal, got {beforeCount}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             
             // Remove one instance
             manager.RemoveFromCombo(action1);
-            var afterCount = manager.GetComboActions().Count(a => a.Name == "TAUNT");
+            var afterCount = manager.GetComboActions().Count(a => a.Name == "DUP_TAUNT");
             
             TestBase.AssertTrue(afterCount == beforeCount - 1,
                 $"Should remove only the specific instance, got {afterCount} instances remaining",

@@ -7,7 +7,7 @@ namespace RPGGame.Tests.Unit
 {
     /// <summary>
     /// Comprehensive tests for action system
-    /// Tests all actions in Actions.json, action properties, types, and execution
+    /// Tests the loaded card catalog (the shipped card set), action properties, types, and execution
     /// </summary>
     public static class ActionSystemTests
     {
@@ -52,22 +52,23 @@ namespace RPGGame.Tests.Unit
                 $"Actions should be loaded, got {allActions.Count} actions", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Test specific action loading
-            var jabAction = ActionLoader.GetAction("JAB");
-            TestBase.AssertNotNull(jabAction, 
-                "JAB action should be loadable", 
+            // Lookup by name round-trips for a card from the loaded (shipped) catalog.
+            string knownName = allActions.Count > 0 ? allActions[0].Name : "";
+            var knownAction = ActionLoader.GetAction(knownName);
+            TestBase.AssertNotNull(knownAction, 
+                $"{knownName} should be loadable by name", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            if (jabAction != null)
+            if (knownAction != null)
             {
-                TestBase.AssertEqual("JAB", jabAction.Name, 
-                    "JAB action should have correct name", 
+                TestBase.AssertEqual(knownName, knownAction.Name, 
+                    "Loaded action should keep its catalog name", 
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
 
             // Test HasAction
-            TestBase.AssertTrue(ActionLoader.HasAction("JAB"), 
-                "HasAction should return true for JAB", 
+            TestBase.AssertTrue(ActionLoader.HasAction(knownName), 
+                $"HasAction should return true for {knownName}", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             TestBase.AssertFalse(ActionLoader.HasAction("NONEXISTENT_ACTION"), 
@@ -116,15 +117,6 @@ namespace RPGGame.Tests.Unit
                 // Test description
                 TestBase.AssertNotNull(action.Description, 
                     $"{action.Name}: Description should not be null", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-
-            // Test specific action with known properties (use action that exists in spreadsheet format)
-            var punchHardAction = ActionLoader.GetAction("PUNCH");
-            if (punchHardAction != null)
-            {
-                TestBase.AssertEqual(1.0, punchHardAction.DamageMultiplier,
-                    "PUNCH should have 1.0x damage multiplier",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
@@ -215,17 +207,6 @@ namespace RPGGame.Tests.Unit
                 "Selected action should be from character's action pool", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Test action with valid properties can be executed
-            var jabAction = ActionLoader.GetAction("JAB");
-            if (jabAction != null && actionPool.Count > 0)
-            {
-                // Verify action can be selected
-                TestBase.AssertTrue(actionPool.Any(a => a.Name == jabAction.Name) || 
-                    ActionLoader.HasAction("JAB"), 
-                    "JAB action should be available", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-
             // Test enemy action selection
             var enemyAction = ActionSelector.SelectActionByEntityType(enemy);
             // Below the combo bar, combo-only enemy pools swing an unnamed synthetic normal attack (not a pool entry).
@@ -243,12 +224,6 @@ namespace RPGGame.Tests.Unit
         {
             Console.WriteLine("\n--- Testing Action Validation ---");
 
-            // Test null action handling
-            Action? nullAction = null;
-            TestBase.AssertNull(nullAction, 
-                "Null action should be null", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
             // Test action with invalid name
             var invalidAction = ActionLoader.GetAction("INVALID_ACTION_NAME_XYZ");
             TestBase.AssertNull(invalidAction, 
@@ -260,9 +235,10 @@ namespace RPGGame.Tests.Unit
                 "Empty action name should return false", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Test GetActions with mixed valid/invalid names (JAB and TAUNT exist in Actions.json; CRUSH does not)
-            var mixedActions = ActionLoader.GetActions("JAB", "INVALID", "TAUNT");
-            TestBase.AssertTrue(mixedActions.Count >= 2, 
+            // GetActions with mixed valid/invalid names returns only the valid ones
+            var names = ActionLoader.GetAllActionNames().Take(2).ToArray();
+            var mixedActions = ActionLoader.GetActions(names[0], "INVALID_ACTION_NAME_XYZ", names[1]);
+            TestBase.AssertEqual(2, mixedActions.Count, 
                 $"GetActions should return valid actions only, got {mixedActions.Count}", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
