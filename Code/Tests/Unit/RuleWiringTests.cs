@@ -267,11 +267,11 @@ namespace RPGGame.Tests.Unit
             CrossWires.ResetFight(hero);
             Ok(CrossWireRule.Parse("ONKILL -> RANK b-stun 2 FOR dungeon", "t") is { Verb: "RANK", Scope: "dungeon", IsPassive: false }, "RANK from an event parses");
             int r0 = CrossWires.EffectiveSkillRank(hero, "b-stun");
-            CrossWires.AddTempRank(hero, "b-stun", 2, "fight");
+            RuleState.For(hero).AddTempRank("b-stun", 2, "fight");
             Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 2, "a fight rank adds to the node");
             CrossWires.ResetFight(hero);
             Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0, "and ends with the fight");
-            CrossWires.AddTempRank(hero, "b-stun", 1, "dungeon");
+            RuleState.For(hero).AddTempRank("b-stun", 1, "dungeon");
             CrossWires.ResetFight(hero);
             Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 1, "a dungeon rank survives the fight");
             CrossWires.ClearDungeonRuleState(hero);

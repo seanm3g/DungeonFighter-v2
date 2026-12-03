@@ -21,7 +21,7 @@ namespace RPGGame
         {
             if (rule.Every > 1)
             {
-                var counters = _everyCounters.GetOrCreateValue(hero);
+                var counters = RuleState.For(hero).Fight.Gates;
                 int seen = counters.GetValueOrDefault(rule.Source + "|" + rule.Text) + 1;
                 counters[rule.Source + "|" + rule.Text] = seen;
                 if (seen % rule.Every != 0)
@@ -32,11 +32,11 @@ namespace RPGGame
             bool spanOnce = rule.Once && rule.OncePer != "fight";
             if (spanOnce || rule.Cooldown > 0 || rule.Limit > 0)
             {
-                var counters = _everyCounters.GetOrCreateValue(hero);
+                var counters = RuleState.For(hero).Fight.Gates;
                 string gk = rule.Source + "|" + rule.Text;
                 int turn = HeroEventHub.FightTurns(hero);
                 int swing = ActionRules.SwingNumber(hero);
-                var dungeon = spanOnce && rule.OncePer == "dungeon" ? _dungeonOnce.GetOrCreateValue(hero) : null;
+                var dungeon = spanOnce && rule.OncePer == "dungeon" ? RuleState.For(hero).Dungeon.Once : null;
                 int spanMark = rule.OncePer switch { "turn" => turn + 1, "swing" => swing + 1, _ => 1 };
                 if (spanOnce && (dungeon ?? counters).GetValueOrDefault("once" + rule.OncePer + "|" + gk) == spanMark)
                     return false;
@@ -57,7 +57,7 @@ namespace RPGGame
             }
             if (rule.Once)
             {
-                var counters = _everyCounters.GetOrCreateValue(hero);
+                var counters = RuleState.For(hero).Fight.Gates;
                 string key = "once|" + rule.Source + "|" + rule.Text;
                 if (counters.GetValueOrDefault(key) > 0)
                     return false;
@@ -66,22 +66,27 @@ namespace RPGGame
             return !(rule.Chance > 0 && rule.Chance < 1 && RandomUtility.NextDouble() >= rule.Chance);
         }
 
+        /// <summary>Fires <paramref name="rule"/> with <paramref name="c"/> (holder, owner, card, event, event amount, event
+        /// info; the target is worked out from the event).</summary>
         /// <returns>True when the rule resolved (its gates passed and it took effect).</returns>
-        private static bool Fire(Character hero, CrossWireRule rule, int eventAmount, CombatEvent? evt, bool takeHit = false)
+        private static bool Fire(in RuleContext c, CrossWireRule rule, bool takeHit = false)
         {
             bool saved = DelayedRules.JustQueued;
             DelayedRules.JustQueued = false;
-            bool ok = FireCore(hero, rule, eventAmount, evt, takeHit);
+            bool ok = FireCore(c, rule, takeHit);
             bool queued = DelayedRules.JustQueued;
             DelayedRules.JustQueued = saved;
             // THEN (2026-11-29): the second effect lands when the first took effect (a delayed first one carries it along).
             if (ok && !queued && rule.Then != null)
-                Fire(hero, rule.Then, eventAmount, evt, takeHit);
+                Fire(c, rule.Then, takeHit);
             return ok;
         }
 
-        private static bool FireCore(Character hero, CrossWireRule rule, int eventAmount, CombatEvent? evt, bool takeHit = false)
+        private static bool FireCore(RuleContext c, CrossWireRule rule, bool takeHit = false)
         {
+            var hero = c.Hero;
+            var evt = c.Event;
+            int eventAmount = c.EventAmount;
             if (rule.Verb == "COUNTAS")
                 return false;
             if (rule.Coded != null)
@@ -89,30 +94,20 @@ namespace RPGGame
             var target = takeHit ? evt?.Source ?? HeroEventHub.CurrentTarget(hero) : evt?.Target ?? HeroEventHub.CurrentTarget(hero);
             if (ReferenceEquals(target, hero))
                 target = HeroEventHub.CurrentTarget(hero);
+            // Conditions and PER read the event's swing.
+            c = c with { Target = target, Action = evt?.Action };
             if (!DelayedRules.TakeReplay(rule))
             {
-                if (!ConditionsHold(hero, target, rule, eventAmount, evt))
+                if (!ConditionsHold(c, rule))
                     return false;
                 if (!PassesGates(hero, rule))
                     return false;
-                // AFTER n (2026-11-29): the effect lands n of the holder's turns from now.
+                // AFTER n (2026-11-29): the effect lands n of the holder's turns from now, with the same owner, the
+                // event's amount as its info and no card (it lands outside any card's fire).
                 if (rule.After > 0)
                 {
-                    var owner = _firingOwner;
-                    DelayedRules.Queue(hero, rule, () =>
-                    {
-                        var previous = _firingOwner;
-                        _firingOwner = owner;
-                        try
-                        {
-                            using var context = WithEvent(eventAmount, null);
-                            return Fire(hero, rule, eventAmount, evt, takeHit);
-                        }
-                        finally
-                        {
-                            _firingOwner = previous;
-                        }
-                    });
+                    var landing = c with { CardKey = null, Info = new RuleEventInfo(eventAmount, null, 0) };
+                    DelayedRules.Queue(hero, rule, () => Fire(landing, rule, takeHit));
                     return true;
                 }
             }
@@ -127,23 +122,23 @@ namespace RPGGame
             // 2026-11-28: ranks, amplifies and charges from events.
             if (rule.Verb == "RANK")
             {
-                AddTempRank(hero, rule.Store, (int)Math.Round(written), rule.Scope);
+                RuleState.For(hero).AddTempRank(rule.Store, (int)Math.Round(written), rule.Scope);
                 return true;
             }
             if (rule.Verb == "AMPLIFY")
             {
-                string? key = rule.Store == "SELF" ? CurrentOwnerKey() : rule.Store;
+                string? key = rule.Store == "SELF" ? c.OwnerKey : rule.Store;
                 if (key == null)
                     return false;
-                AddTempAmplify(hero, key, written, rule.Scope);
+                RuleState.For(hero).AddTempAmplify(key, written, rule.Scope);
                 return true;
             }
             if (rule.Verb == "CHARGE")
             {
-                string? key = CurrentOwnerKey();
+                string? key = c.OwnerKey;
                 if (key == null)
                     return false;
-                AddCharges(hero, key, (int)Math.Round(written), rule.Scope);
+                RuleState.For(hero).AddCharges(key, (int)Math.Round(written), rule.Scope);
                 return true;
             }
             if (rule.Verb is "STRIP" or "RETRIGGER" or "CRITFACE")
@@ -169,7 +164,7 @@ namespace RPGGame
             // Enemies (2026-11-28): SWING / GRANT land on their own next swing or the fight (EnemyBonuses).
             if (hero is Enemy granting && rule.Verb is "SWING" or "NEXT" or "BUFF")
             {
-                double per = rule.Per == null ? 1.0 : PerValue(hero, target, rule.Per, eventAmount, evt, evt?.Action);
+                double per = rule.Per == null ? 1.0 : PerValue(c, rule.Per);
                 double grant = rule.Amount * per;
                 bool granted = EnemyBonuses.Grant(granting, rule.Store, grant, nextSwing: rule.Verb != "BUFF", dungeon: rule.Scope == "dungeon");
                 if (granted && rule.Scope == "turns")
@@ -195,11 +190,11 @@ namespace RPGGame
                 return spent > 0;
             }
             if (rule.Verb is "PURGE" or "STEAL" or "PASS")
-                return MoveStore(hero, target, rule, AmplifyFor(hero, _firingOwner));
+                return MoveStore(hero, target, rule, AmplifyFor(c, c.Owner));
             if (rule.Verb is "REWRITE" or "SHUFFLE" or "NEXTROOM" or "SKIPROOM")
                 return FireMeta(hero, target, rule);
 
-            double perFactor = rule.Per == null ? 1.0 : PerValue(hero, target, rule.Per, eventAmount, evt, evt?.Action);
+            double perFactor = rule.Per == null ? 1.0 : PerValue(c, rule.Per);
             if (perFactor <= 0)
                 return false;
             double amount = rule.Amount * perFactor;
@@ -208,7 +203,7 @@ namespace RPGGame
             if (!((rule.Verb is "REFLECT" or "DAMAGE" && rule.Percent) || (rule.Verb == "HEAL" && rule.Percent)))
                 amount *= CritAmplifier.For(hero);
             // AMPLIFY lines on this rule's owner (2026-11-28).
-            amount *= AmplifyFor(hero, _firingOwner);
+            amount *= AmplifyFor(c, c.Owner);
 
             switch (rule.Verb)
             {
@@ -384,8 +379,9 @@ namespace RPGGame
             return true;
         }
 
-        /// <summary>A card's own GRANT (NEXT / BUFF / FOR slots) rule, fired by <see cref="ActionRules"/> on the card's swing.</summary>
-        internal static bool FireCardGrant(Character hero, CrossWireRule rule, CombatEvent? evt) =>
-            rule.Verb is "NEXT" or "BUFF" && Fire(hero, rule, evt?.Damage ?? 0, evt);
+        /// <summary>A card's own GRANT (NEXT / BUFF / FOR slots) rule, fired by <see cref="ActionRules"/> on the card's swing.
+        /// <paramref name="c"/> carries the card's key and event info; the event amount is the event's damage.</summary>
+        internal static bool FireCardGrant(in RuleContext c, CrossWireRule rule) =>
+            rule.Verb is "NEXT" or "BUFF" && Fire(c with { EventAmount = c.Event?.Damage ?? 0 }, rule);
     }
 }

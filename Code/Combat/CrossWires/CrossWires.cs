@@ -20,7 +20,6 @@ namespace RPGGame
         /// <summary>General item rule prefixes (lifesteal, reflect, conditional damage, tilt…).</summary>
         public const string RuleEffect = "RULE";
 
-        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _everyCounters = new();
         private static bool? _treesHavePassive;
 
         /// <summary>Rules carried by an item prefix (<c>;</c>-separated, <c>{n}</c> = rolled value).</summary>
@@ -129,18 +128,9 @@ namespace RPGGame
 
         // ------------------------------------------------------------------ owners in flight (2026-11-28)
 
-        /// <summary>The owner of the rule being fired / evaluated (AMPLIFY SELF, CHARGE, CHARGES).</summary>
-        [ThreadStatic] private static RuleOwner? _firingOwner;
-        /// <summary>A card's rules set this while they fire (cards are not in the rule book).</summary>
-        [ThreadStatic] internal static string? CardOwnerKey;
+        // The owner / card / event being fired travel in a RuleContext parameter (2026-12-03); per-hero tables live in
+        // RuleState. This is a pure re-entrancy guard (AMPLIFY conditions reading values that read AMPLIFY), not semantics.
         [ThreadStatic] private static int _ampDepth;
-
-        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _fightRanks = new(), _dungeonRanks = new();
-        private static readonly ConditionalWeakTable<Character, Dictionary<string, double>> _fightAmp = new(), _dungeonAmp = new();
-        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _fightCharges = new(), _dungeonCharges = new();
-
-        private static Dictionary<string, T> Table<T>(ConditionalWeakTable<Character, Dictionary<string, T>> t, Character hero) =>
-            t.GetValue(hero, _ => new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase));
 
         /// <summary>Stable key of a rule owner: ITEM#n (the worn piece), NODE:id, SET:name, CARD:name.</summary>
         public static string? OwnerKey(RuleOwner? owner) => owner == null ? null : owner.Kind switch
@@ -151,8 +141,6 @@ namespace RPGGame
             RuleOwnerKind.Action => "CARD:" + owner.Name,
             _ => owner.Kind + ":" + owner.Name
         };
-
-        private static string? CurrentOwnerKey() => CardOwnerKey ?? OwnerKey(_firingOwner);
 
         /// <summary>What an AMPLIFY can name to reach this owner.</summary>
         internal static HashSet<string> TargetsOf(Character hero, RuleOwner owner)
@@ -192,15 +180,23 @@ namespace RPGGame
             return set;
         }
 
-        /// <summary>Multiplier AMPLIFY lines give the rules of <paramref name="owner"/> (1 = none).</summary>
-        public static double AmplifyFor(Character hero, RuleOwner? owner) =>
-            owner == null ? 1.0 : Amplify(hero, TargetsOf(hero, owner));
+        /// <summary>Multiplier AMPLIFY lines give the rules of <paramref name="owner"/> (1 = none), read outside any fire.</summary>
+        public static double AmplifyFor(Character hero, RuleOwner? owner) => AmplifyFor(new RuleContext(hero), owner);
 
-        /// <summary>Multiplier AMPLIFY lines give a card's own rules.</summary>
-        public static double AmplifyForCard(Character hero, Action card) => Amplify(hero, TargetsOfCard(card));
+        /// <summary>Multiplier AMPLIFY lines give the rules of <paramref name="owner"/>; their conditions read
+        /// <paramref name="c"/>'s owner, card and event info.</summary>
+        internal static double AmplifyFor(in RuleContext c, RuleOwner? owner) =>
+            owner == null ? 1.0 : Amplify(c, TargetsOf(c.Hero, owner));
 
-        private static double Amplify(Character hero, HashSet<string> targets)
+        /// <summary>Multiplier AMPLIFY lines give a card's own rules, read outside any fire.</summary>
+        public static double AmplifyForCard(Character hero, Action card) => AmplifyForCard(new RuleContext(hero), card);
+
+        /// <summary>Multiplier AMPLIFY lines give a card's own rules, while <paramref name="c"/> fires.</summary>
+        internal static double AmplifyForCard(in RuleContext c, Action card) => Amplify(c, TargetsOfCard(card));
+
+        private static double Amplify(in RuleContext c, HashSet<string> targets)
         {
+            var hero = c.Hero;
             if (hero is Enemy || _ampDepth > 0)
                 return 1.0;
             _ampDepth++;
@@ -214,15 +210,17 @@ namespace RPGGame
                     if (r.Verb != "AMPLIFY" || !r.IsPassive || !targets.Contains(r.Store))
                         continue;
                     target ??= HeroEventHub.CurrentTarget(hero);
-                    if (!ConditionsHold(hero, target, r))
+                    // AMPLIFY lines read the caller's owner, card and event info, with no swing or event of their own.
+                    var ac = new RuleContext(hero) { Target = target, Owner = c.Owner, CardKey = c.CardKey, Info = c.Info };
+                    if (!ConditionsHold(ac, r))
                         continue;
-                    pct += r.Amount * (r.Per == null ? 1.0 : PerValue(hero, target, r.Per));
+                    pct += r.Amount * (r.Per == null ? 1.0 : PerValue(ac, r.Per));
                 }
-                foreach (var table in new[] { _fightAmp, _dungeonAmp })
-                    if (table.TryGetValue(hero, out var temp))
-                        foreach (var kv in temp)
-                            if (targets.Contains(kv.Key))
-                                pct += kv.Value;
+                var state = RuleState.For(hero);
+                foreach (var temp in state.AmpTables())
+                    foreach (var kv in temp)
+                        if (targets.Contains(kv.Key))
+                            pct += kv.Value;
                 return Math.Max(0, 1 + pct / 100.0);
             }
             finally
@@ -231,60 +229,13 @@ namespace RPGGame
             }
         }
 
-        /// <summary>AMPLIFY ... FOR fight|dungeon from an event.</summary>
-        public static void AddTempAmplify(Character hero, string key, double pct, string? scope)
-        {
-            var t = Table(scope == "dungeon" ? _dungeonAmp : _fightAmp, hero);
-            t[key] = t.GetValueOrDefault(key) + pct;
-        }
-
-        /// <summary>CHARGE n from an event: charges on <paramref name="key"/> (an owner).</summary>
-        public static void AddCharges(Character hero, string key, int n, string? scope)
-        {
-            var t = Table(scope == "dungeon" ? _dungeonCharges : _fightCharges, hero);
-            t[key] = Math.Max(0, t.GetValueOrDefault(key) + n);
-        }
-
-        /// <summary>Charges on an owner (fight + dungeon).</summary>
-        public static int ChargesOf(Character hero, string? key)
-        {
-            if (key == null)
-                return 0;
-            int n = 0;
-            foreach (var table in new[] { _fightCharges, _dungeonCharges })
-                if (table.TryGetValue(hero, out var t))
-                    n += t.GetValueOrDefault(key);
-            return n;
-        }
-
-        /// <summary>RANK node n FOR fight|dungeon from an event: a temporary rank (rebuilds the rule book).</summary>
-        public static void AddTempRank(Character hero, string node, int n, string? scope)
-        {
-            if (n == 0 || string.IsNullOrWhiteSpace(node))
-                return;
-            var t = Table(scope == "dungeon" ? _dungeonRanks : _fightRanks, hero);
-            t[node] = t.GetValueOrDefault(node) + n;
-            RuleBook.Invalidate(hero);
-        }
-
-        private static int TempRank(Character hero, string node)
-        {
-            int n = 0;
-            foreach (var table in new[] { _fightRanks, _dungeonRanks })
-                if (table.TryGetValue(hero, out var t))
-                    n += t.GetValueOrDefault(node);
-            return n;
-        }
-
-        /// <summary>Dungeon end: dungeon-long ranks, amplifies and charges end.</summary>
+        /// <summary>Dungeon end: dungeon-long ranks, amplifies, charges and ONCE PER dungeon marks end, then the other
+        /// rule subsystems' dungeon state.</summary>
         public static void ClearDungeonRuleState(Character? hero)
         {
             if (hero == null)
                 return;
-            _dungeonRanks.Remove(hero);
-            _dungeonAmp.Remove(hero);
-            _dungeonCharges.Remove(hero);
-            _dungeonOnce.Remove(hero);
+            RuleState.For(hero).ResetDungeon();
             Mutes.ResetDungeon(hero);
             MaxHpBonus.ResetDungeon(hero);
             Rewrites.ResetDungeon(hero);
@@ -292,28 +243,21 @@ namespace RPGGame
             RuleBook.Invalidate(hero);
         }
 
-        private static bool FireOwned(Character hero, RuleEntry entry, int amount, CombatEvent? evt, bool takeHit = false)
-        {
-            var previous = _firingOwner;
-            _firingOwner = entry.Owner;
-            try
-            {
-                return Fire(hero, entry.Rule, amount, evt, takeHit);
-            }
-            finally
-            {
-                _firingOwner = previous;
-            }
-        }
+        /// <summary>Fires <paramref name="entry"/>'s rule with its owner on the context.</summary>
+        private static bool FireOwned(in RuleContext c, RuleEntry entry, bool takeHit = false) =>
+            Fire(c with { Owner = entry.Owner }, entry.Rule, takeHit);
 
         /// <summary>Hub events (ONCASH, ONBEAT, ONSTATUSAPPLY, ONSTOREFULL, ONSELFCOST, ONENEMYACT).</summary>
-        public static void OnHub(Character hero, string token, string? arg, int amount)
+        /// <param name="info">The event's amount, direction and hit number (AMOUNT / DEALT / TAKEN / HIT); null reads
+        /// <paramref name="amount"/> as AMOUNT.</param>
+        public static void OnHub(Character hero, string token, string? arg, int amount, RuleEventInfo? info = null)
         {
             Tallies.Count(hero, CrossWireRule.CountKeyPrefix + token);
             string name = arg == null ? token : token + ":" + arg;
             var matched = RuleBook.For(hero).Where(e => !e.Rule.IsPassive && HeroEventHub.Matches(e.Rule.When, token, arg)).ToList();
+            var c = new RuleContext(hero) { EventAmount = amount, Info = info };
             foreach (var entry in RuleEngine.InOrder(matched))
-                if (FireOwned(hero, entry, amount, null))
+                if (FireOwned(c, entry))
                     RuleEngine.Record(hero, entry, name);
         }
 
@@ -325,7 +269,7 @@ namespace RPGGame
             // LASTROLL: the natural roll of the hero's latest own swing (hit or miss), read until the next one.
             if (!takeHitOnly && evt != null && ReferenceEquals(evt.Source, hero)
                 && evt.Type is CombatEventType.ActionHit or CombatEventType.ActionMiss or CombatEventType.ActionCritical)
-                _lastRolls.GetOrCreateValue(hero).Value = Math.Max(0, evt.NaturalRollValue);
+                RuleState.For(hero).Fight.LastRoll = Math.Max(0, evt.NaturalRollValue);
             // COUNT:event tallies (2026-11-29): the events some parsed line counts (gear, skills or cards).
             if (!CrossWireRule.CountedEvents.IsEmpty)
                 foreach (string token in CrossWireRule.CountedEvents.Keys)
@@ -352,9 +296,15 @@ namespace RPGGame
             }
             string name = evt?.Type.ToString() ?? "event";
             bool fired = false;
-            using var context = WithEvent(evt?.Damage ?? 0, takeHitOnly ? "taken" : evt != null && ReferenceEquals(evt.Source, hero) ? "dealt" : null);
+            var c = new RuleContext(hero)
+            {
+                Event = evt,
+                EventAmount = evt?.Damage ?? 0,
+                Info = new RuleEventInfo(evt?.Damage ?? 0,
+                    takeHitOnly ? "taken" : evt != null && ReferenceEquals(evt.Source, hero) ? "dealt" : null, 0)
+            };
             foreach (var entry in RuleEngine.InOrder(matched, takeHitOnly ? null : evt?.Action, hero))
-                if (FireOwned(hero, entry, evt?.Damage ?? 0, evt, takeHitOnly))
+                if (FireOwned(c, entry, takeHitOnly))
                 {
                     RuleEngine.Record(hero, entry, name);
                     fired = true;
@@ -371,15 +321,8 @@ namespace RPGGame
             // The strip's card rules parse now, so the events they COUNT are tallied from the first beat.
             foreach (var card in ActionUtilities.GetComboActions(hero))
                 _ = ActionRules.For(card);
-            _fightAmp.Remove(hero);
-            _fightCharges.Remove(hero);
-            if (_fightRanks.TryGetValue(hero, out var fr) && fr.Count > 0)
-            {
-                _fightRanks.Remove(hero);
-                RuleBook.Invalidate(hero);
-            }
-            _everyCounters.Remove(hero);
-            _lastRolls.Remove(hero);
+            // Fight amplifies, charges, ranks (the rule book rebuilds when there were any), gate counters, last roll.
+            RuleState.For(hero).ResetFight();
             Stores.ResetFightCounters(hero);
             Mutes.ResetFight(hero);
             DelayedRules.ResetFight(hero);
@@ -389,12 +332,8 @@ namespace RPGGame
             RPGGame.Combat.StatusGuard.ResetFight(hero);
         }
 
-        private static readonly ConditionalWeakTable<Character, StrongBox<int>> _lastRolls = new();
-        /// <summary>ONCE PER dungeon marks (cleared at dungeon end).</summary>
-        private static readonly ConditionalWeakTable<Character, Dictionary<string, int>> _dungeonOnce = new();
-
         /// <summary>Natural roll of the hero's latest own swing this fight (0 before the first).</summary>
-        public static int LastRoll(Character hero) => _lastRolls.TryGetValue(hero, out var box) ? box.Value : 0;
+        public static int LastRoll(Character hero) => RuleState.For(hero).Fight.LastRoll;
 
         /// <summary>Hits past the first on <paramref name="action"/> (its multi-hit count, banked and gear multi-hit).</summary>
         public static int ExtraHits(Character hero, Action? action) =>

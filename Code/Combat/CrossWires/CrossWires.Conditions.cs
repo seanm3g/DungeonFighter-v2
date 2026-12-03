@@ -15,12 +15,19 @@ namespace RPGGame
     {
         // ------------------------------------------------------------------ PER sources
 
+        /// <summary>Re-entrancy guard only (attribute rules reading attributes), not rule semantics.</summary>
         [ThreadStatic] private static int _attributeDepth;
 
-        /// <summary>The count a PER clause multiplies by (divided by Div, whole steps when Div &gt; 1).</summary>
+        /// <summary>The count a PER clause multiplies by, read outside any fire (no owner, card or event info).</summary>
         internal static double PerValue(Character hero, Actor? target, RulePer per, int eventAmount = 0, CombatEvent? evt = null,
-            Action? action = null)
+            Action? action = null) =>
+            PerValue(RuleContext.Of(hero, target, eventAmount, evt, action), per);
+
+        /// <summary>The count a PER clause multiplies by (divided by Div, whole steps when Div &gt; 1).</summary>
+        internal static double PerValue(in RuleContext c, RulePer per)
         {
+            var hero = c.Hero;
+            var target = c.Target;
             double raw = per.Kind switch
             {
                 "target" => target == null ? 0 : TargetValue(target, per.Arg),
@@ -31,8 +38,8 @@ namespace RPGGame
                     ? ClassTags.Count(hero, per.Arg)
                     : ActionUtilities.GetComboActions(hero).Count(a => HasTag(hero, a, per.Arg)),
                 "quality" => QualityCount(hero, per.Arg.Split('|', StringSplitOptions.RemoveEmptyEntries)),
-                "foe" => target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, per.Arg, 0, null, null) : 0,
-                _ => SelfValue(hero, per.Arg, eventAmount, evt, action)
+                "foe" => target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(ForFoe(c, foe), per.Arg) : 0,
+                _ => SelfValue(c, per.Arg)
             };
             if (raw <= 0)
                 return 0;
@@ -96,13 +103,17 @@ namespace RPGGame
             return count;
         }
 
-        private static double SelfValue(Character hero, string key, int eventAmount, CombatEvent? evt, Action? action)
+        /// <summary>A FOE key reads the foe's own values with the caller's owner, card and event info (no swing or event).</summary>
+        private static RuleContext ForFoe(in RuleContext c, Character foe) =>
+            c with { Hero = foe, Target = null, Event = null, EventAmount = 0, Action = null };
+
+        private static double SelfValue(in RuleContext c, string key)
         {
             if (key.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal))
-                return EffectiveSkillRank(hero, key[CrossWireRule.RankKeyPrefix.Length..]);
+                return EffectiveSkillRank(c.Hero, key[CrossWireRule.RankKeyPrefix.Length..]);
             if (key.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal))
-                return Tallies.Get(hero, key);
-            return SelfKeyValue(hero, key, eventAmount, evt, action);
+                return Tallies.Get(c.Hero, key);
+            return SelfKeyValue(c, key);
         }
 
         private static double Threshold(Character hero, string which)
@@ -116,99 +127,73 @@ namespace RPGGame
             };
         }
 
-        private sealed class EventContext
-        {
-            public int Amount;
-            public string? Dir;
-            public int Hit;
-            public EventContext? Previous;
-        }
+        private static double EventAmount(in RuleContext c) =>
+            c.Info != null ? c.Info.Amount : c.EventAmount != 0 ? c.EventAmount : c.Event?.Damage ?? 0;
 
-        [ThreadStatic] private static EventContext? _ctx;
+        private static double Dealt(in RuleContext c) =>
+            c.Info != null
+                ? c.Info.Dir == "dealt" ? c.Info.Amount : 0
+                : c.Event is { } evt && ReferenceEquals(evt.Source, c.Hero) && !evt.IsMiss ? evt.Damage : 0;
 
-        /// <summary>
-        /// The event resolving now (2026-11-28): its amount (damage, HP healed, units), whether it is damage you dealt
-        /// (<c>dealt</c>), took (<c>taken</c>) or healed (<c>healed</c>), and the hit number on ONEACHHIT. Rule keys
-        /// AMOUNT, DEALT, TAKEN, AMOUNTPCT and HIT read it.
-        /// </summary>
-        public static IDisposable WithEvent(int amount, string? dir, int hit = 0)
-        {
-            _ctx = new EventContext { Amount = amount, Dir = dir, Hit = hit, Previous = _ctx };
-            return new EventScope();
-        }
+        private static double Taken(in RuleContext c) =>
+            c.Info != null
+                ? c.Info.Dir == "taken" ? c.Info.Amount : 0
+                : c.Event is { } evt && ReferenceEquals(evt.Target, c.Hero) && !ReferenceEquals(evt.Source, c.Hero) ? evt.Damage : 0;
 
-        private sealed class EventScope : IDisposable
+        private static double SelfKeyValue(in RuleContext c, string key)
         {
-            private bool _done;
-            public void Dispose()
+            var hero = c.Hero;
+            var evt = c.Event;
+            var action = c.Action;
+            int eventAmount = c.EventAmount;
+            return key switch
             {
-                if (_done)
-                    return;
-                _done = true;
-                _ctx = _ctx?.Previous;
-            }
+                "AMOUNT" => EventAmount(c),
+                "DEALT" => Dealt(c),
+                "TAKEN" => Taken(c),
+                "AMOUNTPCT" => hero.GetEffectiveMaxHealth() > 0 ? EventAmount(c) * 100.0 / hero.GetEffectiveMaxHealth() : 0,
+                "HIT" => c.Info?.Hit ?? 0,
+                "LEVEL" => hero.Level,
+                "HITS" or "CRITS" or "MISSES" or "HITSTAKEN" or "DEALTSUM" or "TAKENSUM" or "KILLS" or "OVERKILL" or "OVERHEAL" or "OVERFLOW"
+                    => Tallies.Get(hero, key),
+                "MUTED" => Mutes.Active(hero)?.Count ?? 0,
+                "MAXHP" => hero.GetEffectiveMaxHealth(),
+                "ARMOR" => hero.GetTotalArmor(),
+                "FIND" => hero.Equipment.GetMagicFind(hero),
+                "DEPTH" or "ROOMS" or "ROOMSLEFT" or "CLEARED" or "DLEVEL" => DungeonContext.Key(hero, key),
+                "HP" => HealthPercent(hero),
+                "MISSINGHP" => ItemTriggerMagnitude.MissingHealthPercent(hero),
+                // On ComboEnded the hero's step is already 0: read the step the chain reached.
+                "STEP" => evt is { Type: CombatEventType.ComboEnded, ComboStepReached: > 0 } ? evt.ComboStepReached : hero.ComboStep,
+                "SLOT" => StripSlot(hero, action),
+                "SLOTS" => ActionUtilities.GetComboActions(hero).Count,
+                "SLOTSLEFT" => SlotsLeft(hero, action),
+                "EXTRASLOTS" => Math.Max(0, ActionUtilities.GetComboActions(hero).Count - 1),
+                "SPENT" => eventAmount,
+                "LENGTH" => (evt?.Action ?? action)?.Length ?? 0,
+                "ROLL" => evt?.NaturalRollValue ?? 0,
+                "TOTAL" => evt?.RollValue ?? 0,
+                "LASTROLL" => LastRoll(hero),
+                "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
+                "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
+                // Units in your fullest resource (material currencies removed 2026-12-03).
+                "FULLEST" => FullestStore.GetResource(hero) is { } fr ? Stores.Get(hero, fr) : 0,
+                "TURN" => HeroEventHub.FightTurns(hero),
+                "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
+                "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),
+                // Your highest attribute (the CASH INTO PRIMARY fallback).
+                "PRIMARY" => CrossWireRule.AttributeStats.Max(a => AttributeValue(hero, a)),
+                "BARBARIAN" => hero.BarbarianPoints,
+                "WARRIOR" => hero.WarriorPoints,
+                "ROGUE" => hero.RoguePoints,
+                "WIZARD" => hero.WizardPoints,
+                "HITAT" or "COMBOAT" or "CRITAT" => Threshold(hero, key),
+                // How far this roll's total cleared (or missed) the combo threshold.
+                "MARGIN" => (evt != null ? evt.RollValue : LastRoll(hero)) - Threshold(hero, "COMBOAT"),
+                "CHARGES" => RuleState.For(hero).ChargesOf(c.OwnerKey),
+                _ => Stores.Get(hero, key)
+            };
         }
-
-        private static double EventAmount(int eventAmount, CombatEvent? evt) =>
-            _ctx != null ? _ctx.Amount : eventAmount != 0 ? eventAmount : evt?.Damage ?? 0;
-
-        private static double Dealt(Character hero, int eventAmount, CombatEvent? evt) =>
-            _ctx != null
-                ? _ctx.Dir == "dealt" ? _ctx.Amount : 0
-                : evt != null && ReferenceEquals(evt.Source, hero) && !evt.IsMiss ? evt.Damage : 0;
-
-        private static double Taken(Character hero, int eventAmount, CombatEvent? evt) =>
-            _ctx != null
-                ? _ctx.Dir == "taken" ? _ctx.Amount : 0
-                : evt != null && ReferenceEquals(evt.Target, hero) && !ReferenceEquals(evt.Source, hero) ? evt.Damage : 0;
-
-        private static double SelfKeyValue(Character hero, string key, int eventAmount, CombatEvent? evt, Action? action) => key switch
-        {
-            "AMOUNT" => EventAmount(eventAmount, evt),
-            "DEALT" => Dealt(hero, eventAmount, evt),
-            "TAKEN" => Taken(hero, eventAmount, evt),
-            "AMOUNTPCT" => hero.GetEffectiveMaxHealth() > 0 ? EventAmount(eventAmount, evt) * 100.0 / hero.GetEffectiveMaxHealth() : 0,
-            "HIT" => _ctx?.Hit ?? 0,
-            "LEVEL" => hero.Level,
-            "HITS" or "CRITS" or "MISSES" or "HITSTAKEN" or "DEALTSUM" or "TAKENSUM" or "KILLS" or "OVERKILL" or "OVERHEAL" or "OVERFLOW"
-                => Tallies.Get(hero, key),
-            "MUTED" => Mutes.Active(hero)?.Count ?? 0,
-            "MAXHP" => hero.GetEffectiveMaxHealth(),
-            "ARMOR" => hero.GetTotalArmor(),
-            "FIND" => hero.Equipment.GetMagicFind(hero),
-            "DEPTH" or "ROOMS" or "ROOMSLEFT" or "CLEARED" or "DLEVEL" => DungeonContext.Key(hero, key),
-            "HP" => HealthPercent(hero),
-            "MISSINGHP" => ItemTriggerMagnitude.MissingHealthPercent(hero),
-            // On ComboEnded the hero's step is already 0: read the step the chain reached.
-            "STEP" => evt is { Type: CombatEventType.ComboEnded, ComboStepReached: > 0 } ? evt.ComboStepReached : hero.ComboStep,
-            "SLOT" => StripSlot(hero, action),
-            "SLOTS" => ActionUtilities.GetComboActions(hero).Count,
-            "SLOTSLEFT" => SlotsLeft(hero, action),
-            "EXTRASLOTS" => Math.Max(0, ActionUtilities.GetComboActions(hero).Count - 1),
-            "SPENT" => eventAmount,
-            "LENGTH" => (evt?.Action ?? action)?.Length ?? 0,
-            "ROLL" => evt?.NaturalRollValue ?? 0,
-            "TOTAL" => evt?.RollValue ?? 0,
-            "LASTROLL" => LastRoll(hero),
-            "EXTRAHITS" => ExtraHits(hero, evt?.Action ?? action),
-            "DISTINCT" => FullestStore.CountDistinctMaterials(hero),
-            // Units in your fullest resource (material currencies removed 2026-12-03).
-            "FULLEST" => FullestStore.GetResource(hero) is { } fr ? Stores.Get(hero, fr) : 0,
-            "TURN" => HeroEventHub.FightTurns(hero),
-            "HITSTREAK" => hero.Effects.MaterialConsecutiveConnects,
-            "STR" or "AGI" or "TEC" or "INT" => AttributeValue(hero, key),
-            // Your highest attribute (the CASH INTO PRIMARY fallback).
-            "PRIMARY" => CrossWireRule.AttributeStats.Max(a => AttributeValue(hero, a)),
-            "BARBARIAN" => hero.BarbarianPoints,
-            "WARRIOR" => hero.WarriorPoints,
-            "ROGUE" => hero.RoguePoints,
-            "WIZARD" => hero.WizardPoints,
-            "HITAT" or "COMBOAT" or "CRITAT" => Threshold(hero, key),
-            // How far this roll's total cleared (or missed) the combo threshold.
-            "MARGIN" => (evt != null ? evt.RollValue : LastRoll(hero)) - Threshold(hero, "COMBOAT"),
-            "CHARGES" => ChargesOf(hero, CurrentOwnerKey()),
-            _ => Stores.Get(hero, key)
-        };
 
         /// <summary>The strip card after <paramref name="action"/>'s slot (wrapping), or null with no strip.</summary>
         private static Action? NextStripCard(Character hero, Action? action)
@@ -225,29 +210,41 @@ namespace RPGGame
 
         // ------------------------------------------------------------------ conditions
 
+        /// <summary>True when <paramref name="rule"/>'s conditions hold, read outside any fire (no owner, card or event info).</summary>
         public static bool ConditionsHold(Character hero, Actor? target, CrossWireRule rule, int eventAmount = 0, CombatEvent? evt = null,
-            Action? action = null)
+            Action? action = null) =>
+            ConditionsHold(RuleContext.Of(hero, target, eventAmount, evt, action), rule);
+
+        /// <summary>True when <paramref name="rule"/>'s conditions hold for <paramref name="ctx"/> (the swing defaults to the
+        /// event's).</summary>
+        internal static bool ConditionsHold(in RuleContext ctx, CrossWireRule rule)
         {
+            if (rule.Conditions.Count == 0)
+                return true;
+            var x = ctx.Action == null && ctx.Event?.Action != null ? ctx with { Action = ctx.Event.Action } : ctx;
             foreach (var c in rule.Conditions)
-                if (!Holds(hero, target, c, eventAmount, evt, action ?? evt?.Action))
+                if (!Holds(x, c))
                     return false;
             return true;
         }
 
-        private static bool Holds(Character hero, Actor? target, RuleCondition c, int eventAmount, CombatEvent? evt, Action? action)
+        private static bool Holds(in RuleContext x, RuleCondition c)
         {
-            if (HoldsOne(hero, target, c, eventAmount, evt, action) != c.Not)
+            if (HoldsOne(x, c) != c.Not)
                 return true;
             if (c.Or == null)
                 return false;
             foreach (var alt in c.Or)
-                if (HoldsOne(hero, target, alt, eventAmount, evt, action) != alt.Not)
+                if (HoldsOne(x, alt) != alt.Not)
                     return true;
             return false;
         }
 
-        private static bool HoldsOne(Character hero, Actor? target, RuleCondition c, int eventAmount, CombatEvent? evt, Action? action)
+        private static bool HoldsOne(in RuleContext x, RuleCondition c)
         {
+            var hero = x.Hero;
+            var target = x.Target;
+            var action = x.Action;
             switch (c.Subject)
             {
                 case "action":
@@ -274,33 +271,33 @@ namespace RPGGame
                     return DungeonContext.RegionIs(hero, c.Key);
                 case "foe":
                 {
-                    double v = target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, c.Key, 0, null, null) : 0;
-                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
+                    double v = target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(ForFoe(x, foe), c.Key) : 0;
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(x, c));
                 }
                 case "target":
                 {
                     if (target == null)
                         return false;
                     double v = TargetValue(target, c.Key);
-                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(x, c));
                 }
                 default:
                 {
-                    double v = SelfValue(hero, c.Key, eventAmount, evt, action);
-                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(hero, target, c, eventAmount, evt, action));
+                    double v = SelfValue(x, c.Key);
+                    return c.Op.Length == 0 ? v > 0 : Compare(v, c.Op, RightSide(x, c));
                 }
             }
         }
 
         /// <summary>The number a condition compares with: its written value, or the value it names (2026-11-29). A
         /// <c>TARGET x</c> right side with no target reads 0.</summary>
-        private static double RightSide(Character hero, Actor? target, RuleCondition c, int eventAmount, CombatEvent? evt, Action? action) =>
+        private static double RightSide(in RuleContext x, RuleCondition c) =>
             c.RefKey == null ? c.Value
             : c.RefSubject == "foe"
-                ? target is Character foe && !ReferenceEquals(foe, hero) ? SelfValue(foe, c.RefKey, 0, null, null) : 0
+                ? x.Target is Character foe && !ReferenceEquals(foe, x.Hero) ? SelfValue(ForFoe(x, foe), c.RefKey) : 0
             : c.RefSubject == "target"
-                ? target == null ? 0 : TargetValue(target, c.RefKey)
-                : SelfValue(hero, c.RefKey, eventAmount, evt, action);
+                ? x.Target == null ? 0 : TargetValue(x.Target, c.RefKey)
+                : SelfValue(x, c.RefKey);
 
         /// <summary>1-based strip slot of <paramref name="action"/> (else the hero's current combo slot); 0 with no strip.</summary>
         /// <summary>Strip slots after this action's (0 = the finisher; -1 with no strip).</summary>

@@ -474,7 +474,8 @@ namespace RPGGame.Combat.Rules
         /// A hub event (ONCASH, ONSTATUSAPPLY, ONSTOREFULL, ONBEAT, ONSELFCOST, ONENEMYACT) raised during
         /// <paramref name="card"/>'s swing: fires the card's rules written on it. Returns true when one took effect.
         /// </summary>
-        public static bool OnHub(Character hero, Action card, string token, string? arg)
+        /// <param name="info">The hub event's amount, direction and hit number (AMOUNT / DEALT / TAKEN / HIT on the card's lines).</param>
+        public static bool OnHub(Character hero, Action card, string token, string? arg, RuleEventInfo? info = null)
         {
             var rules = Rewrites.ApplyCard(hero, card, For(card));
             if (rules.Count == 0 || Mutes.IsCardMuted(hero, card))
@@ -493,7 +494,7 @@ namespace RPGGame.Combat.Rules
             var messages = new List<string>();
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!Fire(entry.Rule, card, evt, hero, target, messages))
+                if (!Fire(entry.Rule, card, evt, hero, target, messages, info))
                     continue;
                 any = true;
                 RuleEngine.Record(hero, entry, name);
@@ -503,30 +504,30 @@ namespace RPGGame.Combat.Rules
             return any;
         }
 
-        private static bool Fire(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
+        /// <param name="info">The hub event's info when the card hears a hub event (null on its own swing's events).</param>
+        private static bool Fire(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
+            RuleEventInfo? info = null)
         {
             // Card lines read conditions, gates and PER like item rules (2026-11-27: Lead / Close faces, ONCE, PER SELF SLOT).
             // GRANT (NEXT / BUFF) goes through the item rule path, which checks conditions, gates and PER itself.
-            CrossWires.CardOwnerKey = "CARD:" + action.Name;
-            try
-            {
-                bool saved = DelayedRules.JustQueued;
-                DelayedRules.JustQueued = false;
-                bool ok = FireCard(rule, action, evt, source, target, messages);
-                bool queued = DelayedRules.JustQueued;
-                DelayedRules.JustQueued = saved;
-                // THEN (2026-11-29): the second effect lands when the first took effect.
-                if (ok && !queued && rule.Then != null)
-                    FireCard(rule.Then, action, evt, source, target, messages);
-                return ok;
-            }
-            finally
-            {
-                CrossWires.CardOwnerKey = null;
-            }
+            // The card's key rides on the rule context (CHARGE, AMPLIFY SELF, CHARGES read it).
+            bool saved = DelayedRules.JustQueued;
+            DelayedRules.JustQueued = false;
+            bool ok = FireCard(rule, action, evt, source, target, messages, info);
+            bool queued = DelayedRules.JustQueued;
+            DelayedRules.JustQueued = saved;
+            // THEN (2026-11-29): the second effect lands when the first took effect.
+            if (ok && !queued && rule.Then != null)
+                FireCard(rule.Then, action, evt, source, target, messages, info);
+            return ok;
         }
 
-        private static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages)
+        /// <summary>The rule context a card's line is read with: the card's key, its event and hub info, no owner.</summary>
+        private static RuleContext CardContext(Character holder, Actor? target, Action action, CombatEvent? evt, RuleEventInfo? info) =>
+            new(holder) { Target = target, Event = evt, Action = action, CardKey = "CARD:" + action.Name, Info = info };
+
+        private static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
+            RuleEventInfo? info)
         {
             double per = 1.0;
             // AFTER n (2026-11-29): a line landing from the queue skips its conditions and gates (read when it fired).
@@ -534,36 +535,38 @@ namespace RPGGame.Combat.Rules
             if (source is Character self && rule.Verb is not ("NEXT" or "BUFF"))
             {
                 var condTarget = ReferenceEquals(target, source) ? null : target;
-                if (!landing && !CrossWires.ConditionsHold(self, condTarget, rule, 0, evt, action))
+                var c = CardContext(self, condTarget, action, evt, info);
+                if (!landing && !CrossWires.ConditionsHold(c, rule))
                     return false;
                 if (!landing && !CrossWires.PassesGates(self, rule))
                     return false;
                 if (!landing && rule.After > 0)
                 {
+                    // Lands at the holder's turn start, outside any hub event (no info).
                     DelayedRules.Queue(self, rule, () => Fire(rule, action, evt, source, target, new List<string>()));
                     return true;
                 }
                 // SWING applies its own PER.
                 if (rule.Per != null && rule.Verb != "SWING")
                 {
-                    per = CrossWires.PerValue(self, condTarget, rule.Per, 0, evt, action);
+                    per = CrossWires.PerValue(c, rule.Per);
                     if (per <= 0)
                         return false;
                 }
             }
             // 2026-11-28: AMPLIFY lines on this card scale its amounts; RANK / AMPLIFY / CHARGE from the card.
             if (source is Character ampHero)
-                per *= CrossWires.AmplifyForCard(ampHero, action);
+                per *= CrossWires.AmplifyForCard(CardContext(ampHero, target, action, evt, info), action);
             switch (rule.Verb)
             {
                 case "RANK" when source is Character ranker && !rule.IsPassive:
-                    CrossWires.AddTempRank(ranker, rule.Store, (int)Math.Round(rule.Amount), rule.Scope);
+                    RuleState.For(ranker).AddTempRank(rule.Store, (int)Math.Round(rule.Amount), rule.Scope);
                     return true;
                 case "AMPLIFY" when source is Character amplifier && !rule.IsPassive:
-                    CrossWires.AddTempAmplify(amplifier, rule.Store == "SELF" ? "CARD:" + action.Name : rule.Store, rule.Amount, rule.Scope);
+                    RuleState.For(amplifier).AddTempAmplify(rule.Store == "SELF" ? "CARD:" + action.Name : rule.Store, rule.Amount, rule.Scope);
                     return true;
                 case "CHARGE" when source is Character charger:
-                    CrossWires.AddCharges(charger, "CARD:" + action.Name, (int)Math.Round(rule.Amount), rule.Scope);
+                    RuleState.For(charger).AddCharges("CARD:" + action.Name, (int)Math.Round(rule.Amount), rule.Scope);
                     return true;
                 // A card's CASH / DETONATE / RELEASE on another event or with gates fires like an item's (its plain
                 // ONCONNECT line is the card's verb, run by VerbPresets).
@@ -573,7 +576,7 @@ namespace RPGGame.Combat.Rules
                     VerbPresets.QueueRelease(releaser, rule.Amount);
                     return true;
                 case "SWING":
-                    return Swing(source, target, rule, evt, messages);
+                    return Swing(source, target, rule, evt, messages, "CARD:" + action.Name, info);
                 case "STRIP":
                     return Strip(source, action, rule, messages);
                 case "RETRIGGER":
@@ -609,7 +612,7 @@ namespace RPGGame.Combat.Rules
                 }
                 case "NEXT" or "BUFF" when source is Character granter && granter is not Enemy:
                     // GRANT on a card (2026-11-24): the same timed-bonus engine item and skill rules use.
-                    return CrossWires.FireCardGrant(granter, rule, evt);
+                    return CrossWires.FireCardGrant(CardContext(granter, null, action, evt, info), rule);
                 case "APPLY" when rule.CardStatus:
                     return ApplyCardStatus(rule.Store, rule.Amount > 0 ? rule.Amount * per : null, action, source, target, messages);
                 case "APPLY":
@@ -678,13 +681,16 @@ namespace RPGGame.Combat.Rules
         }
 
         /// <summary>SWING stat n%: this swing's damage / speed / amp (PER scales it; heroes only).</summary>
-        private static bool Swing(Actor source, Actor target, CrossWireRule rule, CombatEvent? evt, List<string> messages)
+        /// <param name="cardKey">The card's key when a card's own line swings (its CHARGES), else null.</param>
+        private static bool Swing(Actor source, Actor target, CrossWireRule rule, CombatEvent? evt, List<string> messages,
+            string? cardKey = null, RuleEventInfo? info = null)
         {
             if (source is not Character hero || hero is Enemy)
                 return false;
             double v = rule.Amount;
             if (rule.Per != null)
-                v *= CrossWires.PerValue(hero, target, rule.Per, 0, evt, evt?.Action);
+                v *= CrossWires.PerValue(new RuleContext(hero)
+                    { Target = target, Event = evt, Action = evt?.Action, CardKey = cardKey, Info = info }, rule.Per);
             if (v == 0)
                 return false;
             switch (rule.Store)

@@ -24,6 +24,7 @@ namespace RPGGame
             public Dictionary<string, int> RankBonus = new(StringComparer.OrdinalIgnoreCase);
         }
 
+        // Pure memoization of gear / rank data (rebuilt on signature change), not rule state: it stays here, not in RuleState.
         private static readonly ConditionalWeakTable<Character, ModifierView> _modifierViews = new();
 
         /// <summary>Hash of worn items, their rules and learned ranks: when it changes, cached rule views rebuild.</summary>
@@ -42,10 +43,9 @@ namespace RPGGame
                     h = h * 31 + StringComparer.Ordinal.GetHashCode(item.ImplicitRule ?? "");
                     h = h * 31 + (item.Modifications?.Count ?? 0);
                 }
-                foreach (var table in new[] { _fightRanks, _dungeonRanks })
-                    if (table.TryGetValue(hero, out var temp))
-                        foreach (var kv in temp)
-                            h += StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key) * 7919L + kv.Value * 13L;
+                foreach (var temp in RuleState.For(hero).RankTables())
+                    foreach (var kv in temp)
+                        h += StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key) * 7919L + kv.Value * 13L;
                 var ranks = hero.Progression?.LearnedSkillRanks;
                 if (ranks != null)
                 {
@@ -72,10 +72,9 @@ namespace RPGGame
                     foreach (var rule in ItemRules(item).Where(r => r.Verb == "RANK" && r.IsPassive))
                         ranks[rule.Store] = ranks.GetValueOrDefault(rule.Store) + (int)Math.Round(rule.Amount);
                 // Ranks from events this fight / dungeon (RANK ... FOR fight|dungeon).
-                foreach (var table in new[] { _fightRanks, _dungeonRanks })
-                    if (table.TryGetValue(hero, out var temp))
-                        foreach (var kv in temp)
-                            ranks[kv.Key] = ranks.GetValueOrDefault(kv.Key) + kv.Value;
+                foreach (var temp in RuleState.For(hero).RankTables())
+                    foreach (var kv in temp)
+                        ranks[kv.Key] = ranks.GetValueOrDefault(kv.Key) + kv.Value;
                 view.RankBonus = ranks;
                 // Read items and nodes directly (not the RuleBook, which is built from this view's rank bonus).
                 view.TagAliases = MaterialSetController.EnumerateEquipped(hero).SelectMany(ItemRules)
@@ -229,10 +228,6 @@ namespace RPGGame
                         continue;
                     if (!rule.IsPassive || !rule.Verb.Equals(stat, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    var previousOwner = _firingOwner;
-                    _firingOwner = entry.Owner;
-                    try
-                    {
                     // ARMOR n% scales armor here; flat ARMOR n is summed by ArmorFlat.
                     if (rule.Verb == "ARMOR" && !rule.Percent)
                         continue;
@@ -244,17 +239,14 @@ namespace RPGGame
                         target ??= HeroEventHub.CurrentTarget(hero);
                         resolved = true;
                     }
-                    if (!ConditionsHold(hero, target, rule, action: action))
+                    // The line's own owner (CHARGES, AMPLIFY on its conditions).
+                    var c = new RuleContext(hero) { Target = target, Action = action, Owner = entry.Owner };
+                    if (!ConditionsHold(c, rule))
                         continue;
                     double v = rule.Amount;
                     if (rule.Per != null)
-                        v *= PerValue(hero, target, rule.Per, action: action);
-                    sum += v * AmplifyFor(hero, entry.Owner);
-                    }
-                    finally
-                    {
-                        _firingOwner = previousOwner;
-                    }
+                        v *= PerValue(c, rule.Per);
+                    sum += v * AmplifyFor(c, entry.Owner);
                 }
                 if (hero is Enemy granted && !actionOnly)
                     sum += EnemyBonuses.Get(granted, stat);
@@ -301,6 +293,7 @@ namespace RPGGame
             return Math.Max(0, (int)Math.Round(damage * Math.Max(0, 1 + pct / 100.0)));
         }
 
+        /// <summary>Re-entrancy guard only (MAXHP conditions reading max HP), not rule semantics.</summary>
         [ThreadStatic] private static int _maxHpDepth;
 
         /// <summary>
