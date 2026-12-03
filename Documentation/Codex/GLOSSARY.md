@@ -93,6 +93,8 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Base | A catalog row (Weapons.json / Armor.json): class, tier, damage or defense, slots. | [item generation](06-items/item-generation.md) |
 | Base modifier | The base's one fixed rule, values rolled; says *what* happens. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
 | Line / family | A rolled mod on an item; a family is its ladder of tiers in ItemMods.json. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
+| Keyword | A family tier's own name: the line's name on the tooltip and, for the best prefix / suffix, a word in the item name. | [affix keywords](06-items/affix-keywords.md) |
+| Uncanny | Marks a Common-only high tier of a stat family; moves to the front of the item name. | [affix keywords](06-items/affix-keywords.md) |
 | Pool | stat / material / action / mechanic: where a weighted line comes from. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
 | Suffix kind | common descriptor, uncommon animal, rare poetic phrase. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
 | Pack | 2 pieces with the same animal suffix double those lines. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |

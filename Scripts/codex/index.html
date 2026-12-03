@@ -6,17 +6,17 @@
 /* Layout: fixed contents rail on the left, one reading column on the right; rail becomes a drawer under 900px. */
 :root {
   --bg: #f5f6f8; --rail: #eceef2; --fg: #1a1e26; --muted: #5a6371; --line: #d6dae1;
-  --accent: #b4471c; --accent-soft: #f6e3da; --code-bg: #e9ecf1; --chip: #e1e5eb;
+  --accent: #b4471c; --accent-soft: #f6e3da; --code-bg: #e9ecf1; --chip: #e1e5eb; --stripe: #eef0f3;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111419; --rail: #161a21; --fg: #e2e5eb; --muted: #959eac; --line: #29303a;
-  --accent: #f08a55; --accent-soft: #3a2419; --code-bg: #1b2029; --chip: #232a35; color-scheme: dark } }
+  --accent: #f08a55; --accent-soft: #3a2419; --code-bg: #1b2029; --chip: #232a35; --stripe: #161a21; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #111419; --rail: #161a21; --fg: #e2e5eb; --muted: #959eac; --line: #29303a;
-  --accent: #f08a55; --accent-soft: #3a2419; --code-bg: #1b2029; --chip: #232a35; color-scheme: dark }
+  --accent: #f08a55; --accent-soft: #3a2419; --code-bg: #1b2029; --chip: #232a35; --stripe: #161a21; color-scheme: dark }
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
@@ -77,11 +77,49 @@ article ul, article ol { padding-left: 22px; }
 article li { margin: 3px 0; }
 .tablewrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--line); border-radius: 6px; }
 article table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
-article th { text-align: left; background: var(--rail); font-weight: 600; white-space: nowrap; }
-article th, article td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+article th { text-align: left; background: var(--rail); font-weight: 600; white-space: nowrap; font-size: 11.5px;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+article th, article td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+article tbody td { background: var(--bg); }
+article tbody tr:nth-child(even) td { background: var(--stripe); }
+article tbody tr:hover td { background: var(--accent-soft); }
 article tr:last-child td { border-bottom: none; }
+article td strong { font-weight: 600; }
+article td[align="right"], article th[align="right"] { text-align: right; white-space: nowrap; }
+article td[align="right"] { font-family: var(--font-mono); font-size: 12.5px; }
+article td code { white-space: normal; overflow-wrap: anywhere; }
+/* Tier ladders: any table with three or more L<level> columns; --t runs 0 (lowest tier) to 1 (highest). */
+.ladder th:first-child, .ladder td:first-child { position: sticky; left: 0; z-index: 1; white-space: nowrap; box-shadow: inset -1px 0 0 var(--line); }
+.ladder th.tier { text-align: center; color: var(--fg); font-family: var(--font-mono); text-transform: none; letter-spacing: 0;
+  background: color-mix(in oklab, var(--accent) calc(var(--t) * 38% + 6%), var(--rail)); }
+.ladder td.tier { text-align: center; white-space: nowrap;
+  background: color-mix(in oklab, var(--accent) calc(var(--t) * 13%), var(--bg)); }
+.ladder tbody tr:nth-child(even) td.tier { background: color-mix(in oklab, var(--accent) calc(var(--t) * 13%), var(--stripe)); }
+.ladder tbody tr:hover td.tier { background: color-mix(in oklab, var(--accent) calc(var(--t) * 13% + 8%), var(--bg)); }
+.ladder td.tier:last-child { font-weight: 600; }
+.ladder td.gap { color: var(--muted); }
+.ladder td.reads { color: var(--muted); white-space: nowrap; }
 .diagram { overflow-x: auto; margin: 14px 0 20px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--rail); text-align: center; }
 .diagram svg { max-width: 100%; height: auto; }
+.diagram.zoomable { position: relative; cursor: zoom-in; }
+.diagram.zoomable:hover { border-color: var(--accent); }
+.diagram.zoomable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.diagram .expand { position: absolute; top: 8px; right: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.diagram.zoomable:hover .expand, .diagram.zoomable:focus-visible .expand { opacity: 1; }
+/* Full-screen diagram viewer: wheel or +/- zooms, drag pans, 0 fits, Esc closes. */
+.viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: var(--bg); color: var(--fg); overflow: hidden; }
+.viewer::backdrop { background: rgba(0,0,0,.5); }
+.viewer .stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.viewer .stage.dragging { cursor: grabbing; }
+.viewer .stage svg { position: absolute; left: 0; top: 0; max-width: none !important; transform-origin: 0 0; }
+.viewer .bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; align-items: center; }
+.viewer .bar span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-right: 6px; }
+.viewer .bar button { font: inherit; font-size: 14px; min-width: 34px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--rail); color: var(--fg); cursor: pointer; }
+.viewer .bar button:hover { border-color: var(--accent); }
+.viewer .bar button:focus-visible { outline: 2px solid var(--accent); }
+.viewer .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 980px; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 18px; }
 .pager a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: var(--fg); min-width: 0; }
 .pager a:hover { border-color: var(--accent); }
@@ -118,6 +156,17 @@ article tr:last-child td { border-bottom: none; }
     <div class="pager" id="pager"></div>
   </main>
 </div>
+<dialog class="viewer" id="viewer" aria-label="Diagram, full screen">
+  <div class="stage" id="stage"></div>
+  <div class="bar">
+    <span id="zoomlvl">100%</span>
+    <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
+    <button type="button" id="zin" aria-label="Zoom in">+</button>
+    <button type="button" id="zfit">Fit</button>
+    <button type="button" id="zclose" aria-label="Close">&times;</button>
+  </div>
+  <div class="hint">Scroll to zoom &middot; drag to pan &middot; Esc to close</div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
@@ -125,6 +174,7 @@ article tr:last-child td { border-bottom: none; }
 (function () {
   const LEVEL_NAMES = { L0: "L0 · overview", L1: "L1 · section", L2: "L2 · subsystem", };
   let pages = [], byId = {}, renderSeq = 0;
+  const AGENT_INDEX = "https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms.txt";
 
   const slug = t => t.trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-");
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -149,7 +199,9 @@ article tr:last-child td { border-bottom: none; }
     });
     html += '</div><div class="nav-group"><div class="nav-label">About</div>';
     pages.filter(p => p.level === "L3").forEach(p => { html += `<a href="#${p.id}" data-id="${p.id}"><span class="num">L3</span>${esc(p.title)}</a>`; });
-    html += '<a href="#conventions" data-id="conventions"><span class="num">·</span>Codex conventions</a></div>';
+    html += '<a href="#conventions" data-id="conventions"><span class="num">·</span>Codex conventions</a>' +
+            '<a href="' + AGENT_INDEX + '" target="_blank" rel="noopener" title="Plain-text index of every page: give this link to an AI agent">' +
+            '<span class="num">&#x2197;</span>For AI agents (llms.txt)</a></div>';
     nav.innerHTML = html;
   }
 
@@ -166,11 +218,95 @@ article tr:last-child td { border-bottom: none; }
       try {
         const out = await window.mermaid.render(`mmd-${seq}-${n++}`, src);
         if (seq !== renderSeq) return;
-        box.innerHTML = out.svg;
+        box.innerHTML = out.svg + '<span class="expand" aria-hidden="true">⤢ full screen</span>';
+        box.classList.add("zoomable");
+        box.tabIndex = 0;
+        box.setAttribute("role", "button");
+        box.setAttribute("aria-label", "Open diagram full screen");
+        box.addEventListener("click", () => openViewer(box.querySelector("svg")));
+        box.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openViewer(box.querySelector("svg")); } });
       } catch (e) {
         box.innerHTML = "<pre><code>" + esc(src) + "</code></pre>";
       }
     }
+  }
+
+  // Full-screen diagram viewer: a copy of the diagram's SVG drawn at its natural size, then scaled and moved.
+  const viewer = document.getElementById("viewer"), stage = document.getElementById("stage");
+  const vs = { svg: null, w: 0, h: 0, k: 1, x: 0, y: 0, drag: null };
+  function applyView() {
+    if (!vs.svg) return;
+    vs.svg.style.transform = `translate(${vs.x}px, ${vs.y}px) scale(${vs.k})`;
+    document.getElementById("zoomlvl").textContent = Math.round(vs.k * 100) + "%";
+  }
+  function fitView() {
+    const r = stage.getBoundingClientRect(), pad = 48;
+    vs.k = Math.min((r.width - pad * 2) / vs.w, (r.height - pad * 2) / vs.h);
+    vs.x = (r.width - vs.w * vs.k) / 2; vs.y = (r.height - vs.h * vs.k) / 2;
+    applyView();
+  }
+  function zoomAt(f, cx, cy) {
+    const k = Math.min(20, Math.max(0.05, vs.k * f));
+    vs.x = cx - (cx - vs.x) * (k / vs.k); vs.y = cy - (cy - vs.y) * (k / vs.k); vs.k = k;
+    applyView();
+  }
+  function zoomCenter(f) { const r = stage.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); }
+  function openViewer(src) {
+    if (!src) return;
+    const vb = src.viewBox && src.viewBox.baseVal, rect = src.getBoundingClientRect();
+    vs.w = vb && vb.width ? vb.width : rect.width; vs.h = vb && vb.height ? vb.height : rect.height;
+    const svg = src.cloneNode(true);
+    svg.setAttribute("width", vs.w); svg.setAttribute("height", vs.h);
+    svg.style.maxWidth = "none"; svg.style.width = vs.w + "px"; svg.style.height = vs.h + "px";
+    stage.replaceChildren(svg); vs.svg = svg;
+    viewer.showModal();
+    fitView();
+  }
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  stage.addEventListener("pointerdown", e => {
+    vs.drag = { px: e.clientX, py: e.clientY, x: vs.x, y: vs.y };
+    stage.setPointerCapture(e.pointerId); stage.classList.add("dragging");
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!vs.drag) return;
+    vs.x = vs.drag.x + e.clientX - vs.drag.px; vs.y = vs.drag.y + e.clientY - vs.drag.py; applyView();
+  });
+  const endDrag = () => { vs.drag = null; stage.classList.remove("dragging"); };
+  stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("dblclick", e => { const r = stage.getBoundingClientRect(); zoomAt(2, e.clientX - r.left, e.clientY - r.top); });
+  document.getElementById("zin").addEventListener("click", () => zoomCenter(1.25));
+  document.getElementById("zout").addEventListener("click", () => zoomCenter(0.8));
+  document.getElementById("zfit").addEventListener("click", fitView);
+  document.getElementById("zclose").addEventListener("click", () => viewer.close());
+  viewer.addEventListener("keydown", e => {
+    if (e.key === "+" || e.key === "=") zoomCenter(1.25);
+    else if (e.key === "-" || e.key === "_") zoomCenter(0.8);
+    else if (e.key === "0") fitView();
+  });
+  viewer.addEventListener("close", () => { stage.replaceChildren(); vs.svg = null; });
+  window.addEventListener("resize", () => { if (viewer.open) fitView(); });
+
+  // Tint the L<level> columns of a tier ladder from faint (lowest tier) to strong (highest).
+  function markLadder(t) {
+    const ths = [...t.querySelectorAll("thead th")];
+    const tiers = ths.map((th, i) => /^L\d+$/.test(th.textContent.trim()) ? i : -1).filter(i => i >= 0);
+    const rows = [...t.querySelectorAll("tbody tr")];
+    if (tiers.length < 3) return;
+    t.classList.add("ladder");
+    tiers.forEach((ci, k) => {
+      const v = (k / (tiers.length - 1)).toFixed(3);
+      ths[ci].classList.add("tier"); ths[ci].style.setProperty("--t", v);
+      rows.forEach(tr => {
+        const td = tr.children[ci]; if (!td) return;
+        td.classList.add("tier"); td.style.setProperty("--t", v);
+        if (td.textContent.trim() === "—") td.classList.add("gap");
+      });
+    });
+    ths.forEach((th, i) => { if (th.textContent.trim() === "Reads") rows.forEach(tr => tr.children[i] && tr.children[i].classList.add("reads")); });
   }
 
   function route() {
@@ -183,6 +319,7 @@ article tr:last-child td { border-bottom: none; }
 
     doc.querySelectorAll("h1,h2,h3,h4").forEach(h => { h.id = slug(h.textContent); });
     doc.querySelectorAll("table").forEach(t => { const w = document.createElement("div"); w.className = "tablewrap"; t.replaceWith(w); w.appendChild(t); });
+    doc.querySelectorAll("table").forEach(markLadder);
     doc.querySelectorAll("a[href]").forEach(a => {
       const href = a.getAttribute("href");
       if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; if (href.includes("github.com")) { a.classList.add("gh"); a.title = "Repository doc on GitHub"; } }

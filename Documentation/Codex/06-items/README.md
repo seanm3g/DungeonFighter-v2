@@ -27,6 +27,7 @@ flowchart LR
 |---|---|
 | [item-generation.md](item-generation.md) | the full 12-step roll: inputs, decisions, data, knobs, streams, roll-ups, influence, callers, worked example, after the drop |
 | [base-modifiers-and-lines.md](base-modifiers-and-lines.md) | base modifiers (tiers 1–5), mod families and pools, suffix kinds, line templates, affix templates, animal packs, Commons |
+| [affix-keywords.md](affix-keywords.md) | every tier keyword of every mod family (base data and card sets), Uncanny twins, how keywords make the item name |
 | [materials-and-sets.md](materials-and-sets.md) | the 12 set materials and the class-less ones, material events, set counts, set bonuses, Leather, the currency switch |
 | [equipment-and-inventory.md](equipment-and-inventory.md) | the item record, slots, equipping, requirements, bag, trade-up, starter kit, loading old items, loot reveal, consumables |
 

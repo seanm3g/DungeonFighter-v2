@@ -9,7 +9,7 @@ book in slot order.
 
 **Zoom out:** [Items](README.md) · **Related:** [item-generation.md](item-generation.md), [materials-and-sets.md](materials-and-sets.md),
 [../03-rules/owners-and-rule-book.md](../03-rules/owners-and-rule-book.md), [../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md),
-[../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md)
+[../04-cards/card-text-and-tooltips.md](../04-cards/card-text-and-tooltips.md), [affix-keywords.md](affix-keywords.md)
 
 ## Design intent
 
@@ -64,7 +64,7 @@ flowchart TD
     SUF -->|"rare kind"| ME["mechanic family"]
 ```
 
-**ItemMods: 94 families.**
+**ItemMods: 94 families.** Every tier keyword of every family: [affix-keywords.md](affix-keywords.md).
 
 | Pool, affix, kind | Count | Families |
 |---|---|---|

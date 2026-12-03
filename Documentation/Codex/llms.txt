@@ -1,0 +1,80 @@
+# Demon Fighter Codex
+
+> Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
+
+- Whole codex in one file (large, ~534k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
+
+
+## Overview
+- [Demon Fighter Codex](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/README.md): The game's systems and the information that flows between them, from one page down to every rule.
+
+## Game flow
+- [Game flow](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/01-game-flow/README.md): How a session moves from launch to a saved or dead hero: the game-state model every screen hangs off, the loop of hub → dungeon → rooms → fights → rewards, and the progression and save layer that...
+- [State machine](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/01-game-flow/state-machine.md): The game is one state machine: the current game state decides which screen is drawn and which screen gets the next key press.
+- [Dungeon run](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/01-game-flow/dungeon-run.md): The core loop: pick a dungeon at the hub, walk its rooms one by one, fight what is in them, and either clear it (XP, one rolled item, full heal) or leave early (full heal, nothing else).
+- [Progression and saves](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/01-game-flow/progression-and-saves.md): What a hero keeps between runs and how it is stored.
+
+## Combat
+- [Combat](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/README.md): Combat is one fight between the hero and one enemy (plus the room, when the room is hostile), resolved on a shared clock.
+- [Turn and swing](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/turn-and-swing.md): A fight is a loop over a shared clock: the actor whose next action time comes first takes a turn, and a turn is one swing plus any free combo swings it earns.
+- [Dice and rolls](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/dice-and-rolls.md): Every swing is one d20 read against a ladder of bands: crit miss, miss, hit, combo, crit.
+- [Combo strip](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/combo-strip.md): The strip is the actor's ordered row of cards (enemies have one too, from their kit).
+- [Damage and defense](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/damage-and-defense.md): Every hit, hero or enemy, single or multi-hit, goes through one formula: raw damage from the attacker (base × card × AMP × attributes × roll band), then the swing's status, tag and rule factors,...
+- [Statuses and stores](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/statuses-and-stores.md): Statuses are what a swing leaves behind: damage over time, a weakness to exploit, a guard, a slower next swing.
+- [Combat log and narrative](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/combat-log-and-narrative.md): Every swing produces three records: a log beat (who swung, the roll, what it became, Defense, effects, damage), a mechanical log block that stays in the scrollback, and a battle event for the...
+
+## Rules
+- [Rules](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/README.md): One rule language carries every synergy in the game.
+- [Rule anatomy](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/rule-anatomy.md): A rule is one line of text: when something happens (or while something holds), check some conditions and gates, then do one thing, optionally scaled, aimed and followed by a second thing.
+- [Rule vocabulary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/rule-vocabulary.md): Every keyword of the rule language: events and who hears them, gates, conditions, self keys, the stack stores, PER forms, triggered and passive verbs, the prevention stores, which owners may use...
+- [Owners and the rule book](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/owners-and-rule-book.md): Every rule belongs to an owner: a card, a worn item, a material set, a skill node, an enemy, a room or a dungeon.
+- [Events and resolution](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/events-and-resolution.md): Rules fire on events.
+
+## Cards
+- [Cards](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/04-cards/README.md): A card is what the hero swings: one slot on the combo strip.
+- [Card data model](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/04-cards/card-data-model.md): A card is one record of the Actions data set.
+- [Card sets](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/04-cards/card-sets.md): A card set is a content overlay: a named bundle of data that swaps the card catalog (and optionally the skill trees) and adds gear lines and enemy / room / dungeon lines on top of the base data.
+- [Verbs and cadence](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/04-cards/verbs-and-cadence.md): Two kinds of card effect need more than "apply a status": verbs that spend what a build has stored (CASH, DETONATE) or pull queued bonuses onto one swing (RELEASE), and timed grants that land a...
+- [Card text and tooltips](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/04-cards/card-text-and-tooltips.md): The player reads a card two ways: its written description on the strip and in the hover, and the generated tooltip sections (Does, Stats, Triggers, extended details) built from the card's body and...
+
+## Heroes
+- [Heroes](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/05-heroes/README.md): The hero is the one thing the player keeps from dungeon to dungeon.
+- [Character model](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/05-heroes/character-model.md): A hero is a state record: attributes, class points, skill ranks, equipment, a bag, a combo strip, HP, level and XP, plus the statuses and resources a fight puts on it.
+- [Attributes and classes](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/05-heroes/attributes-and-classes.md): Four attributes set what a hero is good at; four class paths, one per weapon type, set who the hero is.
+- [Skill trees](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/05-heroes/skill-trees.md): Each class path has a skill tree bought with that path's class points, and each pair of classes has a small hybrid tree.
+
+## Items
+- [Items](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/README.md): Items are the hero's second axis of growth after levels.
+- [Item generation](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/item-generation.md): Every rolled item comes out of one twelve-step sequence, from an item level to a named piece in the bag.
+- [Base modifiers and lines](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/base-modifiers-and-lines.md): What an item says.
+- [Affix keywords](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/affix-keywords.md): Every keyword an item line can carry.
+- [Materials and sets](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/materials-and-sets.md): Every piece of gear has a material.
+- [Equipment and inventory](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/06-items/equipment-and-inventory.md): How an item lives after it exists: the item record, the five equipment slots, what equipping changes on the hero, attribute requirements, the bag and trade-up, the starter kit, how a saved item is...
+
+## World
+- [World](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/07-world/README.md): The world is everything the hero fights through: 20 regions that cycle Forest, Water, Fire and Air every 5 levels; 12 dungeon themes with three authored rooms each; 128 enemies whose actions run...
+- [Enemies](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/07-world/enemies.md): An enemy is a fighter with a flavor name, an archetype, a tempo, two flavor actions that each run one of 15 mechanic templates, and a stack of affixes.
+- [Enemy affixes and prefixes](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/07-world/enemy-affixes-and-prefixes.md): Affixes are the named modifiers an enemy carries: its home region's element family, its home dungeon's affix when it is Rare, a random spawn prefix (Giant, Undead, Venomous, ...), and for the...
+- [Dungeons, regions and rooms](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/07-world/dungeons-regions-rooms.md): The world's shape as data: 20 regions that cycle four elements every 5 levels, three dungeon themes per element, three authored rooms per theme, and the terrain tags and rolled room affixes that...
+- [Environment and travel](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/07-world/environment-and-travel.md): Everything the world does to the hero that is not an enemy: the room as a third side in the fight (hazards that put statuses on whoever is in the room), the exploration roll before a fight and the...
+
+## UI
+- [UI](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/08-ui/README.md): Everything the player sees and touches.
+- [Screens and input](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/08-ui/screens-and-input.md): The game shows one screen per game state on a grid of character cells, with the hero always visible in a left panel.
+- [Color and text](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/08-ui/color-and-text.md): Every line on screen is a sequence of colored segments (a string and a color).
+- [Combat display](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/08-ui/combat-display.md): How a fight looks: the hero's action strip (the combo cards) and their tooltips, the combat board (the default view), the sequence HUD that shows each swing's math as it plays, the combat log in...
+
+## Data and config
+- [Data and config](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/09-data-and-config/README.md): The game is data-driven.
+- [GameData catalog](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/09-data-and-config/gamedata-catalog.md): Every data set the game reads or writes: what it holds (its fields), which codex page owns its meaning, and how it is produced: authored by hand (or in Settings), synced with the shared...
+- [Configuration and patches](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/09-data-and-config/configuration-and-patches.md): Every tuning number in the game lives in one configuration, loaded at startup from the active balance patch: a JSON document of sections and knobs.
+- [Content pipeline](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/09-data-and-config/content-pipeline.md): How content gets into the data sets: authored by hand or in a Settings editor, synced both ways with the shared spreadsheet, or rebuilt by content generators from design tables and drafts.
+
+## Tools
+- [Tools](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/README.md): This section covers how the game runs without a player, and what it measures when it does.
+- [Balance pipeline](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/balance-pipeline.md): How difficulty is measured and tuned: bots play real dungeons headless, the results are compared with designer targets, and enemy curves are solved one band and one knob at a time.
+- [Simulation and bots](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/simulation-and-bots.md): The game can run headless: a mode name given at launch runs a tool instead of the window.
+- [MCP server](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/mcp-server.md): The game runs headless as a Model Context Protocol server over stdio.
+- [Glossary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/GLOSSARY.md): The game's own words, one line each, with the page that owns the idea.
+- [Codex conventions](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/CONVENTIONS.md): How the codex is laid out and how every page is written.

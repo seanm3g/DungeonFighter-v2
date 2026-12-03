@@ -50,7 +50,7 @@ Paths are relative to `Documentation/Codex/`. Link to these exact filenames.
 | [03-rules](03-rules/README.md) | `rule-anatomy.md`, `rule-vocabulary.md`, `owners-and-rule-book.md`, `events-and-resolution.md` |
 | [04-cards](04-cards/README.md) | `card-data-model.md`, `card-sets.md`, `verbs-and-cadence.md`, `card-text-and-tooltips.md` |
 | [05-heroes](05-heroes/README.md) | `character-model.md`, `attributes-and-classes.md`, `skill-trees.md` |
-| [06-items](06-items/README.md) | `item-generation.md`, `base-modifiers-and-lines.md`, `materials-and-sets.md`, `equipment-and-inventory.md` |
+| [06-items](06-items/README.md) | `item-generation.md`, `base-modifiers-and-lines.md`, `affix-keywords.md`, `materials-and-sets.md`, `equipment-and-inventory.md` |
 | [07-world](07-world/README.md) | `enemies.md`, `enemy-affixes-and-prefixes.md`, `dungeons-regions-rooms.md`, `environment-and-travel.md` |
 | [08-ui](08-ui/README.md) | `screens-and-input.md`, `color-and-text.md`, `combat-display.md` |
 | [09-data-and-config](09-data-and-config/README.md) | `gamedata-catalog.md`, `configuration-and-patches.md`, `content-pipeline.md` |
