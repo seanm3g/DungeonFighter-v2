@@ -124,7 +124,8 @@ namespace RPGGame.Tests.Unit.UI.TitleScreen
             bool readyFired = false;
             var bootTask = controller.ShowAnimatedTitleScreenAsync(cts.Token, () => readyFired = true);
 
-            Thread.Sleep(80);
+            // Wait for the first idle frame (not a fixed sleep: a busy machine can take longer than 80 ms).
+            SpinWait.SpinUntil(() => readyFired && renderer.RenderWithPressKeyCount > 0, TimeSpan.FromSeconds(5));
             cts.Cancel();
 
             bool completed = bootTask.Wait(TimeSpan.FromSeconds(2));
@@ -288,7 +289,9 @@ namespace RPGGame.Tests.Unit.UI.TitleScreen
             using var cts = new CancellationTokenSource();
             var idleTask = controller.RunIdleCycleAsync(cts.Token);
 
-            Thread.Sleep(250);
+            // Wait until the palette has shifted (40 ms interval) instead of a fixed 250 ms sleep.
+            SpinWait.SpinUntil(() => !string.Equals(controller.Palette.TemplateName, "start_palette", StringComparison.Ordinal),
+                TimeSpan.FromSeconds(5));
             cts.Cancel();
 
             bool completed = idleTask.Wait(TimeSpan.FromSeconds(2));
@@ -608,8 +611,8 @@ namespace RPGGame.Tests.Unit.UI.TitleScreen
             using var cts = new CancellationTokenSource();
             var idleTask = controller.RunIdleCycleAsync(cts.Token);
 
-            // Let a couple frames render
-            Thread.Sleep(80);
+            // Wait for the first frame with press-key (not a fixed sleep).
+            SpinWait.SpinUntil(() => renderer.RenderWithPressKeyCount > 0, TimeSpan.FromSeconds(5));
             cts.Cancel();
 
             bool completed = idleTask.Wait(TimeSpan.FromSeconds(2));

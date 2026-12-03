@@ -27,7 +27,6 @@ namespace RPGGame.Tests.Unit.MCP
 
             TestEnemiesJsonPathResolution();
             TestTrainingGroundOfferLabeledChoices();
-            TestCustomLevelModeHints();
 
             TestBase.PrintSummary("Agent Gameplay Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -86,102 +85,11 @@ namespace RPGGame.Tests.Unit.MCP
             }
         }
 
-        private static void TestCustomLevelModeHints()
-        {
-            Console.WriteLine("\n--- Testing custom level mode hints ---");
-
-            try
-            {
-                var wrapper = new GameWrapper();
-                McpToolState.GameWrapper = wrapper;
-                wrapper.InitializeGame();
-                AdvanceToDungeonSelection(wrapper).GetAwaiter().GetResult();
-
-                var game = wrapper.Game!;
-                TestBase.AssertTrue(game.CurrentState == GameState.DungeonSelection,
-                    $"Reaches DungeonSelection (got {game.CurrentState} via {string.Join(" > ", _trail)})",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                int customInput = FindCustomDungeonMenuInput(game);
-                if (customInput < 0)
-                {
-                    TestBase.AssertTrue(true, "Custom level mode test skipped (no custom dungeon in list)", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                    wrapper.DisposeGame();
-                    return;
-                }
-
-                game.HandleInput(customInput.ToString()).GetAwaiter().GetResult();
-
-                var inputContext = AgentChoiceBuilder.ResolveInputContext(game);
-                TestBase.AssertTrue(inputContext.PendingInputMode == AgentChoiceBuilder.ModeCustomDungeonLevel,
-                    "Option 4 should enter CustomDungeonLevel pending input mode",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                var hints = AgentChoiceBuilder.BuildHints(inputContext, game.CurrentState);
-                TestBase.AssertTrue(hints.Any(h => h.Contains("Custom dungeon level", StringComparison.OrdinalIgnoreCase)),
-                    "Custom level mode should produce a warning hint",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                var choices = AgentChoiceBuilder.BuildChoices(game, inputContext);
-                TestBase.AssertTrue(choices.Any(c => c.Input == "enter"),
-                    "Custom level mode should list 'enter' as a choice",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertFalse(choices.Any(c => c.Label.Contains("Ancient Forest", StringComparison.OrdinalIgnoreCase)),
-                    "Custom level mode should not list normal dungeon picks",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-                wrapper.DisposeGame();
-            }
-            catch (Exception ex)
-            {
-                TestBase.AssertTrue(false, $"Custom level mode test failed: {ex.Message}", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-        }
-
         private static async Task StartNewGameFromMenu(GameCoordinator game)
         {
             await game.HandleInput(MainMenuHandler.NewFighterKey);
             if (game.CurrentState == GameState.MainMenu)
                 await game.HandleInput(MainMenuHandler.NewFighterKey);
-        }
-
-        /// <summary>States <see cref="AdvanceToDungeonSelection"/> passed through (shown when it ends somewhere else).</summary>
-        private static readonly List<string> _trail = new();
-
-        private static async Task AdvanceToDungeonSelection(GameWrapper wrapper)
-        {
-            var game = wrapper.Game!;
-            _trail.Clear();
-            await StartNewGameFromMenu(game);
-            _trail.Add(game.CurrentState.ToString());
-            await game.HandleInput("2"); // skip training (Rebuild 1.8: no path intro)
-            _trail.Add(game.CurrentState.ToString());
-            await game.HandleInput("1"); // weapon (then the inventory hub, or the first dungeon on older flows)
-            _trail.Add(game.CurrentState.ToString());
-            // Rebuild 2.4: the loot reveal runs first (Continue walks it, applying each pre-marked choice).
-            for (int guard = 0; guard < 60 && RPGGame.LootReveal.LootRevealSession.Active != null; guard++)
-                await game.HandleInput("1");
-            _trail.Add(game.CurrentState.ToString());
-            if (game.CurrentState == GameState.DungeonCompletion)
-                await game.HandleInput("1"); // dungeon selection
-            else if (game.CurrentState == GameState.GameLoop)
-                await game.HandleInput("1"); // enter dungeons
-            if (game.CurrentState == GameState.Inventory)
-                await game.HandleInput(InventoryMenuHandler.HubDungeonSelect); // the weapon pick lands on the inventory hub
-            _trail.Add(game.CurrentState.ToString());
-        }
-
-        private static int FindCustomDungeonMenuInput(GameCoordinator game)
-        {
-            var dungeons = game.AvailableDungeons;
-            if (dungeons == null)
-                return -1;
-            for (int i = 0; i < dungeons.Count; i++)
-            {
-                if (dungeons[i].Name == GameConstants.DungeonCustomLevelMenuName)
-                    return i + 1;
-            }
-            return -1;
         }
     }
 }

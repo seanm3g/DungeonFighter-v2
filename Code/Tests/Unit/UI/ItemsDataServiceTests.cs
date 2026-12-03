@@ -83,9 +83,15 @@ namespace RPGGame.Tests.Unit.UI
         {
             Console.WriteLine("\n--- Testing item settings weapon action summary ---");
 
+            // The summary lists the weapon type's gear actions from the active (shipped) card set.
             var summary = ItemsDataCoordinator.FormatActionsSummaryForWeaponType("Sword");
-            TestBase.AssertTrue(summary.Contains("STRIKE", StringComparison.OrdinalIgnoreCase),
-                $"Sword action summary should include STRIKE; summary: {summary}",
+            var names = summary.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+            bool allLoad = names.Length > 0 && Array.TrueForAll(names, n => ActionLoader.HasAction(n));
+            TestBase.AssertTrue(allLoad,
+                $"Sword action summary lists loaded card-set actions; summary: {summary}",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(summary == string.Join(", ", GearActionNames.ResolveWeaponType(WeaponType.Sword)),
+                "Sword action summary follows the weapon-type gear rules",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
     }

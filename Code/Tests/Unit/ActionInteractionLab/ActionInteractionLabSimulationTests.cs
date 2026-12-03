@@ -122,10 +122,10 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
             CharacterSerializer.RebuildCharacterActions(lab.LabPlayer);
 
             var strike = lab.LabPlayer.GetComboActions()
-                .FirstOrDefault(a => string.Equals(a.Name, "STRIKE", StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(a => WeaponRequiredComboAction.IsRequiredBasicForEquippedWeapon(lab.LabPlayer, a));
             if (strike == null)
             {
-                TestBase.AssertTrue(true, "IgnoreActionRequirements weapon-basic portion skipped (no STRIKE in combo)", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(true, "IgnoreActionRequirements weapon-basic portion skipped (no required weapon basic in combo)", ref run, ref passed, ref failed);
                 ActionInteractionLabSession.EndSession();
                 return;
             }
@@ -142,8 +142,8 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
                 "TryRemoveFromLabCombo removes required basic when requirements bypassed",
                 ref run, ref passed, ref failed);
             TestBase.AssertFalse(
-                lab.LabPlayer.GetComboActions().Any(a => string.Equals(a.Name, "STRIKE", StringComparison.OrdinalIgnoreCase)),
-                "STRIKE should be gone after bypass removal",
+                lab.LabPlayer.GetComboActions().Any(a => string.Equals(a.Name, strike.Name, StringComparison.OrdinalIgnoreCase)),
+                "required weapon basic should be gone after bypass removal",
                 ref run, ref passed, ref failed);
 
             ActionInteractionLabSession.EndSession();

@@ -337,16 +337,16 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
 
 
         /// <summary>
-        /// Catalog sync follows hero <see cref="Character.ComboStep"/>: at step 1 with a two-action strip, selection is the second action (e.g. SLAM after RAGE).
+        /// Catalog sync follows hero <see cref="Character.ComboStep"/>: at step 1 with a two-action strip, selection is the second action (e.g. STRIKE after CRUSH, shipped cards).
         /// </summary>
         internal static void LabCatalogSyncShowsSecondSlotWhenComboStepOne(ref int run, ref int passed, ref int failed)
         {
             ActionLoader.LoadActions();
-            var rage = ActionLoader.GetAction("RAGE");
-            var slam = ActionLoader.GetAction("SLAM");
+            var rage = ActionLoader.GetAction("CRUSH");
+            var slam = ActionLoader.GetAction("STRIKE");
             if (rage == null || slam == null)
             {
-                TestBase.AssertTrue(true, "LabCatalogSyncSecondSlot skipped (no RAGE/SLAM)", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, "LabCatalogSyncSecondSlot: shipped cards CRUSH and STRIKE load", ref run, ref passed, ref failed);
                 return;
             }
 
@@ -387,11 +387,11 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
         internal static void LabNudgeComboStepClampsStrip(ref int run, ref int passed, ref int failed)
         {
             ActionLoader.LoadActions();
-            var rage = ActionLoader.GetAction("RAGE");
-            var slam = ActionLoader.GetAction("SLAM");
+            var rage = ActionLoader.GetAction("CRUSH");
+            var slam = ActionLoader.GetAction("STRIKE");
             if (rage == null || slam == null)
             {
-                TestBase.AssertTrue(true, "LabNudgeComboStep skipped (no RAGE/SLAM)", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, "LabNudgeComboStep: shipped cards CRUSH and STRIKE load", ref run, ref passed, ref failed);
                 return;
             }
 

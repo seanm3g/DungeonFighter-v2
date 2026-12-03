@@ -262,10 +262,11 @@ namespace RPGGame.Tests.Unit.UI
                 $"expected sway right after motion (ox={beforeOx}, oy={beforeOy})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Past idle grace → hard rest under the still cursor (no leftover CA smear).
-            Thread.Sleep(250);
+            // Past idle grace → hard rest under the still cursor (no leftover CA smear). Set the stillness
+            // directly instead of sleeping past the grace window.
+            field.SetIdleSecondsForTests(WindSwayField.IdleGraceSeconds + 0.05);
             TestBase.AssertTrue(field.GetIdleSecondsForTests() >= WindSwayField.IdleGraceSeconds,
-                $"expected idle past grace after sleep (idleFor={field.GetIdleSecondsForTests()}, grace={WindSwayField.IdleGraceSeconds})",
+                $"expected idle past grace (idleFor={field.GetIdleSecondsForTests()}, grace={WindSwayField.IdleGraceSeconds})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             TestBase.AssertTrue(!field.IsActive,

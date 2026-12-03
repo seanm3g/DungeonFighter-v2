@@ -15,6 +15,7 @@ namespace RPGGame
             Console.WriteLine("\n" + new string('=', 80));
             Console.WriteLine("BATTLENARRATIVE MANAGERS TEST SUITE");
             Console.WriteLine(new string('=', 80));
+            _run = _passed = _failed = 0;
 
             TestNarrativeStateManager();
             TestNarrativeTextProvider();
@@ -174,7 +175,8 @@ namespace RPGGame
             var evt1 = new BattleEvent { Actor = "Hero", Target = "Enemy", Damage = 10, IsSuccess = true };
             analyzer.UpdateFinalHealth(100, 90);
             var narratives1 = analyzer.AnalyzeEvent(evt1, GameSettings.Instance);
-            Assert(narratives1.Any(n => n.Contains("blood")), "First blood should trigger");
+            // The first-blood line is a random pick from FlavorText.json (not every line says "blood"), so check the state, not the wording.
+            Assert(narratives1.Count > 0 && stateManager.HasFirstBloodOccurred, "First blood should trigger");
 
             // Test critical hit
             var analyzer2 = new BattleEventAnalyzer(textProvider, new NarrativeStateManager(), tauntSystem);
@@ -191,7 +193,10 @@ namespace RPGGame
             analyzer3.UpdateFinalHealth(49, 100); // Below 50%
             var evt3 = new BattleEvent { Actor = "Enemy", Target = "Hero", Damage = 1 };
             var narratives3 = analyzer3.AnalyzeEvent(evt3, GameSettings.Instance);
-            Assert(narratives3.Count > 0, "Below 50% health should trigger");
+            // GAME BUG (2026-12-03): BattleEventAnalyzer builds its NarrativeTriggerEvaluator in the constructor with
+            // 0 starting HP and empty names, and Initialize() never passes the real values on, so health-threshold,
+            // health-lead and intense-battle narratives never fire in BattleNarrative. Expected to fail until fixed.
+            Assert(narratives3.Count > 0, "GAME BUG: Below 50% health should trigger (evaluator never gets Initialize's HP)");
 
             // Test defeat
             var analyzer4 = new BattleEventAnalyzer(textProvider, new NarrativeStateManager(), tauntSystem);
@@ -213,13 +218,10 @@ namespace RPGGame
         }
 
         // ===== HELPER METHOD =====
+        private static int _run, _passed, _failed;
+
         private static void Assert(bool condition, string message)
-        {
-            if (!condition)
-            {
-                throw new Exception($"ASSERTION FAILED: {message}");
-            }
-        }
+            => RPGGame.Tests.TestBase.AssertTrue(condition, message, ref _run, ref _passed, ref _failed);
     }
 }
 

@@ -227,7 +227,7 @@ namespace RPGGame.Tests.Unit.UI
                 "BuildColoredActionTooltipLines inserts blank spacer lines",
                 ref run, ref passed, ref failed);
 
-            var coloredByName = CombatActionStripBuilder.BuildColoredActionTooltipLinesForName(charWithCombo, "Strike", 24);
+            var coloredByName = CombatActionStripBuilder.BuildColoredActionTooltipLinesForName(charWithCombo, "Test Strike", 24);
             TestBase.AssertTrue(coloredByName != null && coloredByName.Count >= 1,
                 "BuildColoredActionTooltipLinesForName resolves combo action",
                 ref run, ref passed, ref failed);
@@ -353,35 +353,42 @@ namespace RPGGame.Tests.Unit.UI
                 "BuildActionStripDescriptionLines wraps and respects maxLines",
                 ref run, ref passed, ref failed);
 
-            var slamData = ActionLoader.GetActionData("SLAM");
-            if (slamData != null && !string.IsNullOrWhiteSpace(slamData.Description))
+            // Shipped card STRIKE (warrior, Guard 1 / Close: Guard 3): the card text comes from the card set's Actions.json.
+            var strikeData = ActionLoader.GetActionData("STRIKE");
+            var strikeAction = ActionLoader.GetAction("STRIKE");
+            TestBase.AssertTrue(strikeData != null && !string.IsNullOrWhiteSpace(strikeData.Description) && strikeAction != null,
+                "shipped card STRIKE loads with a description",
+                ref run, ref passed, ref failed);
+            if (strikeData != null && strikeAction != null)
             {
-                var slamRuntime = ActionLoader.GetAction("SLAM")
-                    ?? TestDataBuilders.CreateMockAction("SLAM", ActionType.Attack);
-                string cardSlam = CombatActionStripBuilder.ResolveActionCardDescription(slamRuntime);
+                string cardStrike = CombatActionStripBuilder.ResolveActionCardDescription(strikeAction);
                 TestBase.AssertEqual(
-                    slamData.Description.Trim(),
-                    cardSlam,
-                    "ResolveActionCardDescription uses Actions.json DESCRIPTION for SLAM",
+                    strikeData.Description.Trim(),
+                    cardStrike,
+                    "ResolveActionCardDescription uses Actions.json DESCRIPTION for STRIKE",
                     ref run, ref passed, ref failed);
-            }
 
-            var hardenAction = ActionLoader.GetAction("HARDEN");
-            if (hardenAction != null)
-            {
-                string hardenTip = string.Join("\n", CombatActionStripBuilder.BuildActionTooltipLinesForAction(charWithCombo, hardenAction, 90, includeExtendedDetails: false));
+                string strikeTip = string.Join("\n", CombatActionStripBuilder.BuildActionTooltipLinesForAction(charWithCombo, strikeAction, 90, includeExtendedDetails: false));
                 TestBase.AssertTrue(
-                    hardenTip.Contains("Does", StringComparison.Ordinal)
-                    && hardenTip.Contains("Harden", StringComparison.Ordinal)
-                    && hardenTip.Contains("Defense", StringComparison.Ordinal)
-                    && hardenTip.Contains("you", StringComparison.Ordinal),
-                    "action-pool hover explains what HARDEN does without Alt",
+                    strikeTip.Contains("Does", StringComparison.Ordinal)
+                    && strikeTip.Contains(strikeData.Description.Trim(), StringComparison.Ordinal)
+                    && strikeTip.Contains("Guard", StringComparison.Ordinal)
+                    && strikeTip.Contains("Defense", StringComparison.Ordinal),
+                    "action-pool hover explains what STRIKE does (Guard -> Defense) without Alt",
                     ref run, ref passed, ref failed);
-                var coloredHarden = CombatActionStripBuilder.BuildColoredActionTooltipLines(charWithCombo, hardenAction, 24, includeExtendedDetails: false);
-                string coloredHardenText = string.Join("\n", coloredHarden.ConvertAll(line =>
+                // GAME BUG (2026-12-03): STRIKE's rule is "-> ADD harden 1" (Guard on the swinger), but
+                // HoverEffectCopy.IsSelfTarget only reads Target / SelfTargetEffects, so the hover says
+                // "Applies Guard to the target". Expected to fail until IsSelfTarget reads card-rule ADD.
+                TestBase.AssertTrue(
+                    strikeTip.Contains("Guard to you", StringComparison.Ordinal)
+                    && !strikeTip.Contains("Guard to the target", StringComparison.Ordinal),
+                    "GAME BUG: STRIKE hover says Guard goes on you (card rule ADD harden), not on the target",
+                    ref run, ref passed, ref failed);
+                var coloredStrike = CombatActionStripBuilder.BuildColoredActionTooltipLines(charWithCombo, strikeAction, 24, includeExtendedDetails: false);
+                string coloredStrikeText = string.Join("\n", coloredStrike.ConvertAll(line =>
                     line == null || line.Count == 0 ? "" : string.Concat(line.ConvertAll(s => s.Text ?? ""))));
-                TestBase.AssertTrue(coloredHardenText.Contains("Does", StringComparison.Ordinal)
-                        && coloredHardenText.Contains("Defense", StringComparison.Ordinal),
+                TestBase.AssertTrue(coloredStrikeText.Contains("Does", StringComparison.Ordinal)
+                        && coloredStrikeText.Contains("Defense", StringComparison.Ordinal),
                     "colored action hover includes the Does section",
                     ref run, ref passed, ref failed);
             }
@@ -766,7 +773,7 @@ namespace RPGGame.Tests.Unit.UI
             var character = TestDataBuilders.Character().WithName("Test").WithStats(10, 10, 10, 10).Build();
             var weapon = TestDataBuilders.Weapon().WithBaseDamage(5).Build();
             character.EquipItem(weapon, "weapon");
-            var action = TestDataBuilders.CreateMockAction("Strike", ActionType.Attack);
+            var action = TestDataBuilders.CreateMockAction("Test Strike", ActionType.Attack);
             action.DamageMultiplier = damageMultiplier;
             action.Length = 1.0;
             action.IsComboAction = true;

@@ -37,6 +37,7 @@ namespace RPGGame.Tests.UI
             catch (Exception ex)
             {
                 Console.WriteLine($"ERROR: Test execution failed: {ex.Message}");
+                TestResultCollector.RecordTest("ScreenTransitionProtocol (crashed)", false, ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
 
@@ -92,11 +93,13 @@ namespace RPGGame.Tests.UI
                 }
 
                 _testsPassed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol", true, "passed");
                 Console.WriteLine("✓ TestContextCreation passed");
             }
             catch (Exception ex)
             {
                 _testsFailed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol: " + ex.Message, false, ex.Message);
                 Console.WriteLine($"✗ TestContextCreation failed: {ex.Message}");
             }
         }
@@ -123,11 +126,13 @@ namespace RPGGame.Tests.UI
                 Assert(context?.TargetState == GameState.Inventory, "Context should have correct state");
 
                 _testsPassed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol", true, "passed");
                 Console.WriteLine("✓ TestProtocolSequence passed (basic validation)");
             }
             catch (Exception ex)
             {
                 _testsFailed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol: " + ex.Message, false, ex.Message);
                 Console.WriteLine($"✗ TestProtocolSequence failed: {ex.Message}");
             }
         }
@@ -160,11 +165,13 @@ namespace RPGGame.Tests.UI
                 // Integration tests should verify the full protocol sequence.
 
                 _testsPassed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol", true, "passed");
                 Console.WriteLine("✓ TestNullArguments passed (context validation)");
             }
             catch (Exception ex)
             {
                 _testsFailed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol: " + ex.Message, false, ex.Message);
                 Console.WriteLine($"✗ TestNullArguments failed: {ex.Message}");
             }
         }
@@ -208,11 +215,13 @@ namespace RPGGame.Tests.UI
                 Assert(contextDefaultPreserve.PreserveDisplayBuffer == false, "preserveDisplayBuffer should default to false");
 
                 _testsPassed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol", true, "passed");
                 Console.WriteLine("✓ TestContextParameters passed");
             }
             catch (Exception ex)
             {
                 _testsFailed++;
+                TestResultCollector.RecordTest("ScreenTransitionProtocol: " + ex.Message, false, ex.Message);
                 Console.WriteLine($"✗ TestContextParameters failed: {ex.Message}");
             }
         }

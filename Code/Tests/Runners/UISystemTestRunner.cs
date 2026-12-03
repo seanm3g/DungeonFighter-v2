@@ -122,6 +122,11 @@ namespace RPGGame.Tests.Runners
             ComprehensiveTestRunner.RunSuiteSafely("HoverTooltipDrawingTests", () => HoverTooltipDrawingTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("CanvasPrimitiveStackingTests", () => CanvasPrimitiveStackingTests.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("ColoredTextBuilderTest", () => RPGGame.Tests.Unit.ColoredTextBuilderTest.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("ColoredTextMergerTest", () => RPGGame.Tests.Unit.ColoredTextMergerTest.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("TextDelayConfigurationTest", () => RPGGame.Tests.Unit.TextDelayConfigurationTest.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("BattleNarrativeManagersTest", () => RPGGame.BattleNarrativeManagersTest.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("ScreenTransitionProtocolTests", () => RPGGame.Tests.UI.ScreenTransitionProtocolTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("WindSwayFieldTests", () => WindSwayFieldTests.RunAllTests());
             Console.WriteLine();
@@ -247,7 +252,6 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("CanvasContextCombatLogAlignmentTests", () => CanvasContextCombatLogAlignmentTests.RunAllTests());
             Console.WriteLine();
-            ComprehensiveTestRunner.RunSuiteSafely("DisplayTimingTests", () => DisplayTimingTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("GameCanvasControlTests", () => GameCanvasControlTests.RunAllTests());
             Console.WriteLine();

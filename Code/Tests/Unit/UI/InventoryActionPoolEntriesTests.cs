@@ -11,6 +11,10 @@ namespace RPGGame.Tests.Unit.UI
     /// </summary>
     public static class InventoryActionPoolEntriesTests
     {
+        // Cards from the shipped set (groundup-2026-11-29); retired names like JAB / TAUNT now alias to other cards.
+        private const string ShippedCard = "STRIKE";
+        private const string DedupCard = "CRUSH";
+
         public static void RunAllTests()
         {
             Console.WriteLine("=== InventoryActionPoolEntries Tests ===\n");
@@ -37,30 +41,32 @@ namespace RPGGame.Tests.Unit.UI
         {
             ActionLoader.LoadActions();
             var w = TestDataBuilders.Weapon().WithName("BagBlade").Build();
-            w.GearAction = "JAB";
+            w.GearAction = ShippedCard;
             var c = TestDataBuilders.Character().WithName("HasBag").Build();
             c.Inventory.Clear();
             c.Inventory.Add(w);
 
             var list = InventoryActionPoolEntries.Build(c);
             TestBase.AssertTrue(list.Count >= 1, "Weapon in bag contributes at least one entry", ref run, ref passed, ref failed);
-            int jabIx = list.FindIndex(e => string.Equals(e.ActionName, "JAB", StringComparison.OrdinalIgnoreCase));
-            TestBase.AssertTrue(jabIx >= 0, "GearAction JAB appears in bag action rows", ref run, ref passed, ref failed);
-            var jabEntry = list[jabIx];
-            TestBase.AssertTrue(jabEntry.InventoryIndex == 0,
-                "JAB row is for bag index 0", ref run, ref passed, ref failed);
-            TestBase.AssertTrue(jabEntry.ActionIndexInItem >= 0,
-                "JAB has a valid action index on the item", ref run, ref passed, ref failed);
+            int cardIx = list.FindIndex(e => string.Equals(e.ActionName, ShippedCard, StringComparison.OrdinalIgnoreCase));
+            TestBase.AssertTrue(cardIx >= 0, $"GearAction {ShippedCard} appears in bag action rows", ref run, ref passed, ref failed);
+            if (cardIx < 0)
+                return;
+            var cardEntry = list[cardIx];
+            TestBase.AssertTrue(cardEntry.InventoryIndex == 0,
+                "gear action row is for bag index 0", ref run, ref passed, ref failed);
+            TestBase.AssertTrue(cardEntry.ActionIndexInItem >= 0,
+                "gear action has a valid action index on the item", ref run, ref passed, ref failed);
         }
 
         private static void TestRequirementBlockedItemDoesNotContributeRows(ref int run, ref int passed, ref int failed)
         {
             ActionLoader.LoadActions();
             var blocked = TestDataBuilders.Weapon().WithName("TooQuickBlade").Build();
-            blocked.GearAction = "JAB";
+            blocked.GearAction = ShippedCard;
             blocked.AttributeRequirements.Add("agility", 99);
             var allowed = TestDataBuilders.Weapon().WithName("UsableBlade").Build();
-            allowed.GearAction = "JAB";
+            allowed.GearAction = ShippedCard;
 
             var c = TestDataBuilders.Character().WithName("ReqGate").WithStats(10, 10, 10, 10).Build();
             c.Inventory.Clear();
@@ -78,9 +84,9 @@ namespace RPGGame.Tests.Unit.UI
         private static void TestDuplicateBagActionsCollapseToFirstCompatibleItem(ref int run, ref int passed, ref int failed)
         {
             var first = TestDataBuilders.Armor().WithType(ItemType.Head).WithName("FirstHat").Build();
-            first.GearAction = "TAUNT";
+            first.GearAction = DedupCard;
             var second = TestDataBuilders.Armor().WithType(ItemType.Chest).WithName("SecondVest").Build();
-            second.GearAction = "taunt";
+            second.GearAction = DedupCard.ToLowerInvariant();
 
             var c = TestDataBuilders.Character().WithName("DedupBag").Build();
             c.Inventory.Clear();
@@ -88,11 +94,12 @@ namespace RPGGame.Tests.Unit.UI
             c.Inventory.Add(second);
 
             var list = InventoryActionPoolEntries.Build(c);
+            ActionLoader.LoadActions();
             int tauntCount = 0;
             int tauntIndex = -1;
             for (int i = 0; i < list.Count; i++)
             {
-                if (!string.Equals(list[i].ActionName, "TAUNT", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(list[i].ActionName, DedupCard, StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 tauntCount++;
