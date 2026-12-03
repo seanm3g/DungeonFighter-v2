@@ -4,9 +4,12 @@ How the game's synergies are wired: one rule language that cards, items, skill n
 and dungeons all write in. This is the guide. The full keyword tables are generated from the code in
 [RULES_REFERENCE.md](RULES_REFERENCE.md) (`DF.exe RULEREF`), and `DF.exe RULELINT` checks every rule in the data.
 
-Code: `Code/Combat/CrossWires/` (parse, conditions, keys, item / skill firing), `Code/Combat/Rules/ActionRules.cs`
-(card rules), `Code/Combat/Rules/EnemyRules.cs` (enemy and room lines), `Code/Combat/Rules/RuleEngine.cs` (order and
-chains), `Code/Combat/Rules/RuleBook.cs` (who owns what), `Code/Combat/Events/HeroEventHub.cs` (hub events),
+Code: `Code/Combat/Rules/Parsing/RuleParser*.cs` (text to rules), `Code/Combat/CrossWires/` (the rule model, conditions,
+keys and values, passive readers), `Code/Combat/Rules/RuleEngine.cs` (event dispatch, order and chains),
+`Code/Combat/Rules/Verbs/RuleVerbs*.cs` (the fire pipelines and one handler per verb, shared by every owner),
+`Code/Combat/Rules/RuleContext.cs` / `RuleState.cs` (what a fire carries; per-hero rule state),
+`Code/Combat/Rules/Text/RuleDescriber.cs` (rule text), `Code/Combat/Rules/ActionRules.cs` (card rules: matching on the
+card's swing), `Code/Combat/Rules/EnemyRules.cs` (enemy and room lines), `Code/Combat/Rules/RuleBook.cs` (who owns what), `Code/Combat/Events/HeroEventHub.cs` (hub events),
 `Code/Combat/Rules/RuleCapabilities.cs` (what each owner can hear and do; the linter and reference read it),
 `Code/Combat/Rules/MaterialTrigger.cs` (ONMATERIAL and the currency switch), `Code/Combat/Rules/DungeonContext.cs`
 (the room and dungeon the hero is in).
@@ -408,7 +411,7 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 **2026-11-28 (the rest of the language).**
 
 - Per-hit layer: ONEACHHIT / ONEACHHITTAKEN with keys HIT, DEALT, TAKEN (`HitEvents`); each hit its own chain.
-- Event amounts: AMOUNT, AMOUNTPCT, DEALT, TAKEN on every event (`CrossWires.WithEvent`).
+- Event amounts: AMOUNT, AMOUNTPCT, DEALT, TAKEN on every event (`RuleEventInfo` on the `RuleContext`).
 - Conditions: NOT and OR.
 - Rate limits: ONCE PER TURN / SWING / FIGHT / DUNGEON, COOLDOWN n, LIMIT n.
 - Prevent / replace: ward and resist stores, IMMUNE, CONVERT (`StatusGuard`); ONLETHAL cheat-death (`StateEvents.OnLethal`).
@@ -420,7 +423,7 @@ status -> card play) resolve fully; loops such as bleed -> burn -> bleed run eac
 
 **2026-11-29 (the second gap pass).**
 
-- PURGE / STEAL / PASS store n|all on every owner (`CrossWires.MoveStore`); enemies can drain hero resources.
+- PURGE / STEAL / PASS store n|all on every owner (`RuleVerbs.MoveStore`); enemies can drain hero resources.
 - Passive TAKEN n% on hits and damage-over-time ticks (`CrossWires.ScaleTaken`, `DamageCalculator`, `StatusEffectProcessor`).
 - ONTICK / ONTICKTAKEN per status (`TickEvents`), each tick its own chain.
 - AFTER n delayed effects on every owner (`DelayedRules`, landing at the holder's turn start).

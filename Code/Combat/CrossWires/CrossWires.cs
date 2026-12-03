@@ -11,9 +11,16 @@ using RPGGame.Data;
 
 namespace RPGGame
 {
+    /// <summary>
+    /// The rule language's model and evaluation (2026-12-03, after the breakup): the rule model (<c>CrossWires.Model.cs</c>),
+    /// condition, key and PER evaluation (<c>CrossWires.Conditions.cs</c>), AMPLIFY and owner keys, passive (WHILE) readers
+    /// (<c>CrossWires.Passive.cs</c>), and where items' and skill nodes' rules come from. Elsewhere: text to rules in
+    /// <see cref="RuleParser"/>, rule text in <c>RuleDescriber</c>, per-hero state in <see cref="RuleState"/>, the fire
+    /// context in <see cref="RuleContext"/>, dispatch in <see cref="RuleEngine"/>, and every verb's effect in
+    /// <see cref="RuleVerbs"/>.
+    /// </summary>
     public static partial class CrossWires
     {
-        /// <summary>Cross-class cross-wire prefixes (rare).</summary>
         /// <summary>Saved items only: cross-wire prefixes were Effect CROSSWIRE until 2026-11-23; they are RULE rows now
         /// (<c>"Pool": "material"</c> in Modifications.json puts them in the material loot pool).</summary>
         public const string AffixEffect = "CROSSWIRE";

@@ -15,7 +15,8 @@ namespace RPGGame.Combat.Rules
     /// (<see cref="ActionTriggerBundle"/>, still the data / sheet format) converted to rules once per action, and their
     /// dispatch. A card's rules fire only on its own swing: they match with the card's own event check
     /// (<see cref="ActionTriggerGate"/>, card trigger filters included), resolve through <see cref="RuleEngine"/> (gains
-    /// first, written order, logged with the card as owner) and work for heroes and enemies alike.
+    /// first, written order, logged with the card as owner) and work for heroes and enemies alike. Each line takes effect
+    /// through <see cref="RuleVerbs.FireCard"/>, the same verb handlers item, skill and enemy rules use (2026-12-03).
     /// <list type="bullet">
     /// <item><c>SWING DAMAGE|SPEED|AMP n% [PER SELF MISSINGHP]</c>: this swing (resolves before damage)</item>
     /// <item><c>STRIP op[:arg] [n]</c>, <c>RETRIGGER next|opener|finisher|slot:n</c>: the strip vocabulary</item>
