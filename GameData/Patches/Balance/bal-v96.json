@@ -1,0 +1,170 @@
+{
+  "base": "bal-v95",
+  "enemySystem": {
+    "damageCurve": {
+      "bands": [
+        {
+          "from": 1,
+          "to": 1,
+          "multiplier": 0.938366
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "multiplier": 1.329352
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "multiplier": 1.986722
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "multiplier": 1.853677
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "multiplier": 1.444319
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "multiplier": 1.682907
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "multiplier": 1.696967
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "multiplier": 1.869897
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "multiplier": 1.844154
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "multiplier": 1.869897
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "multiplier": 3.309845
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "multiplier": 3.802013
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "multiplier": 4.428332
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "multiplier": 4.982133
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "multiplier": 6.260565
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "multiplier": 6.57182
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "multiplier": 21.93928
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "multiplier": 29.170942
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "multiplier": 26.248362
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "multiplier": 34.698455
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "multiplier": 45.230701
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "multiplier": 64.230164
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "multiplier": 83.231263
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "multiplier": 94.707172
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "multiplier": 149.582559
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "multiplier": 229.548608
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "multiplier": 232.519598
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "multiplier": 94.191328
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "multiplier": 752.508252
+        },
+        {
+          "from": 86,
+          "to": 90,
+          "multiplier": 945.851081
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "multiplier": 1551.709963
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "multiplier": 2946.650976
+        }
+      ]
+    }
+  },
+  "description": "bal-v96 (from bal-v95, 2026-12-03 night): enemy damage L11-15 x1.072, L16-20 x1.05 (balance-loop bo-solve scales; its 4-seed confirm called them noise, a 14-seed read had L13 +2.8 / L18 +5.2 over target)"
+}
