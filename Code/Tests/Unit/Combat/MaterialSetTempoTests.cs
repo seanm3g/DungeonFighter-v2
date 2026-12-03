@@ -7,48 +7,32 @@ using RPGGame.Tests;
 
 namespace RPGGame.Tests.Unit.Combat
 {
-    /// <summary>Material set tempo/defense knobs: speed per worn piece, speed and damage reduction per unit minted this fight.</summary>
+    /// <summary>Material set tempo/defense knobs: speed, damage reduction and attribute per worn piece; hero AGI soft cap.</summary>
     public static class MaterialSetTempoTests
     {
         private static int _run, _passed, _failed;
 
         public static void RunAllTests()
         {
-            Console.WriteLine("=== Material Set Tempo Tests ===\n");
+            Console.WriteLine("=== Material Set Tempo Tests ===" + System.Environment.NewLine);
             _run = _passed = _failed = 0;
             MaterialBuildsLoader.Reload();
 
             var combat = GameConfiguration.Instance.Combat;
             var oldPiece = combat.MaterialSetSpeedPercentPerPiece;
-            var oldBankSpeed = combat.MaterialFightMintSpeedPercentPerUnit;
-            double oldBankSpeedMax = combat.MaterialFightMintSpeedMaxPercent;
-            var oldBankDr = combat.MaterialFightMintDamageReductionPercentPerUnit;
-            double oldBankDrMax = combat.MaterialFightMintDamageReductionMaxPercent;
             try
             {
                 combat.MaterialSetSpeedPercentPerPiece = new(StringComparer.OrdinalIgnoreCase) { ["Iron"] = 6 };
-                combat.MaterialFightMintSpeedPercentPerUnit = new(StringComparer.OrdinalIgnoreCase) { ["TRIUMPH"] = 5 };
-                combat.MaterialFightMintSpeedMaxPercent = 20;
-                combat.MaterialFightMintDamageReductionPercentPerUnit = new(StringComparer.OrdinalIgnoreCase) { ["RAGE"] = 4 };
-                combat.MaterialFightMintDamageReductionMaxPercent = 30;
 
                 TestSpeedPerPieceNeedsUnlockedSet();
                 TestSpeedFeedsSwingBreakdown();
-                TestBankSpeedIsCapped();
-                TestBankDamageReductionIsCapped();
                 TestOffWhenConfigEmpty();
                 TestHeroAgilitySoftCap();
                 TestSetDamageReductionAndAttributePerPiece();
-                TestConvertGrantsPrimaryStatCapped();
-                TestConvertPaysClassStatNotDamage();
             }
             finally
             {
                 combat.MaterialSetSpeedPercentPerPiece = oldPiece;
-                combat.MaterialFightMintSpeedPercentPerUnit = oldBankSpeed;
-                combat.MaterialFightMintSpeedMaxPercent = oldBankSpeedMax;
-                combat.MaterialFightMintDamageReductionPercentPerUnit = oldBankDr;
-                combat.MaterialFightMintDamageReductionMaxPercent = oldBankDrMax;
             }
 
             TestBase.PrintSummary("Material Set Tempo Tests", _run, _passed, _failed);
@@ -98,33 +82,6 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertTrue(breakdown.SetSpeedPercent >= pct - 0.001, "swing breakdown carries the Iron set speed %", ref _run, ref _passed, ref _failed);
             var bare = EquipMaterial("Leather", 5);
             TestBase.AssertTrue(SpeedCalculator.GetBreakdown(bare).RawSeconds > breakdown.RawSeconds, "Iron set swings faster than the same gear in Leather", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestBankSpeedIsCapped()
-        {
-            TestBase.SetCurrentTestName(nameof(TestBankSpeedIsCapped));
-            var hero = EquipMaterial("Steel", 2);
-            hero.Effects.AddMaterialKeyword("TRIUMPH", 3);
-            TestBase.AssertEqual(0.0, MaterialSetController.GetSetSpeedPercent(hero), "banked but not minted this fight: no speed", ref _run, ref _passed, ref _failed);
-            MaterialSetController.RecordFightMint(hero, "TRIUMPH", 3);
-            TestBase.AssertEqual(15.0, MaterialSetController.GetSetSpeedPercent(hero), "3 TRIUMPH minted x 5%", ref _run, ref _passed, ref _failed);
-            hero.Effects.AddMaterialKeyword("TRIUMPH", -3);
-            TestBase.AssertEqual(15.0, MaterialSetController.GetSetSpeedPercent(hero), "spending the bank keeps the fight's speed", ref _run, ref _passed, ref _failed);
-            MaterialSetController.RecordFightMint(hero, "TRIUMPH", 7);
-            TestBase.AssertEqual(20.0, MaterialSetController.GetSetSpeedPercent(hero), "10 TRIUMPH capped at 20%", ref _run, ref _passed, ref _failed);
-            MaterialSetController.ResetFightConnects(hero);
-            TestBase.AssertEqual(0.0, MaterialSetController.GetSetSpeedPercent(hero), "new fight: speed resets", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestBankDamageReductionIsCapped()
-        {
-            TestBase.SetCurrentTestName(nameof(TestBankDamageReductionIsCapped));
-            var hero = EquipMaterial("Bone", 2);
-            TestBase.AssertEqual(1.0, MaterialSetController.GetIncomingDamageMultiplier(hero), "no RAGE minted: full damage", ref _run, ref _passed, ref _failed);
-            MaterialSetController.RecordFightMint(hero, "RAGE", 5);
-            TestBase.AssertEqual(0.8, Math.Round(MaterialSetController.GetIncomingDamageMultiplier(hero), 4), "5 RAGE x 4% = 20% less", ref _run, ref _passed, ref _failed);
-            MaterialSetController.RecordFightMint(hero, "RAGE", 20);
-            TestBase.AssertEqual(0.7, Math.Round(MaterialSetController.GetIncomingDamageMultiplier(hero), 4), "25 RAGE capped at 30%", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestHeroAgilitySoftCap()
@@ -182,103 +139,24 @@ namespace RPGGame.Tests.Unit.Combat
             }
         }
 
-        private static void TestConvertGrantsPrimaryStatCapped()
-        {
-            TestBase.SetCurrentTestName(nameof(TestConvertGrantsPrimaryStatCapped));
-            var combat = GameConfiguration.Instance.Combat;
-            var oldPer = combat.MaterialConvertPrimaryStatPerUnit;
-            int oldCap = combat.MaterialConvertPrimaryStatMaxPerFight;
-            try
-            {
-                combat.MaterialConvertPrimaryStatPerUnit = new(StringComparer.OrdinalIgnoreCase) { ["RAGE"] = 0.5 };
-                combat.MaterialConvertPrimaryStatMaxPerFight = 6;
-                var hero = EquipMaterial("Bone", 2);
-                int before = hero.GetEffectiveStrength() + hero.GetEffectiveAgility() + hero.GetEffectiveTechnique() + hero.GetEffectiveIntelligence();
-                TestBase.AssertEqual(4, MaterialSetController.GrantConvertPrimaryStat(hero, "RAGE", 8), "8 RAGE x 0.5 = 4 primary", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(2, MaterialSetController.GrantConvertPrimaryStat(hero, "RAGE", 8), "fight cap 6 leaves 2", ref _run, ref _passed, ref _failed);
-                int after = hero.GetEffectiveStrength() + hero.GetEffectiveAgility() + hero.GetEffectiveTechnique() + hero.GetEffectiveIntelligence();
-                TestBase.AssertEqual(before + 6, after, "granted points reach the hero's stats", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(0, MaterialSetController.GrantConvertPrimaryStat(hero, "CONTACT", 8), "unlisted currency grants nothing", ref _run, ref _passed, ref _failed);
-                MaterialSetController.ResetFightConnects(hero);
-                TestBase.AssertEqual(4, MaterialSetController.GrantConvertPrimaryStat(hero, "RAGE", 8), "new fight: cap resets", ref _run, ref _passed, ref _failed);
-            }
-            finally
-            {
-                combat.MaterialConvertPrimaryStatPerUnit = oldPer;
-                combat.MaterialConvertPrimaryStatMaxPerFight = oldCap;
-            }
-        }
-
-        private static void TestConvertPaysClassStatNotDamage()
-        {
-            TestBase.SetCurrentTestName(nameof(TestConvertPaysClassStatNotDamage));
-            var combat = GameConfiguration.Instance.Combat;
-            var oldPer = combat.MaterialConvertPrimaryStatPerUnit;
-            int oldCap = combat.MaterialConvertPrimaryStatMaxPerFight;
-            bool oldPays = combat.MaterialConvertPaysDamage;
-            var oldPct = combat.MaterialConvertPercentByKeyword;
-            double oldPctUnit = combat.MaterialConvertPercentPerUnit;
-            try
-            {
-                combat.MaterialConvertPrimaryStatPerUnit = new(StringComparer.OrdinalIgnoreCase) { ["RAGE"] = 0.4, ["GRAZE"] = 1 };
-                combat.MaterialConvertPrimaryStatMaxPerFight = 0;
-                combat.MaterialConvertPercentPerUnit = 1;
-                combat.MaterialConvertPercentByKeyword = new(StringComparer.OrdinalIgnoreCase) { ["RAGE"] = 5 };
-                combat.MaterialConvertPaysDamage = true;
-                TestBase.AssertEqual("STR", MaterialSetController.GetConvertStatCode(null, "RAGE"), "RAGE (Bone, Barbarian) pays STR", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual("TEC", MaterialSetController.GetConvertStatCode(null, "GRAZE"), "GRAZE (Glass, Rogue) pays TEC", ref _run, ref _passed, ref _failed);
-
-                var hero = EquipMaterial("Bone", 2);
-                hero.Effects.AddMaterialKeyword("RAGE", 4);
-                var convert = new RPGGame.Action { Name = "BONE WRATH" };
-                TestBase.AssertTrue(MaterialSetController.GetConvertDamageBonus(hero, convert, 100) > 0, "damage on: convert adds damage", ref _run, ref _passed, ref _failed);
-                combat.MaterialConvertPaysDamage = false;
-                TestBase.AssertEqual(0, MaterialSetController.GetConvertDamageBonus(hero, convert, 100), "damage off: convert adds no damage", ref _run, ref _passed, ref _failed);
-                TestBase.AssertTrue(MaterialSetController.FormatConvertRateText(convert)?.Contains("STR") == true, "damage off: card text names STR", ref _run, ref _passed, ref _failed);
-
-                int str = hero.GetEffectiveStrength();
-                TestBase.AssertEqual(1, MaterialSetController.GrantConvertPrimaryStat(hero, "RAGE", 3), "3 RAGE x 0.4 = 1.2 -> 1", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(1, MaterialSetController.GrantConvertPrimaryStat(hero, "RAGE", 2), "carried 0.2 + 0.8 -> 1 more", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(str + 2, hero.GetEffectiveStrength(), "grants land on STR", ref _run, ref _passed, ref _failed);
-
-                var rogue = EquipMaterial("Glass", 2);
-                int tec = rogue.GetEffectiveTechnique();
-                MaterialSetController.GrantConvertPrimaryStat(rogue, "GRAZE", 3);
-                TestBase.AssertEqual(tec + 3, rogue.GetEffectiveTechnique(), "GRAZE grants land on TEC", ref _run, ref _passed, ref _failed);
-            }
-            finally
-            {
-                combat.MaterialConvertPrimaryStatPerUnit = oldPer;
-                combat.MaterialConvertPrimaryStatMaxPerFight = oldCap;
-                combat.MaterialConvertPaysDamage = oldPays;
-                combat.MaterialConvertPercentByKeyword = oldPct;
-                combat.MaterialConvertPercentPerUnit = oldPctUnit;
-            }
-        }
-
         private static void TestOffWhenConfigEmpty()
         {
             TestBase.SetCurrentTestName(nameof(TestOffWhenConfigEmpty));
             var combat = GameConfiguration.Instance.Combat;
             var piece = combat.MaterialSetSpeedPercentPerPiece;
-            var bank = combat.MaterialFightMintSpeedPercentPerUnit;
-            var dr = combat.MaterialFightMintDamageReductionPercentPerUnit;
+            var dr = combat.MaterialSetDamageReductionPercentPerPiece;
             combat.MaterialSetSpeedPercentPerPiece = new();
-            combat.MaterialFightMintSpeedPercentPerUnit = new();
-            combat.MaterialFightMintDamageReductionPercentPerUnit = new();
+            combat.MaterialSetDamageReductionPercentPerPiece = new();
             try
             {
                 var hero = EquipMaterial("Iron", 5);
-                MaterialSetController.RecordFightMint(hero, "RAGE", 5);
-                MaterialSetController.RecordFightMint(hero, "TRIUMPH", 5);
                 TestBase.AssertEqual(0.0, MaterialSetController.GetSetSpeedPercent(hero), "no knobs: no speed", ref _run, ref _passed, ref _failed);
                 TestBase.AssertEqual(1.0, MaterialSetController.GetIncomingDamageMultiplier(hero), "no knobs: full damage", ref _run, ref _passed, ref _failed);
             }
             finally
             {
                 combat.MaterialSetSpeedPercentPerPiece = piece;
-                combat.MaterialFightMintSpeedPercentPerUnit = bank;
-                combat.MaterialFightMintDamageReductionPercentPerUnit = dr;
+                combat.MaterialSetDamageReductionPercentPerPiece = dr;
             }
         }
     }

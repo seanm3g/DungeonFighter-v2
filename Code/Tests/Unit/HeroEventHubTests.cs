@@ -22,7 +22,6 @@ namespace RPGGame.Tests.Unit
             TestBeatClock();
             TestHubRaisesToSubscribers();
             TestListenerSlotFamilies();
-            TestListenerNeedsFormedSet();
             TestActionCostPaysHp();
             TestListenerRowInData();
 
@@ -52,8 +51,8 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertTrue(beat3 != null && beat3.When == "ONTURN" && beat3.Every == 3, "ONBEAT:3 reads as ONTURN EVERY 3", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(HeroEventHub.Matches("ON_STATUS_APPLY:bleed", "ONSTATUSAPPLY", "bleed"), "status arg matches", ref _run, ref _passed, ref _failed);
             TestBase.AssertFalse(HeroEventHub.Matches("ONSTATUSAPPLY:bleed", "ONSTATUSAPPLY", "burn"), "other status does not", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(HeroEventHub.Matches("ONCASH", "ONCASH", "RAGE"), "no arg matches any store", ref _run, ref _passed, ref _failed);
-            TestBase.AssertFalse(HeroEventHub.Matches("ONCRITICAL", "ONCASH", "RAGE"), "different event", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(HeroEventHub.Matches("ONCASH", "ONCASH", "focus"), "no arg matches any store", ref _run, ref _passed, ref _failed);
+            TestBase.AssertFalse(HeroEventHub.Matches("ONCRITICAL", "ONCASH", "focus"), "different event", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestBeatClock()
@@ -80,15 +79,15 @@ namespace RPGGame.Tests.Unit
             {
                 HeroEventHub.OnStatusesApplied(hero, foe, new[] { "bleed" });
                 HeroEventHub.OnEnemyAct(foe, hero);
-                HeroEventHub.OnCash(hero, "RAGE", 3);
-                HeroEventHub.OnCash(hero, "RAGE", 0);
+                HeroEventHub.OnCash(hero, "focus", 3);
+                HeroEventHub.OnCash(hero, "focus", 0);
                 HeroEventHub.OnSelfCost(hero, "HP");
             }
             finally
             {
                 HeroEventHub.Raised -= handler;
             }
-            TestBase.AssertEqual("ONSTATUSAPPLY:bleed;ONENEMYACT:;ONCASH:RAGE;ONSELFCOST:HP;", seen,
+            TestBase.AssertEqual("ONSTATUSAPPLY:bleed;ONENEMYACT:;ONCASH:focus;ONSELFCOST:HP;", seen,
                 "status, enemy act, cash (not a zero spend), self cost", ref _run, ref _passed, ref _failed);
         }
 
@@ -113,30 +112,19 @@ namespace RPGGame.Tests.Unit
         }
 
 
-        private static void TestListenerNeedsFormedSet()
-        {
-            TestBase.SetCurrentTestName(nameof(TestListenerNeedsFormedSet));
-            var hero = Hero("LoneHero", "Glass", "Bone");
-            hero.Equipment.Head!.Modifications.Add(Listener("ONCASH"));
-            HeroEventHub.Raise(hero, "ONCASH", "GRAZE");
-            TestBase.AssertEqual(0, hero.Effects.GetMaterialKeyword("RAGE"), "one Bone piece: no set, no mint", ref _run, ref _passed, ref _failed);
-        }
-
-
         private static void TestActionCostPaysHp()
         {
             TestBase.SetCurrentTestName(nameof(TestActionCostPaysHp));
             var hero = Hero("CostHero", "Bone");
             hero.CurrentHealth = hero.GetEffectiveMaxHealth();
             int max = hero.GetEffectiveMaxHealth();
-            var oath = new Action { Name = "BLOOD OATH", Cost = "HP 5" };
+            var oath = new Action { Name = "TEST_OATH", Cost = "HP 5" };
             int paid = ActionCost.Pay(hero, oath);
             TestBase.AssertEqual((int)Math.Round(max * 0.05), paid, "pays 5% max HP", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(max - paid, hero.CurrentHealth, "HP drops by the cost", ref _run, ref _passed, ref _failed);
             hero.CurrentHealth = 1;
             TestBase.AssertEqual(0, ActionCost.Pay(hero, oath), "never pays the last HP", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(0, ActionCost.Pay(hero, new Action { Name = "FREE" }), "no cost, nothing paid", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("HP 5", ActionLoader.GetActionData("BLOOD OATH")?.Cost ?? "", "BLOOD OATH loads its cost", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestListenerRowInData()

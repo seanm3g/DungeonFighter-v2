@@ -136,7 +136,6 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertTrue(GearActionPools.IsInClassPool(new[] { "swift" }, barbarian), "Neutral actions are in every pool", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(GearActionPools.IsInClassPool(new[] { "class", "warrior" }, new[] { "barbarian", "warrior" }), "A hybrid hero's pool has both classes", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertFalse(GearActionPools.CanRollOnGear(new ActionData { Name = "STUB", Tags = new List<string> { "unique" } }), "unique rows never roll on gear", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertFalse(GearActionPools.CanRollOnGear(new ActionData { Name = "IRON CULL", Tags = new List<string> { "iron" }, MaterialScale = "IRON" }), "Material set converts never roll on gear", ref _testsRun, ref _testsPassed, ref _testsFailed);
             var armor = new HeadItem("Cap", 1, 1);
             TestBase.AssertTrue(GearActionPools.ResolveClassTags(new WeaponItem("Wand", 1, 10, 0.05, WeaponType.Wand), null).Contains("wizard"), "No hero class: a weapon uses its own class", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(GearActionPools.ResolveClassTags(armor, null).Count == 0, "No hero class: armor has no class", ref _testsRun, ref _testsPassed, ref _testsFailed);

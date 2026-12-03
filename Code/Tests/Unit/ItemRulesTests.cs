@@ -69,8 +69,6 @@ namespace RPGGame.Tests.Unit
             var pctReflect = CrossWireRule.Parse("ONTAKEHIT -> REFLECT 10%");
             TestBase.AssertTrue(pctReflect != null && !pctReflect.Flat && pctReflect.Percent, "REFLECT n% is a share of damage taken", ref _run, ref _passed, ref _failed);
             TestBase.AssertNull(CrossWireRule.Parse("ONKILL -> BUFF LUCK 1"), "unknown BUFF stat rejected", ref _run, ref _passed, ref _failed);
-            var old = CrossWireRule.Parse("ONKILL IF CRISIS>=1 -> MINT TRIUMPH 2");
-            TestBase.AssertTrue(old != null && old.IfStore == "CRISIS" && old.IfAtLeast == 1, "cross-wire form still parses", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestPassiveDamagePerStack()
@@ -163,9 +161,9 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestBuffAndSpentCondition));
             var hero = Hero("LedgerHero");
             Give(hero, "Ledgered", "ONCASH IF SPENT>=10 -> ADD focus 1");
-            HeroEventHub.OnCash(hero, "RAGE", 6);
+            HeroEventHub.OnCash(hero, "harden", 6);
             TestBase.AssertEqual(0, Stores.Get(hero, "focus"), "spending 6: no Focus", ref _run, ref _passed, ref _failed);
-            HeroEventHub.OnCash(hero, "RAGE", 12);
+            HeroEventHub.OnCash(hero, "harden", 12);
             TestBase.AssertEqual(1, Stores.Get(hero, "focus"), "spending 12: +1 Focus", ref _run, ref _passed, ref _failed);
 
             var jester = Hero("JesterHero");

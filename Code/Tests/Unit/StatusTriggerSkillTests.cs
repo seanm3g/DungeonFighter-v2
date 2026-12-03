@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using RPGGame.Combat;
 using RPGGame.Combat.Events;
+using RPGGame.Tests.Unit.Combat;
 
 namespace RPGGame.Tests.Unit
 {
     /// <summary>
     /// Status-applied triggers: <see cref="StatusApplySnapshot"/> sees new and stacked debuffs and publishes
-    /// StatusEffectApplied; Blood Frenzy / Pinning Drill / Toxic Insight / Kindled Mind grant class stats for the rest of the dungeon.
-    /// Since 2026-11-16 those four are rule nodes (<c>ONSTATUSAPPLY:bleed -> BUFF STR 6 FOR dungeon</c>) fired by the hub
-    /// (<see cref="HeroEventHub.OnStatusesApplied"/>, which <see cref="StatusApplySnapshot.PublishGained"/> calls).
-    /// Expected values read node power from SkillTrees.json.
+    /// StatusEffectApplied; rule nodes (<c>ONSTATUSAPPLY:bleed -> GRANT STR 6 FOR dungeon</c>) fired by the hub
+    /// (<see cref="HeroEventHub.OnStatusesApplied"/>, which <see cref="StatusApplySnapshot.PublishGained"/> calls) grant
+    /// stats for the rest of the dungeon. The nodes are built in code (<see cref="Combat.TestSkillNodes"/>).
     /// </summary>
     public static class StatusTriggerSkillTests
     {
@@ -20,16 +20,18 @@ namespace RPGGame.Tests.Unit
         {
             Console.WriteLine("=== StatusTriggerSkill Tests ===\n");
             _run = _passed = _failed = 0;
-            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            if (trees != null)
-                GameConfiguration.Instance.SkillTrees = trees;
-
             TestSnapshotSeesNewAndStackedStatuses();
             TestSnapshotPublishesOnePerStatus();
-            TestNodesExistInTrees();
-            TestEachNodeGrantsItsStat();
-            TestWrongStatusOrSourceGrantsNothing();
-            TestFractionsCarryAndResetPerFight();
+            using (TestSkillNodes.With(null,
+                       TestSkillNodes.Rule("t-st-str", "ONSTATUSAPPLY:bleed -> GRANT STR 6 FOR dungeon; ONSTATUSAPPLY:stun -> GRANT STR 6 FOR dungeon", power: 3.0),
+                       TestSkillNodes.Rule("t-st-agi", "ONSTATUSAPPLY:slow -> GRANT AGI 8 FOR dungeon; ONSTATUSAPPLY:weaken -> GRANT AGI 8 FOR dungeon", power: 4.0),
+                       TestSkillNodes.Rule("t-st-tec", "ONSTATUSAPPLY:poison -> GRANT TEC 1 FOR dungeon; ONSTATUSAPPLY:expose -> GRANT TEC 1 FOR dungeon", power: 3.0),
+                       TestSkillNodes.Rule("t-st-int", "ONSTATUSAPPLY:burn -> GRANT INT 1 FOR dungeon; ONSTATUSAPPLY:expose -> GRANT INT 1 FOR dungeon", power: 3.0)))
+            {
+                TestEachNodeGrantsItsStat();
+                TestWrongStatusOrSourceGrantsNothing();
+                TestFractionsCarryAndResetPerFight();
+            }
 
             TestBase.PrintSummary("StatusTriggerSkill Tests", _run, _passed, _failed);
         }
@@ -104,27 +106,15 @@ namespace RPGGame.Tests.Unit
             }
         }
 
-        private static void TestNodesExistInTrees()
-        {
-            TestBase.SetCurrentTestName(nameof(TestNodesExistInTrees));
-            foreach (var (id, effect) in new[] { ("b-frenzy", "blood_frenzy"), ("w-pin", "pinning_drill"), ("r-insight", "toxic_insight"), ("z-kindle", "kindled_mind") })
-            {
-                var node = GameConfiguration.Instance.SkillTrees.GetNode(id);
-                TestBase.AssertTrue(node != null && node.MaxRank == 5
-                        && (node.CrossWire ?? "").Contains("ONSTATUSAPPLY", StringComparison.OrdinalIgnoreCase),
-                    $"{id} ({effect}) is a rank-5 ONSTATUSAPPLY rule node", ref _run, ref _passed, ref _failed);
-            }
-        }
-
         private static void TestEachNodeGrantsItsStat()
         {
             TestBase.SetCurrentTestName(nameof(TestEachNodeGrantsItsStat));
             var cases = new (string Node, string Status, string Code, double PerRank)[]
             {
-                ("b-frenzy", "stun", "STR", 6),
-                ("w-pin", "slow", "AGI", 8),
-                ("r-insight", "poison", "TECH", 1),
-                ("z-kindle", "burn", "INT", 1),
+                ("t-st-str", "stun", "STR", 6),
+                ("t-st-agi", "slow", "AGI", 8),
+                ("t-st-tec", "poison", "TECH", 1),
+                ("t-st-int", "burn", "INT", 1),
             };
             foreach (var (node, status, code, perRank) in cases)
             {
@@ -144,9 +134,9 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestWrongStatusOrSourceGrantsNothing));
             var hero = MakeHero("Wrong");
             var enemy = MockFactories.CreateMockEnemy("Dummy");
-            hero.Progression.LearnedSkillRanks["b-frenzy"] = 5;
+            hero.Progression.LearnedSkillRanks["t-st-str"] = 5;
             Apply(hero, enemy, "burn");
-            TestBase.AssertEqual(0, hero.DungeonCadenceBuffs.GetStatBonus("STR"), "Blood Frenzy ignores Burn", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, hero.DungeonCadenceBuffs.GetStatBonus("STR"), "a bleed/stun node ignores Burn", ref _run, ref _passed, ref _failed);
             Apply(enemy, hero, "bleed");
             TestBase.AssertEqual(0, hero.DungeonCadenceBuffs.GetStatBonus("STR"), "an enemy bleeding you grants nothing", ref _run, ref _passed, ref _failed);
             var unlearned = MakeHero("Unlearned");
@@ -159,11 +149,11 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestFractionsCarryAndResetPerFight));
             var hero = MakeHero("Carry");
             var enemy = MockFactories.CreateMockEnemy("Dummy");
-            hero.Progression.LearnedSkillRanks["r-insight"] = 5;
-            int per = (int)Math.Round(1 * 5 * Power("r-insight"));
+            hero.Progression.LearnedSkillRanks["t-st-tec"] = 5;
+            int per = (int)Math.Round(1 * 5 * Power("t-st-tec"));
             for (int i = 0; i < 3; i++) Apply(hero, enemy, "expose");
             TestBase.AssertEqual(3 * per, hero.DungeonCadenceBuffs.GetStatBonus("TECH"),
-                "Toxic Insight: each Expose application grants its TEC", ref _run, ref _passed, ref _failed);
+                "each Expose application grants its TEC", ref _run, ref _passed, ref _failed);
             int beforeFight = hero.DungeonCadenceBuffs.GetStatBonus("TECH");
             SkillEffectRouter.Instance.ResetFightState();
             hero.FightCadenceBuffs.Clear();

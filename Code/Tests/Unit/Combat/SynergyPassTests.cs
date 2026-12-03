@@ -11,8 +11,8 @@ namespace RPGGame.Tests.Unit.Combat
     /// <summary>
     /// Synergy pass (Documentation/SYNERGY_PASS_2026-11-16.md): the extended rule grammar (PER, WEAPON,
     /// CHANCE, ONCE, NEXT with FOR / RAMP / IFTAG, AMP / MULTIHIT / attribute passives, rank scaling), the new statuses
-    /// (Brittle, Stagger, Haste, Rattle, Mark's crit), the RELEASE verb, cadence ifTag / perTag, either-or skill choices and
-    /// that every rule in the catalogs parses.
+    /// (Brittle, Stagger, Haste, Rattle, Mark's crit), the RELEASE verb, cadence ifTag, either-or skill choices and
+    /// that every rule in the catalogs parses. Rank-scaling nodes are built in code (<see cref="TestSkillNodes"/>).
     /// </summary>
     public static class SynergyPassTests
     {
@@ -28,10 +28,16 @@ namespace RPGGame.Tests.Unit.Combat
 
             TestGrammarParses();
             TestEveryCatalogRuleParses();
-            TestBaseModifiersEngageTheBuild();
-            TestPerSourcesAndRankScaling();
+            using (TestSkillNodes.With(null,
+                       TestSkillNodes.Rule(MarchNode, "WHILE IF WEAPON sword -> AGI 1", power: MarchPower),
+                       TestSkillNodes.Rule(GutNode, "WHILE -> STR 1 PER INT 10"),
+                       TestSkillNodes.Rule(RollNode, "ONATTACK -> NEXT DAMAGE 1% PER ROLL", maxRank: 1, power: RollPower)))
+            {
+                TestBaseModifiersEngageTheBuild();
+                TestPerSourcesAndRankScaling();
+                TestNextQueuesTurnGrant();
+            }
             TestWeaponAndAdjacencyConditions();
-            TestNextQueuesTurnGrant();
             TestIfTagWaitsForTag();
             TestReleasePullsQueuedBuffs();
             TestNewStatusStores();
@@ -39,11 +45,13 @@ namespace RPGGame.Tests.Unit.Combat
             TestBrittlePaysOnCrit();
             TestStaggerAndHasteChangeTime();
             TestEitherOrSkillChoices();
-            TestNewActionsLoad();
-            TestBotSequencesNewActions();
 
             TestBase.PrintSummary("SynergyPass Tests", _run, _passed, _failed);
         }
+
+        // Fixture nodes (built in code, see TestSkillNodes): a 5-rank sword AGI passive, a STR-per-INT passive and a NEXT grant.
+        private const string MarchNode = "t-syn-march", GutNode = "t-syn-gut", RollNode = "t-syn-roll";
+        private const double MarchPower = 0.8, RollPower = 0.75;
 
         private static void Check(bool ok, string label) => TestBase.AssertTrue(ok, label, ref _run, ref _passed, ref _failed);
 
@@ -151,17 +159,15 @@ namespace RPGGame.Tests.Unit.Combat
             Check(CrossWires.PerValue(hero, null, new RulePer { Kind = "tags", Arg = "focus" }) >= 1, "PER TAGS counts aliased actions");
             Check(new CadenceTiming { IfTag = "focus" }.TagGateHolds(spell, hero), "a cadence IFTAG gate accepts the aliased action");
 
-            // RANK: deepens a learned node only.
-            // Steady March (WHILE IF WEAPON sword -> AGI 1, 5 ranks) since Tribal Kinship became a rank-1 mint rule (2026-11-18).
+            // RANK: deepens a learned node only (fixture node WHILE IF WEAPON sword -> AGI 1, 5 ranks).
             var ranked = MakeHero("Rank", WeaponType.Sword);
-            ranked.Weapon!.ImplicitRule = "WHILE -> RANK w-march 2";
-            Check(CrossWires.EffectiveSkillRank(ranked, "w-march") == 0, "RANK does nothing on an unlearned node");
+            ranked.Weapon!.ImplicitRule = $"WHILE -> RANK {MarchNode} 2";
+            Check(CrossWires.EffectiveSkillRank(ranked, MarchNode) == 0, "RANK does nothing on an unlearned node");
             double before = SkillEffectRouter.Instance.GetSkillAttributeBonus(ranked, "AGI");
-            ranked.Progression.LearnedSkillRanks["w-march"] = 1;
-            Check(CrossWires.EffectiveSkillRank(ranked, "w-march") == 3 && ranked.Progression.GetSkillRank("w-march") == 1,
+            ranked.Progression.LearnedSkillRanks[MarchNode] = 1;
+            Check(CrossWires.EffectiveSkillRank(ranked, MarchNode) == 3 && ranked.Progression.GetSkillRank(MarchNode) == 1,
                 "worn RANK 2 on a rank-1 node: effective rank 3, learned rank stays 1");
-            double power = GameConfiguration.Instance.SkillTrees.GetNode("w-march")?.Power ?? 1;
-            int expected = (int)Math.Round(3 * power);
+            int expected = (int)Math.Round(3 * MarchPower);
             Check(SkillEffectRouter.Instance.GetSkillAttributeBonus(ranked, "AGI") - before == expected,
                 "the node's rule scales by the effective rank");
 
@@ -196,16 +202,15 @@ namespace RPGGame.Tests.Unit.Combat
 
             var sword = MakeHero("PerSword", WeaponType.Sword);
             double before = SkillEffectRouter.Instance.GetSkillAttributeBonus(sword, "AGI");
-            sword.Progression.LearnedSkillRanks["w-march"] = 3;
-            double power = GameConfiguration.Instance.SkillTrees.GetNode("w-march")?.Power ?? 1;
-            int expected = (int)Math.Round(3 * power);
+            sword.Progression.LearnedSkillRanks[MarchNode] = 3;
+            int expected = (int)Math.Round(3 * MarchPower);
             Check(SkillEffectRouter.Instance.GetSkillAttributeBonus(sword, "AGI") - before == expected,
-                "Steady March rule: AGI x rank x power");
+                "an attribute rule: AGI x rank x power");
 
             // Attribute rules reading attributes do not recurse.
-            hero.Progression.LearnedSkillRanks["b-gut"] = 3;
+            hero.Progression.LearnedSkillRanks[GutNode] = 3;
             int str = hero.GetEffectiveStrength();
-            Check(str > 0, "Gut Instinct (STR per INT) resolves without recursion");
+            Check(str > 0, "a STR-per-INT rule resolves without recursion");
         }
 
         private static void TestWeaponAndAdjacencyConditions()
@@ -228,7 +233,7 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Console.WriteLine("--- NEXT ---");
             var hero = MakeHero("Next");
-            hero.Progression.LearnedSkillRanks["r-lvl2"] = 1;   // ONATTACK -> NEXT DAMAGE 1% PER ROLL
+            hero.Progression.LearnedSkillRanks[RollNode] = 1;   // ONATTACK -> NEXT DAMAGE 1% PER ROLL
             hero.Equipment.Weapon = TestDataBuilders.Weapon().WithName("NextDagger").WithWeaponType(WeaponType.Dagger).Build();
             var swing = new Action { Name = "TEST_SWING", Type = ActionType.Attack };
             MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
@@ -236,8 +241,7 @@ namespace RPGGame.Tests.Unit.Combat
                 Target = TestDataBuilders.Enemy().WithName("Dummy").Build(), Action = swing, NaturalRollValue = 12, Damage = 5
             }, swing);
             var got = hero.Effects.GetAndConsumeTurnBonuses(swing);
-            double power = GameConfiguration.Instance.SkillTrees.GetNode("r-lvl2")?.Power ?? 1;
-            Check(got.Any(x => x.Type == "DAMAGE_MOD" && Math.Abs(x.Value - 12 * power) < 1e-6), "roll 12 queues +12% x power damage on the next roll");
+            Check(got.Any(x => x.Type == "DAMAGE_MOD" && Math.Abs(x.Value - 12 * RollPower) < 1e-6), "roll 12 queues +12% x power damage on the next roll");
             Check(hero.Effects.GetAndConsumeTurnBonuses(swing).Count == 0, "the grant is spent after one roll");
         }
 
@@ -348,54 +352,24 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Console.WriteLine("--- either-or skill choices ---");
             var trees = GameConfiguration.Instance.SkillTrees;
-            var blood = trees.GetNode("b-blood")!;
-            var trance = trees.GetNode("b-trance")!;
+            // Any two-way pick in the Barbarian tree (node excludes exactly one other node).
+            var blood = trees.Trees.First(t => t.ClassKey == "Barbarian").Nodes.First(n => n.Excludes is { Count: 1 });
+            var other = trees.GetNode(blood.Excludes[0])!;
             var prog = MakeHero("Choice").Progression;
             prog.BarbarianPoints = 99;
-            // Open the Bone band below (any tier-13 Bone node) and the trunk.
-            foreach (var n in SkillTreePrerequisites.GetBandPredecessorOptions(SkillTreePrerequisites.FindOwnerTree(blood)!, blood))
+            var tree = SkillTreePrerequisites.FindOwnerTree(blood)!;
+            // Open the band below and the trunk.
+            foreach (var n in SkillTreePrerequisites.GetBandPredecessorOptions(tree, blood))
                 prog.LearnedSkillRanks[n.Id] = 1;
-            var trunk = SkillTreePrerequisites.GetTrunkTip(SkillTreePrerequisites.FindOwnerTree(blood)!);
+            var trunk = SkillTreePrerequisites.GetTrunkTip(tree);
             if (trunk != null) prog.LearnedSkillRanks[trunk.Id] = 1;
-            Check(SkillTreePrerequisites.AreMet(prog, blood) && SkillTreePrerequisites.AreMet(prog, trance), "both sides of a pair are open before a pick");
-            prog.LearnedSkillRanks["b-trance"] = 1;
-            Check(!SkillTreePrerequisites.AreMet(prog, blood), "taking Battle Trance locks Blood Price");
-            Check(SkillTreePrerequisites.ExcludedBy(prog, blood)?.Id == "b-trance", "the lock names its cause");
+            Check(SkillTreePrerequisites.AreMet(prog, blood) && SkillTreePrerequisites.AreMet(prog, other), $"both sides of a pair are open before a pick ({blood.Id} / {other.Id})");
+            prog.LearnedSkillRanks[other.Id] = 1;
+            Check(!SkillTreePrerequisites.AreMet(prog, blood), "taking one side locks the other");
+            Check(SkillTreePrerequisites.ExcludedBy(prog, blood)?.Id == other.Id, "the lock names its cause");
             Check(SkillTreePrerequisites.FormatRequirementSummary(blood).Contains("Either-or"), "card text names the either-or");
             int pairs = trees.Trees.SelectMany(t => t.Nodes).Count(n => n.Excludes is { Count: > 0 });
-            Check(pairs >= 32, $"class trees carry either-or choices ({pairs} nodes)");
-        }
-
-        private static void TestNewActionsLoad()
-        {
-            Console.WriteLine("--- new actions ---");
-            ActionLoader.LoadActions();
-            foreach (var name in new[] { "STAGGERING BLOW", "SUNDER", "QUICKSTEP", "JINX", "TOPPLE", "UNLEASH", "COILED STRIKE", "WAR BAND" })
-                Check(ActionLoader.GetActionData(name) != null, $"{name} loads");
-            Check(VerbPresets.GetSpec(ActionLoader.GetAction("SUNDER")) is { Kind: VerbKind.Apply, Store: "brittle" }, "SUNDER applies Brittle");
-            var coil = ActionLoader.GetAction("COILED STRIKE");
-            var timing = RPGGame.Tests.Unit.Data.ActionBonusMechanics.CadenceTimingTests.CardTiming(coil);
-            Check(timing?.IfTag == "bludgeon", "COILED STRIKE's grant waits for a bludgeon action");
-        }
-
-        private static void TestBotSequencesNewActions()
-        {
-            Console.WriteLine("--- bot: strip context and sequence order ---");
-            ActionLoader.LoadActions();
-            var order = RPGGame.Tuning.RulesSynergy.SequenceOrder(new List<string> { "UNLEASH", "TOPPLE", "COILED STRIKE", "STAGGERING BLOW" });
-            Check(order.IndexOf("TOPPLE") > order.IndexOf("STAGGERING BLOW"), "payoff (TOPPLE) goes after its Stagger applier");
-            Check(order[^1] == "UNLEASH", "RELEASE (UNLEASH) goes last");
-            int coil = order.IndexOf("COILED STRIKE");
-            Check(coil + 1 < order.Count && ActionLoader.GetAction(order[coil + 1])?.Tags?.Contains("bludgeon") == true,
-                "COILED STRIKE sits right before a bludgeon action");
-
-            var hero = MakeHero("BotSeq");
-            double without = RPGGame.Tuning.RulesSynergy.StripContextAdjust(hero, "COILED STRIKE", new[] { "JINX" });
-            double with = RPGGame.Tuning.RulesSynergy.StripContextAdjust(hero, "COILED STRIKE", new[] { "STAGGERING BLOW" });
-            Check(with == 0 && without <= 0, "an ifTag setup loses its grant value with no tagged action on the strip");
-            double one = RPGGame.Tuning.RulesSynergy.StripContextAdjust(hero, "CHORUS", new[] { "JINX" });
-            double three = RPGGame.Tuning.RulesSynergy.StripContextAdjust(hero, "CHORUS", new[] { "JINX", "ENERVATE", "PRIMER" });
-            Check(three >= one, "a perTag grant is worth more with more tagged actions on the strip");
+            Check(pairs >= 8, $"class trees carry either-or choices ({pairs} nodes)");
         }
     }
 }

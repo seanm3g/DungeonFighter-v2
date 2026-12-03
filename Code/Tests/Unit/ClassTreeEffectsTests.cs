@@ -1,14 +1,14 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using RPGGame.Combat;
 using RPGGame.Combat.Events;
+using RPGGame.Tests.Unit.Combat;
 
 namespace RPGGame.Tests.Unit
 {
     /// <summary>
-    /// Level-100 class-tree effects: tier gate, Kinship, Synthesis feed, Titan, Perfect Aim, Archmage, Arcane Weave,
-    /// convert masteries and Wand Mastery. Expected values read node power from SkillTrees.json.
+    /// Class-tree node mechanics: the tier point gate, and rule-node hooks (ONENEMYACT, PER SELF MISSINGHP,
+    /// IF TURN) that run from a learned node. Nodes are built in code (<see cref="TestSkillNodes"/>) so the tests
+    /// do not depend on the shipped trees' content.
     /// </summary>
     public static class ClassTreeEffectsTests
     {
@@ -21,23 +21,11 @@ namespace RPGGame.Tests.Unit
             Console.WriteLine("=== ClassTreeEffects Tests ===\n");
             _testsRun = _testsPassed = _testsFailed = 0;
 
-            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            if (trees != null)
-                GameConfiguration.Instance.SkillTrees = trees;
-
             TestTierGate();
-            TestKinship();
-            TestSynthesisFeed();
-            TestTitanRaisesStrengthCap();
-            TestPerfectAimAndArchmage();
-            TestArcaneWeave();
-            TestBoneWrathHeals();
             TestHookRules();
 
             TestBase.PrintSummary("ClassTreeEffects Tests", _testsRun, _testsPassed, _testsFailed);
         }
-
-        private static double Power(string id) => GameConfiguration.Instance.SkillTrees.GetNode(id)?.Power ?? 1.0;
 
         private static Character MakeHero(string name, WeaponType weaponType, int points)
         {
@@ -54,148 +42,65 @@ namespace RPGGame.Tests.Unit
             return hero;
         }
 
+        /// <summary>The highest tier of the Barbarian tree is closed one point below its gate and opens at it.</summary>
         private static void TestTierGate()
         {
-            var node = GameConfiguration.Instance.SkillTrees.GetNode("b-titan")!;
-            var tree = SkillTreePrerequisites.FindOwnerTree(node)!;
+            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
+            var tree = trees?.Trees.FirstOrDefault(t => t.ClassKey == "Barbarian");
+            TestBase.AssertTrue(tree != null && tree.Nodes.Count > 0, "the shipped trees have a Barbarian tree",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            if (tree == null || tree.Nodes.Count == 0)
+                return;
+            var node = tree.Nodes.OrderByDescending(n => n.Tier).First();
             var low = new CharacterProgression { BarbarianPoints = SkillTreesConfig.TierPointGate(node.Tier) - 1 };
             var high = new CharacterProgression { BarbarianPoints = SkillTreesConfig.TierPointGate(node.Tier) };
-            TestBase.AssertTrue(!SkillTreePrerequisites.IsTierOpen(low, tree, node), "capstone tier closed below its point gate",
+            TestBase.AssertTrue(!SkillTreePrerequisites.IsTierOpen(low, tree, node), "top tier closed below its point gate",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(SkillTreePrerequisites.IsTierOpen(high, tree, node), "capstone tier opens at its point gate",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestKinship()
-        {
-            var hero = MakeHero("Kin", WeaponType.Mace, 50);
-            hero.Weapon!.Material = "Bone";
-            hero.Progression.LearnedSkillRanks["b-kin"] = 1;
-            var rule = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "b-kin").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.When == "ONFIRSTHIT" && rule.Verb == "COUNTAS" && rule.Store == "ONTAKEHIT",
-                "Tribal Kinship: the first hit each fight also counts as the Bone trigger (2026-11-29)",
+            TestBase.AssertTrue(SkillTreePrerequisites.IsTierOpen(high, tree, node), "top tier opens at its point gate",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
-        private static void TestSynthesisFeed()
-        {
-            var hero = MakeHero("Synth", WeaponType.Dagger, 50);
-            TestBase.AssertEqual(0, CrossWires.MintBonus(hero, "GRAZE"), "no feed without Edge Synthesis",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-            hero.Progression.LearnedSkillRanks["r-synth"] = 5;
-            hero.Stats.Technique = 200;
-            int tec = hero.GetEffectiveTechnique();
-            int expected = (int)Math.Floor(Math.Floor(tec / 20.0) * 5 * Power("r-synth") + 1e-9);
-            TestBase.AssertTrue(expected > 0, "test setup: enough TEC for a whole bonus unit",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(expected, CrossWires.MintBonus(hero, "GRAZE"),
-                "Edge Synthesis (MINTBONUS rogue PER TEC 20) feeds Glass's GRAZE mints",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(0, CrossWires.MintBonus(hero, "RAGE"), "Edge Synthesis does not feed Barbarian currencies",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestTitanRaisesStrengthCap()
-        {
-            var hero = MakeHero("Titan", WeaponType.Mace, 80);
-            hero.Progression.LearnedSkillRanks["b-titan"] = 1;
-            var rules = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "b-titan").Select(x => x.Rule).ToList();
-            TestBase.AssertTrue(rules.Any(r => r.Verb == "EXEMPT" && r.Store == "COMBO"),
-                "Titan: misses against a Staggered enemy don't end the combo", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(rules.Any(r => r.When == "ONCRITICAL" && r.Verb == "APPLY" && r.Store == "stagger"),
-                "Titan: crits apply Stagger", ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestPerfectAimAndArchmage()
-        {
-            var rogue = MakeHero("Aim", WeaponType.Dagger, 80);
-            double critBefore = CrossWires.Passive(rogue, "CRIT");
-            rogue.Progression.LearnedSkillRanks["r-aim"] = 1;
-            double expected = rogue.GetEffectiveTechnique() >= 100 ? 2 : 1;
-            TestBase.AssertTrue(Math.Abs(CrossWires.Passive(rogue, "CRIT") - critBefore - expected) < 1e-6,
-                "Perfect Aim: +1 crit range, +1 more at 100+ TEC",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertTrue(GameConfiguration.Instance.SkillTrees.GetNode("z-archmage") == null,
-                "Archmage (a stat cap node) is cut (2026-11-18)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void Publish(Character hero, Action action, Actor? target)
-        {
-            SkillEffectRouter.Instance.ResetFightState();
-            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
-            {
-                Target = target,
-                Action = action,
-                NaturalRollValue = 10,
-                Damage = 10
-            });
-        }
-
-        private static void TestArcaneWeave()
-        {
-            var hero = MakeHero("Weave", WeaponType.Wand, 50);
-            hero.Progression.LearnedSkillRanks["z-weave"] = 1;
-            var rule = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "z-weave").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.Verb == "POTENCY" && rule.Store == "burn" && Math.Abs(rule.Amount - 25) < 1e-6,
-                "Arcane Weave: with a Wand, Burn ticks 25% harder",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        private static void TestBoneWrathHeals()
-        {
-            var hero = MakeHero("Wrath", WeaponType.Mace, 80);
-            hero.Progression.LearnedSkillRanks["b-wrath"] = 1;
-            // 2026-11-18: cashing pays damage, so Wrath Unbound is ONCASH:RAGE -> NEXT DAMAGE 3% PER SPENT (no heal).
-            var rule = CrossWires.LearnedNodeRules(hero).Where(x => x.Node.Id == "b-wrath").Select(x => x.Rule).FirstOrDefault();
-            TestBase.AssertTrue(rule != null && rule.When == "ONTAKEHIT" && rule.Verb == "NEXT" && rule.Store == "DAMAGE",
-                "Wrath Unbound: each hit taken adds damage to the next action (2026-11-29)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-        }
-
-        /// <summary>2026-11-23: the events and keys no rule used (ONSELFCOST, ONENEMYACT, ONEVEN, TURN, SLOTS, MISSINGHP, PER SELF).</summary>
+        /// <summary>Events and keys a learned rule node can use: ONENEMYACT EVERY n, PER SELF MISSINGHP, IF TURN.</summary>
         private static void TestHookRules()
         {
-            var expect = new (string Node, int Rules, string Token)[]
-            {
-                ("b-blood", 3, "ONSELFCOST"), ("b-trance", 2, "MISSINGHP"), ("w-phalanx", 2, "ONENEMYACT"),
-                ("w-cadence", 2, "TURN"), ("r-grease", 2, "ONEVEN"), ("z-slotInt", 2, "SLOTS"),
-            };
-            foreach (var (id, count, token) in expect)
-            {
-                var hero = MakeHero("Hook" + id, WeaponType.Mace, 100);
-                hero.Progression.LearnedSkillRanks[id] = 1;
-                int parsed = CrossWires.LearnedNodeRules(hero).Count(x => x.Node.Id == id);
-                string text = GameConfiguration.Instance.SkillTrees.GetNode(id)?.CrossWire ?? "";
-                TestBase.AssertTrue(parsed == count && text.Contains(token), $"{id}: all {count} rules parse ({token})",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
+            using var _ = TestSkillNodes.With("Barbarian",
+                TestSkillNodes.Rule("t-cte-phalanx", "ONENEMYACT EVERY 3 -> ADD fortify 1"),
+                TestSkillNodes.Rule("t-cte-trance", "WHILE -> DAMAGE 1% PER SELF MISSINGHP 10"),
+                TestSkillNodes.Rule("t-cte-cadence", "WHILE IF TURN>=6 -> SPEED 10%"),
+                TestSkillNodes.Rule("t-cte-two", "ONSELFCOST -> ADD harden 1; WHILE -> DAMAGE 2%"));
 
-            var phalanx = MakeHero("Phalanx", WeaponType.Sword, 100);
-            phalanx.Progression.LearnedSkillRanks["w-phalanx"] = 5; // power 0.57: rank 1 rounds 0.57 Fortify at random
+            var two = MakeHero("HookTwo", WeaponType.Mace, 100);
+            two.Progression.LearnedSkillRanks["t-cte-two"] = 1;
+            TestBase.AssertEqual(2, CrossWires.LearnedNodeRules(two).Count(x => x.Node.Id == "t-cte-two"),
+                "a two-line node parses both rules", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            var phalanx = MakeHero("Phalanx", WeaponType.Mace, 100);
+            phalanx.Progression.LearnedSkillRanks["t-cte-phalanx"] = 1;
             int fortifyBefore = Stores.Get(phalanx, "fortify");
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 2; i++)
                 HeroEventHub.Raise(phalanx, "ONENEMYACT");
-            TestBase.AssertTrue(Stores.Get(phalanx, "fortify") > fortifyBefore, "Phalanx: every 3rd enemy action adds Fortify",
+            TestBase.AssertEqual(fortifyBefore, Stores.Get(phalanx, "fortify"), "ONENEMYACT EVERY 3: nothing on the 2nd enemy action",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            HeroEventHub.Raise(phalanx, "ONENEMYACT");
+            TestBase.AssertEqual(fortifyBefore + 1, Stores.Get(phalanx, "fortify"), "ONENEMYACT EVERY 3: the 3rd enemy action adds Fortify",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var trance = MakeHero("Trance", WeaponType.Mace, 100);
-            trance.Progression.LearnedSkillRanks["b-trance"] = 1;
+            trance.Progression.LearnedSkillRanks["t-cte-trance"] = 1;
             double fullHp = CrossWires.Passive(trance, "DAMAGE");
             trance.CurrentHealth = trance.MaxHealth / 2;
             double halfHp = CrossWires.Passive(trance, "DAMAGE");
-            TestBase.AssertTrue(halfHp - fullHp >= 4.5 * Power("b-trance"), $"Battle Trance: +1% damage per 10% HP missing ({fullHp} -> {halfHp})",
+            TestBase.AssertTrue(halfHp - fullHp >= 4.5, $"PER SELF MISSINGHP 10: +1% damage per 10% HP missing ({fullHp} -> {halfHp})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var keeper = MakeHero("Keeper", WeaponType.Sword, 100);
-            keeper.Progression.LearnedSkillRanks["w-cadence"] = 1;
+            var keeper = MakeHero("Keeper", WeaponType.Mace, 100);
+            keeper.Progression.LearnedSkillRanks["t-cte-cadence"] = 1;
             HeroEventHub.ResetFight(keeper);
             double early = CrossWires.Passive(keeper, "SPEED");
             for (int i = 0; i < 6; i++)
                 HeroEventHub.OnHeroTurnStart(keeper);
             double late = CrossWires.Passive(keeper, "SPEED");
-            TestBase.AssertTrue(late > early, $"Cadence Keeper: faster from turn 6 ({early} -> {late})",
+            TestBase.AssertTrue(late > early, $"IF TURN>=6: faster from turn 6 ({early} -> {late})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
     }

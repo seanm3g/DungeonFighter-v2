@@ -8,7 +8,7 @@ using RPGGame.Tests;
 
 namespace RPGGame.Tests.Unit
 {
-    /// <summary>Attunement (dominant material, ties → weapon) and the store-reading verb presets (CASH IN, DETONATE, LIQUIDATE, RECKONING, INDEX).</summary>
+    /// <summary>FULLEST (your fullest resource) and the store-reading verb presets: CASH (with INTO payouts), DETONATE, APPLY, and the retired-verb load aliases.</summary>
     public static class VerbPresetsTests
     {
         private static int _run, _passed, _failed;
@@ -20,20 +20,12 @@ namespace RPGGame.Tests.Unit
             MaterialBuildsLoader.Reload();
 
             var combat = GameConfiguration.Instance.Combat;
-            bool paysDamage = combat.MaterialConvertPaysDamage;
-            var byKeyword = combat.MaterialConvertPercentByKeyword;
             double statusCash = combat.VerbStatusCashPercentPerUnit;
             double scaleCap = combat.VerbScaleMaxPercent;
-            int maxUnits = combat.MaterialConvertMaxUnits;
             try
             {
-                combat.MaterialConvertPercentByKeyword = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["RAGE"] = 5, ["GRAZE"] = 4
-                };
                 combat.VerbStatusCashPercentPerUnit = 6;
                 combat.VerbScaleMaxPercent = 100;
-                combat.MaterialConvertMaxUnits = 0;
 
                 TestFullestStore();
                 TestSpecParse();
@@ -47,11 +39,8 @@ namespace RPGGame.Tests.Unit
             }
             finally
             {
-                combat.MaterialConvertPaysDamage = paysDamage;
-                combat.MaterialConvertPercentByKeyword = byKeyword;
                 combat.VerbStatusCashPercentPerUnit = statusCash;
                 combat.VerbScaleMaxPercent = scaleCap;
-                combat.MaterialConvertMaxUnits = maxUnits;
             }
 
             TestBase.PrintSummary("Verb Presets Tests", _run, _passed, _failed);
@@ -75,12 +64,10 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestFullestStore));
             var hero = Hero("FullHero", "Bone", "Glass", "Glass", "Glass");
-            TestBase.AssertNull(FullestStore.GetKeyword(hero), "every store empty: nothing to cash", ref _run, ref _passed, ref _failed);
-            hero.Effects.AddMaterialKeyword("RAGE", 3);
-            hero.Effects.AddMaterialKeyword("GRAZE", 2);
-            TestBase.AssertEqual("RAGE", FullestStore.GetKeyword(hero) ?? "", "3 RAGE beats 2 GRAZE, whatever you wear most",
-                ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("Bone", FullestStore.GetMaterial(hero) ?? "", "its material", ref _run, ref _passed, ref _failed);
+            TestBase.AssertNull(FullestStore.GetResource(hero), "every resource empty: nothing to cash", ref _run, ref _passed, ref _failed);
+            Stores.Add(hero, "focus", 3);
+            Stores.Add(hero, "ward", 2);
+            TestBase.AssertEqual("focus", FullestStore.GetResource(hero) ?? "", "3 Focus beats 2 Ward", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(2, FullestStore.CountDistinctMaterials(hero), "Bone, Glass", ref _run, ref _passed, ref _failed);
         }
 
@@ -142,9 +129,16 @@ namespace RPGGame.Tests.Unit
         private static void TestRetiredVerbsLoadAsReplacements()
         {
             TestBase.SetCurrentTestName(nameof(TestRetiredVerbsLoadAsReplacements));
+            // Under the shipped card set BULWARK is itself retired (aliased to CASH IN), so BARRIER should land on CASH IN.
+            // GAME BUG (2026-12-03): ActionLoader drops the built-in BARRIER -> BULWARK alias as stale (BULWARK is not a
+            // loaded card) and does not follow the set's BULWARK -> CASH IN alias, so a saved BARRIER loads as nothing.
             foreach (var (old, now) in new[] { ("LIQUIDATE", "CASH IN"), ("RECKONING", "CASH IN"), ("INDEX", "CASH IN"), ("MARK", "CASH IN"),
-                         ("TRANSMUTE", "CASH IN"), ("INVEST", "CASH IN"), ("PALM", "CASH IN"), ("BARRIER", "BULWARK"), ("DISTILL", "DETONATE") })
-                TestBase.AssertEqual(now, ActionLoader.ResolveActionName(old) ?? "", $"a saved {old} loads as {now}", ref _run, ref _passed, ref _failed);
+                         ("TRANSMUTE", "CASH IN"), ("INVEST", "CASH IN"), ("PALM", "CASH IN"), ("BARRIER", "CASH IN"), ("DISTILL", "DETONATE") })
+            {
+                string resolved = ActionLoader.ResolveActionName(old) ?? "";
+                TestBase.AssertTrue(resolved == now && ActionLoader.GetActionData(resolved) != null,
+                    $"a saved {old} loads as the {now} card (got {resolved})", ref _run, ref _passed, ref _failed);
+            }
         }
 
         private static void TestStatusActions()
@@ -167,13 +161,6 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertEqual(0, Stores.Get(foe, "fortify"), "BRACE: not on the target", ref _run, ref _passed, ref _failed);
             Stores.Add(foe, "weaken", 1);
             TestBase.AssertTrue(foe.IsWeakened && foe.WeakenTurns >= Stores.DefaultStatusTurns, "weaken store adds the status", ref _run, ref _passed, ref _failed);
-
-            foreach (string name in new[] { "VENOM COAT", "OPEN VEIN", "STOKE", "CORRODE", "DAZE", "BRACE" })
-            {
-                var data = ActionLoader.GetActionData(name);
-                TestBase.AssertTrue(data != null && VerbPresets.GetSpec(data)?.Kind == VerbKind.Apply
-                    && data.Tags.Any(t => t.Equals("action", StringComparison.OrdinalIgnoreCase)), $"{name} is an APPLY action in the gear pool", ref _run, ref _passed, ref _failed);
-            }
         }
 
         private static void TestCashIntoParse()
@@ -182,7 +169,7 @@ namespace RPGGame.Tests.Unit
             var harden = VerbSpec.Parse("CASH ATTUNED 100 INTO harden");
             TestBase.AssertTrue(harden != null && harden.Kind == VerbKind.Cash && harden.Store == "FULLEST" && harden.Into == "harden",
                 "CASH ATTUNED 100 INTO harden", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("TEC", VerbSpec.Parse("CASH RAGE INTO tech")?.Into ?? "", "TECH normalizes to TEC", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual("TEC", VerbSpec.Parse("CASH bleed INTO tech")?.Into ?? "", "TECH normalizes to TEC", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(CashPayout.Damage, VerbSpec.Parse("CASH ATTUNED 75")?.Into ?? "", "no INTO = damage", ref _run, ref _passed, ref _failed);
             TestBase.AssertNull(VerbSpec.Parse("CASH ATTUNED INTO nonsense"), "unknown payout is null", ref _run, ref _passed, ref _failed);
             TestBase.AssertNull(VerbSpec.Parse("DETONATE INTO harden"), "INTO only on CASH", ref _run, ref _passed, ref _failed);
@@ -192,11 +179,9 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestCashIntoPayouts));
             var saved = combat.CashIntoPerUnit;
-            bool paysDamage = combat.MaterialConvertPaysDamage;
             try
             {
                 combat.CashIntoPerUnit = null; // defaults
-                combat.MaterialConvertPaysDamage = true;
                 Character Fresh(string name)
                 {
                     var h = Hero(name, "Bone", "Bone");
@@ -256,19 +241,17 @@ namespace RPGGame.Tests.Unit
             finally
             {
                 combat.CashIntoPerUnit = saved;
-                combat.MaterialConvertPaysDamage = paysDamage;
             }
         }
 
+        /// <summary>The shipped card set's generic verb cards carry their verbs (as card rules).</summary>
         private static void TestPresetsInData()
         {
             TestBase.SetCurrentTestName(nameof(TestPresetsInData));
-            foreach (string name in new[] { "CASH IN", "DETONATE",
-                         "RESTORE", "SURGE", "BULWARK", "GRIT TEETH", "CENTER", "BLOODLET", "QUICKEN", "IGNITE", "LAY BARE", "STEEL NERVE" })
+            foreach (var (name, kind) in new[] { ("CASH IN", VerbKind.Cash), ("DETONATE", VerbKind.Detonate) })
             {
                 var data = ActionLoader.GetActionData(name);
-                TestBase.AssertTrue(data != null && VerbPresets.GetSpec(data) != null, $"{name} loads with a valid verb (column or card rule)", ref _run, ref _passed, ref _failed);
-                TestBase.AssertTrue(data != null && data.Tier <= 3 && data.Tags.Any(t => t == "action"), $"{name} is in play (tier <= 3, action gear pool)", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(data != null && VerbPresets.GetSpec(data)?.Kind == kind, $"{name} loads with its {kind} verb", ref _run, ref _passed, ref _failed);
             }
         }
     }

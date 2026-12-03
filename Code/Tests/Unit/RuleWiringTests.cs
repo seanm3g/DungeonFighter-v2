@@ -263,19 +263,19 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestRankFromEvent));
             var hero = Hero("Ranker");
-            hero.Progression.LearnedSkillRanks["b-stun"] = 1;
+            hero.Progression.LearnedSkillRanks["t-wire-rank"] = 1;
             CrossWires.ResetFight(hero);
-            Ok(CrossWireRule.Parse("ONKILL -> RANK b-stun 2 FOR dungeon", "t") is { Verb: "RANK", Scope: "dungeon", IsPassive: false }, "RANK from an event parses");
-            int r0 = CrossWires.EffectiveSkillRank(hero, "b-stun");
-            RuleState.For(hero).AddTempRank("b-stun", 2, "fight");
-            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 2, "a fight rank adds to the node");
+            Ok(CrossWireRule.Parse("ONKILL -> RANK t-wire-rank 2 FOR dungeon", "t") is { Verb: "RANK", Scope: "dungeon", IsPassive: false }, "RANK from an event parses");
+            int r0 = CrossWires.EffectiveSkillRank(hero, "t-wire-rank");
+            RuleState.For(hero).AddTempRank("t-wire-rank", 2, "fight");
+            Ok(CrossWires.EffectiveSkillRank(hero, "t-wire-rank") == r0 + 2, "a fight rank adds to the node");
             CrossWires.ResetFight(hero);
-            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0, "and ends with the fight");
-            RuleState.For(hero).AddTempRank("b-stun", 1, "dungeon");
+            Ok(CrossWires.EffectiveSkillRank(hero, "t-wire-rank") == r0, "and ends with the fight");
+            RuleState.For(hero).AddTempRank("t-wire-rank", 1, "dungeon");
             CrossWires.ResetFight(hero);
-            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0 + 1, "a dungeon rank survives the fight");
+            Ok(CrossWires.EffectiveSkillRank(hero, "t-wire-rank") == r0 + 1, "a dungeon rank survives the fight");
             CrossWires.ClearDungeonRuleState(hero);
-            Ok(CrossWires.EffectiveSkillRank(hero, "b-stun") == r0, "and ends with the dungeon");
+            Ok(CrossWires.EffectiveSkillRank(hero, "t-wire-rank") == r0, "and ends with the dungeon");
         }
 
         private static void TestAmplify()

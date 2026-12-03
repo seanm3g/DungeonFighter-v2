@@ -26,7 +26,6 @@ namespace RPGGame.Tests.Unit
             TestRecordedWithActionOwner();
             TestCardHearsHubEventDuringItsSwing();
             TestHubCountAsRejected();
-            TestMintIsAdd();
 
             TestBase.PrintSummary("ActionRules Tests", _run, _passed, _failed);
         }
@@ -143,11 +142,11 @@ namespace RPGGame.Tests.Unit
             var card = WithBundle("CASH EAR TEST", "ONCASH", "replace_next_roll:11");
             var hero = new Character("Earful", 1);
             CombatTriggerContext.TryConsumePendingReplaceRollFace(hero, out _);
-            HeroEventHub.Raise(hero, "ONCASH", "RAGE");
+            HeroEventHub.Raise(hero, "ONCASH", "focus");
             TestBase.AssertFalse(CombatTriggerContext.TryConsumePendingReplaceRollFace(hero, out _),
                 "outside the card's swing its ONCASH rule stays quiet", ref _run, ref _passed, ref _failed);
             using (ActionRules.BeginSwing(hero, card))
-                HeroEventHub.Raise(hero, "ONCASH", "RAGE");
+                HeroEventHub.Raise(hero, "ONCASH", "focus");
             bool fired = CombatTriggerContext.TryConsumePendingReplaceRollFace(hero, out int face);
             TestBase.AssertTrue(fired && face == 11, "a cash-in during the card's swing fires its ONCASH rule", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(ActionRules.Swinging(hero) == null, "the swing marker clears after the swing", ref _run, ref _passed, ref _failed);
@@ -160,16 +159,6 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertNull(CrossWireRule.Parse("ONMISS -> COUNTAS ONCASH"), "COUNTAS into a hub event is rejected",
                 ref _run, ref _passed, ref _failed);
             TestBase.AssertNotNull(CrossWireRule.Parse("ONMISS -> COUNTAS ONTAKEHIT"), "combat-event aliases still parse",
-                ref _run, ref _passed, ref _failed);
-        }
-
-        /// <summary>MINT is ADD; adding to a material store mints it (MINTBONUS applies on every path).</summary>
-        private static void TestMintIsAdd()
-        {
-            var old = CrossWireRule.Parse("ONKILL -> MINT RAGE 2");
-            TestBase.AssertTrue(old != null && old.Verb == "ADD" && old.Store == "RAGE", "MINT reads as ADD", ref _run, ref _passed, ref _failed);
-            var hero = new Character("Minter", 1);
-            TestBase.AssertEqual(0, Stores.Add(hero, "RAGE", 2), "material currencies are gone: a store add lands nothing",
                 ref _run, ref _passed, ref _failed);
         }
 

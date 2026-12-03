@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using RPGGame;
 using RPGGame.Data;
 using RPGGame.Entity.Services;
@@ -10,63 +10,19 @@ namespace RPGGame.Tests.Unit.Combat
     {
         private static int _run, _passed, _failed;
 
-        /// <summary>Charms are off since Rebuild 2.5 (D4.7); these cover the switched-off slot with it on.</summary>
+        /// <summary>
+        /// Animal suffix sets (general speed, taxon bonuses, specific heighten). The charm slot tests were removed
+        /// 2026-12-03: charms are off since Rebuild 2.5 (D4.7).
+        /// </summary>
         public static void RunAllTests()
         {
-            bool oldCharms = GameConfiguration.Instance.LootSystem.CharmsEnabled;
-            GameConfiguration.Instance.LootSystem.CharmsEnabled = true;
-            try { RunAllTestsWithCharms(); }
-            finally { GameConfiguration.Instance.LootSystem.CharmsEnabled = oldCharms; }
-        }
-
-        private static void RunAllTestsWithCharms()
-        {
-            Console.WriteLine("=== Charm Slot + Animal Ladder Tests ===\n");
+            Console.WriteLine("=== Animal Ladder Tests ===" + System.Environment.NewLine);
             _run = _passed = _failed = 0;
 
-            TestCharmEquipSaveRoundTrip();
-            TestCharmAmplifiesMaterialConvertOnly();
             TestAnimalLadderThresholds();
-            TestMaterialCountsIgnoreCharm();
             TestTaxonSetBonuses();
 
-            TestBase.PrintSummary("Charm Slot + Animal Ladder Tests", _run, _passed, _failed);
-        }
-
-        private static void TestCharmEquipSaveRoundTrip()
-        {
-            TestBase.SetCurrentTestName(nameof(TestCharmEquipSaveRoundTrip));
-            var hero = new Character("CharmHero", 5);
-            var charm = CharmsLoader.CreateItemByName("Menagerie Charm");
-            TestBase.AssertTrue(charm != null, "catalog has Menagerie Charm", ref _run, ref _passed, ref _failed);
-            if (charm == null)
-                return;
-
-            TestBase.AssertTrue(hero.TryEquipItem(charm, "charm", out _, out _, ignoreAttributeRequirements: true),
-                "equip charm", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(hero.Charm is CharmItem, "charm slot filled", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("animal", (hero.Charm as CharmItem)!.Layer, "layer", ref _run, ref _passed, ref _failed);
-
-            string json = new CharacterSerializer().Serialize(hero);
-            TestBase.AssertTrue(json.Contains("Menagerie Charm", StringComparison.OrdinalIgnoreCase)
-                || json.Contains("\"charm\"", StringComparison.OrdinalIgnoreCase),
-                "serialized charm", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestCharmAmplifiesMaterialConvertOnly()
-        {
-            TestBase.SetCurrentTestName(nameof(TestCharmAmplifiesMaterialConvertOnly));
-            var hero = new Character("ForgeHero", 5);
-            var forge = CharmsLoader.CreateItemByName("Forge Sigil");
-            TestBase.AssertTrue(forge != null, "Forge Sigil", ref _run, ref _passed, ref _failed);
-            if (forge == null)
-                return;
-            hero.TryEquipItem(forge, "charm", out _, out _, ignoreAttributeRequirements: true);
-
-            TestBase.AssertEqual(1.5, CharmBonusController.GetMintMultiplier(hero), "mint mult", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(1.5, CharmBonusController.GetConvertMultiplier(hero), "convert mult", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(1.0, CharmBonusController.GetClassDefenseMultiplier(hero), "class defense untouched", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(1.0, CharmBonusController.GetAnimalLadderMultiplier(hero), "animal untouched", ref _run, ref _passed, ref _failed);
+            TestBase.PrintSummary("Animal Ladder Tests", _run, _passed, _failed);
         }
 
         private static void TestAnimalLadderThresholds()
@@ -105,23 +61,6 @@ namespace RPGGame.Tests.Unit.Combat
             EquipBird("legs", ItemType.Legs, "BirdLegs");
             TestBase.AssertTrue(AnimalSetController.HasSpecificHeighten(hero), "3 hummingbird specific", ref _run, ref _passed, ref _failed);
 
-            var menagerie = CharmsLoader.CreateItemByName("Menagerie Charm");
-            if (menagerie != null)
-            {
-                hero.TryEquipItem(menagerie, "charm", out _, out _, ignoreAttributeRequirements: true);
-                AnimalSetController.SyncAnimalActionsToPool(hero);
-                bool hasAction = false;
-                foreach (var entry in hero.ActionPool)
-                {
-                    if (entry.action?.Name != null
-                        && entry.action.Name.StartsWith("ANIMAL:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        hasAction = true;
-                        break;
-                    }
-                }
-                TestBase.AssertTrue(hasAction, "menagerie unlocks animal action", ref _run, ref _passed, ref _failed);
-            }
         }
 
         private static void TestTaxonSetBonuses()
@@ -156,23 +95,6 @@ namespace RPGGame.Tests.Unit.Combat
                 "set tooltip lists the active beast bonus", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(tip.Contains("Shell 0/2", StringComparison.Ordinal),
                 "set tooltip lists inactive taxa with progress", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestMaterialCountsIgnoreCharm()
-        {
-            TestBase.SetCurrentTestName(nameof(TestMaterialCountsIgnoreCharm));
-            var hero = new Character("IronHero", 5);
-            var helm = new HeadItem("IronHelm", 1, 1) { Material = "Iron" };
-            hero.TryEquipItem(helm, "head", out _, out _, ignoreAttributeRequirements: true);
-            var charm = CharmsLoader.CreateItemByName("Forge Sigil");
-            if (charm != null)
-            {
-                charm.Material = "Iron";
-                hero.TryEquipItem(charm, "charm", out _, out _, ignoreAttributeRequirements: true);
-            }
-
-            int iron = MaterialSetController.CountEquipped(hero, "Iron");
-            TestBase.AssertEqual(1, iron, "charm does not count as material piece", ref _run, ref _passed, ref _failed);
         }
     }
 }
