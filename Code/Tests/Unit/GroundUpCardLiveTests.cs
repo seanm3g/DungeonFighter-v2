@@ -29,8 +29,6 @@ namespace RPGGame.Tests.Unit
             string? savedSet = System.Environment.GetEnvironmentVariable("DF_CARD_SET");
             System.Environment.SetEnvironmentVariable("DF_CARD_SET", SetId);
             ActionLoader.ReloadActions(ActionsFile());
-            var savedCurrencies = MaterialTrigger.CurrenciesOverride;
-            MaterialTrigger.CurrenciesOverride = false;
             try
             {
                 Probe();
@@ -38,7 +36,6 @@ namespace RPGGame.Tests.Unit
             finally
             {
                 Dice.SetTestRoll(null);
-                MaterialTrigger.CurrenciesOverride = savedCurrencies;
                 System.Environment.SetEnvironmentVariable("DF_CARD_SET", savedSet);
                 ActionLoader.ReloadActions(ActionsFile());
             }

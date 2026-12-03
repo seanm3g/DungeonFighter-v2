@@ -55,15 +55,15 @@ namespace RPGGame.Tests.Unit
             {
                 var mod = new Modification { Name = effect, Effect = effect, RolledValue = 12, MinValue = 12, TriggerWhen = when ?? "" };
                 var rule = AffixTemplates.Rules(helm, mod).FirstOrDefault();
-                return rule == null ? "" : rule.Verb + (rule.IsPassive ? " passive" : "") + (rule.Listener ? " listener" : "");
+                return rule == null ? "" : rule.Verb + (rule.IsPassive ? " passive" : "");
             }
-            TestBase.AssertEqual("MINTBONUS passive", Of(AffixTemplates.Tune), "TUNE is WHILE -> MINTBONUS", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual("AMPLIFY passive", Of(AffixTemplates.Tune), "TUNE is WHILE -> AMPLIFY its slot", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("DAMAGE passive", Of(AffixTemplates.StoreCondition), "STORECOND is a gated DAMAGE rule", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("SETCOUNT passive", Of(AffixTemplates.CountsDouble), "COUNTSDOUBLE is WHILE -> SETCOUNT", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("DAMAGE passive", Of(AffixTemplates.Opener), "OPENER is IF SLOT=1 DAMAGE", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("DAMAGE passive", Of(AffixTemplates.Finisher), "FINISHER is IF SLOTSLEFT=0 DAMAGE", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("DAMAGE passive", Of(AffixTemplates.BloodPrice), "BLOODPRICE's damage is a DAMAGE rule", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual("ADD listener", Of(ListenerAffix.EffectName, "ONCRITICAL"), "LISTEN is an item-owned mint", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual("COUNTAS", Of(ListenerAffix.EffectName, "ONCRITICAL"), "LISTEN counts its event as the material trigger", ref _run, ref _passed, ref _failed);
         }
 
         private static int LastForcedFace(Character hero) =>
@@ -122,15 +122,9 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertEqual("GrantCoat", order.FirstOrDefault() ?? "", "the item that granted the swing's card resolves first",
                 ref _run, ref _passed, ref _failed);
             var plain = RuleEngine.InOrder(itemRules).Select(e => e.Owner.Name).ToList();
-            // Material sets' earn rules sit after the items and before the skill nodes (D6.12), in MaterialBuilds.json order.
-            var book = RuleBook.For(hero);
-            var sets = book.Where(e => e.Owner.Kind == RuleOwnerKind.Set).ToList();
-            TestBase.AssertEqual(RPGGame.Data.MaterialBuildsLoader.GetAll().Count(b => !string.IsNullOrWhiteSpace(b.Keyword)),
-                sets.Count, "every material set has its earn rule in the book", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(sets.All(e => e.Owner.Order > RuleBook.ItemOrder + 4 && e.Owner.Order < RuleBook.SkillOrder),
-                "set owners sort between items and skills", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(!CrossWires.Active(hero).Any(r => r.SetBuild != null),
-                "set earn rules stay out of the modifier rule list", ref _run, ref _passed, ref _failed);
+            // Material sets earned currency until 2026-12-03; they own no rules now.
+            TestBase.AssertEqual(0, RuleBook.For(hero).Count(e => e.Owner.Kind == RuleOwnerKind.Set),
+                "material sets own no rules", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual("GrantBlade", plain.FirstOrDefault() ?? "", "without a swing, slot order", ref _run, ref _passed, ref _failed);
         }
 
@@ -210,7 +204,7 @@ namespace RPGGame.Tests.Unit
             var foe = new Character("CodedFoe", 5);
             foe.PoisonPercentOfMaxHealth = 3.0;
             RuleEngine.ClearTrace();
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
             {
                 Target = foe, Action = new Action { Name = "TEST_SWING", Type = ActionType.Attack }, Damage = 10
             });

@@ -169,11 +169,8 @@ namespace RPGGame.Tests.Unit
             var old = CrossWireRule.Parse("ONKILL -> MINT RAGE 2");
             TestBase.AssertTrue(old != null && old.Verb == "ADD" && old.Store == "RAGE", "MINT reads as ADD", ref _run, ref _passed, ref _failed);
             var hero = new Character("Minter", 1);
-            int before = hero.Effects.GetMaterialKeyword("RAGE");
-            int added = Stores.Add(hero, "RAGE", 2);
-            TestBase.AssertEqual(before + added, hero.Effects.GetMaterialKeyword("RAGE"), "a store add lands in the material bank",
+            TestBase.AssertEqual(0, Stores.Add(hero, "RAGE", 2), "material currencies are gone: a store add lands nothing",
                 ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(added >= 2, "and reports what landed (MINTBONUS included)", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestRecordedWithActionOwner()

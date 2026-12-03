@@ -414,7 +414,7 @@ namespace RPGGame
             if (hero == null || hero is Enemy)
                 return;
             var evt = new CombatEvent(CombatEventType.TurnStarted, hero) { Target = hero };
-            TryMintFromEvent(hero, evt, action: null);
+            DispatchCombatEvent(hero, evt, action: null);
             RPGGame.Combat.Events.HeroEventHub.OnHeroTurnStart(hero);
         }
 
@@ -422,7 +422,7 @@ namespace RPGGame
         /// <param name="appliedSlow">The hero slowed the target from any source in this resolution (feeds ON_SLOW).</param>
         /// <param name="takeHitOnly">The event is a foe's hit on the hero: only take-hit WHENs (Bone RAGE) may mint. Without
         /// this, a foe's connect also matched the hero's ON CONNECT / ON HIT / ON ATTACK sets.</param>
-        public static bool TryMintFromEvent(Character? hero, CombatEvent? combatEvent, Action? action = null,
+        public static bool DispatchCombatEvent(Character? hero, CombatEvent? combatEvent, Action? action = null,
             bool gainedFocus = false, bool appliedSlow = false, bool takeHitOnly = false)
         {
             if (hero == null || hero is Enemy || combatEvent == null)
@@ -450,28 +450,9 @@ namespace RPGGame
             return any;
         }
 
-        /// <summary>
-        /// Adds minted currency: bank, this fight's minted tally, the "last from" source line, and ONSTOREFULL when the
-        /// bank crosses <see cref="CombatConfig.MintStoreFullThreshold"/>. Every mint path (set WHENs, Listener
-        /// affixes, hub events) goes through here.
-        /// </summary>
-        public static void MintKeyword(Character hero, string keyword, int amount, string cause)
-        {
-            // Currencies off (2026-11-29, combat.materialCurrencies): nothing mints.
-            if (amount <= 0 || string.IsNullOrWhiteSpace(keyword) || !RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn)
-                return;
-            amount += CrossWires.MintBonus(hero, keyword); // WHILE -> MINTBONUS: Attuned (TUNE) pieces, Synthesis nodes
-            int before = hero.Effects.GetMaterialKeyword(keyword);
-            hero.Effects.AddMaterialKeyword(keyword, amount);
-            RecordFightMint(hero, keyword, amount);
-            hero.Effects.SetMaterialKeywordSource(keyword, cause);
-            RPGGame.Combat.Events.HeroEventHub.OnMintChanged(hero, keyword, before, before + amount);
-            RPGGame.Combat.Events.HeroEventHub.OnGain(hero, keyword, amount);
-        }
-
         /// <summary>Keyword minted each time the set's WHEN fires with the hero's current gear, charm and skills (0 below 2 pieces).</summary>
         /// <param name="includeMintBonus">Add MINTBONUS (what the player sees per trigger); the mint itself adds it in
-        /// <see cref="MintKeyword"/>, so earn rules pass false.</param>
+        /// the mint itself, so earn rules passed false.</param>
         public static int ComputeMintPerTrigger(Character? hero, MaterialBuildData build, bool includeMintBonus = true)
         {
             if (hero == null)
@@ -795,36 +776,13 @@ namespace RPGGame
                 yield return line;
         }
 
-        /// <summary>How the set's keyword is generated (trigger, per-trigger amount by piece count) and how it is spent.</summary>
+        /// <summary>The set's material trigger: worn pieces' ONMATERIAL lines fire on it (material currencies were removed
+        /// 2026-12-03, so a set no longer earns or spends a keyword).</summary>
         private static IEnumerable<string> DescribeSetGeneration(Character? hero, MaterialBuildData build, int n)
         {
-            string keyword = string.IsNullOrWhiteSpace(build.Keyword) ? "its keyword" : build.Keyword;
-            string feed = string.IsNullOrWhiteSpace(build.FeedMaterial) ? build.Material : build.FeedMaterial;
-            yield return $"Gain {keyword}: {MaterialBuildData.DescribeWhen(build.WhenToken)}.";
-
-            if (n < MaterialBuildData.StackUnlockCount)
-                yield return $"Now: nothing yet. Wear {MaterialBuildData.StackUnlockCount} {build.Material} pieces to start.";
-            else if (hero != null)
-                yield return $"Now: +{ComputeMintPerTrigger(hero, build)} {keyword} each time.";
-
-            string convert = string.IsNullOrWhiteSpace(build.ConvertAction) ? "" : $", unlocks {build.ConvertAction}";
-            int five = GameConfiguration.Instance.Combat?.MaterialFiveStackMintMultiplier ?? 0;
-            string fiveText = five > 0 ? $"1 per {feed} piece × {five}" : $"{feed} pieces × {feed} pieces";
-            yield return $"{Mark(n, MaterialBuildData.StackUnlockCount)}2 pieces: +1 each time{convert}.";
-            yield return $"{Mark(n, MaterialBuildData.StackAdditiveCount)}3 pieces: +1 per {feed} piece worn.";
-            yield return $"{Mark(n, MaterialBuildData.StackMultiplyCount)}5 pieces: {fiveText}.";
-
-            if (!string.IsNullOrWhiteSpace(build.ConvertAction) && !string.IsNullOrWhiteSpace(build.Keyword))
-            {
-                yield return "Spend: " + HoverEffectCopy.FormatKeywordPayoff(build, hero)
-                    + (n >= MaterialBuildData.StackUnlockCount ? "" : $" (needs {MaterialBuildData.StackUnlockCount} pieces)");
-            }
-            if (hero != null && !string.IsNullOrWhiteSpace(build.Keyword))
-            {
-                string last = hero.Effects.GetMaterialKeywordSource(build.Keyword);
-                yield return $"Banked: {GetKeyword(hero, build.Keyword)} {keyword} (kept until you leave the dungeon)."
-                    + (string.IsNullOrEmpty(last) ? "" : $" Last from: {last}.");
-            }
+            string? token = RPGGame.Combat.Rules.MaterialTrigger.EventOf(build.Material);
+            string trigger = token == null ? "none" : TriggerEvents.Label(token) ?? token;
+            yield return $"Trigger: {trigger}. Your {build.Material} pieces' material lines fire on it.";
         }
 
         private static string Mark(int have, int need) => have >= need ? "> " : "  ";

@@ -101,8 +101,7 @@ namespace RPGGame
         private static void AppendKeywordExplanation(List<string> lines, Character? hero, MaterialBuildData build)
         {
             lines.Add($"Gained from your {build.Material} set (2+ pieces): {MaterialBuildData.DescribeWhen(build.WhenToken)}.");
-            if (hero != null)
-                lines.Add($"Each trigger now gives +{MaterialSetController.ComputeMintPerTrigger(hero, build)} (more with 3 and 5 pieces).");
+            lines.Add("Material currencies were removed (2026-12-03): nothing earns this any more.");
             string source = hero?.Effects.GetMaterialKeywordSource(build.Keyword) ?? "";
             if (!string.IsNullOrEmpty(source))
                 lines.Add($"Last trigger: {source}.");

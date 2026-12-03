@@ -11,9 +11,9 @@ namespace RPGGame
     /// effects (rolled value in <see cref="Modification.RolledValue"/>):
     /// <list type="bullet">
     /// <item><c>LISTEN</c> (template 1): see <see cref="ListenerAffix"/>.</item>
-    /// <item><c>TUNE</c> (2): +n to every mint of this piece's material.</item>
-    /// <item><c>STORECOND</c> (4): +n% damage while this piece's material bank is at least
-    /// <see cref="CombatConfig.AffixConditionStoreThreshold"/>.</item>
+    /// <item><c>TUNE</c> (2): this piece's lines are n×10% stronger.</item>
+    /// <item><c>STORECOND</c> (4): +n% damage once this piece's material trigger has fired
+    /// <see cref="CombatConfig.AffixConditionStoreThreshold"/>+ times this fight.</item>
     /// <item><c>COUNTSDOUBLE</c> (5): this piece counts twice toward its material's set.</item>
     /// <item><c>OPENER</c> / <c>FINISHER</c> (8): +n% damage on the first / last action of your strip.</item>
     /// <item><c>BLOODPRICE</c> (10): each of your actions costs <see cref="CombatConfig.AffixBloodPriceHpPercent"/>% max HP
@@ -52,39 +52,15 @@ namespace RPGGame
         private static int Value(Modification mod) => Math.Max(1, (int)Math.Round(mod.RolledValue > 0 ? mod.RolledValue : mod.MinValue));
 
         /// <summary>
-        /// The template as item rules (2026-11-18, one rule engine): they resolve with the piece's other rules in owner
-        /// order. TUNE = <c>WHILE -> MINTBONUS material n</c>; STORECOND = <c>WHILE IF KEYWORD&gt;=threshold -> DAMAGE n%</c>;
+        /// The template as item rules: they resolve with the piece's other rules in owner order. Material currencies were
+        /// switched off 2026-11-29 and removed 2026-12-03, so the former currency templates read the piece's material
+        /// trigger: LISTEN = its rolled event also counts as that trigger (<c>WHEN -> COUNTAS event</c>, combat events);
+        /// TUNE = <c>WHILE -> AMPLIFY slot n×10%</c> (this piece's lines are stronger); STORECOND =
+        /// <c>WHILE IF COUNT:event&gt;=threshold -> DAMAGE n%</c> (the trigger has fired enough this fight).
         /// COUNTSDOUBLE = <c>WHILE -> SETCOUNT n</c>; OPENER = <c>WHILE IF SLOT=1 -> DAMAGE n%</c>; FINISHER =
         /// <c>WHILE IF SLOTSLEFT=0 -> DAMAGE n%</c>; BLOODPRICE = <c>WHILE -> DAMAGE n%</c> (its HP cost is
-        /// <see cref="PayActionCosts"/>); LISTEN = a mint of the piece's currency on its rolled event.
+        /// <see cref="PayActionCosts"/>).
         /// </summary>
-        /// <summary>
-        /// The currency templates with currencies off (2026-11-29): LISTEN = its rolled event also counts as the piece's
-        /// material trigger (COUNTAS, combat events), TUNE = this piece's lines are stronger, STORECOND = damage once the
-        /// material trigger has fired enough this fight. Null = the template keeps its usual rule (or none).
-        /// </summary>
-        private static string? TriggerText(Item item, Modification mod, string effect, string material, string n)
-        {
-            string? matEvent = RPGGame.Combat.Rules.MaterialTrigger.EventOf(material);
-            string slot = item switch
-            {
-                WeaponItem => "WEAPON", HeadItem => "HEAD", ChestItem => "BODY", FeetItem => "FEET", _ => "LEGS"
-            };
-            switch (effect)
-            {
-                case var e when e == ListenerAffix.EffectName:
-                    if (matEvent == null || string.IsNullOrWhiteSpace(mod.TriggerWhen))
-                        return "";
-                    return $"{mod.TriggerWhen.Trim()} -> COUNTAS {matEvent.Split(':')[0]}";
-                case Tune:
-                    return $"WHILE -> AMPLIFY {slot} {Value(mod) * 10}%";
-                case StoreCondition:
-                    return matEvent == null ? ""
-                        : $"WHILE IF {CrossWireRule.CountKeyPrefix}{matEvent.Split(':')[0]}>={Math.Max(1, GameConfiguration.Instance.Combat.AffixConditionStoreThreshold)} -> DAMAGE {n}%";
-            }
-            return null;
-        }
-
         public static IEnumerable<CrossWireRule> Rules(Item item, Modification mod)
         {
             string effect = mod.Effect?.Trim().ToUpperInvariant() ?? "";
@@ -93,36 +69,15 @@ namespace RPGGame
             string n = Value(mod).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string material = MaterialOf(item);
             string source = item.Name ?? "";
-            // Currencies off (2026-11-29): the currency templates work on the material's trigger instead.
-            if (!RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn && TriggerText(item, mod, effect, material, n) is { } triggerText)
-            {
-                if (CrossWires.RuleFromText(triggerText, source) is { } trigger)
-                    yield return trigger;
-                yield break;
-            }
-            if (effect == ListenerAffix.EffectName)
-            {
-                var build = material.Length > 0 ? MaterialBuildsLoader.FindByMaterial(material) : null;
-                if (build == null || string.IsNullOrWhiteSpace(build.Keyword) || string.IsNullOrWhiteSpace(mod.TriggerWhen))
-                    yield break;
-                yield return new CrossWireRule
-                {
-                    When = mod.TriggerWhen.Trim(),
-                    Verb = "ADD",
-                    Store = build.Keyword,
-                    Amount = Math.Max(1.0, mod.RolledValue),
-                    Source = source,
-                    Text = $"{mod.TriggerWhen} -> ADD {build.Keyword} (Listening)",
-                    SetBuild = build,
-                    Listener = true
-                };
-                yield break;
-            }
+            string? matEvent = RPGGame.Combat.Rules.MaterialTrigger.EventOf(material)?.Split(':')[0];
             string? text = effect switch
             {
-                Tune when material.Length > 0 => $"WHILE -> MINTBONUS {material} {n}",
-                StoreCondition => MaterialBuildsLoader.FindByMaterial(material)?.Keyword is { Length: > 0 } keyword
-                    ? $"WHILE IF {keyword}>={Math.Max(1, GameConfiguration.Instance.Combat.AffixConditionStoreThreshold)} -> DAMAGE {n}%"
+                ListenerAffix.EffectName => matEvent != null && !string.IsNullOrWhiteSpace(mod.TriggerWhen)
+                    ? $"{mod.TriggerWhen.Trim()} -> COUNTAS {matEvent}"
+                    : null,
+                Tune => $"WHILE -> AMPLIFY {SlotWord(item)} {Value(mod) * 10}%",
+                StoreCondition => matEvent != null
+                    ? $"WHILE IF {CrossWireRule.CountKeyPrefix}{matEvent}>={StoreThreshold} -> DAMAGE {n}%"
                     : null,
                 CountsDouble => $"WHILE -> SETCOUNT {n}",
                 Opener => $"WHILE IF SLOT=1 -> DAMAGE {n}%",
@@ -133,6 +88,13 @@ namespace RPGGame
             if (text != null && CrossWires.RuleFromText(text, source) is { } rule)
                 yield return rule;
         }
+
+        private static string SlotWord(Item item) => item switch
+        {
+            WeaponItem => "WEAPON", HeadItem => "HEAD", ChestItem => "BODY", FeetItem => "FEET", _ => "LEGS"
+        };
+
+        private static int StoreThreshold => Math.Max(1, GameConfiguration.Instance.Combat.AffixConditionStoreThreshold);
 
         /// <summary>Outgoing damage percent from passive DAMAGE rules (affix templates included) for this action.</summary>
         /// <param name="target">The defender, for passive rule conditions (TARGET / PREFIX); default the current target.</param>
@@ -169,11 +131,11 @@ namespace RPGGame
             switch (effect)
             {
                 case Tune:
-                    label = $"{material} mint bonus";
-                    value = $"+{n}";
+                    label = "This piece's lines";
+                    value = $"+{Value(mod) * 10}%";
                     return true;
                 case StoreCondition:
-                    label = $"Damage while {material} currency {GameConfiguration.Instance.Combat.AffixConditionStoreThreshold}+";
+                    label = $"Damage after {StoreThreshold}+ {material} triggers this fight";
                     value = $"+{n}%";
                     return true;
                 case CountsDouble:
@@ -206,8 +168,8 @@ namespace RPGGame
             string material = item != null ? MaterialOf(item) : "its material";
             return mod.Effect?.Trim().ToUpperInvariant() switch
             {
-                Tune => $"+{n} to each {material} mint",
-                StoreCondition => $"+{n}% damage while {material}'s currency is {GameConfiguration.Instance.Combat.AffixConditionStoreThreshold}+",
+                Tune => $"This piece's lines are {Value(mod) * 10}% stronger",
+                StoreCondition => $"+{n}% damage once {material}'s trigger has fired {StoreThreshold}+ times this fight",
                 CountsDouble => Value(mod) <= 1
                     ? $"Counts twice toward the {material} set"
                     : $"Counts as {Value(mod) + 1} pieces toward the {material} set",

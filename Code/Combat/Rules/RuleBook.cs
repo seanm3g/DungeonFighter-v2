@@ -65,12 +65,11 @@ namespace RPGGame.Combat.Rules
     /// <list type="number">
     /// <item>worn items: Weapon, Head, Body, Legs, Feet (the item that granted the swing's card moves to the front at
     /// dispatch time, <see cref="RuleEngine"/>)</item>
-    /// <item>material sets' earn rules, in MaterialBuilds.json order</item>
     /// <item>skill nodes in tree order: Core, then the material branches, then Rite; by tier, then position in the tree;
     /// never learn order (a node's coded rules, <see cref="SkillRules"/>, after its written ones)</item>
     /// </list>
-    /// Material sets sit between items and skills (their earn rules, <see cref="CrossWireRule.SetBuild"/>), in
-    /// MaterialBuilds.json order.
+    /// Material sets own no rules since material currencies were removed (2026-12-03); <see cref="SetOrder"/> is kept
+    /// so owner orders stay stable.
     /// </summary>
     public static class RuleBook
     {
@@ -189,7 +188,6 @@ namespace RPGGame.Combat.Rules
             unchecked
             {
                 long h = CrossWires.ModifierSignatureOf(hero);
-                h = h * 31 + (MaterialTrigger.CurrenciesOn ? 1 : 0); // set earn rules come and go with the switch
                 // The room's and dungeon's hero lines join the book (2026-11-29).
                 if (hero is not Enemy)
                 {
@@ -217,28 +215,6 @@ namespace RPGGame.Combat.Rules
                 // ONMATERIAL lines fire on the piece's material event (2026-11-29).
                 foreach (var rule in CrossWires.ItemRules(item))
                     list.Add(new RuleEntry(MaterialTrigger.Bind(rule, item.Material), owner, i++));
-            }
-            // Material sets in their fixed MaterialBuilds.json order. Every set's earn rule is listed; the 2-piece gate is
-            // checked when it fires (set counts read rules, so they can't be read while the book is built).
-            int setIndex = 0;
-            // Currencies off (2026-11-29): sets earn nothing, so no earn rules.
-            foreach (var build in MaterialTrigger.CurrenciesOn ? RPGGame.Data.MaterialBuildsLoader.GetAll() : new List<RPGGame.Data.MaterialBuildData>())
-            {
-                int order = SetOrder + setIndex++;
-                if (string.IsNullOrWhiteSpace(build.WhenToken) || string.IsNullOrWhiteSpace(build.Keyword))
-                    continue;
-                var owner = new RuleOwner(RuleOwnerKind.Set, build.Material + " set", order);
-                var rule = new CrossWireRule
-                {
-                    When = build.WhenToken,
-                    Verb = "ADD",
-                    Store = build.Keyword,
-                    Amount = 1,
-                    Source = build.Material + " set",
-                    Text = build.Synthesis ?? "",
-                    SetBuild = build
-                };
-                list.Add(new RuleEntry(rule, owner, 0));
             }
             foreach (var (node, rules) in CrossWires.LearnedNodeRuleGroups(hero))
             {

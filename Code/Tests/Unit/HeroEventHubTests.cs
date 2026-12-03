@@ -22,10 +22,7 @@ namespace RPGGame.Tests.Unit
             TestBeatClock();
             TestHubRaisesToSubscribers();
             TestListenerSlotFamilies();
-            TestListenerMintsOnHubEvent();
             TestListenerNeedsFormedSet();
-            TestListenerOnCombatEvent();
-            TestStoreFullOnMintThreshold();
             TestActionCostPaysHp();
             TestListenerRowInData();
 
@@ -115,18 +112,6 @@ namespace RPGGame.Tests.Unit
                 "rolled event comes from the slot family", ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestListenerMintsOnHubEvent()
-        {
-            TestBase.SetCurrentTestName(nameof(TestListenerMintsOnHubEvent));
-            var hero = Hero("ListenHero", "Bone", "Bone", "Bone", "Bone", "Bone");
-            hero.Equipment.Body!.Modifications.Add(Listener("ONENEMYACT"));
-            int perTrigger = MaterialSetController.ComputeMintPerTrigger(hero, MaterialBuildsLoader.FindByMaterial("Bone")!);
-            int expected = Math.Max(1, (int)Math.Round(perTrigger * GameConfiguration.Instance.Combat.ListenerMintShare));
-            HeroEventHub.Raise(hero, "ONENEMYACT");
-            TestBase.AssertEqual(expected, hero.Effects.GetMaterialKeyword("RAGE"), "Bone coat listening ON ENEMY ACT mints RAGE", ref _run, ref _passed, ref _failed);
-            HeroEventHub.Raise(hero, "ONSELFCOST", "hp");
-            TestBase.AssertEqual(expected, hero.Effects.GetMaterialKeyword("RAGE"), "but not on another hub event", ref _run, ref _passed, ref _failed);
-        }
 
         private static void TestListenerNeedsFormedSet()
         {
@@ -137,38 +122,6 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertEqual(0, hero.Effects.GetMaterialKeyword("RAGE"), "one Bone piece: no set, no mint", ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestListenerOnCombatEvent()
-        {
-            TestBase.SetCurrentTestName(nameof(TestListenerOnCombatEvent));
-            var hero = Hero("CritListenHero", "Glass", "Glass", "Glass");
-            hero.Equipment.Head!.Modifications.Add(Listener("ONMISS"));
-            var foe = TestDataBuilders.Enemy().WithName("MissFoe").Build();
-            var miss = new CombatEvent(CombatEventType.ActionMiss, hero) { Target = foe, IsMiss = true, Action = new Action { Name = "STAB", Type = ActionType.Attack } };
-            int before = hero.Effects.GetMaterialKeyword("GRAZE");
-            MaterialSetController.TryMintFromEvent(hero, miss, miss.Action);
-            TestBase.AssertTrue(hero.Effects.GetMaterialKeyword("GRAZE") > before, "Glass helm listening ON MISS mints GRAZE on a miss", ref _run, ref _passed, ref _failed);
-        }
-
-        private static void TestStoreFullOnMintThreshold()
-        {
-            TestBase.SetCurrentTestName(nameof(TestStoreFullOnMintThreshold));
-            var hero = Hero("FullHero", "Bone");
-            int full = GameConfiguration.Instance.Combat.MintStoreFullThreshold;
-            string seen = "";
-            Action<Character, string, string?> handler = (h, token, arg) => { if (ReferenceEquals(h, hero) && token == "ONSTOREFULL") seen += arg + ";"; };
-            HeroEventHub.Raised += handler;
-            try
-            {
-                MaterialSetController.MintKeyword(hero, "RAGE", full - 1, "test");
-                MaterialSetController.MintKeyword(hero, "RAGE", 1, "test");
-                MaterialSetController.MintKeyword(hero, "RAGE", 1, "test");
-            }
-            finally
-            {
-                HeroEventHub.Raised -= handler;
-            }
-            TestBase.AssertEqual(full > 0 ? "RAGE;" : "", seen, "ONSTOREFULL once, when the bank crosses the threshold", ref _run, ref _passed, ref _failed);
-        }
 
         private static void TestActionCostPaysHp()
         {

@@ -97,10 +97,10 @@ namespace RPGGame.Tests.Unit
             var foe = new Character("ShadowFoe", 5);
             HeroEventHub.SetTarget(hero, foe);
             var swing = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = new Action { Name = "STAB", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(hero, swing, swing.Action);
+            MaterialSetController.DispatchCombatEvent(hero, swing, swing.Action);
             TestBase.AssertEqual(0, foe.BleedIntensity, "no Expose: no bleed", ref _run, ref _passed, ref _failed);
             ExposeStatus.Apply(foe, 1, 3);
-            MaterialSetController.TryMintFromEvent(hero, swing, swing.Action);
+            MaterialSetController.DispatchCombatEvent(hero, swing, swing.Action);
             TestBase.AssertEqual(1, foe.BleedIntensity, "attack on an Exposed target adds 1 Bleed", ref _run, ref _passed, ref _failed);
         }
 

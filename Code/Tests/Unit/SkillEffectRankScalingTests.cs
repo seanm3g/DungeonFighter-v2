@@ -88,7 +88,7 @@ namespace RPGGame.Tests.Unit
             hero.Stats.TempAgilityBonus = 0;
             hero.Stats.TempTechniqueBonus = 0;
             hero.Stats.TempIntelligenceBonus = 0;
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
             {
                 Action = new Action { Name = "TEST_SWING", Type = ActionType.Attack },
                 Damage = 10

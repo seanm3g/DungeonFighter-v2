@@ -4,7 +4,7 @@ How the game's synergies are wired: one rule language that cards, items, skill n
 and dungeons all write in. This is the guide. The full keyword tables are generated from the code in
 [RULES_REFERENCE.md](RULES_REFERENCE.md) (`DF.exe RULEREF`), and `DF.exe RULELINT` checks every rule in the data.
 
-Code: `Code/Combat/CrossWires.cs` (parse, conditions, keys, item / skill firing), `Code/Combat/Rules/ActionRules.cs`
+Code: `Code/Combat/CrossWires/` (parse, conditions, keys, item / skill firing), `Code/Combat/Rules/ActionRules.cs`
 (card rules), `Code/Combat/Rules/EnemyRules.cs` (enemy and room lines), `Code/Combat/Rules/RuleEngine.cs` (order and
 chains), `Code/Combat/Rules/RuleBook.cs` (who owns what), `Code/Combat/Events/HeroEventHub.cs` (hub events),
 `Code/Combat/Rules/RuleCapabilities.cs` (what each owner can hear and do; the linter and reference read it),

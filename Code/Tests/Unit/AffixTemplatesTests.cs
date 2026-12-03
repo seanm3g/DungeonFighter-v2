@@ -44,11 +44,9 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestTuneAddsToMints));
             var hero = Hero("TuneHero", "Bone", "Bone");
-            hero.Equipment.Head!.Modifications.Add(Mod(AffixTemplates.Tune, 2));
-            MaterialSetController.MintKeyword(hero, "RAGE", 3, "test");
-            TestBase.AssertEqual(5, hero.Effects.GetMaterialKeyword("RAGE"), "3 minted + 2 from a tuned Bone piece", ref _run, ref _passed, ref _failed);
-            MaterialSetController.MintKeyword(hero, "GRAZE", 3, "test");
-            TestBase.AssertEqual(3, hero.Effects.GetMaterialKeyword("GRAZE"), "tuning only feeds its own material", ref _run, ref _passed, ref _failed);
+            var rule = AffixTemplates.Rules(hero.Equipment.Head!, Mod(AffixTemplates.Tune, 2)).FirstOrDefault();
+            TestBase.AssertTrue(rule != null && rule.Text.Contains("AMPLIFY HEAD 20%"), $"TUNE 2 amplifies its own piece's lines 20% ({rule?.Text})", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(AffixTemplates.Describe(Mod(AffixTemplates.Tune, 2), hero.Equipment.Head)!.Contains("20% stronger"), "TUNE's text says what it does", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestCountsDouble()
@@ -69,9 +67,10 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestStoreCondition));
             var hero = Hero("CondHero", "Bone", "Bone");
             hero.Equipment.Head!.Modifications.Add(Mod(AffixTemplates.StoreCondition, 10));
-            TestBase.AssertEqual(0.0, AffixTemplates.OutgoingDamagePercent(hero, null), "empty bank, no bonus", ref _run, ref _passed, ref _failed);
-            hero.Effects.AddMaterialKeyword("RAGE", GameConfiguration.Instance.Combat.AffixConditionStoreThreshold);
-            TestBase.AssertEqual(10.0, AffixTemplates.OutgoingDamagePercent(hero, null), "bank at threshold: +10%", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0.0, AffixTemplates.OutgoingDamagePercent(hero, null), "trigger not fired yet, no bonus", ref _run, ref _passed, ref _failed);
+            var rule = AffixTemplates.Rules(hero.Equipment.Head!, Mod(AffixTemplates.StoreCondition, 10)).FirstOrDefault();
+            TestBase.AssertTrue(rule != null && rule.Text.Contains("COUNT:ONTAKEHIT>=") && rule.Text.Contains("DAMAGE 10%"),
+                $"STORECOND counts Bone's trigger this fight ({rule?.Text})", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestOpenerFinisher()

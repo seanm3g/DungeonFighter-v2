@@ -106,7 +106,7 @@ namespace RPGGame
             if (actor == null || amount <= 0 || !TryGet(id, out var def) || def.AddFn == null)
                 return 0;
             int added = Math.Max(0, def.AddFn(actor, amount));
-            // ONGAIN for resources (mints raise it in MintKeyword; statuses raise ONSTATUSAPPLY / ONSUFFER).
+            // ONGAIN for resources (statuses raise ONSTATUSAPPLY / ONSUFFER).
             if (added > 0 && def.Kind == StoreKind.Resource)
                 RPGGame.Combat.Events.HeroEventHub.OnGain(actor, def.Id, added);
             return added;
@@ -149,15 +149,9 @@ namespace RPGGame
                     continue;
                 yield return new StoreDef(keyword, $"{keyword} ({build.Material})", StoreKind.Mint, StoreScope.Dungeon,
                     read: a => Hero(a)?.Effects.GetMaterialKeyword(keyword) ?? 0,
-                    add: (a, n) =>
-                    {
-                        var hero = Hero(a);
-                        if (hero == null) return 0;
-                        // Every add to a material store is a mint: MINTBONUS, the fight's mint tally, ONSTOREFULL.
-                        int before = hero.Effects.GetMaterialKeyword(keyword);
-                        MaterialSetController.MintKeyword(hero, keyword, n, "store");
-                        return hero.Effects.GetMaterialKeyword(keyword) - before;
-                    },
+                    // Material currencies were removed 2026-12-03 (off since 2026-11-29): the store names still parse and
+                    // read (always 0, RuleLint warns), but nothing adds to them.
+                    add: (a, n) => 0,
                     spend: (a, max) =>
                     {
                         var hero = Hero(a);

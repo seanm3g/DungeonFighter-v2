@@ -11,7 +11,7 @@ namespace RPGGame.Combat.Rules
     /// Willow when you combo. A skill node's ONMATERIAL is its branch's material (the Bone branch: take a hit). A piece with
     /// no material (or a node outside a material branch) reads it as ONCONNECT.
     /// <para>This is decoupled from the material currencies (RAGE, GRAZE, ...), which are off by default
-    /// (<c>combat.materialCurrencies</c>): a Bone piece's trigger is the take-hit event, not a RAGE mint.</para>
+    /// (material currencies switched off 2026-11-29, removed 2026-12-03): a Bone piece's trigger is the take-hit event, not a RAGE mint.</para>
     /// </summary>
     public static class MaterialTrigger
     {
@@ -46,11 +46,5 @@ namespace RPGGame.Combat.Rules
             string when = EventOf(material) ?? Fallback;
             return _bound.GetOrAdd((rule, when), k => Rewrites.WithWhen(k.Item1, k.Item2));
         }
-
-        /// <summary>Material currencies (RAGE, GRAZE, ...: set earns, mints, converts) are on (<c>combat.materialCurrencies</c>).</summary>
-        public static bool CurrenciesOn => CurrenciesOverride ?? GameConfiguration.Instance.Combat?.MaterialCurrencies == true;
-
-        /// <summary>Overrides the config switch (tests: the currency subsystem's own tests run with it on).</summary>
-        public static bool? CurrenciesOverride { get; set; }
     }
 }

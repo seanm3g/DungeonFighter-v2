@@ -36,10 +36,6 @@ namespace RPGGame.Tests.Unit.Combat
             {
             TestMintAmountThresholds();
             TestCountAndConvertGrantAtTwoStack();
-            TestTwoStackMintsOne();
-            TestThreeStackAddsFeedCount();
-            TestFiveStackMultipliesFeed();
-            TestGoldFeedsOwnPieces();
             TestClasslessMaterialBuilds();
             TestUnknownIsWildcardForWornMaterials();
             TestHybridMaterialNodeMergesPartnerMaterials();
@@ -49,7 +45,6 @@ namespace RPGGame.Tests.Unit.Combat
             TestLoadedConvertActionsPayFromOwnBank();
             TestConvertCashOutSpendsOwnBank();
             TestCrossFedSetWithoutPartnerStillMints();
-            TestFocusAndSlowFromAnySourceMint();
             TestTwoRageAddsTenConvertDamage();
             TestFormatWhenLabel();
             TestKeywordBankSurvivesCombatInitAndClearsOnDungeonEnd();
@@ -126,47 +121,9 @@ namespace RPGGame.Tests.Unit.Combat
                 "2 pieces grant IRON CULL", ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestTwoStackMintsOne()
-        {
-            TestBase.SetCurrentTestName(nameof(TestTwoStackMintsOne));
-            var hero = EquipIron(2);
-            var evt = new CombatEvent(CombatEventType.EnemyHealthThreshold, hero) { Target = hero, HealthPercentage = 0.2 };
-            MaterialSetController.TryMintFromEvent(hero, evt);
-            TestBase.AssertEqual(1, hero.Effects.GetMaterialKeyword("CRISIS"), "2-stack mints +1 CRISIS", ref _run, ref _passed, ref _failed);
-        }
 
-        private static void TestThreeStackAddsFeedCount()
-        {
-            TestBase.SetCurrentTestName(nameof(TestThreeStackAddsFeedCount));
-            var hero = EquipIron(3);
-            var evt = new CombatEvent(CombatEventType.EnemyHealthThreshold, hero) { Target = hero };
-            MaterialSetController.TryMintFromEvent(hero, evt);
-            TestBase.AssertEqual(3, hero.Effects.GetMaterialKeyword("CRISIS"), "3-stack mints +Iron count", ref _run, ref _passed, ref _failed);
-        }
 
-        private static void TestFiveStackMultipliesFeed()
-        {
-            TestBase.SetCurrentTestName(nameof(TestFiveStackMultipliesFeed));
-            var hero = EquipIron(5);
-            var evt = new CombatEvent(CombatEventType.EnemyHealthThreshold, hero) { Target = hero };
-            MaterialSetController.TryMintFromEvent(hero, evt);
-            TestBase.AssertEqual(25, hero.Effects.GetMaterialKeyword("CRISIS"), "5-stack mints ×Iron count", ref _run, ref _passed, ref _failed);
-        }
 
-        private static void TestGoldFeedsOwnPieces()
-        {
-            TestBase.SetCurrentTestName(nameof(TestGoldFeedsOwnPieces));
-            var hero = EquipPieces(
-                (new HeadItem("G1", 1, 1), "Gold"),
-                (new ChestItem("G2", 1, 1), "Gold"),
-                (new LegsItem("G3", 1, 1), "Gold"),
-                (new FeetItem("M1", 1, 1), "Mithril"),
-                (new WeaponItem("M2", 1, 5, 1.0, WeaponType.Sword), "Mithril"));
-            var swing = new Action { Name = "Anchor", Type = ActionType.Attack, CausesSlow = true };
-            var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Action = swing };
-            MaterialSetController.TryMintFromEvent(hero, hit, swing);
-            TestBase.AssertEqual(3, hero.Effects.GetMaterialKeyword("DRAG"), "Gold 3+ feeds off its own 3 pieces, not Mithril", ref _run, ref _passed, ref _failed);
-        }
 
         private static void TestUnknownIsWildcardForWornMaterials()
         {
@@ -341,29 +298,6 @@ namespace RPGGame.Tests.Unit.Combat
         }
 
         /// <summary>ON_FOCUS / ON_SLOW also fire when Focus or Slow came from gear or skills, not only the action.</summary>
-        private static void TestFocusAndSlowFromAnySourceMint()
-        {
-            TestBase.SetCurrentTestName(nameof(TestFocusAndSlowFromAnySourceMint));
-            var silver = EquipPieces(
-                (new HeadItem("S1", 1, 1), "Silver"),
-                (new ChestItem("S2", 1, 1), "Silver"));
-            var plain = new Action { Name = "Bolt", Type = ActionType.Attack };
-            var hit = new CombatEvent(CombatEventType.ActionHit, silver) { Action = plain };
-            MaterialSetController.TryMintFromEvent(silver, hit, plain);
-            TestBase.AssertEqual(0, silver.Effects.GetMaterialKeyword("LENS"), "no Focus → no LENS",
-                ref _run, ref _passed, ref _failed);
-            MaterialSetController.TryMintFromEvent(silver, hit, plain, gainedFocus: true);
-            TestBase.AssertEqual(1, silver.Effects.GetMaterialKeyword("LENS"), "gained Focus → +1 LENS",
-                ref _run, ref _passed, ref _failed);
-
-            var gold = EquipPieces(
-                (new HeadItem("G1", 1, 1), "Gold"),
-                (new ChestItem("G2", 1, 1), "Gold"));
-            var goldHit = new CombatEvent(CombatEventType.ActionHit, gold) { Action = plain };
-            MaterialSetController.TryMintFromEvent(gold, goldHit, plain, appliedSlow: true);
-            TestBase.AssertEqual(1, gold.Effects.GetMaterialKeyword("DRAG"), "applied Slow → +1 DRAG",
-                ref _run, ref _passed, ref _failed);
-        }
 
         /// <summary>
         /// A pool copy whose scale columns name the wrong material still pays the set's stocked keyword.
@@ -472,16 +406,10 @@ namespace RPGGame.Tests.Unit.Combat
             var hover = MaterialSetController.FormatSetStatusLines(two, two.Equipment.Head).ToList();
             TestBase.AssertTrue(hover.Count > 0 && hover[0] == "Iron 2/5",
                 "hover quantity line is Iron 2/5", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(hover.Any(l => l.Contains("2 pieces:", StringComparison.Ordinal))
-                    && hover.Any(l => l.Contains("3 pieces:", StringComparison.Ordinal))
-                    && hover.Any(l => l.Contains("5 pieces:", StringComparison.Ordinal)),
-                "hover lists stack unlocks", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(hover.Any(l => l.StartsWith("Gain ", StringComparison.Ordinal)),
-                "hover explains how the keyword is gained", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(hover.Any(l => l.StartsWith("Now: +1 ", StringComparison.Ordinal)),
-                "hover shows the 2-piece mint per trigger", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(hover.Any(l => l.Contains("IRON CULL", StringComparison.OrdinalIgnoreCase)),
-                "hover names convert action", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(hover.Any(l => l.StartsWith("Trigger: ", StringComparison.Ordinal)),
+                "hover names the set's material trigger", ref _run, ref _passed, ref _failed);
+            TestBase.AssertFalse(hover.Any(l => l.StartsWith("Now: +", StringComparison.Ordinal)),
+                "hover no longer shows a currency mint (removed 2026-12-03)", ref _run, ref _passed, ref _failed);
 
             var leatherTwo = EquipPieces(
                 (new HeadItem("Cap", 1, 1), "Leather"),

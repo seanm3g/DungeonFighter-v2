@@ -99,7 +99,7 @@ namespace RPGGame.Tests.Unit.Combat
         }
 
         private static void Hit(Character hero, Action card) =>
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
             {
                 Target = TestDataBuilders.Enemy().WithName("Dummy").Build(), Action = card, NaturalRollValue = 12, RollValue = 12, Damage = 5
             }, card);

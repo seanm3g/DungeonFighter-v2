@@ -119,12 +119,12 @@ namespace RPGGame.Tests.Unit
             var foe = new Character("PryFoe", 5);
             HeroEventHub.SetTarget(hero, foe);
             var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = new Action { Name = "STAB", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(0, foe.ExposeStacks ?? 0, "1st connect: nothing", ref _run, ref _passed, ref _failed);
-            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(1, foe.ExposeStacks ?? 0, "2nd connect: Expose", ref _run, ref _passed, ref _failed);
             MaterialSetController.ResetFightConnects(hero);
-            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(1, foe.ExposeStacks ?? 0, "counter restarts each fight", ref _run, ref _passed, ref _failed);
         }
 
@@ -137,7 +137,7 @@ namespace RPGGame.Tests.Unit
             int before = hero.CurrentHealth;
             var foe = new Character("FangFoe", 5);
             var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Damage = 40, Action = new Action { Name = "STAB", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(before + 4, hero.CurrentHealth, "heals 10% of 40 damage", ref _run, ref _passed, ref _failed);
 
             var thorn = Hero("ThornHero");
@@ -145,7 +145,7 @@ namespace RPGGame.Tests.Unit
             var attacker = new Character("ThornFoe", 5);
             int foeHp = attacker.CurrentHealth;
             var taken = new CombatEvent(CombatEventType.ActionHit, attacker) { Target = thorn, Damage = 20, Action = new Action { Name = "BITE", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(thorn, taken, taken.Action, takeHitOnly: true);
+            MaterialSetController.DispatchCombatEvent(thorn, taken, taken.Action, takeHitOnly: true);
             TestBase.AssertTrue(attacker.CurrentHealth < foeHp, "reflect damages the attacker", ref _run, ref _passed, ref _failed);
 
             var spike = Hero("SpikeHero");
@@ -153,7 +153,7 @@ namespace RPGGame.Tests.Unit
             var biter = new Character("SpikeFoe", 5);
             int biterHp = biter.CurrentHealth;
             var bitten = new CombatEvent(CombatEventType.ActionHit, biter) { Target = spike, Damage = 1, Action = new Action { Name = "BITE", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(spike, bitten, bitten.Action, takeHitOnly: true);
+            MaterialSetController.DispatchCombatEvent(spike, bitten, bitten.Action, takeHitOnly: true);
             TestBase.AssertTrue(biter.CurrentHealth < biterHp && biterHp - biter.CurrentHealth >= 1, "flat reflect damages the attacker regardless of hit size", ref _run, ref _passed, ref _failed);
         }
 
@@ -171,7 +171,7 @@ namespace RPGGame.Tests.Unit
             Give(jester, "Jester's", "ONKILL -> BUFF HIT 1 FOR dungeon");
             var foe = new Character("JesterFoe", 5);
             var kill = new CombatEvent(CombatEventType.EnemyDied, jester) { Target = foe, Action = new Action { Name = "STAB", Type = ActionType.Attack } };
-            MaterialSetController.TryMintFromEvent(jester, kill, kill.Action);
+            MaterialSetController.DispatchCombatEvent(jester, kill, kill.Action);
             TestBase.AssertEqual(1.0, jester.DungeonCadenceBuffs.GetModifierPercent("HIT"), "kill: +1 HIT for the dungeon", ref _run, ref _passed, ref _failed);
         }
 
@@ -196,13 +196,13 @@ namespace RPGGame.Tests.Unit
 
             var plain = Hero("NoSpiteHero");
             Give(plain, "Braced", "ONTAKEHIT -> ADD harden 1");
-            MaterialSetController.TryMintFromEvent(plain, Miss(plain), null);
+            MaterialSetController.DispatchCombatEvent(plain, Miss(plain), null);
             TestBase.AssertEqual(0, Stores.Get(plain, "harden"), "a miss is not a hit taken", ref _run, ref _passed, ref _failed);
 
             var spite = Hero("SpiteHero");
             Give(spite, "Braced", "ONTAKEHIT -> ADD harden 1");
             Give(spite, "Spiteful", "ONMISS -> COUNTAS ONTAKEHIT");
-            MaterialSetController.TryMintFromEvent(spite, Miss(spite), null);
+            MaterialSetController.DispatchCombatEvent(spite, Miss(spite), null);
             TestBase.AssertEqual(1, Stores.Get(spite, "harden"), "Spite: the miss counts as a hit taken (take-hit rule fires)", ref _run, ref _passed, ref _failed);
 
             // Item cross-wires scale by CHANCE (2026-11-30): the alias holds on about that share of events.
@@ -212,7 +212,7 @@ namespace RPGGame.Tests.Unit
                 var h = Hero("ChanceSpiteHero" + i);
                 Give(h, "Braced", "ONTAKEHIT -> ADD harden 1");
                 Give(h, "Petty", "ONMISS CHANCE 50% -> COUNTAS ONTAKEHIT");
-                MaterialSetController.TryMintFromEvent(h, Miss(h), null);
+                MaterialSetController.DispatchCombatEvent(h, Miss(h), null);
                 if (Stores.Get(h, "harden") > 0)
                     fired++;
             }
@@ -240,9 +240,9 @@ namespace RPGGame.Tests.Unit
             HeroEventHub.SetTarget(hero, foe);
             var hit = new CombatEvent(CombatEventType.ActionHit, hero) { Target = foe, Action = new Action { Name = "ZAP", Type = ActionType.Attack } };
             for (int i = 0; i < 4; i++)
-                MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+                MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(0, Stores.Get(foe, "burn"), "Overload: four connects, no Burn yet", ref _run, ref _passed, ref _failed);
-            MaterialSetController.TryMintFromEvent(hero, hit, hit.Action);
+            MaterialSetController.DispatchCombatEvent(hero, hit, hit.Action);
             TestBase.AssertEqual(3, Stores.Get(foe, "burn"), "Overload: every fifth connect puts 3 Burn on the target", ref _run, ref _passed, ref _failed);
         }
 

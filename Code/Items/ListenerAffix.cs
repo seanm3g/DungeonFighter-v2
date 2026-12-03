@@ -8,12 +8,12 @@ using RPGGame.Data;
 namespace RPGGame
 {
     /// <summary>
-    /// Listener affix (Documentation/BUILD_SYSTEM_CONDENSED.md §5, template 1): "this piece's material store also
-    /// fills on &lt;event&gt;". A prefix <see cref="Modification"/> with <see cref="EffectName"/>; its event
+    /// Listener affix (Documentation/BUILD_SYSTEM_CONDENSED.md §5, template 1): "&lt;event&gt; also counts as this piece's
+    /// material trigger". A prefix <see cref="Modification"/> with <see cref="EffectName"/>; its event
     /// (<see cref="Modification.TriggerWhen"/>) is rolled at loot time from the slot's event family (weapon = hit,
     /// head = dice, body = defense, legs = combo, feet = time). Loot-only (no reroll / craft; decision 3).
-    /// Mints <see cref="CombatConfig.ListenerMintShare"/> of the set's normal mint per trigger, only while the
-    /// piece's material set is formed (2+ pieces): an item-owned rule (<see cref="AffixTemplates.Rules"/>).
+    /// The event also counts as the piece's material trigger (<c>COUNTAS</c>, an item-owned rule from
+    /// <see cref="AffixTemplates.Rules"/>; material currencies were removed 2026-12-03).
     /// </summary>
     public static class ListenerAffix
     {
@@ -61,9 +61,8 @@ namespace RPGGame
         {
             string when = TriggerEvents.Label(mod.TriggerWhen) ?? mod.TriggerWhen;
             string material = item != null ? MaterialBuildData.CanonicalMaterialName(ItemMaterialRules.RemapLegacyMaterial(item.Material)) : "";
-            string keyword = material.Length > 0 ? MaterialBuildsLoader.FindByMaterial(material)?.Keyword ?? "" : "";
-            string store = keyword.Length > 0 ? keyword : "this piece's material currency";
-            return $"Listening: {when} also mints {store} (set formed).";
+            string trigger = material.Length > 0 ? $"{material}'s trigger" : "this piece's material trigger";
+            return $"Listening: {when} also counts as {trigger}.";
         }
     }
 }

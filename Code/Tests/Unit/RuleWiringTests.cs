@@ -1282,8 +1282,6 @@ namespace RPGGame.Tests.Unit
         private static void TestMaterialTriggers()
         {
             TestBase.SetCurrentTestName(nameof(TestMaterialTriggers));
-            var saved = MaterialTrigger.CurrenciesOverride;
-            MaterialTrigger.CurrenciesOverride = false;
             try
             {
                 Ok(MaterialTrigger.EventOf("Bone") == "ONTAKEHIT" && MaterialTrigger.EventOf("Glass") == "ONCRITICAL"
@@ -1300,7 +1298,7 @@ namespace RPGGame.Tests.Unit
                 var foe = Foe("Goblin");
                 HeroEventHub.SetTarget(hero, foe);
                 int h0 = Stores.Get(hero, "harden");
-                MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, foe) { Target = hero, Damage = 5 }, takeHitOnly: true);
+                MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, foe) { Target = hero, Damage = 5 }, takeHitOnly: true);
                 Ok(Stores.Get(hero, "harden") > h0, "and it fires when a foe's hit lands");
 
                 Ok(!RuleBook.For(hero).Any(e => e.Owner.Kind == RuleOwnerKind.Set), "with currencies off, sets add no earn rules");
@@ -1323,7 +1321,7 @@ namespace RPGGame.Tests.Unit
                 var pfoe = Foe("Goblin");
                 HeroEventHub.SetTarget(plain, pfoe);
                 CrossWires.ResetFight(plain);
-                MaterialSetController.TryMintFromEvent(plain, new CombatEvent(CombatEventType.ActionMiss, plain) { Target = pfoe, IsCriticalMiss = true, Action = Card("JAB") });
+                MaterialSetController.DispatchCombatEvent(plain, new CombatEvent(CombatEventType.ActionMiss, plain) { Target = pfoe, IsCriticalMiss = true, Action = Card("JAB") });
                 Ok(Tallies.Get(plain, "COUNT:ONCRITICALMISS") >= 1, $"a card's COUNT key is tallied without gear reading it ({Tallies.Get(plain, "COUNT:ONCRITICALMISS")})");
                 Ok(CrossWireRule.Parse("ONKILL IF COUNT:ON_TAKE_HIT>=3 -> ADD focus 1")?.Conditions[0].Key == "COUNT:ONTAKEHIT",
                     "COUNT:event names its event canonically");
@@ -1340,7 +1338,6 @@ namespace RPGGame.Tests.Unit
             }
             finally
             {
-                MaterialTrigger.CurrenciesOverride = saved;
             }
         }
 

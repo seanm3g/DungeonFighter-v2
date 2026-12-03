@@ -80,7 +80,7 @@ namespace RPGGame.Tests.Unit
 
         private static void Hit(Character hero, string actionName)
         {
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
             {
                 Target = TestDataBuilders.Enemy().WithName("Dummy").Build(),
                 Action = new Action { Name = actionName, Type = ActionType.Attack },

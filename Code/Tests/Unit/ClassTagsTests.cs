@@ -106,7 +106,7 @@ namespace RPGGame.Tests.Unit
 
         private static void Publish(Character hero, CombatEventType type, Actor? target, int naturalRoll, bool critical, Action? action = null)
         {
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(type, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(type, hero)
             {
                 Target = target,
                 Action = action ?? new Action { Name = "TEST_SWING", Type = ActionType.Attack },
@@ -124,7 +124,7 @@ namespace RPGGame.Tests.Unit
             // Rule node: ONCRITICAL CHANCE 35% IF WEAPON mace -> APPLY stun 1 (combat events reach rules via the mint path).
             var swing = new Action { Name = "TEST_SWING", Type = ActionType.Attack };
             for (int i = 0; i < 60 && !foe.IsStunned; i++)
-                MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+                MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
                 {
                     Target = foe, Action = swing, NaturalRollValue = 20, IsCritical = true, Damage = 10
                 }, swing);

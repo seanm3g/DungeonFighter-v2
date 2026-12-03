@@ -32,7 +32,6 @@ namespace RPGGame.Tests.Unit
             TestStatusApplyFeedsCard();
             TestEnemyCardHearsStatusApply();
             TestFullestKey();
-            TestStoreFullFiresCard();
             TestCardConditionsAndGates();
             TestGroundUpPlainStarterIsRequired();
             TestFirstDropCarriesFirstCard();
@@ -203,11 +202,11 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestSelfCostFiresCard));
             var hero = new Character("Payer", 10);
-            var card = Card("SELFCOST TEST", "ONSELFCOST -> ADD RAGE 2");
-            int before = hero.Effects.GetMaterialKeyword("RAGE");
+            var card = Card("SELFCOST TEST", "ONSELFCOST -> ADD loaded 2");
+            int before = Stores.Get(hero, "loaded");
             using (ActionRules.BeginSwing(hero, card))
                 HeroEventHub.OnSelfCost(hero, "HP");
-            TestBase.AssertTrue(hero.Effects.GetMaterialKeyword("RAGE") >= before + 2, "paying HP during the swing adds RAGE", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(Stores.Get(hero, "loaded") >= before + 2, "paying HP during the swing fires the card", ref _run, ref _passed, ref _failed);
         }
 
         /// <summary>HEX: the card's own Bleed raises ONSTATUSAPPLY, its Burn line answers; the Burn it applies does not loop back.</summary>
@@ -253,29 +252,15 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestFullestKey));
             var hero = new Character("Hoarder", 10);
             var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
-            hero.Effects.AddMaterialKeyword("GRIT", 6);
-            var card = Card("FULLEST TEST", "-> ADD TROPHY 1 PER SELF FULLEST");
-            int before = hero.Effects.GetMaterialKeyword("TROPHY");
+            Stores.Add(hero, "salvage", 6);
+            var card = Card("FULLEST TEST", "-> ADD loaded 1 PER SELF FULLEST");
+            int before = Stores.Get(hero, "loaded");
             ActionRules.Dispatch(card, Hit(hero, foe, card), hero, foe, new List<string>());
-            int gained = hero.Effects.GetMaterialKeyword("TROPHY") - before;
-            TestBase.AssertTrue(gained >= 6, $"+1 per unit in the fullest store ({gained})", ref _run, ref _passed, ref _failed);
+            int gained = Stores.Get(hero, "loaded") - before;
+            TestBase.AssertTrue(gained >= 6, $"+1 per unit in the fullest resource ({gained})", ref _run, ref _passed, ref _failed);
         }
 
         /// <summary>CONVERT: a store filling during the card's swing raises ONSTOREFULL to the card.</summary>
-        private static void TestStoreFullFiresCard()
-        {
-            TestBase.SetCurrentTestName(nameof(TestStoreFullFiresCard));
-            int full = GameConfiguration.Instance.Combat.MintStoreFullThreshold;
-            if (full <= 0)
-                return;
-            var hero = new Character("Filler", 10);
-            hero.Effects.AddMaterialKeyword("GRIT", full - 1);
-            var card = Card("STOREFULL TEST", "ONSTOREFULL -> ADD TROPHY 3");
-            int before = hero.Effects.GetMaterialKeyword("TROPHY");
-            using (ActionRules.BeginSwing(hero, card))
-                Stores.Add(hero, "GRIT", 1);
-            TestBase.AssertTrue(hero.Effects.GetMaterialKeyword("TROPHY") >= before + 3, "filling a store during the swing fires the card", ref _run, ref _passed, ref _failed);
-        }
 
         /// <summary>Card lines honour IF conditions and the ONCE gate (they used to fire unconditionally).</summary>
         private static void TestCardConditionsAndGates()
@@ -283,25 +268,25 @@ namespace RPGGame.Tests.Unit
             TestBase.SetCurrentTestName(nameof(TestCardConditionsAndGates));
             var hero = new Character("Gated", 10);
             var foe = new Enemy("Goblin", 10, 500, 10, 5, 5, 5);
-            var low = Card("LOW HP TEST", "IF TARGET HP<30 -> ADD TROPHY 1");
-            int before = hero.Effects.GetMaterialKeyword("TROPHY");
+            var low = Card("LOW HP TEST", "IF TARGET HP<30 -> ADD salvage 1");
+            int before = Stores.Get(hero, "salvage");
             ActionRules.Dispatch(low, Hit(hero, foe, low), hero, foe, new List<string>());
-            TestBase.AssertEqual(before, hero.Effects.GetMaterialKeyword("TROPHY"), "IF TARGET HP<30 skips a healthy target", ref _run, ref _passed, ref _failed);
-            var once = Card("ONCE TEST", "ONCE -> ADD CHAIN 1");
-            int chain = hero.Effects.GetMaterialKeyword("CHAIN");
+            TestBase.AssertEqual(before, Stores.Get(hero, "salvage"), "IF TARGET HP<30 skips a healthy target", ref _run, ref _passed, ref _failed);
+            var once = Card("ONCE TEST", "ONCE -> ADD loaded 1");
+            int chain = Stores.Get(hero, "loaded");
             ActionRules.Dispatch(once, Hit(hero, foe, once), hero, foe, new List<string>());
             ActionRules.Dispatch(once, Hit(hero, foe, once), hero, foe, new List<string>());
-            int gained = hero.Effects.GetMaterialKeyword("CHAIN") - chain;
+            int gained = Stores.Get(hero, "loaded") - chain;
             TestBase.AssertTrue(gained >= 1 && gained < 2 + 2, $"ONCE fires once a fight (+{gained})", ref _run, ref _passed, ref _failed);
-            var twice = Card("TWICE TEST", "-> ADD OMEN 1");
-            int omen = hero.Effects.GetMaterialKeyword("OMEN");
+            var twice = Card("TWICE TEST", "-> ADD salvage 1");
+            int omen = Stores.Get(hero, "salvage");
             ActionRules.Dispatch(twice, Hit(hero, foe, twice), hero, foe, new List<string>());
-            int one = hero.Effects.GetMaterialKeyword("OMEN") - omen;
+            int one = Stores.Get(hero, "salvage") - omen;
             ActionRules.Dispatch(twice, Hit(hero, foe, twice), hero, foe, new List<string>());
-            int two = hero.Effects.GetMaterialKeyword("OMEN") - omen;
+            int two = Stores.Get(hero, "salvage") - omen;
             TestBase.AssertTrue(one >= 1 && two == 2 * one, $"an ungated line fires every time ({one}, {two})", ref _run, ref _passed, ref _failed);
             ActionRules.Dispatch(once, Hit(hero, foe, once), hero, foe, new List<string>());
-            TestBase.AssertEqual(chain + gained, hero.Effects.GetMaterialKeyword("CHAIN"), "and stays spent", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(chain + gained, Stores.Get(hero, "loaded"), "and stays spent", ref _run, ref _passed, ref _failed);
         }
     }
 }

@@ -32,9 +32,6 @@ namespace RPGGame.Tests.Unit
             System.Environment.SetEnvironmentVariable("DF_CARD_SET", SetId);
             // The loader keeps the file it loaded last: switch sets by path.
             ActionLoader.ReloadActions(ActionsFile());
-            // As the game runs: material currencies off (the test runner turns them on for the currency suites).
-            var savedCurrencies = MaterialTrigger.CurrenciesOverride;
-            MaterialTrigger.CurrenciesOverride = false;
             RuleEngine.Fired += OnFired;
             try
             {
@@ -53,7 +50,6 @@ namespace RPGGame.Tests.Unit
             finally
             {
                 RuleEngine.Fired -= OnFired;
-                MaterialTrigger.CurrenciesOverride = savedCurrencies;
                 System.Environment.SetEnvironmentVariable("DF_CARD_SET", savedSet);
                 ActionLoader.ReloadActions(ActionsFile());
                 CombatTriggerContext.ResetForBattle();
@@ -646,7 +642,7 @@ namespace RPGGame.Tests.Unit
             Stores.Add(r.Hero, "harden", 4);
             Swing(r, verb: true);
             var cashSpec = VerbPresets.GetSpec(r.Card);
-            Check(Get(r.Hero, "harden") == 0 && Fired(r, "GRANT COMBO 1"), $"CASH IN: cashes the fullest resource and steadies the next link (harden {Get(r.Hero, "harden")}, spec {cashSpec?.Kind}/{cashSpec?.Store}, resolves {VerbPresets.ResolveStore(r.Hero, cashSpec?.Store)}, currencies {RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn})");
+            Check(Get(r.Hero, "harden") == 0 && Fired(r, "GRANT COMBO 1"), $"CASH IN: cashes the fullest resource and steadies the next link (harden {Get(r.Hero, "harden")}, spec {cashSpec?.Kind}/{cashSpec?.Store}, resolves {VerbPresets.ResolveStore(r.Hero, cashSpec?.Store)})");
 
             Name("BURST");
             r = Make("BURST");

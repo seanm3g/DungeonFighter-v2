@@ -253,12 +253,6 @@ namespace RPGGame
         public double ListenerMintShare { get; set; } = 0.5;
         /// <summary>TRANSMUTE: chance an unowned conversion-table row converts (owned rows always run). "Half rate".</summary>
         public double TransmuteUnownedRowRate { get; set; } = 0.5;
-        /// <summary>
-        /// Material currencies (RAGE, GRAZE, ...): set earn rules, mints, converts and the FULLEST store (2026-11-29). Off by
-        /// default: a material gives its gear a trigger (ONMATERIAL) instead, decoupled from any currency. The code stays so
-        /// currencies can come back as their own system.
-        /// </summary>
-        public bool MaterialCurrencies { get; set; } = false;
         /// <summary>A material bank reaching this raises ONSTOREFULL (HeroEventHub). 0 = never.</summary>
         public int MintStoreFullThreshold { get; set; } = 10;
         /// <summary>STORECOND affix: the piece's material bank needed for its damage bonus.</summary>

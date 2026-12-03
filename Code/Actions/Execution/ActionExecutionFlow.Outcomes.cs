@@ -149,7 +149,7 @@ namespace RPGGame.Actions.Execution
                             && hurtHero is not Enemy
                             && !ReferenceEquals(source, target))
                         {
-                            MaterialSetController.TryMintFromEvent(hurtHero, hitEvent, selected, takeHitOnly: true);
+                            MaterialSetController.DispatchCombatEvent(hurtHero, hitEvent, selected, takeHitOnly: true);
                         }
                     }
                     if (source is Character sourceCharacter)

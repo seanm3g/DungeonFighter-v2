@@ -231,14 +231,8 @@ namespace RPGGame.Tests.Unit.UI
             TestBase.AssertTrue(setTip.Any(l => l.Contains("Iron", StringComparison.Ordinal) && l.Contains("2/5", StringComparison.Ordinal)),
                 "forming-set tooltip shows Iron 2/5",
                 ref run, ref passed, ref failed);
-            TestBase.AssertTrue(setTip.Any(l => l.Contains("IRON CULL", StringComparison.OrdinalIgnoreCase)),
-                "forming-set tooltip names convert action",
-                ref run, ref passed, ref failed);
-            TestBase.AssertTrue(setTip.Any(l => l.Contains("2 pieces:", StringComparison.Ordinal)),
-                "forming-set tooltip lists stack unlocks",
-                ref run, ref passed, ref failed);
-            TestBase.AssertTrue(setTip.Any(l => l.StartsWith("Gain ", StringComparison.Ordinal)),
-                "forming-set tooltip explains how the keyword is gained",
+            TestBase.AssertTrue(setTip.Any(l => l.StartsWith("Trigger: ", StringComparison.Ordinal)),
+                "forming-set tooltip names the set's material trigger",
                 ref run, ref passed, ref failed);
             var setColored = LeftPanelTooltipBuilder.BuildColoredItemLines(c, LeftPanelHoverState.Prefix + "set:Iron", 20);
             TestBase.AssertTrue(setColored.Count > 0, "forming-set colored tooltip has lines", ref run, ref passed, ref failed);

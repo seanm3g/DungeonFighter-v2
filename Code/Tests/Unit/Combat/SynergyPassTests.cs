@@ -230,7 +230,7 @@ namespace RPGGame.Tests.Unit.Combat
             hero.Progression.LearnedSkillRanks["r-lvl2"] = 1;   // ONATTACK -> NEXT DAMAGE 1% PER ROLL
             hero.Equipment.Weapon = TestDataBuilders.Weapon().WithName("NextDagger").WithWeaponType(WeaponType.Dagger).Build();
             var swing = new Action { Name = "TEST_SWING", Type = ActionType.Attack };
-            MaterialSetController.TryMintFromEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
+            MaterialSetController.DispatchCombatEvent(hero, new CombatEvent(CombatEventType.ActionHit, hero)
             {
                 Target = TestDataBuilders.Enemy().WithName("Dummy").Build(), Action = swing, NaturalRollValue = 12, Damage = 5
             }, swing);

@@ -65,7 +65,7 @@ namespace RPGGame.Tests.Unit
                 IsMiss = type == CombatEventType.ActionMiss
             };
 
-        private static void Fire(Character hero, CombatEvent evt) => MaterialSetController.TryMintFromEvent(hero, evt, evt.Action);
+        private static void Fire(Character hero, CombatEvent evt) => MaterialSetController.DispatchCombatEvent(hero, evt, evt.Action);
 
         private static void TestEveryConvertedNodeParses()
         {

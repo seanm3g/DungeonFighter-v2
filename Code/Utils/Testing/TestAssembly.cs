@@ -50,15 +50,12 @@ namespace RPGGame.Utils.Testing
             var callArgs = parameters.Select((p, i) => i < args.Length ? args[i] : p.DefaultValue).ToArray();
             // Tests save throwaway heroes; keep them out of GameData so they never reach the load menu.
             string? previousSaveDir = CharacterFileManager.SaveDirectoryOverride;
-            string testSaveDir = Path.Combine(Path.GetTempPath(), "DF.Tests", "Saves");
+            // Per process: test runs from several worktrees at once used to share (and clear) one folder.
+            string testSaveDir = Path.Combine(Path.GetTempPath(), "DF.Tests", System.Environment.ProcessId.ToString(), "Saves");
             Directory.CreateDirectory(testSaveDir);
             CharacterFileManager.SaveDirectoryOverride = testSaveDir;
             // Tests must not change the checkout's patch selection or patch files: snapshot them, restore after.
             var patchSnapshot = _depth++ == 0 ? PatchFileSnapshot.Take() : null;
-            // Material currencies are off in play (2026-11-29) but their subsystem keeps its tests: run with them on; the
-            // material-trigger tests turn them off for their own checks.
-            var previousCurrencies = RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride;
-            RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = true;
             // The game ships a card set (ShippedPatchDefaults defaultCardSet, 2026-12-02); the suites use the base catalog
             // (GameData/Actions.json, SkillTrees.json) as fixture data, whatever the local settings pick. Card-set suites
             // (GroundUpCard*, EnemyRoomAffix) switch to their set themselves.
@@ -81,7 +78,6 @@ namespace RPGGame.Utils.Testing
             finally
             {
                 CharacterFileManager.SaveDirectoryOverride = previousSaveDir;
-                RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOverride = previousCurrencies;
                 if (pinCardSet)
                 {
                     System.Environment.SetEnvironmentVariable("DF_CARD_SET", previousCardSet);
@@ -89,6 +85,8 @@ namespace RPGGame.Utils.Testing
                 }
                 _depth--;
                 patchSnapshot?.RestoreAndReport();
+                if (_depth == 0)
+                    try { Directory.Delete(Path.GetDirectoryName(testSaveDir)!, recursive: true); } catch { /* best effort */ }
             }
         }
 

@@ -43,7 +43,7 @@ namespace RPGGame.Actions.Execution
             // Sets, item modifiers and skill rules hear the room clear exactly once (ApplyStatusEffects skips minting for
             // RoomCleared, so it no longer ran once per pool action with a room-clear trigger, or never without one).
             roomClearedEvent.Action = null;
-            MaterialSetController.TryMintFromEvent(hero, roomClearedEvent);
+            MaterialSetController.DispatchCombatEvent(hero, roomClearedEvent);
 
             return messages;
         }

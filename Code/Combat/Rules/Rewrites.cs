@@ -130,7 +130,7 @@ namespace RPGGame.Combat.Rules
         public static bool Shuffle(Character victim, string who, string part, string? scope)
         {
             var lines = RuleBook.For(victim)
-                .Where(e => e.Rule.Coded == null && e.Rule.SetBuild == null && !e.Rule.IsPassive
+                .Where(e => e.Rule.Coded == null && !e.Rule.IsPassive
                             && CrossWires.TargetsOf(victim, e.Owner).Contains(who) && ValueOf(e.Rule, part) != null)
                 .Select(e => e.Rule).ToList();
             // Cards are not in the rule book: the strip's cards (and the one swinging) deal in too.
@@ -171,7 +171,7 @@ namespace RPGGame.Combat.Rules
         /// <summary>The line with <paramref name="op"/>'s part changed, or null when it does not apply.</summary>
         public static CrossWireRule? Transform(CrossWireRule r, Op op)
         {
-            if (r.Coded != null || r.SetBuild != null)
+            if (r.Coded != null)
                 return null;
             if (op.RuleKey != null && op.RuleKey != RuleKey(r))
                 return null;
@@ -237,7 +237,7 @@ namespace RPGGame.Combat.Rules
                 IfTargetStatus = dropConditions ? null : r.IfTargetStatus,
                 Verb = verb ?? r.Verb, Store = store ?? r.Store, Amount = amount ?? r.Amount, Percent = r.Percent, Scope = scope ?? r.Scope,
                 PerTargetStatus = r.PerTargetStatus, Per = r.Per, Turns = r.Turns, Shape = r.Shape, IfTag = r.IfTag, Flat = r.Flat,
-                Timing = r.Timing, Into = r.Into, Source = r.Source, Text = r.Text, Scale = r.Scale, Listener = r.Listener,
+                Timing = r.Timing, Into = r.Into, Source = r.Source, Text = r.Text, Scale = r.Scale,
                 CardStatus = r.CardStatus, OncePer = r.OncePer, Cooldown = r.Cooldown, Limit = r.Limit, TargetMode = r.TargetMode,
                 After = r.After, Bare = r.Bare, Then = r.Then
             };

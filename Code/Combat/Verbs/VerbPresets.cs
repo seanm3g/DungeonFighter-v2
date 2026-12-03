@@ -149,13 +149,13 @@ namespace RPGGame
             }
         }
 
-        /// <summary>Resolves a spec's store id for this hero (FULLEST → the fullest material store). Null when nothing resolves.</summary>
+        /// <summary>Resolves a spec's store id for this hero (FULLEST → your fullest resource). Null when nothing resolves.</summary>
         public static string? ResolveStore(Character? hero, string? store)
         {
             if (string.IsNullOrWhiteSpace(store))
                 return null;
             if (FullestStore.IsToken(store))
-                return RPGGame.Combat.Rules.MaterialTrigger.CurrenciesOn ? FullestStore.GetKeyword(hero) : FullestStore.GetResource(hero);
+                return FullestStore.GetResource(hero);
             return Stores.TryGet(store, out var def) ? def.Id : null;
         }
 
@@ -371,7 +371,7 @@ namespace RPGGame
             if (spec == null)
                 return null;
             string store = FullestStore.IsToken(spec.Store)
-                ? (hero != null ? FullestStore.GetKeyword(hero) : null) ?? "your fullest store"
+                ? (hero != null ? FullestStore.GetResource(hero) : null) ?? "your fullest resource"
                 : spec.Store;
             string rate = spec.Rate.ToString("0.#", CultureInfo.InvariantCulture);
             return spec.Kind switch

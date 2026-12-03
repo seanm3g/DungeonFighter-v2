@@ -109,8 +109,8 @@ namespace RPGGame.Combat.Rules
                     Add(Warning, kind is RuleOwnerKind.Enemy or RuleOwnerKind.Room
                         ? $"enemy lines use {string.Join(", ", EnemyRules.EnemyVerbs)}; WHILE lines {string.Join(", ", EnemyRules.EnemyPassiveVerbs)}"
                         : $"{rule.Verb} works on worn items and skills only");
-                if (!MaterialTrigger.CurrenciesOn && UsesCurrency(rule))
-                    Add(Warning, "uses a material currency; currencies are off (combat.materialCurrencies), so it does nothing");
+                if (UsesCurrency(rule))
+                    Add(Warning, "uses a material currency; currencies were removed (2026-12-03), so it does nothing");
                 if (rule.Verb == "RETRIGGER" && rule.Store.StartsWith("retrigger_play:", StringComparison.OrdinalIgnoreCase)
                     && !cardNames.Contains(rule.Store["retrigger_play:".Length..]))
                     Add(Warning, $"PLAY names a card that is not loaded ({rule.Store["retrigger_play:".Length..]})");

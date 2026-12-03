@@ -39,7 +39,6 @@ namespace RPGGame.Tests.Unit
                 TestSpecParse();
                 TestCashInFullest(combat);
                 TestDetonateSpendsLargestStatus();
-                TestDamageCalculatorAddsVerbBonus(combat);
                 TestStatusActions();
                 TestRetiredVerbsLoadAsReplacements();
                 TestCashIntoParse();
@@ -104,30 +103,15 @@ namespace RPGGame.Tests.Unit
         private static void TestCashInFullest(CombatConfig combat)
         {
             TestBase.SetCurrentTestName(nameof(TestCashInFullest));
+            // Material currencies were removed 2026-12-03: FULLEST is your fullest resource.
             var cashIn = Verb("CASH IN", "CASH FULLEST 75");
             var foe = new Character("CashFoe", 5);
-
-            combat.MaterialConvertPaysDamage = true;
             var hero = Hero("CashHero", "Bone", "Bone");
-            hero.Effects.AddMaterialKeyword("RAGE", 4);
-            double pct = VerbPresets.GetDamagePercent(hero, foe, VerbPresets.GetSpec(cashIn)!);
-            TestBase.AssertTrue(Math.Abs(pct - 15) < 1e-9, $"4 RAGE x 5% x 75% = 15% (got {pct})", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(4, VerbPresets.OnConnect(hero, foe, cashIn), "connect spends the fullest bank", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(0, hero.Effects.GetMaterialKeyword("RAGE"), "RAGE is empty after cashing", ref _run, ref _passed, ref _failed);
-
-            combat.MaterialConvertPaysDamage = false;
-            var statHero = Hero("CashStatHero", "Bone", "Bone");
-            statHero.Effects.AddMaterialKeyword("RAGE", 4);
-            double off = VerbPresets.GetDamagePercent(statHero, foe, VerbPresets.GetSpec(cashIn)!);
-            TestBase.AssertEqual(0.0, off, "mint cash pays no damage when the patch turns convert damage off", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(4, VerbPresets.OnConnect(statHero, foe, cashIn), "still spends (pays the stat convert)", ref _run, ref _passed, ref _failed);
-
-            var mixed = Hero("CashGlassHero", "Glass", "Glass", "Bone");
-            mixed.Effects.AddMaterialKeyword("RAGE", 3);
-            mixed.Effects.AddMaterialKeyword("GRAZE", 2);
-            VerbPresets.OnConnect(mixed, foe, cashIn);
-            TestBase.AssertEqual(0, mixed.Effects.GetMaterialKeyword("RAGE"), "CASH IN spends the fullest store (RAGE 3) though Glass is worn most", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(2, mixed.Effects.GetMaterialKeyword("GRAZE"), "and leaves GRAZE alone", ref _run, ref _passed, ref _failed);
+            Stores.Add(hero, "salvage", 3);
+            Stores.Add(hero, "ward", 1);
+            TestBase.AssertEqual(3, VerbPresets.OnConnect(hero, foe, cashIn), "connect spends the fullest resource", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, Stores.Get(hero, "salvage"), "salvage is empty after cashing", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(1, Stores.Get(hero, "ward"), "and leaves the smaller store alone", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestDetonateSpendsLargestStatus()
@@ -148,19 +132,6 @@ namespace RPGGame.Tests.Unit
                 "nothing to detonate, no bonus", ref _run, ref _passed, ref _failed);
         }
 
-        private static void TestDamageCalculatorAddsVerbBonus(CombatConfig combat)
-        {
-            TestBase.SetCurrentTestName(nameof(TestDamageCalculatorAddsVerbBonus));
-            combat.MaterialConvertPaysDamage = true;
-            var hero = Hero("CalcHero", "Bone", "Bone", "Iron");
-            hero.Effects.AddMaterialKeyword("RAGE", 10);
-            var foe = new Character("CalcFoe", 1);
-            var plain = new Action { Name = "PLAIN", DamageMultiplier = 1.0, Type = ActionType.Attack };
-            var cash = Verb("CASH IN", "CASH FULLEST 100");
-            int a = DamageCalculator.CalculateDamage(hero, foe, plain, 1.0, 1.0, 0, 10, showWeakenedMessage: false);
-            int b = DamageCalculator.CalculateDamage(hero, foe, cash, 1.0, 1.0, 0, 10, showWeakenedMessage: false);
-            TestBase.AssertTrue(b > a, $"CASH IN hits harder than the same action without a verb ({b} > {a})", ref _run, ref _passed, ref _failed);
-        }
 
         /// <summary>A connect with the card: its APPLY verb runs as the card's rule (ActionRules).</summary>
         private static void Connect(Character hero, Actor foe, Action action) =>
@@ -229,7 +200,7 @@ namespace RPGGame.Tests.Unit
                 Character Fresh(string name)
                 {
                     var h = Hero(name, "Bone", "Bone");
-                    h.Effects.AddMaterialKeyword("RAGE", 6);
+                    Stores.Add(h, "salvage", 6);
                     return h;
                 }
                 var foe = new Character("IntoFoe", 5);
@@ -239,13 +210,13 @@ namespace RPGGame.Tests.Unit
                     "a non-damage payout adds no hit damage", ref _run, ref _passed, ref _failed);
 
                 var hard = Fresh("IntoHarden");
-                TestBase.AssertEqual(6, VerbPresets.OnConnect(hard, foe, Verb("GRIT TEETH", "CASH ATTUNED 100 INTO harden")), "spends 6 RAGE", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(0, hard.Effects.GetMaterialKeyword("RAGE"), "RAGE empty", ref _run, ref _passed, ref _failed);
-                TestBase.AssertEqual(3, Stores.Get(hard, "harden"), "6 RAGE x 0.5 = 3 Harden", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(6, VerbPresets.OnConnect(hard, foe, Verb("GRIT TEETH", "CASH ATTUNED 100 INTO harden")), "spends 6 salvage", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(0, Stores.Get(hard, "salvage"), "salvage empty", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(3, Stores.Get(hard, "harden"), "6 salvage x 0.5 = 3 Harden", ref _run, ref _passed, ref _failed);
 
                 var bleed = Fresh("IntoBleed");
                 VerbPresets.OnConnect(bleed, foe, Verb("BLOODLET", "CASH ATTUNED 100 INTO bleed"));
-                TestBase.AssertEqual(6, Stores.Get(foe, "bleed"), "6 RAGE x 1 = 6 Bleed on the target", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(6, Stores.Get(foe, "bleed"), "6 salvage x 1 = 6 Bleed on the target", ref _run, ref _passed, ref _failed);
                 TestBase.AssertEqual(0, Stores.Get(bleed, "bleed"), "not on the hero", ref _run, ref _passed, ref _failed);
 
                 var heal = Fresh("IntoHeal");
@@ -253,18 +224,18 @@ namespace RPGGame.Tests.Unit
                 heal.CurrentHealth = max / 2;
                 VerbPresets.OnConnect(heal, foe, Verb("RESTORE", "CASH ATTUNED 100 INTO HEAL"));
                 int expectHeal = (int)Math.Round(max * 0.02);
-                TestBase.AssertEqual(Math.Min(max, max / 2 + expectHeal), heal.CurrentHealth, "6 RAGE x 0.75% = 4.5%, capped at 2% max HP", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(Math.Min(max, max / 2 + expectHeal), heal.CurrentHealth, "6 salvage x 0.75% = 4.5%, capped at 2% max HP", ref _run, ref _passed, ref _failed);
 
                 var capped = Hero("IntoHealCap", "Bone", "Bone");
-                capped.Effects.AddMaterialKeyword("RAGE", 10);
+                Stores.Add(capped, "salvage", 10);
                 int capMax = capped.GetEffectiveMaxHealth();
                 capped.CurrentHealth = capMax / 2;
                 VerbPresets.OnConnect(capped, foe, Verb("RESTORE", "CASH ATTUNED 100 INTO HEAL"));
-                TestBase.AssertEqual(capMax / 2 + (int)Math.Round(capMax * 0.02), capped.CurrentHealth, "10 RAGE x 0.75% = 7.5%, capped at 2% per cash", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(capMax / 2 + (int)Math.Round(capMax * 0.02), capped.CurrentHealth, "10 salvage x 0.75% = 7.5%, capped at 2% per cash", ref _run, ref _passed, ref _failed);
 
                 var temp = Fresh("IntoTemp");
                 VerbPresets.OnConnect(temp, foe, Verb("BULWARK", "CASH ATTUNED 100 INTO temphp"));
-                TestBase.AssertEqual((int)Math.Round(temp.GetEffectiveMaxHealth() * 0.30), temp.TemporaryHP ?? 0, "6 RAGE x 5% = 30% max HP temp", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual((int)Math.Round(temp.GetEffectiveMaxHealth() * 0.30), temp.TemporaryHP ?? 0, "6 salvage x 5% = 30% max HP temp", ref _run, ref _passed, ref _failed);
 
                 var stat = Fresh("IntoStat");
                 int before = stat.GetEffectiveStrength();

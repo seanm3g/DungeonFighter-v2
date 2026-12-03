@@ -41,12 +41,11 @@ namespace RPGGame.Tests.Unit
         private static void TestMintReadAddSpend()
         {
             TestBase.SetCurrentTestName(nameof(TestMintReadAddSpend));
+            // Material currencies were removed 2026-12-03: the store names still resolve, read 0 and take no adds.
             var hero = new Character("StoreHero", 5);
-            TestBase.AssertEqual(0, Stores.Get(hero, "RAGE"), "empty bank", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(4, Stores.Add(hero, "RAGE", 4), "add returns amount", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(4, hero.Effects.GetMaterialKeyword("RAGE"), "add writes the material bank", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(3, Stores.Spend(hero, "RAGE", 3), "spend returns spent", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(1, Stores.SpendAll(hero, "RAGE"), "spend all takes the rest", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, Stores.Get(hero, "RAGE"), "material store reads 0", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, Stores.Add(hero, "RAGE", 4), "an add lands nothing", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(0, hero.Effects.GetMaterialKeyword("RAGE"), "the bank stays empty", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(0, Stores.Spend(hero, "RAGE", 5), "spend on empty is 0", ref _run, ref _passed, ref _failed);
         }
 
