@@ -31,7 +31,7 @@ warrior = [
 
  node("w-agi", "core", "Agility", "t0, rank 5", "AGI", "WHILE -> AGI 2"),
  node("w-blade", "core", "Bladework", "t2", "Sword cards count as Warrior cards", "WHILE IF WEAPON sword -> TAGAS warrior"),
- node("w-guarded", "core", "Guarded Strikes", "t4, rank 3", "Damage while you hold Guard", "WHILE IF harden>=2 -> DAMAGE 5%"),
+ node("w-guarded", "core", "Guarded Strikes", "t4, rank 3", "Damage while you are Fortified", "WHILE IF fortify>=1 -> DAMAGE 5%"),
  node("w-plate", "core", "Plate Drill", "t6, rank 3", "Armor", "WHILE -> ARMOR 5%"),
  node("w-discipline", "core", "Discipline", "t8", "A kill fortifies you", "ONKILL -> ADD fortify 2"),
  node("w-chain", "core", "Unrelenting", "t9", "+1 to combo rolls per two links (the climb per slot is halved)", "WHILE -> COMBO 1 PER STEP 2"),

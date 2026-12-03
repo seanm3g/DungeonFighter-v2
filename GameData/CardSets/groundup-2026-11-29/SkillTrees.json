@@ -647,12 +647,12 @@
           "cost": 1,
           "maxRank": 3,
           "requires": [],
-          "effect": "Damage while you hold Guard.",
-          "payoff": "Damage while you hold Guard.",
+          "effect": "Damage while you are Fortified.",
+          "payoff": "Damage while you are Fortified.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "WHILE IF harden>=2 -> DAMAGE 5%"
+          "crossWire": "WHILE IF fortify>=1 -> DAMAGE 5%"
         },
         {
           "id": "w-act-hamstring",

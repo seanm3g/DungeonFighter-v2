@@ -170,9 +170,9 @@
   "archetype": "core",
   "name": "Guarded Strikes",
   "tierBand": "t4, rank 3",
-  "effect": "Damage while you hold Guard",
+  "effect": "Damage while you are Fortified",
   "owner": "skill",
-  "line": "WHILE IF harden>=2 -> DAMAGE 5%",
+  "line": "WHILE IF fortify>=1 -> DAMAGE 5%",
   "verdict": "ok"
  },
  {
