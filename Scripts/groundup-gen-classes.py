@@ -173,8 +173,8 @@ wizard = [
 
  node("z-int", "core", "Intellect", "t0, rank 5", "INT", "WHILE -> INT 2"),
  node("z-wand", "core", "Wandwork", "t2", "Wand cards count as Wizard cards", "WHILE IF WEAPON wand -> TAGAS wizard"),
- node("z-heat", "core", "Searing", "t4, rank 3", "Damage vs a burning foe", "WHILE IF TARGET burn -> DAMAGE 5%"),
- node("z-ward", "core", "Warding", "t6, rank 3", "Take 4% less damage per rank", "WHILE -> TAKEN -4%"),
+ node("z-heat", "core", "Searing", "t6, rank 3", "Damage vs a burning foe", "WHILE IF TARGET burn -> DAMAGE 5%"),
+ node("z-ward", "core", "Warding", "t4, rank 3", "Take 4% less damage per rank", "WHILE -> TAKEN -4%"),
  node("z-mana", "core", "Mana Tap", "t8", "A kill: Focus", "ONKILL -> ADD focus 2"),
  node("z-chain", "core", "Unrelenting", "t9", "+1 to combo rolls per two links (the climb per slot is halved)", "WHILE -> COMBO 1 PER STEP 2"),
  node("z-cinder", "core", "Cinders", "t10", "Every third Burn weakens", "ONSTATUSAPPLY:burn EVERY 3 -> APPLY weaken 1"),
