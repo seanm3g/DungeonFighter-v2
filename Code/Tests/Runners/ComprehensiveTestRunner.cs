@@ -27,7 +27,7 @@ namespace RPGGame.Tests.Runners
         /// Runs one suite; an exception is recorded as a crash and the run continues, so one broken suite cannot hide
         /// every suite after it.
         /// </summary>
-        private static void RunSuiteSafely(string suiteName, System.Action run)
+        internal static void RunSuiteSafely(string suiteName, System.Action run)
         {
             try
             {
@@ -63,6 +63,12 @@ namespace RPGGame.Tests.Runners
                 .SelectMany(kv => kv.Value.Select(t => $"{kv.Key}: {t.TestName}"))
                 .Take(50).ToList();
             string list = failedNames.Count == 0 ? "" : "\n  " + string.Join("\n  ", failedNames);
+            // DF_TEST_FAILS_FILE: every failing test (category, test, message) and crashed suite, one per line, for triage.
+            string? failsFile = System.Environment.GetEnvironmentVariable("DF_TEST_FAILS_FILE");
+            if (!string.IsNullOrWhiteSpace(failsFile))
+                System.IO.File.WriteAllLines(failsFile, TestResultCollector.GetFailedTestsByCategory()
+                    .SelectMany(kv => kv.Value.Select(t => $"{kv.Key}\t{t.TestName}\t{t.Message.Replace('\n', ' ')}"))
+                    .Concat(CrashedSuites.Select(c => "CRASHED\t" + c.Replace('\n', ' '))));
             return $"TEST TOTALS: total={total} passed={passed} failed={failed}{crashed}{list}";
         }
 

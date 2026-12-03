@@ -29,42 +29,42 @@ namespace RPGGame.Tests.Runners
                 Console.WriteLine("\n[MANAGER TESTS]");
                 Console.WriteLine($"{GameConstants.StandardSeparator}\n");
                 
-                ClassActionManagerTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("ClassActionManagerTests", () => ClassActionManagerTests.RunAllTests());
                 Console.WriteLine();
                 
-                ComboSequenceManagerTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("ComboSequenceManagerTests", () => ComboSequenceManagerTests.RunAllTests());
                 Console.WriteLine();
                 
-                GearActionManagerTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("GearActionManagerTests", () => GearActionManagerTests.RunAllTests());
                 Console.WriteLine();
 
-                GearActionNamesTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("GearActionNamesTests", () => GearActionNamesTests.RunAllTests());
                 Console.WriteLine();
 
-                RebuildCharacterActionsComboTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("RebuildCharacterActionsComboTests", () => RebuildCharacterActionsComboTests.RunAllTests());
                 Console.WriteLine();
                 
-                DefaultActionManagerTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("DefaultActionManagerTests", () => DefaultActionManagerTests.RunAllTests());
                 Console.WriteLine();
 
                 // Run calculator tests
                 Console.WriteLine("\n[CALCULATOR TESTS]");
                 Console.WriteLine($"{GameConstants.StandardSeparator}\n");
                 
-                CombatCalculatorTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("CombatCalculatorTests", () => CombatCalculatorTests.RunAllTests());
                 Console.WriteLine();
 
-                ChainPositionBonusTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("ChainPositionBonusTests", () => ChainPositionBonusTests.RunAllTests());
                 Console.WriteLine();
 
-                TechniqueMilestoneThresholdBonusesTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("TechniqueMilestoneThresholdBonusesTests", () => TechniqueMilestoneThresholdBonusesTests.RunAllTests());
                 Console.WriteLine();
 
                 // Run UI builder tests
                 Console.WriteLine("\n[UI BUILDER TESTS]");
                 Console.WriteLine($"{GameConstants.StandardSeparator}\n");
                 
-                UIMessageBuilderTests.RunAllTests();
+                ComprehensiveTestRunner.RunSuiteSafely("UIMessageBuilderTests", () => UIMessageBuilderTests.RunAllTests());
                 Console.WriteLine();
 
                 Console.WriteLine($"\n{GameConstants.StandardSeparator}");
@@ -87,13 +87,13 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("Manager Test Suite");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            ClassActionManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ClassActionManagerTests", () => ClassActionManagerTests.RunAllTests());
             Console.WriteLine();
-            ComboSequenceManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ComboSequenceManagerTests", () => ComboSequenceManagerTests.RunAllTests());
             Console.WriteLine();
-            GearActionManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("GearActionManagerTests", () => GearActionManagerTests.RunAllTests());
             Console.WriteLine();
-            DefaultActionManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("DefaultActionManagerTests", () => DefaultActionManagerTests.RunAllTests());
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("Calculator Test Suite");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            CombatCalculatorTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CombatCalculatorTests", () => CombatCalculatorTests.RunAllTests());
         }
 
         /// <summary>
@@ -117,7 +117,7 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("UI Builder Test Suite");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            UIMessageBuilderTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("UIMessageBuilderTests", () => UIMessageBuilderTests.RunAllTests());
         }
     }
 }

@@ -56,14 +56,14 @@ namespace RPGGame.Utils.Testing
             CharacterFileManager.SaveDirectoryOverride = testSaveDir;
             // Tests must not change the checkout's patch selection or patch files: snapshot them, restore after.
             var patchSnapshot = _depth++ == 0 ? PatchFileSnapshot.Take() : null;
-            // The game ships a card set (ShippedPatchDefaults defaultCardSet, 2026-12-02); the suites use the base catalog
-            // (GameData/Actions.json, SkillTrees.json) as fixture data, whatever the local settings pick. Card-set suites
-            // (GroundUpCard*, EnemyRoomAffix) switch to their set themselves.
+            // Tests run against the content the game ships (ShippedPatchDefaults defaultCardSet; 2026-12-03, was the old base
+            // catalog), whatever the local settings or environment pick.
             string? previousCardSet = System.Environment.GetEnvironmentVariable("DF_CARD_SET");
-            bool pinCardSet = _depth == 1 && previousCardSet != "default";
+            string shippedSet = RPGGame.Config.ShippedPatchDefaults.Load().DefaultCardSet ?? "default";
+            bool pinCardSet = _depth == 1 && previousCardSet != shippedSet;
             if (pinCardSet)
             {
-                System.Environment.SetEnvironmentVariable("DF_CARD_SET", "default");
+                System.Environment.SetEnvironmentVariable("DF_CARD_SET", shippedSet);
                 RPGGame.Data.CardSet.ReloadCatalogs();
             }
             try

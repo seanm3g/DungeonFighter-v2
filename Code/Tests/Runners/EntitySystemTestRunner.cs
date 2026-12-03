@@ -19,33 +19,33 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("  ENTITY SYSTEM TEST SUITE");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            CharacterTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterTests", () => CharacterTests.RunAllTests());
             Console.WriteLine();
-            ComboSequenceManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ComboSequenceManagerTests", () => ComboSequenceManagerTests.RunAllTests());
             Console.WriteLine();
-            ComboSequenceMaxHelperTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ComboSequenceMaxHelperTests", () => ComboSequenceMaxHelperTests.RunAllTests());
             Console.WriteLine();
-            WeaponRequiredComboActionTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("WeaponRequiredComboActionTests", () => WeaponRequiredComboActionTests.RunAllTests());
             Console.WriteLine();
-            EnemyTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("EnemyTests", () => EnemyTests.RunAllTests());
             Console.WriteLine();
-            EnemyAttributeGrowthTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("EnemyAttributeGrowthTests", () => EnemyAttributeGrowthTests.RunAllTests());
             Console.WriteLine();
-            EquipmentManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("EquipmentManagerTests", () => EquipmentManagerTests.RunAllTests());
             Console.WriteLine();
-            LevelUpManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("LevelUpManagerTests", () => LevelUpManagerTests.RunAllTests());
             Console.WriteLine();
-            CharacterHealthManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterHealthManagerTests", () => CharacterHealthManagerTests.RunAllTests());
             Console.WriteLine();
-            CharacterCombatCalculatorTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterCombatCalculatorTests", () => CharacterCombatCalculatorTests.RunAllTests());
             Console.WriteLine();
-            GearModEffectTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("GearModEffectTests", () => GearModEffectTests.RunAllTests());
             Console.WriteLine();
-            CharacterBuilderTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterBuilderTests", () => CharacterBuilderTests.RunAllTests());
             Console.WriteLine();
-            ActorClearTempEffectsTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActorClearTempEffectsTests", () => ActorClearTempEffectsTests.RunAllTests());
             Console.WriteLine();
-            CharacterEnvironmentActionPoolTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterEnvironmentActionPoolTests", () => CharacterEnvironmentActionPoolTests.RunAllTests());
         }
     }
 }

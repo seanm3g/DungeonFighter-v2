@@ -18,21 +18,21 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("  ACTIONS SYSTEM TEST SUITE");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            ActionSelectorTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionSelectorTests", () => ActionSelectorTests.RunAllTests());
             Console.WriteLine();
-            ActionSelectorRollBasedTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionSelectorRollBasedTests", () => ActionSelectorRollBasedTests.RunAllTests());
             Console.WriteLine();
-            ActionSpeedSystemTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionSpeedSystemTests", () => ActionSpeedSystemTests.RunAllTests());
             Console.WriteLine();
-            ActionUtilitiesTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionUtilitiesTests", () => ActionUtilitiesTests.RunAllTests());
             Console.WriteLine();
-            RollModificationManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("RollModificationManagerTests", () => RollModificationManagerTests.RunAllTests());
             Console.WriteLine();
-            ActionTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionTests", () => ActionTests.RunAllTests());
             Console.WriteLine();
-            RPGGame.Tests.Unit.Data.SpreadsheetImportTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("SpreadsheetImportTests", () => RPGGame.Tests.Unit.Data.SpreadsheetImportTests.RunAllTests());
             Console.WriteLine();
-            RPGGame.Tests.Unit.Data.ActionMechanicsTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionMechanicsTests", () => RPGGame.Tests.Unit.Data.ActionMechanicsTests.RunAllTests());
         }
     }
 }

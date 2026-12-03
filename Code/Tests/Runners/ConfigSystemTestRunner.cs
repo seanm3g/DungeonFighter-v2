@@ -19,23 +19,23 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("  CONFIG SYSTEM TEST SUITE");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            CharacterConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterConfigTests", () => CharacterConfigTests.RunAllTests());
             Console.WriteLine();
-            CombatConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CombatConfigTests", () => CombatConfigTests.RunAllTests());
             Console.WriteLine();
-            CharacterRevealRhythmCalculatorTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("CharacterRevealRhythmCalculatorTests", () => CharacterRevealRhythmCalculatorTests.RunAllTests());
             Console.WriteLine();
-            ItemConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ItemConfigTests", () => ItemConfigTests.RunAllTests());
             Console.WriteLine();
-            VariableEditorTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("VariableEditorTests", () => VariableEditorTests.RunAllTests());
             Console.WriteLine();
-            EnemyConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("EnemyConfigTests", () => EnemyConfigTests.RunAllTests());
             Console.WriteLine();
-            UIConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("UIConfigTests", () => UIConfigTests.RunAllTests());
             Console.WriteLine();
-            SystemConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("SystemConfigTests", () => SystemConfigTests.RunAllTests());
             Console.WriteLine();
-            DungeonConfigTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("DungeonConfigTests", () => DungeonConfigTests.RunAllTests());
         }
     }
 }

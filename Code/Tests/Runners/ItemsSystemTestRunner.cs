@@ -18,17 +18,17 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("  ITEMS SYSTEM TEST SUITE");
             Console.WriteLine($"{GameConstants.StandardSeparator}\n");
 
-            InventoryManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("InventoryManagerTests", () => InventoryManagerTests.RunAllTests());
             Console.WriteLine();
-            ItemTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ItemTests", () => ItemTests.RunAllTests());
             Console.WriteLine();
-            ComboManagerTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("ComboManagerTests", () => ComboManagerTests.RunAllTests());
             Console.WriteLine();
-            InventoryOperationsTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("InventoryOperationsTests", () => InventoryOperationsTests.RunAllTests());
             Console.WriteLine();
-            AttributeRequirementTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("AttributeRequirementTests", () => AttributeRequirementTests.RunAllTests());
             Console.WriteLine();
-            WeaponItemQualityMultiplierTests.RunAllTests();
+            ComprehensiveTestRunner.RunSuiteSafely("WeaponItemQualityMultiplierTests", () => WeaponItemQualityMultiplierTests.RunAllTests());
         }
     }
 }
