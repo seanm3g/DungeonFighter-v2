@@ -53,11 +53,18 @@ namespace RPGGame.Tests.Runners
             }
 
             var catalog = BuildCatalog();
-            var matches = catalog
+            var scoped = catalog
                 .Where(entry => runnerPrefix == null
                                 || entry.Runner.Equals(runnerPrefix, StringComparison.OrdinalIgnoreCase))
-                .Where(entry => TestRunFilter.Matches(entry.Name, pattern))
                 .ToList();
+            // An exact suite name runs just that suite; otherwise substring matches.
+            var matches = scoped.Where(entry => TestRunFilter.IsExact(entry.Name, pattern)).ToList();
+            if (matches.Count == 0)
+                matches = scoped.Where(entry => TestRunFilter.Matches(entry.Name, pattern)).ToList();
+            // Any test class with a static RunAllTests() can be run by its exact name, listed here or not.
+            if (matches.Count == 0 && runnerPrefix == null && FindSuiteClass(pattern) is { } suiteType)
+                matches.Add(new TestSuiteEntry("class", suiteType.Name,
+                    () => suiteType.GetMethod("RunAllTests", Type.EmptyTypes)!.Invoke(null, null)));
 
             if (matches.Count == 0)
             {
@@ -122,6 +129,14 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine("  dotnet run -- --run-test-filter game-system:Tuning");
             Console.WriteLine("  dotnet run -- --run-test-filter \"High WR\"   (matches suite names only)");
         }
+
+        /// <summary>A test class (in DF.Tests) named <paramref name="name"/> (with or without "Tests") that has a static RunAllTests().</summary>
+        private static Type? FindSuiteClass(string name) =>
+            typeof(FilteredTestRunner).Assembly.GetTypes()
+                .Where(t => t.IsClass && t.IsAbstract && t.IsSealed && TestRunFilter.IsExact(t.Name, name)
+                            && t.GetMethod("RunAllTests", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, Type.EmptyTypes) != null)
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .FirstOrDefault();
 
         private static IReadOnlyList<TestSuiteEntry> BuildCatalog()
         {

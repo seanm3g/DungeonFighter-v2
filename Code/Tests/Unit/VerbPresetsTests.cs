@@ -130,8 +130,7 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestRetiredVerbsLoadAsReplacements));
             // Under the shipped card set BULWARK is itself retired (aliased to CASH IN), so BARRIER should land on CASH IN.
-            // GAME BUG (2026-12-03): ActionLoader drops the built-in BARRIER -> BULWARK alias as stale (BULWARK is not a
-            // loaded card) and does not follow the set's BULWARK -> CASH IN alias, so a saved BARRIER loads as nothing.
+            // Alias chains (fixed 2026-12-03): BARRIER -> BULWARK -> CASH IN; before, a saved BARRIER loaded as nothing.
             foreach (var (old, now) in new[] { ("LIQUIDATE", "CASH IN"), ("RECKONING", "CASH IN"), ("INDEX", "CASH IN"), ("MARK", "CASH IN"),
                          ("TRANSMUTE", "CASH IN"), ("INVEST", "CASH IN"), ("PALM", "CASH IN"), ("BARRIER", "CASH IN"), ("DISTILL", "DETONATE") })
             {

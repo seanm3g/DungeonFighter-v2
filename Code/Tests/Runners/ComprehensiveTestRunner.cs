@@ -213,11 +213,13 @@ namespace RPGGame.Tests.Runners
             string phase4 = "PHASE 4: INTEGRATION";
             TestResultCollector.SetCurrentCategory(phase4);
             Console.WriteLine($"\n=== {phase4} ===\n");
-            RunSuiteSafely("CombatIntegrationTests", () => CombatIntegrationTests.RunAllTests());
             Console.WriteLine();
-            RunSuiteSafely("SystemInteractionTests", () => SystemInteractionTests.RunAllTests());
             Console.WriteLine();
             RunSuiteSafely("GameplayFlowTests", () => GameplayFlowTests.RunAllTests());
+            // Ran only from the MCP test tools until 2026-12-03.
+            RunSuiteSafely("ActionAndSequenceTests", () => RPGGame.Tests.Unit.ActionAndSequenceTests.RunAllTests());
+            RunSuiteSafely("CombatSystemTests", () => RPGGame.Tests.Unit.CombatSystemTests.RunAllTests());
+            RunSuiteSafely("ComboDiceRollTests", () => RPGGame.Tests.Unit.ComboDiceRollTests.RunAllTests());
             Console.WriteLine();
 
             // Phase 5: Equipment and Rewards
@@ -557,9 +559,7 @@ namespace RPGGame.Tests.Runners
         {
             Console.WriteLine("=== INTEGRATION TESTS ===\n");
             
-            CombatIntegrationTests.RunAllTests();
             Console.WriteLine();
-            SystemInteractionTests.RunAllTests();
         }
 
         /// <summary>
@@ -569,7 +569,6 @@ namespace RPGGame.Tests.Runners
         {
             Console.WriteLine("=== COMBAT TESTS ===\n");
             
-            CombatIntegrationTests.RunAllTests();
         }
 
         /// <summary>

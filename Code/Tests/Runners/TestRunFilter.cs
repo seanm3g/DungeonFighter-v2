@@ -17,8 +17,18 @@ namespace RPGGame.Tests.Runners
                 ? suiteName[..^5]
                 : suiteName;
 
-            return withoutTests.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                   || filter.Contains(withoutTests, StringComparison.OrdinalIgnoreCase);
+            // (No reverse match: "DungeonEnemyGeneration" used to match the "Dungeon" suite and run that instead.)
+            return withoutTests.Contains(filter, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>True when <paramref name="filter"/> names the suite exactly (with or without the "Tests"/"Test" suffix).</summary>
+        public static bool IsExact(string suiteName, string? filter)
+        {
+            if (string.IsNullOrWhiteSpace(filter))
+                return false;
+            static string Bare(string s) => s.EndsWith("Tests", StringComparison.OrdinalIgnoreCase) ? s[..^5]
+                : s.EndsWith("Test", StringComparison.OrdinalIgnoreCase) ? s[..^4] : s;
+            return string.Equals(Bare(suiteName.Trim()), Bare(filter.Trim()), StringComparison.OrdinalIgnoreCase);
         }
     }
 }
