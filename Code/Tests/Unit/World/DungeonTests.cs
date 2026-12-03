@@ -101,7 +101,7 @@ namespace RPGGame.Tests.Unit.World
             dungeon.Generate();
 
             // Generation should create rooms
-            TestBase.AssertTrue(dungeon.Rooms.Count >= 0,
+            TestBase.AssertTrue(dungeon.Rooms.Count > 0,
                 $"Dungeon should have rooms after generation, got {dungeon.Rooms.Count}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 

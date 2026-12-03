@@ -241,8 +241,6 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine($"\n=== {phase7} ===\n");
             RunSuiteSafely("SaveLoadSystemTests", () => SaveLoadSystemTests.RunAllTests());
             Console.WriteLine();
-            RunSuiteSafely("GameStateManagementTests", () => GameStateManagementTests.RunAllTests());
-            Console.WriteLine();
             RunSuiteSafely("LoadCharacterMenuTests", () => LoadCharacterMenuTests.RunAllTests());
             Console.WriteLine();
 

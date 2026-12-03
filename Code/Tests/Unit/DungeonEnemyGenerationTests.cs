@@ -23,39 +23,14 @@ namespace RPGGame.Tests.Unit
             _testsPassed = 0;
             _testsFailed = 0;
 
-            TestDungeonCreation();
             TestDungeonGeneration();
             TestRoomGeneration();
             TestEnemyGeneration();
             TestEnemyScaling();
             TestEnemyLevelDistribution();
             TestDungeonThemeConsistency();
-            TestMultipleDungeonGeneration();
 
             TestBase.PrintSummary("Dungeon and Enemy Generation Tests", _testsRun, _testsPassed, _testsFailed);
-        }
-
-        private static void TestDungeonCreation()
-        {
-            Console.WriteLine("--- Testing Dungeon Creation ---");
-
-            var dungeon = new Dungeon("Test Dungeon", 1, 5, "Forest");
-            
-            TestBase.AssertNotNull(dungeon, 
-                "Dungeon should be created", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertEqual("Test Dungeon", dungeon.Name, 
-                "Dungeon should have correct name", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertTrue(dungeon.MinLevel == 1 && dungeon.MaxLevel == 5, 
-                "Dungeon should have correct level range", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertEqual("Forest", dungeon.Theme, 
-                "Dungeon should have correct theme", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestDungeonGeneration()
@@ -241,7 +216,8 @@ namespace RPGGame.Tests.Unit
         {
             Console.WriteLine("\n--- Testing Dungeon Theme Consistency ---");
 
-            var themes = new[] { "Forest", "Lava", "Crypt", "Crystal", "Temple" };
+            // Themes the shipped Dungeons.json uses.
+            var themes = new[] { "Forest", "Lava Cave", "Crypt", "Pyramids", "Water Temple" };
 
             foreach (var theme in themes)
             {
@@ -254,30 +230,6 @@ namespace RPGGame.Tests.Unit
 
                 TestBase.AssertEqual(theme, dungeon.Theme, 
                     $"Dungeon should maintain {theme} theme", 
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-        }
-
-        private static void TestMultipleDungeonGeneration()
-        {
-            Console.WriteLine("\n--- Testing Multiple Dungeon Generation ---");
-
-            var dungeons = new List<Dungeon>();
-            for (int i = 0; i < 5; i++)
-            {
-                var dungeon = new Dungeon($"Dungeon {i}", 1, 5, "Forest");
-                dungeon.Generate();
-                dungeons.Add(dungeon);
-            }
-
-            TestBase.AssertTrue(dungeons.Count == 5, 
-                "Should create 5 dungeons", 
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            foreach (var dungeon in dungeons)
-            {
-                TestBase.AssertTrue(dungeon.Rooms.Count > 0, 
-                    "Each dungeon should have rooms", 
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }

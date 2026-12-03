@@ -219,6 +219,8 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("world", "DungeonManager", () => RPGGame.Tests.Unit.World.DungeonManagerTests.RunAllTests()));
             list.Add(new TestSuiteEntry("world", "TravelSystem", () => RPGGame.Tests.Unit.World.TravelSystemTests.RunAllTests()));
             list.Add(new TestSuiteEntry("world", "FeatureScenario", () => RPGGame.Tests.Unit.FeatureScenarioTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("world", "DungeonEnemyGeneration", () => RPGGame.Tests.Unit.DungeonEnemyGenerationTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("world", "RoomGenerator", () => RPGGame.Tests.Unit.World.RoomGeneratorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "ActionBonusBorderShimmer", () => RPGGame.Tests.Unit.UI.ActionBonusBorderShimmerTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "ComboTension", () => RPGGame.Tests.Unit.UI.ComboTensionTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "CombatTransitionWipe", () => RPGGame.Tests.Unit.UI.CombatTransitionWipeTests.RunAllTests()));
