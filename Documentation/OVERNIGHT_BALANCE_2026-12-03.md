@@ -82,3 +82,8 @@ Full test suite: 15,749 / 15,749 pass. RULELINT on the groundup set: 0 errors, 0
    dead weight in the core tree.
 5. Hero actions per fight in balance-loop read 11.1-11.3 at L13/L18 vs anchors 10.2/10.4, the same as on main.
    balance-loop's acts mixes enemy levels, so this needs the per-enemy-level check before acting on it.
+6. **Den fight length (optional).** Cursed Bear, Tribute Beast and Mound Warden run about 1.5x the median hero
+   actions per fight at each enemy level from L2 to L5 (L3: 7.0 vs a 4.4 median). Their damage calibration is
+   already low (Cursed Bear L5 x0.34); the length comes from Brute health. Probe: Den `dungeonScale.health`
+   1.0 -> 0.75 moves Den's L3 clear 93.3 -> 95.6 and L3 fight length 4.40 -> 4.04 actions (target 4.2). Not
+   applied, since L1-10 fight lengths were set deliberately in bal-v93.
