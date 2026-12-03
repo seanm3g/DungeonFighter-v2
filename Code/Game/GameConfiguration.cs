@@ -442,9 +442,19 @@ namespace RPGGame
                 };
                 
                 string json = JsonSerializer.Serialize(this, options);
-                // An overlay patch keeps only its differences from its base.
                 if (File.Exists(configPath))
+                {
+                    // Write onto the patch as it is, so keys this class doesn't model (description, _doc, knobs read
+                    // elsewhere) survive a Settings save; before 2026-12-03 a save dropped them (bal-v93 lost its doc).
+                    if (System.Text.Json.Nodes.JsonNode.Parse(RPGGame.Config.BalancePatchOverlay.ResolveJson(configPath)) is System.Text.Json.Nodes.JsonObject existing
+                        && System.Text.Json.Nodes.JsonNode.Parse(json) is System.Text.Json.Nodes.JsonObject fresh)
+                    {
+                        RPGGame.Config.BalancePatchOverlay.Merge(existing, fresh);
+                        json = existing.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+                    }
+                    // An overlay patch keeps only its differences from its base.
                     json = RPGGame.Config.BalancePatchOverlay.ToStoredJson(configPath, json, options);
+                }
                 File.WriteAllText(configPath, json);
                 
                 return true;

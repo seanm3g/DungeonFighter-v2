@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -70,10 +70,11 @@
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
   </ItemGroup>
 
-  <!-- Kill a leftover GUI process before build copies overwrite DF.exe (MSB3026). -->
+  <!-- Stop a leftover DF.exe running from THIS output folder before the build copies overwrite it (MSB3026).
+       Only that path: a blanket "taskkill /IM DF.exe" also killed test runs and sims in other worktrees (2026-12-03).
+       tasklist first, so PowerShell (~1.5 s) only starts when some DF.exe is running. -->
   <Target Name="StopRunningInstanceBeforeBuild" BeforeTargets="BeforeBuild" Condition="'$(OS)' == 'Windows_NT'">
-    <!-- taskkill avoids ~1.5s of PowerShell startup per build; exit code 128 (not running) is ignored. -->
-    <Exec Command="taskkill /IM DF.exe /F /T &gt;nul 2&gt;&amp;1" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+    <Exec Command="tasklist /FI &quot;IMAGENAME eq DF.exe&quot; /NH | find /I &quot;DF.exe&quot; &gt;nul &amp;&amp; powershell -NoProfile -NonInteractive -Command &quot;Get-Process DF -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq '$(TargetDir)DF.exe' } | Stop-Process -Force&quot;" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" />
   </Target>
 
 </Project>
