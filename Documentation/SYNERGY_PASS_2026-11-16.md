@@ -5,7 +5,7 @@ Built on branch `v45-item-gen-redesign`, uncommitted. **Unbalanced: no sims run*
 
 ## What changed
 
-### 1. One rule grammar for everything (`Code/Combat/CrossWires.cs`)
+### 1. One rule grammar for everything (`Code/Combat/CrossWires/`)
 
 Skill nodes, item prefixes and base modifiers all speak this language now. New pieces:
 

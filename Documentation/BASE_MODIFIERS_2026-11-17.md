@@ -20,7 +20,7 @@ REFLECT). The one percent left is `POTENCY` (a DoT ticks harder), which strength
 | 4 | bends a rule | misses don't end your combo (while HP<50 / step ≥ 3 / target status) · a miss also counts as a crit (event alias) · a full store grants 2 of a resource · tag A actions also count as tag B · tagged crits apply 2 of a status |
 | 5 | a pair that feeds itself | tag A counts as tag B + tag B applies a status · +1 rank to two skills · applying a status mints a store + spending it applies the status · counts twice + a skill rank |
 
-## New rule verbs (`Code/Combat/CrossWires.cs`, passive only)
+## New rule verbs (`Code/Combat/CrossWires/`, passive only)
 
 | Verb | Syntax | Effect |
 |---|---|---|
