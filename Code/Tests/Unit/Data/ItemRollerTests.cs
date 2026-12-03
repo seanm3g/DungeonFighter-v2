@@ -355,13 +355,13 @@ namespace RPGGame.Tests.Unit.Data
             TestBase.AssertTrue(classTag.Contains("[barbarian]") && classTag.Contains("[ragecaller]"),
                 $"class and granted tags both use [tag] ({classTag})", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            string mint = Text("ONCONNECT EVERY 2 IF TAG warbrute -> MINT CRISIS 1");
-            TestBase.AssertTrue(mint.Contains("  →  ") && mint.Contains("[warbrute]") && mint.Contains("CRISIS"),
+            string mint = Text("ONCONNECT EVERY 2 IF TAG warbrute -> ADD harden 1");
+            TestBase.AssertTrue(mint.Contains("  →  ") && mint.Contains("[warbrute]") && mint.Contains("harden"),
                 $"triggered rules split trigger → effect ({mint})", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var segs = ModifierTooltipFormatter.StyleRule(CrossWireRule.Parse("ONCASH:CRISIS -> APPLY expose 1", "test")!);
+            var segs = ModifierTooltipFormatter.StyleRule(CrossWireRule.Parse("ONCASH:stagger -> APPLY expose 1", "test")!);
             TestBase.AssertTrue(segs.Any(s => s.Text == "expose" && s.Color == ModifierTooltipFormatter.StatusColor)
-                    && segs.Any(s => s.Text == "CRISIS" && s.Color == ModifierTooltipFormatter.StoreColor),
+                    && segs.Any(s => s.Text == "STAGGER" && s.Color == ModifierTooltipFormatter.StoreColor),
                 "statuses and stores get their own colors", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var reader = CrossWireRule.Parse("ONCONNECT EVERY 2 IF TAG status -> APPLY brittle 1", "ring")!;
@@ -502,7 +502,7 @@ namespace RPGGame.Tests.Unit.Data
             club.Modifications.Add(new Modification { Name = "Bone", PrefixCategory = "MATERIAL", Effect = "STRENGTH", RolledValue = 2 });
             club.Modifications.Add(new Modification
             {
-                Name = "Dour", PrefixCategory = "ADJECTIVE", Effect = CrossWires.AffixEffect, CrossWire = "ONCASH:CRISIS -> MINT DRAG 50%", RolledValue = 1
+                Name = "Dour", PrefixCategory = "ADJECTIVE", Effect = CrossWires.AffixEffect, CrossWire = "ONCONNECT -> APPLY bleed 1", RolledValue = 1
             });
             club.Name = "Dour Bone Club";
             bool changed = CommonItemRules.MakePlain(club);

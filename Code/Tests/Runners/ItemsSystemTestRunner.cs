@@ -29,6 +29,8 @@ namespace RPGGame.Tests.Runners
             ComprehensiveTestRunner.RunSuiteSafely("AttributeRequirementTests", () => AttributeRequirementTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("WeaponItemQualityMultiplierTests", () => WeaponItemQualityMultiplierTests.RunAllTests());
+            Console.WriteLine();
+            ComprehensiveTestRunner.RunSuiteSafely("ItemFormattingComponentsTest", () => RPGGame.Tests.Unit.ItemFormattingComponentsTest.RunAllTests());
         }
     }
 }

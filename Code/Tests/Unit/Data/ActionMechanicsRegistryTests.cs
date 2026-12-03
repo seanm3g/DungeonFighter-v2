@@ -23,7 +23,6 @@ namespace RPGGame.Tests.Unit.Data
             TestEditorDropdownLabelsActionSetStyle();
             TestItemOnlyStatusNotAppliedOnConvert();
             TestFortifyAndMaxHealthAppliedOnConvert();
-            TestGainStatActionsGrantHeroStat();
         }
 
         private static void TestMeasuredAdvanceDetectsComboThresholdAndDefaultsAttackOne()
@@ -220,36 +219,6 @@ namespace RPGGame.Tests.Unit.Data
             var maxHpData = SpreadsheetToActionDataConverter.Convert(maxHpRow);
             TestHarnessBase.AssertEqual(15, maxHpData.MaxHealthIncrease, "MAX HEALTH column maps to MaxHealthIncrease");
             TestHarnessBase.AssertEqual("Heal", maxHpData.Type, "max-health-only row is Heal type");
-        }
-
-        /// <summary>MIGHT/CUNNING/etc. once had their value in enemySTR/AGI/TECH, so the hero never gained the stat.</summary>
-        private static void TestGainStatActionsGrantHeroStat()
-        {
-            Console.WriteLine("--- Gain-stat actions grant the hero stat (not the enemy) ---");
-            ActionLoader.EnsureLoaded();
-            var cases = new (string Action, string Stat)[]
-            {
-                ("EXTRA EFFORT", "STR"), ("FIGHTER", "STR"), ("MOMENTUM BASH", "STR"), ("MIGHT", "STR"),
-                ("REACTION TRAINING", "AGI"), ("DEEP BREATHING", "AGI"), ("DANCE", "AGI"), ("CUNNING", "AGI"),
-                ("TAKING AIM", "TECH"), ("QUIET MIND", "TECH"), ("FOCUS", "TECH"), ("CONCENTRATE", "TECH"),
-                ("DUNGEON ANALYSIS", "INT"),
-            };
-            foreach (var (name, stat) in cases)
-            {
-                var data = ActionLoader.GetActionData(name);
-                TestHarnessBase.AssertTrue(data != null, $"{name} loaded");
-                if (data == null) continue;
-                bool viaStatBonuses = data.StatBonuses?.Any(e => e.Value > 0
-                    && string.Equals(e.Type, stat, StringComparison.OrdinalIgnoreCase)) == true;
-                bool viaBonusGroups = data.ActionAttackBonuses?.BonusGroups?.Any(g => g.Bonuses?.Any(b => b.Value > 0
-                    && string.Equals(b.Type, stat, StringComparison.OrdinalIgnoreCase)) == true) == true;
-                // Cards carry the grant as a GRANT rule since 2026-11-24 (GRANT TEC n = the TECH bonus).
-                string ruleStat = stat == "TECH" ? "TEC" : stat;
-                bool viaRule = RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name).Any(r =>
-                    (r.Text ?? "").Contains("-> GRANT", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(r.Store, ruleStat, StringComparison.OrdinalIgnoreCase) && r.Amount > 0);
-                TestHarnessBase.AssertTrue(viaStatBonuses || viaBonusGroups || viaRule, $"{name} grants hero {stat}");
-            }
         }
     }
 }

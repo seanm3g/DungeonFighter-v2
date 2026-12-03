@@ -35,7 +35,7 @@ namespace RPGGame.Tests.Unit.Rebuild
 
         private static void Lines_Describe_Rules_One_Per_Line()
         {
-            var lines = RuleText.Lines("ONHIT -> MINT RAGE 2; WHILE -> DAMAGE 10%", "Test");
+            var lines = RuleText.Lines("ONCONNECT -> APPLY bleed 2; WHILE -> DAMAGE 10%", "Test");
             TestBase.AssertEqual(2, lines.Count, "Two rules make two lines", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(lines.All(l => !l.Contains('\n') && !RuleText.HasTemplateBraces(l)), "Each rule is one plain line", ref _run, ref _passed, ref _failed);
 

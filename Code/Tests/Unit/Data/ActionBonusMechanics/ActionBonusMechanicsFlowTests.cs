@@ -34,8 +34,8 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             TestThreeActionComboDamageModBuffsRemainingSlots();
             TestActionBonusDurationFollowsComboBonusDurationWhenGroupCountStale();
             TestActionLabForcedGetActionUsesLoaderCadenceDuration();
-            TestWindUpBuffsSlamDamage();
-            TestWindUpAsFinisherBuffsNextOpener();
+            TestPrepGrantBuffsPayoffDamage();
+            TestFinisherGrantBuffsNextOpener();
             PrepActionFlowTests.RunAll(ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             testsRun += _testsRun;
@@ -48,57 +48,57 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         private static int _testsFailed;
 
         /// <summary>
-        /// Real data: WIND UP (Next action +25% damage) then SLAM. SLAM's combo hit must deal more than an unbuffed SLAM.
+        /// Shipped cards: OPENING GAMBIT (next payoff roll +30% damage) then BRUTE SWING (payoff). BRUTE SWING's combo hit must deal more than an unbuffed one.
         /// </summary>
-        private static void TestWindUpBuffsSlamDamage()
+        private static void TestPrepGrantBuffsPayoffDamage()
         {
-            Console.WriteLine("\n--- WIND UP -> SLAM: +25% damage lands on SLAM ---\n");
-            if (ActionLoader.GetAction("WIND UP") == null || ActionLoader.GetAction("SLAM") == null)
+            Console.WriteLine("\n--- OPENING GAMBIT -> BRUTE SWING: +30% damage lands on the payoff ---\n");
+            if (ActionLoader.GetAction("OPENING GAMBIT") == null || ActionLoader.GetAction("BRUTE SWING") == null)
             {
-                TestBase.AssertTrue(false, "WIND UP and SLAM load", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "OPENING GAMBIT and BRUTE SWING load", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
             const int comboRoll = 19;
 
-            int SlamDamage(bool windUpFirst, out bool pendingBeforeSlam, out double tracedModPercent)
+            int PayoffDamage(bool prepFirst, out bool pendingBeforePayoff, out double tracedModPercent)
             {
                 var lastUsed = new Dictionary<Actor, Action>();
                 var lastCritMiss = new Dictionary<Actor, bool>();
                 var hero = new Character("TestHero", 1);
-                var windUp = ActionLoader.GetAction("WIND UP")!;
-                var slam = ActionLoader.GetAction("SLAM")!;
-                windUp.IsComboAction = true;
-                windUp.ComboOrder = 1;
-                slam.ComboOrder = 2;
+                var setup = ActionLoader.GetAction("OPENING GAMBIT")!;
+                var payoff = ActionLoader.GetAction("BRUTE SWING")!;
+                setup.IsComboAction = true;
+                setup.ComboOrder = 1;
+                payoff.ComboOrder = 2;
                 hero.Stats.Strength = 60;
-                slam.IsComboAction = true;
-                hero.AddAction(windUp, 1.0);
-                hero.AddAction(slam, 1.0);
-                hero.Actions.AddToCombo(windUp);
-                hero.Actions.AddToCombo(slam);
+                payoff.IsComboAction = true;
+                hero.AddAction(setup, 1.0);
+                hero.AddAction(payoff, 1.0);
+                hero.Actions.AddToCombo(setup);
+                hero.Actions.AddToCombo(payoff);
                 hero.ComboStep = 0;
                 var enemy = new Enemy("TestEnemy", 1, 5000, 0, 0, 0, 0);
                 try
                 {
-                    if (windUpFirst)
+                    if (prepFirst)
                     {
                         Dice.SetTestRoll(comboRoll);
                         ActionSelector.SetStoredActionRoll(hero, comboRoll);
-                        var r1 = ActionExecutionFlow.Execute(hero, enemy, null, null, windUp, null, lastUsed, lastCritMiss);
-                        Console.WriteLine($"  WIND UP: hit={r1.Hit} combo={r1.IsCombo} dmg={r1.Damage} ComboStep={hero.ComboStep}");
+                        var r1 = ActionExecutionFlow.Execute(hero, enemy, null, null, setup, null, lastUsed, lastCritMiss);
+                        Console.WriteLine($"  OPENING GAMBIT: hit={r1.Hit} combo={r1.IsCombo} dmg={r1.Damage} ComboStep={hero.ComboStep}");
                     }
                     else
                     {
                         hero.ComboStep = 1;
                     }
-                    pendingBeforeSlam = hero.Effects.PeekPendingActionBonusesNextHeroRoll().Count > 0
+                    pendingBeforePayoff = hero.Effects.PeekTurnBonuses(payoff).Count > 0 || hero.Effects.PeekPendingActionBonusesNextHeroRoll().Count > 0
                         || hero.Effects.GetPendingActionBonusesForSlot(1).Count > 0;
                     Dice.SetTestRoll(comboRoll);
                     ActionSelector.SetStoredActionRoll(hero, comboRoll);
-                    var r2 = ActionExecutionFlow.Execute(hero, enemy, null, null, slam, null, lastUsed, lastCritMiss);
+                    var r2 = ActionExecutionFlow.Execute(hero, enemy, null, null, payoff, null, lastUsed, lastCritMiss);
                     tracedModPercent = r2.DamageTrace?.NextActionDamageModPercent ?? 0;
-                    Console.WriteLine($"  SLAM (windUp={windUpFirst}): hit={r2.Hit} combo={r2.IsCombo} dmg={r2.Damage} banked={tracedModPercent}%");
+                    Console.WriteLine($"  BRUTE SWING (setup={prepFirst}): hit={r2.Hit} combo={r2.IsCombo} dmg={r2.Damage} banked={tracedModPercent}%");
                     return r2.Damage;
                 }
                 finally
@@ -108,27 +108,27 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
                 }
             }
 
-            int plain = SlamDamage(false, out _, out _);
-            int buffed = SlamDamage(true, out bool pending, out double tracedMod);
-            TestBase.AssertTrue(pending, "WIND UP leaves a pending bonus for SLAM", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            int plain = PayoffDamage(false, out _, out _);
+            int buffed = PayoffDamage(true, out bool pending, out double tracedMod);
+            TestBase.AssertTrue(pending, "OPENING GAMBIT leaves a pending bonus for BRUTE SWING", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(buffed > plain,
-                $"SLAM after WIND UP deals more damage ({buffed} vs {plain})",
+                $"BRUTE SWING after OPENING GAMBIT deals more damage ({buffed} vs {plain})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(Math.Abs(tracedMod - 25) < 0.001,
-                $"Sequence damage trace shows the banked +25% ({tracedMod})",
+            TestBase.AssertTrue(Math.Abs(tracedMod - 30) < 0.001,
+                $"Sequence damage trace shows the banked +30% ({tracedMod})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         /// <summary>
-        /// Playtest 11-21: the starter mace strip is [SLAM, WIND UP]. WIND UP is the finisher, so its "Next action"
-        /// grant must carry to the next cycle's SLAM instead of being clipped away.
+        /// A finisher's ACTION grant aimed at the next cycle's opener (shipped SLAM DOWN: on combo, +50% damage FOR slots 1
+        /// SLOT first) must carry to the next cycle's opener instead of being clipped away at the strip end.
         /// </summary>
-        private static void TestWindUpAsFinisherBuffsNextOpener()
+        private static void TestFinisherGrantBuffsNextOpener()
         {
-            Console.WriteLine("\n--- [SLAM, WIND UP]: finisher WIND UP buffs the next SLAM ---\n");
-            if (ActionLoader.GetAction("WIND UP") == null || ActionLoader.GetAction("SLAM") == null)
+            Console.WriteLine("\n--- [BRUTE SWING, SLAM DOWN]: finisher SLAM DOWN buffs the next BRUTE SWING ---\n");
+            if (ActionLoader.GetAction("SLAM DOWN") == null || ActionLoader.GetAction("BRUTE SWING") == null)
             {
-                TestBase.AssertTrue(false, "WIND UP and SLAM load", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(false, "SLAM DOWN and BRUTE SWING load", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
@@ -136,37 +136,37 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             var lastUsed = new Dictionary<Actor, Action>();
             var lastCritMiss = new Dictionary<Actor, bool>();
             var hero = new Character("TestHero", 1);
-            var slam = ActionLoader.GetAction("SLAM")!;
-            var windUp = ActionLoader.GetAction("WIND UP")!;
-            slam.IsComboAction = true;
-            slam.ComboOrder = 1;
-            windUp.IsComboAction = true;
-            windUp.ComboOrder = 2;
+            var payoff = ActionLoader.GetAction("BRUTE SWING")!;
+            var setup = ActionLoader.GetAction("SLAM DOWN")!;
+            payoff.IsComboAction = true;
+            payoff.ComboOrder = 1;
+            setup.IsComboAction = true;
+            setup.ComboOrder = 2;
             hero.Stats.Strength = 60;
-            hero.AddAction(slam, 1.0);
-            hero.AddAction(windUp, 1.0);
-            hero.Actions.AddToCombo(slam);
-            hero.Actions.AddToCombo(windUp);
+            hero.AddAction(payoff, 1.0);
+            hero.AddAction(setup, 1.0);
+            hero.Actions.AddToCombo(payoff);
+            hero.Actions.AddToCombo(setup);
             hero.ComboStep = 1;
             var enemy = new Enemy("TestEnemy", 1, 5000, 0, 0, 0, 0);
             try
             {
                 Dice.SetTestRoll(comboRoll);
                 ActionSelector.SetStoredActionRoll(hero, comboRoll);
-                var r1 = ActionExecutionFlow.Execute(hero, enemy, null, null, windUp, null, lastUsed, lastCritMiss);
-                TestBase.AssertTrue(r1.Hit && r1.IsCombo, "Finisher WIND UP hit+combo", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertTrue(hero.Effects.ShouldPeekActionCadenceBankForExecutedSlot(0),
-                    "Finisher WIND UP banks its bonus for the opener (slot 0)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                var r1 = ActionExecutionFlow.Execute(hero, enemy, null, null, setup, null, lastUsed, lastCritMiss);
+                TestBase.AssertTrue(r1.Hit && r1.IsCombo, "Finisher SLAM DOWN hit+combo", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(hero.Effects.GetPendingActionBonusesForSlot(0).Count > 0,
+                    "Finisher SLAM DOWN banks its bonus for the opener (slot 0)", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 hero.ComboStep = 0;
                 Dice.SetTestRoll(comboRoll);
                 ActionSelector.SetStoredActionRoll(hero, comboRoll);
-                var r2 = ActionExecutionFlow.Execute(hero, enemy, null, null, slam, null, lastUsed, lastCritMiss);
+                var r2 = ActionExecutionFlow.Execute(hero, enemy, null, null, payoff, null, lastUsed, lastCritMiss);
                 double traced = r2.DamageTrace?.NextActionDamageModPercent ?? 0;
-                TestBase.AssertTrue(Math.Abs(traced - 25) < 0.001,
-                    $"Next-cycle SLAM gets WIND UP's +25% ({traced})", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(Math.Abs(traced - 50) < 0.001,
+                    $"Next-cycle BRUTE SWING gets SLAM DOWN's +50% ({traced})", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertTrue(!hero.Effects.HasPendingActionCadenceBank(),
-                    "The bank is spent on SLAM", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                    "The bank is spent on BRUTE SWING", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
             {
@@ -850,19 +850,19 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         {
             Console.WriteLine("\n--- ACTION Lab: forced GetAction uses loader cadence duration ---\n");
 
-            var loaded = ActionLoader.GetAction("ACTION BONUS");
+            var loaded = ActionLoader.GetAction("PRELUDE");
             if (loaded == null)
             {
-                Console.WriteLine("  (skipped — ACTION BONUS not in Actions.json)");
+                Console.WriteLine("  (skipped — PRELUDE not in Actions.json)");
                 return;
             }
 
-            var data = ActionLoader.GetActionData("ACTION BONUS");
-            // Cards carry their timing as GRANT rules (2026-11-24): ACTION BONUS grants FOR slots 3.
+            var data = ActionLoader.GetActionData("PRELUDE");
+            // Cards carry their timing as GRANT rules (2026-11-24): PRELUDE grants FOR slots 3.
             bool three = data != null && (data.ComboBonusDuration == 3
                 || RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name).Any(r => r.Scope == "slots" && r.Turns == 3));
             TestBase.AssertTrue(three,
-                "ACTION BONUS loader data should have cadence duration 3",
+                "PRELUDE loader data should have cadence duration 3",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var lastUsed = new Dictionary<Actor, Action>();
@@ -875,13 +875,13 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             {
                 ActionSelector.ClearStoredRolls();
                 var character = ActionBonusMechanicsTestHelpers.BuildFourActionLabComboWithStaleStripBonus(staleGroupCount: 5);
-                var forced = ActionLoader.GetAction("ACTION BONUS");
+                var forced = ActionLoader.GetAction("PRELUDE");
                 TestBase.AssertNotNull(forced, "Forced lab action resolves", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 Dice.SetTestRoll(comboRoll);
                 ActionSelector.SetStoredActionRoll(character, comboRoll);
                 var result = ActionExecutionFlow.Execute(character, new Enemy("T", 1, 500, 5, 5, 5, 5), null, null, forced, null, lastUsed, lastCritMiss);
-                TestBase.AssertTrue(result.Hit && result.IsCombo, "ACTION BONUS hit+combo", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(result.Hit && result.IsCombo, "PRELUDE hit+combo", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(3, character.Effects.GetPendingActionBonusSlots().Count(),
                     "Forced GetAction should spread over three slots from loader duration (not stale strip Count=5)",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);

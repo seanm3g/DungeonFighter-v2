@@ -51,7 +51,7 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestSword",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword
             };
 
@@ -59,7 +59,7 @@ namespace RPGGame.Tests.Unit
             manager.AddWeaponActions(character, weapon);
             var afterCount = character.ActionPool.Count;
 
-            TestBase.AssertTrue(afterCount >= beforeCount, 
+            TestBase.AssertTrue(afterCount > beforeCount, 
                 $"Weapon actions should be added (before: {beforeCount}, after: {afterCount})", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -74,7 +74,7 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestSword",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword
             };
 
@@ -84,7 +84,7 @@ namespace RPGGame.Tests.Unit
             manager.RemoveWeaponActions(character, weapon);
             var afterCount = character.ActionPool.Count;
 
-            TestBase.AssertTrue(afterCount <= beforeCount, 
+            TestBase.AssertTrue(afterCount < beforeCount, 
                 $"Weapon actions should be removed (before: {beforeCount}, after: {afterCount})", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -102,14 +102,14 @@ namespace RPGGame.Tests.Unit
             
             var armor = new Item(ItemType.Head, "TestArmor")
             {
-                GearAction = "DEFENSIVE STANCE"
+                GearAction = "GUARD UP"
             };
 
             var beforeCount = character.ActionPool.Count;
             manager.AddArmorActions(character, armor);
             var afterCount = character.ActionPool.Count;
 
-            TestBase.AssertTrue(afterCount >= beforeCount, 
+            TestBase.AssertTrue(afterCount > beforeCount, 
                 $"Armor actions should be added (before: {beforeCount}, after: {afterCount})", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -123,7 +123,7 @@ namespace RPGGame.Tests.Unit
             
             var armor = new Item(ItemType.Head, "TestArmor")
             {
-                GearAction = "DEFENSIVE STANCE"
+                GearAction = "GUARD UP"
             };
 
             manager.AddArmorActions(character, armor);
@@ -132,7 +132,7 @@ namespace RPGGame.Tests.Unit
             manager.RemoveArmorActions(character, armor);
             var afterCount = character.ActionPool.Count;
 
-            TestBase.AssertTrue(afterCount <= beforeCount, 
+            TestBase.AssertTrue(afterCount < beforeCount, 
                 $"Armor actions should be removed (before: {beforeCount}, after: {afterCount})", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -150,11 +150,11 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestWeapon",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword,
                 ActionBonuses = new List<ActionBonus>
                 {
-                    new ActionBonus { Name = "CRIT" }
+                    new ActionBonus { Name = "HEAVY BLOW" }
                 }
             };
 
@@ -163,10 +163,10 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertTrue(actions.Count > 0, 
                 $"Should return gear actions (got {actions.Count})", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(actions.Contains("JAB"), 
+            TestBase.AssertTrue(actions.Contains("QUICK JAB"), 
                 "Should include GearAction", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(actions.Contains("CRIT"), 
+            TestBase.AssertTrue(actions.Contains("HEAVY BLOW"), 
                 "Should include ActionBonuses", 
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -275,14 +275,14 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestWeapon",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword
             };
 
             manager.AddWeaponActions(character, weapon);
 
             // Check that gear action is marked as combo action
-            var gearAction = character.ActionPool.FirstOrDefault(a => a.action.Name == "JAB");
+            var gearAction = character.ActionPool.FirstOrDefault(a => a.action.Name == "QUICK JAB");
             if (gearAction.action != null)
             {
                 TestBase.AssertTrue(gearAction.action.IsComboAction, 
@@ -301,12 +301,12 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestWeapon",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword,
                 ActionBonuses = new List<ActionBonus>
                 {
-                    new ActionBonus { Name = "CRIT" },
-                    new ActionBonus { Name = "STUN" }
+                    new ActionBonus { Name = "HEAVY BLOW" },
+                    new ActionBonus { Name = "CRUSH" }
                 }
             };
 
@@ -361,11 +361,11 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "TestWeapon",
-                GearAction = "ECHO SPELL",
+                GearAction = "ECHO",
                 WeaponType = WeaponType.Wand,
                 ActionBonuses = new List<ActionBonus>
                 {
-                    new ActionBonus { Name = "ECHO SPELL" }
+                    new ActionBonus { Name = "ECHO" }
                 }
             };
 
@@ -373,20 +373,20 @@ namespace RPGGame.Tests.Unit
             manager.AddWeaponActions(character, weapon);
             var afterCount = character.ActionPool.Count;
 
-            // Should add 2 actions (both ECHO SPELL instances)
+            // Should add 2 actions (both ECHO instances)
             TestBase.AssertTrue(afterCount >= beforeCount + 2,
-                $"Should add at least 2 actions for duplicate ECHO SPELL (before: {beforeCount}, after: {afterCount})",
+                $"Should add at least 2 actions for duplicate ECHO (before: {beforeCount}, after: {afterCount})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Verify both instances are in the pool
-            var arcaneEchoCount = character.ActionPool.Count(a => a.action.Name == "ECHO SPELL");
+            var arcaneEchoCount = character.ActionPool.Count(a => a.action.Name == "ECHO");
             TestBase.AssertTrue(arcaneEchoCount >= 2,
-                $"Should have at least 2 instances of ECHO SPELL in action pool, got {arcaneEchoCount}",
+                $"Should have at least 2 instances of ECHO in action pool, got {arcaneEchoCount}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Verify they have different ComboOrder values
             var arcaneEchoActions = character.ActionPool
-                .Where(a => a.action.Name == "ECHO SPELL")
+                .Where(a => a.action.Name == "ECHO")
                 .Select(a => a.action.ComboOrder)
                 .Distinct()
                 .ToList();
@@ -407,26 +407,26 @@ namespace RPGGame.Tests.Unit
             {
                 ActionBonuses = new List<ActionBonus>
                 {
-                    new ActionBonus { Name = "TAUNT" },
-                    new ActionBonus { Name = "TAUNT" },
-                    new ActionBonus { Name = "TAUNT" }
+                    new ActionBonus { Name = "BRACE" },
+                    new ActionBonus { Name = "BRACE" },
+                    new ActionBonus { Name = "BRACE" }
                 }
             };
 
             // Add duplicate actions
             manager.AddArmorActions(character, armor);
-            var beforeCount = character.ActionPool.Count(a => a.action.Name == "TAUNT");
+            var beforeCount = character.ActionPool.Count(a => a.action.Name == "BRACE");
             
             TestBase.AssertTrue(beforeCount >= 3,
-                $"Should have at least 3 instances of TAUNT before removal, got {beforeCount}",
+                $"Should have at least 3 instances of BRACE before removal, got {beforeCount}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Remove all instances
             manager.RemoveArmorActions(character, armor);
-            var afterCount = character.ActionPool.Count(a => a.action.Name == "TAUNT");
+            var afterCount = character.ActionPool.Count(a => a.action.Name == "BRACE");
 
             TestBase.AssertEqual(0, afterCount,
-                $"All instances of TAUNT should be removed, got {afterCount}",
+                $"All instances of BRACE should be removed, got {afterCount}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

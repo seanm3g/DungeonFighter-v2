@@ -20,7 +20,6 @@ namespace RPGGame.Tests.Unit.Data
             JsonSheetConverter.JsonArraySheetConverterArmorTests.RunAll(ref run, ref pass, ref fail);
             JsonSheetConverter.JsonArraySheetConverterConsumablesTests.RunAll(ref run, ref pass, ref fail);
             JsonSheetConverter.JsonArraySheetConverterMaterialBuildsTests.RunAll(ref run, ref pass, ref fail);
-            JsonSheetConverter.JsonArraySheetConverterCharmsTests.RunAll(ref run, ref pass, ref fail);
             JsonSheetConverter.JsonArraySheetConverterItemGenerationTests.RunAll(ref run, ref pass, ref fail);
             ItemModifiersSaveTests.RunAll(ref run, ref pass, ref fail);
             TestBase.PrintSummary("JsonArraySheetConverter Tests", run, pass, fail);

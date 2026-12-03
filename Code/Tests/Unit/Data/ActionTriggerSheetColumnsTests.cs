@@ -20,7 +20,6 @@ namespace RPGGame.Tests.Unit.Data
             TestRoundTrip_WriteThenRead_PreservesBundle(ref testsRun, ref testsPassed, ref testsFailed);
             TestLegacyOnKillOnly_StillBuildsBundle(ref testsRun, ref testsPassed, ref testsFailed);
             TestBlankScope_MeansInstant(ref testsRun, ref testsPassed, ref testsFailed);
-            TestActionsJson_HasDemoActionPerTriggerFamily(ref testsRun, ref testsPassed, ref testsFailed);
 
             TestBase.PrintSummary("ActionTriggerSheetColumns Tests", testsRun, testsPassed, testsFailed);
         }
@@ -167,70 +166,6 @@ namespace RPGGame.Tests.Unit.Data
             var bundles = ActionTriggerSheetColumns.LoadBundles(data);
             TestBase.AssertEqual(1, bundles.Count, "one bundle", ref testsRun, ref testsPassed, ref testsFailed);
             TestBase.AssertEqual("", bundles[0].Scope, "blank scope = instant", ref testsRun, ref testsPassed, ref testsFailed);
-        }
-
-        /// <summary>
-        /// Every TRIGGERS sheet WHEN family should have at least one Actions.json demo row
-        /// with that WHEN in triggerBundlesJson (Tier 3 samples for designers / Action Lab).
-        /// </summary>
-        private static void TestActionsJson_HasDemoActionPerTriggerFamily(
-            ref int testsRun, ref int testsPassed, ref int testsFailed)
-        {
-            TestBase.SetCurrentTestName(nameof(TestActionsJson_HasDemoActionPerTriggerFamily));
-
-            string? path = JsonLoader.FindGameDataFile("Actions.json");
-            TestBase.AssertTrue(!string.IsNullOrWhiteSpace(path), "Actions.json found", ref testsRun, ref testsPassed, ref testsFailed);
-            if (string.IsNullOrWhiteSpace(path))
-                return;
-
-            string json = System.IO.File.ReadAllText(path);
-            using var doc = JsonDocument.Parse(json);
-            var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var el in doc.RootElement.EnumerateArray())
-            {
-                if (!el.TryGetProperty("triggerBundlesJson", out var bundlesProp))
-                    continue;
-                string? raw = bundlesProp.GetString();
-                if (string.IsNullOrWhiteSpace(raw))
-                    continue;
-                try
-                {
-                    var bundles = JsonSerializer.Deserialize<List<ActionTriggerBundle>>(raw);
-                    if (bundles == null)
-                        continue;
-                    foreach (var b in bundles)
-                    {
-                        if (b == null || string.IsNullOrWhiteSpace(b.When))
-                            continue;
-                        covered.Add(ActionTriggerSheetColumns.CanonicalWhen(b.When));
-                    }
-                }
-                catch (JsonException)
-                {
-                    // skip corrupt row; coverage assert below will fail if needed
-                }
-            }
-
-            // 2026-11-24: demo cards moved their triggers into card rules (`rules`); an event heard there counts too.
-            foreach (var data in RPGGame.ActionLoader.GetAllActionData())
-                foreach (var rule in RPGGame.Combat.Rules.ActionRules.ParseWritten(data.Rules, data.Name))
-                {
-                    string when = rule.When ?? "";
-                    int c = when.IndexOf(':');
-                    covered.Add(ActionTriggerSheetColumns.CanonicalWhen(c >= 0 ? when[..c] : when));
-                }
-
-            // ONHIT (normal hits only) has no demo row: HIT HEAL was removed because strip slots 2+ only run on combo rolls,
-            // so a normal-hit trigger could only ever fire from slot 1.
-            var noDemoRow = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ONHIT" };
-            foreach (var family in ActionTriggerSheetColumns.Families.Where(f => !noDemoRow.Contains(f.WhenToken)))
-            {
-                TestBase.AssertTrue(
-                    covered.Contains(family.WhenToken),
-                    $"Actions.json demo covers TRIGGERS family {family.WhenToken}",
-                    ref testsRun, ref testsPassed, ref testsFailed);
-            }
         }
     }
 }

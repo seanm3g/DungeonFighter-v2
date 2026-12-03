@@ -99,15 +99,15 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing GetAction ---");
 
             // Test getting a known action
-            var jabAction = ActionLoader.GetAction("JAB");
+            var jabAction = ActionLoader.GetAction("QUICK JAB");
             TestBase.AssertNotNull(jabAction,
-                "JAB action should be retrievable",
+                "QUICK JAB action should be retrievable",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             if (jabAction != null)
             {
-                TestBase.AssertEqual("JAB", jabAction.Name,
-                    "JAB action should have correct name",
+                TestBase.AssertEqual("QUICK JAB", jabAction.Name,
+                    "QUICK JAB action should have correct name",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
 
@@ -129,13 +129,13 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing GetActions (multiple) ---");
 
             // Test getting multiple actions
-            var actions = ActionLoader.GetActions("JAB", "SLASH", "CRUSH");
+            var actions = ActionLoader.GetActions("QUICK JAB", "STAB", "CRUSH");
             TestBase.AssertTrue(actions.Count > 0,
                 $"GetActions should return actions, got {actions.Count}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with mix of existing and non-existing (use action names that exist in GameData)
-            var mixedActions = ActionLoader.GetActions("JAB", "NONEXISTENT", "PUNCH HARD");
+            var mixedActions = ActionLoader.GetActions("QUICK JAB", "NONEXISTENT", "HEAVY BLOW");
             TestBase.AssertTrue(mixedActions.Count >= 1,
                 $"GetActions should return at least one existing action, got {mixedActions.Count}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -153,7 +153,7 @@ namespace RPGGame.Tests.Unit.Data
 
             var fromCanonical = ActionLoader.GetAction("MAGIC MISSILE");
             TestBase.AssertTrue(fromCanonical != null,
-                "GetAction('MAGIC MISSILE') should load the wand basic",
+                "GetAction('MAGIC MISSILE') (retired name) resolves through the card-set aliases",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var resolvedTypo = ActionLoader.ResolveActionName("MAGIC MISSLE") ?? "";
@@ -171,8 +171,8 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing HasAction ---");
 
             // Test with existing action
-            TestBase.AssertTrue(ActionLoader.HasAction("JAB"),
-                "HasAction should return true for JAB",
+            TestBase.AssertTrue(ActionLoader.HasAction("QUICK JAB"),
+                "HasAction should return true for QUICK JAB",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with non-existent action
@@ -203,9 +203,9 @@ namespace RPGGame.Tests.Unit.Data
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
 
-            // Test that JAB is in the list
-            TestBase.AssertTrue(actionNames.Contains("JAB"),
-                "GetAllActionNames should include JAB",
+            // Test that QUICK JAB is in the list
+            TestBase.AssertTrue(actionNames.Contains("QUICK JAB"),
+                "GetAllActionNames should include QUICK JAB",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -242,11 +242,11 @@ namespace RPGGame.Tests.Unit.Data
         {
             Console.WriteLine("\n--- Testing Action Properties ---");
 
-            var jabAction = ActionLoader.GetAction("JAB");
+            var jabAction = ActionLoader.GetAction("QUICK JAB");
             if (jabAction == null)
             {
                 TestBase.AssertTrue(false,
-                    "JAB action should exist for property tests",
+                    "QUICK JAB action should exist for property tests",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
