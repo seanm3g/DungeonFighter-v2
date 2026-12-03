@@ -9,17 +9,28 @@ namespace RPGGame.Tests.Unit
     /// </summary>
     public static class IncrementalStateTrackerTest
     {
+        private static int _run, _passed, _failed;
+
+        private static void AssertTrue(bool ok, string message)
+            => TestBase.AssertTrue(ok, message, ref _run, ref _passed, ref _failed);
+
+        private static void AssertNotNull(object? value, string message) => AssertTrue(value != null, message);
+
+        private static void AssertEqual<T>(T expected, T actual, string message)
+            => AssertTrue(Equals(expected, actual), $"{message} (expected {expected}, got {actual})");
+
         public static void RunAllTests()
         {
             Console.WriteLine("=== IncrementalStateTracker Tests ===\n");
-            
+            _run = _passed = _failed = 0;
+
             TestBasicTracking();
             TestPlayerHealthTracking();
             TestEnemyHealthTracking();
             TestStateChanges();
             TestReset();
-            
-            Console.WriteLine("\n✓ All IncrementalStateTracker tests passed!");
+
+            TestBase.PrintSummary("IncrementalStateTracker", _run, _passed, _failed);
         }
 
         private static void TestBasicTracking()
@@ -32,8 +43,8 @@ namespace RPGGame.Tests.Unit
             };
             
             var result = tracker.CreateFullSnapshot(snapshot);
-            TestHarnessBase.AssertNotNull(result, "Should create full snapshot");
-            TestHarnessBase.AssertEqual("GameLoop", result.CurrentState, "Should preserve state");
+            AssertNotNull(result, "Should create full snapshot");
+            AssertEqual("GameLoop", result.CurrentState, "Should preserve state");
         }
 
         private static void TestPlayerHealthTracking()
@@ -55,8 +66,8 @@ namespace RPGGame.Tests.Unit
             };
             
             var incremental = tracker.CreateIncrementalSnapshot(newSnapshot);
-            TestHarnessBase.AssertNotNull(incremental.Player, "Player should exist");
-            TestHarnessBase.AssertEqual(80, incremental.Player!.CurrentHealth, "Should update health");
+            AssertNotNull(incremental.Player, "Player should exist");
+            AssertEqual(80, incremental.Player!.CurrentHealth, "Should update health");
         }
 
         private static void TestEnemyHealthTracking()
@@ -84,9 +95,9 @@ namespace RPGGame.Tests.Unit
             };
             
             var incremental = tracker.CreateIncrementalSnapshot(newSnapshot);
-            TestHarnessBase.AssertNotNull(incremental.Combat, "Combat should exist");
-            TestHarnessBase.AssertNotNull(incremental.Combat!.CurrentEnemy, "Enemy should exist");
-            TestHarnessBase.AssertEqual(30, incremental.Combat.CurrentEnemy!.CurrentHealth, "Should update enemy health");
+            AssertNotNull(incremental.Combat, "Combat should exist");
+            AssertNotNull(incremental.Combat!.CurrentEnemy, "Enemy should exist");
+            AssertEqual(30, incremental.Combat.CurrentEnemy!.CurrentHealth, "Should update enemy health");
         }
 
         private static void TestStateChanges()
@@ -99,7 +110,7 @@ namespace RPGGame.Tests.Unit
             var newSnapshot = new GameStateSnapshot { CurrentState = "Combat" };
             var incremental = tracker.CreateIncrementalSnapshot(newSnapshot);
             
-            TestHarnessBase.AssertEqual("Combat", incremental.CurrentState, "Should update state");
+            AssertEqual("Combat", incremental.CurrentState, "Should update state");
         }
 
         private static void TestReset()
@@ -108,8 +119,8 @@ namespace RPGGame.Tests.Unit
             tracker.MarkPlayerHealthChanged(50, 100, 50.0);
             tracker.Reset();
             
-            TestHarnessBase.AssertEqual(0, tracker.ChangeCount, "Reset should clear changes");
-            TestHarnessBase.AssertTrue(!tracker.HasChanges, "Should have no changes after reset");
+            AssertEqual(0, tracker.ChangeCount, "Reset should clear changes");
+            AssertTrue(!tracker.HasChanges, "Should have no changes after reset");
         }
     }
 }

@@ -14,6 +14,7 @@ namespace RPGGame.Tests.Runners
             ("DungeonFighterMCPServer", () => DungeonFighterMCPServerTests.RunAllTests()),
             ("GameWrapper", () => GameWrapperTests.RunAllTests()),
             ("AgentGameplay", () => AgentGameplayTests.RunAllTests()),
+            ("IncrementalStateTracker", () => RPGGame.Tests.Unit.IncrementalStateTrackerTest.RunAllTests()),
         };
 
         public static IReadOnlyList<FilteredTestRunner.TestSuiteEntry> GetSuiteEntries()

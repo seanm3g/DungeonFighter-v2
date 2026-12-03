@@ -78,24 +78,24 @@ namespace RPGGame.Tests.Unit
             
             var result = builder.Build();
             
-            AssertTrue(result.Count >= 2, "Should have at least 2 segments (may have space)");
-            AssertTrue(result.Any(s => s.Text.Contains("Hello")), "Should contain 'Hello'");
-            AssertTrue(result.Any(s => s.Text.Contains("World")), "Should contain 'World'");
+            // Same-color segments merge into one; the builder adds no space of its own (callers write their spaces).
+            AssertTrue(result.Count == 1, "Same-color segments merge into one segment");
+            AssertTrue(result.Count == 1 && result[0].Text == "HelloWorld", "Merged text is the segments joined as written");
         }
-        
+
         private static void TestSpacingBetweenSegments()
         {
             Console.WriteLine("\n--- Testing Spacing Between Segments ---");
-            
+
             var builder = new ColoredTextBuilder()
                 .Add("hits", Colors.White)
+                .Add(" ")
                 .Add("target", Colors.White);
-            
+
             var result = builder.Build();
             var plainText = string.Join("", result.Select(s => s.Text));
-            
-            AssertTrue(plainText.Contains("hits target") || plainText.Contains("hits  target"), 
-                "Should add space between 'hits' and 'target'");
+
+            AssertTrue(plainText == "hits target", $"A caller-written space survives as one space (got '{plainText}')");
         }
         
         private static void TestSameColorMerging()
@@ -127,17 +127,14 @@ namespace RPGGame.Tests.Unit
             
             var result = builder.Build();
             
-            var redSegments = result.Where(s => ColorValidator.AreColorsEqual(s.Color, Colors.Red)).ToList();
-            var blueSegments = result.Where(s => ColorValidator.AreColorsEqual(s.Color, Colors.Blue)).ToList();
-            
-            AssertTrue(redSegments.Count >= 1, "Should have red segment");
-            AssertTrue(blueSegments.Count >= 1, "Should have blue segment");
-            
-            var redText = string.Join("", redSegments.Select(s => s.Text));
-            var blueText = string.Join("", blueSegments.Select(s => s.Text));
-            
-            AssertTrue(redText.Contains("Hello"), "Red segment should contain 'Hello'");
-            AssertTrue(blueText.Contains("World"), "Blue segment should contain 'World'");
+            // Different colors stay separate segments. Pure Colors.Blue is lifted for readability on the dark
+            // background (#7F7FFF), so check it is still a blue segment rather than the exact input color.
+            AssertTrue(result.Count == 2, "Different colors stay two segments");
+            var hello = result.FirstOrDefault(s => s.Text == "Hello");
+            var world = result.FirstOrDefault(s => s.Text == "World");
+            AssertTrue(hello != null && ColorValidator.AreColorsEqual(hello.Color, Colors.Red), "Red segment should contain 'Hello'");
+            AssertTrue(world != null && world.Color.B > world.Color.R && world.Color.B > world.Color.G,
+                "Blue segment should contain 'World'");
         }
         
         #endregion
@@ -347,19 +344,7 @@ namespace RPGGame.Tests.Unit
         #region Helper Methods
         
         private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+            => TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {

@@ -159,6 +159,11 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("ui", "LeftPanelSectionVisibility", () => RPGGame.Tests.Unit.UI.LeftPanelSectionVisibilityTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "LeftPanelViewport", () => RPGGame.Tests.Unit.UI.LeftPanelViewportTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "StatsPanelStateManager", () => RPGGame.Tests.Unit.UI.StatsPanelStateManagerTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("ui", "ColoredTextBuilder", () => RPGGame.Tests.Unit.ColoredTextBuilderTest.RunAllTests()));
+            list.Add(new TestSuiteEntry("ui", "ColoredTextMerger", () => RPGGame.Tests.Unit.ColoredTextMergerTest.RunAllTests()));
+            list.Add(new TestSuiteEntry("ui", "TextDelayConfiguration", () => RPGGame.Tests.Unit.TextDelayConfigurationTest.RunAllTests()));
+            list.Add(new TestSuiteEntry("ui", "BattleNarrativeManagers", () => RPGGame.BattleNarrativeManagersTest.RunAllTests()));
+            list.Add(new TestSuiteEntry("ui", "ScreenTransitionProtocol", () => RPGGame.Tests.UI.ScreenTransitionProtocolTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "HoverTooltipDetailState", () => RPGGame.Tests.Unit.UI.HoverTooltipDetailStateTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "HoverTooltipDrawing", () => RPGGame.Tests.Unit.UI.HoverTooltipDrawingTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "StatusEffectDisplayLines", () => RPGGame.Tests.Unit.UI.StatusEffectDisplayLinesTests.RunAllTests()));
@@ -187,7 +192,6 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("ui", "ColoredTextCoordinator", () => RPGGame.Tests.Unit.UI.ColoredTextCoordinatorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "TravelRouteColoredTextFormatter", () => RPGGame.Tests.Unit.UI.TravelRouteColoredTextFormatterTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "DeathScreenRenderer", () => RPGGame.Tests.Unit.UI.DeathScreenRendererTests.RunAllTests()));
-            list.Add(new TestSuiteEntry("ui", "DisplayTiming", () => RPGGame.Tests.Unit.UI.DisplayTimingTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "ColorSystemApplication", () => RPGGame.Tests.Unit.ColorSystemApplicationTests.RunAllTests()));
             list.Add(new TestSuiteEntry("ui", "DungeonCompletionHandler", () => RPGGame.Tests.Unit.Game.Handlers.DungeonCompletionHandlerTests.RunAllTests()));
             list.Add(new TestSuiteEntry("actions", "ActionMechanics", () => RPGGame.Tests.Unit.Data.ActionMechanicsTests.RunAllTests()));

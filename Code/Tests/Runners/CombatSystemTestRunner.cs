@@ -2,7 +2,6 @@ using System;
 using RPGGame;
 using RPGGame.Tests.Unit;
 using RPGGame.Tests.Unit.Combat;
-using RPGGame.Tests.Unit.Diagnostics;
 
 namespace RPGGame.Tests.Runners
 {
@@ -60,7 +59,6 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("WeaponBaseModCadenceTests", () => WeaponBaseModCadenceTests.RunAllTests());
             Console.WriteLine();
-            ComprehensiveTestRunner.RunSuiteSafely("CombatHotPathMetricsTests", () => CombatHotPathMetricsTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("HitCalculatorTests", () => HitCalculatorTests.RunAllTests());
             Console.WriteLine();

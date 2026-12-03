@@ -82,17 +82,19 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
         {
             ActionLoader.LoadActions();
             EnemyLoader.LoadEnemies();
-            var drunk = ActionLoader.GetAction("DRUNKEN BRAWLER");
+            // Hero swings the shipped card STRIKE from the catalog; the enemy must still act from its own pool.
+            const string heroCard = "STRIKE";
+            var drunk = ActionLoader.GetAction(heroCard);
             if (drunk == null)
             {
-                TestBase.AssertTrue(true, "LabEnemyTurnUsesEnemyPool skipped (no DRUNKEN BRAWLER)", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, $"LabEnemyTurnUsesEnemyPool: shipped card {heroCard} loads", ref run, ref passed, ref failed);
                 return;
             }
 
             var types = EnemyLoader.GetAllEnemyTypes();
             if (types == null || !types.Any(t => string.Equals(t, "Goblin", StringComparison.OrdinalIgnoreCase)))
             {
-                TestBase.AssertTrue(true, "LabEnemyTurnUsesEnemyPool skipped (no Goblin in Enemies.json)", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, "LabEnemyTurnUsesEnemyPool: Goblin in Enemies.json", ref run, ref passed, ref failed);
                 return;
             }
 
@@ -116,10 +118,12 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
             lab.LabPlayer.AddToCombo(drunk);
 
             // Speed order can schedule multiple player turns before the Goblin; step until the enemy actually acts.
+            // The step's roll is the hero's; the enemy rolls its own d20, so it swings a strip card (roll at or
+            // over its combo threshold) or its unnamed normal attack (below it). Either way, never the hero's card.
             Action? used = null;
             for (int i = 0; i < 40; i++)
             {
-                var r = lab.StepAsync(10, "DRUNKEN BRAWLER").GetAwaiter().GetResult();
+                var r = lab.StepAsync(10, heroCard).GetAwaiter().GetResult();
                 if (r != CombatSingleTurnResult.Advanced)
                     break;
                 used = ActionExecutor.GetLastUsedAction(lab.LabEnemy);
@@ -127,12 +131,13 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
                     break;
             }
 
+            var enemyPool = lab.LabEnemy.ActionPool.Select(e => e.action.Name).ToList();
             bool poolOk = used != null
-                && !string.Equals(used.Name, "DRUNKEN BRAWLER", StringComparison.OrdinalIgnoreCase)
-                && (string.Equals(used.Name, "JAB", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(used.Name, "TAUNT", StringComparison.OrdinalIgnoreCase));
+                && !string.Equals(used.Name, heroCard, StringComparison.OrdinalIgnoreCase)
+                && (string.IsNullOrEmpty(used.Name)
+                    || enemyPool.Any(n => string.Equals(n, used.Name, StringComparison.OrdinalIgnoreCase)));
             TestBase.AssertTrue(poolOk,
-                $"Lab enemy turn should use Goblin pool (JAB/TAUNT), not catalog DRUNKEN BRAWLER; got '{used?.Name ?? "null"}'",
+                $"Lab enemy turn should use the Goblin's own pool ({string.Join(", ", enemyPool)}) or its normal attack, not the hero's catalog {heroCard}; got '{used?.Name ?? "null"}'",
                 ref run, ref passed, ref failed);
 
             ActionInteractionLabSession.EndSession();

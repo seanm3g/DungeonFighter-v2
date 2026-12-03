@@ -47,7 +47,7 @@ namespace RPGGame.Tests.Unit.UI
             TestFeetStatsIncludeZeroActionSlots();
             TestFeetStatsIncludePositiveActionSlots();
             TestNonFeetStatsOmitZeroActionSlots();
-            TestWandWeaponShowsClassActionSlotBonus();
+            TestWandSlotsComeFromWeaponTierOnly();
             TestActionSlotHigherThanBaselineGreen();
 
             TestCatalogAttributesCollected();
@@ -93,9 +93,11 @@ namespace RPGGame.Tests.Unit.UI
         private static ColoredText? FindActionSlotValueSegment(System.Collections.Generic.List<ColoredText> segments) =>
             FindValueAfterLabel(segments, "Action slots:");
 
+        private static void Check(bool ok, string message)
+            => TestBase.AssertTrue(ok, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
+
         private static void TestSpeedFasterThanBaselineGreen()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedFasterThanBaselineGreen ---");
             var faster = new WeaponItem("Fast", 1, 10, 0.5, WeaponType.Sword) { Rarity = "Rare" };
             var slower = new WeaponItem("Slow", 1, 10, 1.0, WeaponType.Sword) { Rarity = "Rare" };
@@ -103,12 +105,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, faster, slower);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected success color for faster weapon"); }
+            Check(ok, "expected success color for faster weapon");
         }
 
         private static void TestSpeedSlowerThanBaselineRed()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedSlowerThanBaselineRed ---");
             var faster = new WeaponItem("Fast", 1, 10, 0.5, WeaponType.Sword) { Rarity = "Rare" };
             var slower = new WeaponItem("Slow", 1, 10, 1.0, WeaponType.Sword) { Rarity = "Rare" };
@@ -116,12 +117,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, slower, faster);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Error);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected error color for slower weapon"); }
+            Check(ok, "expected error color for slower weapon");
         }
 
         private static void TestSpeedEqualBaselineWhite()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedEqualBaselineWhite ---");
             var a = new WeaponItem("A", 1, 10, 0.75, WeaponType.Sword) { Rarity = "Rare" };
             var b = new WeaponItem("B", 1, 8, 0.75, WeaponType.Dagger) { Rarity = "Rare" };
@@ -129,24 +129,22 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, a, b);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == new ColoredText("x", Colors.White).Color;
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected white when speeds match"); }
+            Check(ok, "expected white when speeds match");
         }
 
         private static void TestSpeedNoBaselineWhite()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedNoBaselineWhite ---");
             var w = new WeaponItem("W", 1, 10, 0.6, WeaponType.Sword) { Rarity = "Rare" };
             string stat = $"Speed: {w.GetTotalAttackSpeed():F2}×";
             var segments = ItemStatFormatter.FormatStatLine(stat, w, weaponSpeedBaseline: null);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == new ColoredText("x", Colors.White).Color;
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected white with no baseline"); }
+            Check(ok, "expected white with no baseline");
         }
 
         private static void TestSpeedNonWeaponDisplayedStaysWhite()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedNonWeaponDisplayedStaysWhite ---");
             var baseline = new WeaponItem("B", 1, 10, 1.0, WeaponType.Sword) { Rarity = "Rare" };
             var head = new HeadItem("H", 1, armor: 2) { Rarity = "Rare" };
@@ -154,12 +152,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, head, baseline);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == new ColoredText("x", Colors.White).Color;
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: non-weapon line should not apply weapon compare"); }
+            Check(ok, "non-weapon line should not apply weapon compare");
         }
 
         private static void TestAttackSpeedLabelFasterThanBaselineGreen()
         {
-            _testsRun++;
             Console.WriteLine("--- TestAttackSpeedLabelFasterThanBaselineGreen ---");
             var faster = new WeaponItem("Fast", 1, 10, 0.5, WeaponType.Sword) { Rarity = "Rare" };
             var slower = new WeaponItem("Slow", 1, 10, 1.0, WeaponType.Sword) { Rarity = "Rare" };
@@ -167,12 +164,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, faster, slower);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected success color for faster weapon with Attack speed label"); }
+            Check(ok, "expected success color for faster weapon with Attack speed label");
         }
 
         private static void TestDamageHigherThanBaselineGreen()
         {
-            _testsRun++;
             Console.WriteLine("--- TestDamageHigherThanBaselineGreen ---");
             var high = new WeaponItem("High", 1, 15, 1.0, WeaponType.Wand) { Rarity = "Rare" };
             var low = new WeaponItem("Low", 1, 5, 1.0, WeaponType.Sword) { Rarity = "Rare" };
@@ -180,12 +176,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, high, low);
             var valueSeg = FindDamageValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected success color when new damage is higher"); }
+            Check(ok, "expected success color when new damage is higher");
         }
 
         private static void TestDamageLowerThanBaselineRed()
         {
-            _testsRun++;
             Console.WriteLine("--- TestDamageLowerThanBaselineRed ---");
             var high = new WeaponItem("High", 1, 15, 1.0, WeaponType.Sword) { Rarity = "Rare" };
             var low = new WeaponItem("Low", 1, 5, 1.0, WeaponType.Wand) { Rarity = "Rare" };
@@ -193,12 +188,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, low, high);
             var valueSeg = FindDamageValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Error);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected error color when new damage is lower"); }
+            Check(ok, "expected error color when new damage is lower");
         }
 
         private static void TestDamageEqualBaselineWhite()
         {
-            _testsRun++;
             Console.WriteLine("--- TestDamageEqualBaselineWhite ---");
             var a = new WeaponItem("A", 1, 10, 0.5, WeaponType.Sword) { Rarity = "Rare" };
             var b = new WeaponItem("B", 1, 10, 1.0, WeaponType.Dagger) { Rarity = "Rare" };
@@ -206,19 +200,18 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, a, b);
             var valueSeg = FindDamageValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == new ColoredText("x", Colors.White).Color;
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected white when damage matches"); }
+            Check(ok, "expected white when damage matches");
         }
 
         private static void TestDamageNoBaselineUsesDamagePalette()
         {
-            _testsRun++;
             Console.WriteLine("--- TestDamageNoBaselineUsesDamagePalette ---");
             var w = new WeaponItem("W", 1, 12, 0.6, WeaponType.Sword) { Rarity = "Rare" };
             string stat = $"Damage: {w.GetTotalDamage()}";
             var segments = ItemStatFormatter.FormatStatLine(stat, w, weaponSpeedBaseline: null);
             var valueSeg = FindDamageValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Damage);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected default damage palette with no baseline"); }
+            Check(ok, "expected default damage palette with no baseline");
         }
 
         /// <summary>
@@ -226,7 +219,6 @@ namespace RPGGame.Tests.Unit.UI
         /// </summary>
         private static void TestCommonRarityWeaponDamageComparisonStillColored()
         {
-            _testsRun++;
             Console.WriteLine("--- TestCommonRarityWeaponDamageComparisonStillColored ---");
             var high = new WeaponItem("High", 1, 15, 1.0, WeaponType.Wand) { Rarity = "Common" };
             var low = new WeaponItem("Low", 1, 5, 1.0, WeaponType.Sword) { Rarity = "Common" };
@@ -234,12 +226,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, high, low);
             var valueSeg = FindDamageValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: Common rarity must still get compare colors for damage"); }
+            Check(ok, "Common rarity must still get compare colors for damage");
         }
 
         private static void TestCommonRarityWeaponSpeedComparisonStillColored()
         {
-            _testsRun++;
             Console.WriteLine("--- TestCommonRarityWeaponSpeedComparisonStillColored ---");
             var faster = new WeaponItem("Fast", 1, 10, 0.5, WeaponType.Sword) { Rarity = "Common" };
             var slower = new WeaponItem("Slow", 1, 10, 1.0, WeaponType.Sword) { Rarity = "Common" };
@@ -247,12 +238,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, faster, slower);
             var valueSeg = FindSpeedValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: Common rarity must still get compare colors for speed"); }
+            Check(ok, "Common rarity must still get compare colors for speed");
         }
 
         private static void TestArmorHigherThanBaselineGreen()
         {
-            _testsRun++;
             Console.WriteLine("--- TestArmorHigherThanBaselineGreen ---");
             var high = new ChestItem("Plate", tier: 1, armor: 10) { Rarity = "Rare" };
             var low = new ChestItem("Coat", tier: 1, armor: 4) { Rarity = "Common" };
@@ -260,12 +250,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, high, weaponSpeedBaseline: null, armorComparisonBaseline: low);
             var valueSeg = FindArmorValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected success color when armor is higher than baseline"); }
+            Check(ok, "expected success color when armor is higher than baseline");
         }
 
         private static void TestArmorLowerThanBaselineRed()
         {
-            _testsRun++;
             Console.WriteLine("--- TestArmorLowerThanBaselineRed ---");
             var high = new ChestItem("Plate", tier: 1, armor: 10) { Rarity = "Rare" };
             var low = new ChestItem("Coat", tier: 1, armor: 4) { Rarity = "Common" };
@@ -273,12 +262,11 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, low, weaponSpeedBaseline: null, armorComparisonBaseline: high);
             var valueSeg = FindArmorValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Error);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected error color when armor is lower than baseline"); }
+            Check(ok, "expected error color when armor is lower than baseline");
         }
 
         private static void TestArmorEqualBaselineWhite()
         {
-            _testsRun++;
             Console.WriteLine("--- TestArmorEqualBaselineWhite ---");
             var a = new ChestItem("A", tier: 1, armor: 8) { Rarity = "Rare" };
             var b = new ChestItem("B", tier: 1, armor: 8) { Rarity = "Rare" };
@@ -286,72 +274,70 @@ namespace RPGGame.Tests.Unit.UI
             var segments = ItemStatFormatter.FormatStatLine(stat, a, weaponSpeedBaseline: null, armorComparisonBaseline: b);
             var valueSeg = FindArmorValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == new ColoredText("x", Colors.White).Color;
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected white when armor matches baseline"); }
+            Check(ok, "expected white when armor matches baseline");
         }
 
         private static void TestArmorNoBaselineUsesSuccessPalette()
         {
-            _testsRun++;
             Console.WriteLine("--- TestArmorNoBaselineUsesSuccessPalette ---");
             var chest = new ChestItem("Solo", tier: 1, armor: 6) { Rarity = "Common" };
             string stat = $"Armor: +{chest.GetTotalArmor()}";
             var segments = ItemStatFormatter.FormatStatLine(stat, chest, weaponSpeedBaseline: null, armorComparisonBaseline: null);
             var valueSeg = FindArmorValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected default success palette with no armor baseline"); }
+            Check(ok, "expected default success palette with no armor baseline");
         }
 
         private static void TestFeetStatsIncludeZeroActionSlots()
         {
-            _testsRun++;
             Console.WriteLine("--- TestFeetStatsIncludeZeroActionSlots ---");
             var hero = new Character("Stats", 1);
             var feet = new FeetItem("Shoes", tier: 1, armor: 0) { ExtraActionSlots = 0 };
             var stats = ItemStatFormatter.GetItemStats(feet, hero);
             var ok = stats.Contains("Action slots: +0");
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: feet stats should show +0 action slots"); }
+            Check(ok, "feet stats should show +0 action slots");
         }
 
         private static void TestFeetStatsIncludePositiveActionSlots()
         {
-            _testsRun++;
             Console.WriteLine("--- TestFeetStatsIncludePositiveActionSlots ---");
             var hero = new Character("Stats", 1);
             var feet = new FeetItem("Striders", tier: 1, armor: 1) { ExtraActionSlots = 2 };
             var stats = ItemStatFormatter.GetItemStats(feet, hero);
             var ok = stats.Contains("Action slots: +2");
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: feet stats should show positive action slots"); }
+            Check(ok, "feet stats should show positive action slots");
         }
 
         private static void TestNonFeetStatsOmitZeroActionSlots()
         {
-            _testsRun++;
             Console.WriteLine("--- TestNonFeetStatsOmitZeroActionSlots ---");
             var hero = new Character("Stats", 1);
             var chest = new ChestItem("Vest", tier: 1, armor: 1) { ExtraActionSlots = 0 };
             var stats = ItemStatFormatter.GetItemStats(chest, hero);
             var ok = !stats.Any(s => s.StartsWith("Action slots:", StringComparison.Ordinal));
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: zero-slot non-feet gear should not add an action-slot row"); }
+            Check(ok, "zero-slot non-feet gear should not add an action-slot row");
         }
 
-        private static void TestWandWeaponShowsClassActionSlotBonus()
+        private static void TestWandSlotsComeFromWeaponTierOnly()
         {
-            _testsRun++;
-            Console.WriteLine("\n--- TestWandWeaponShowsClassActionSlotBonus ---");
+            Console.WriteLine("--- TestWandSlotsComeFromWeaponTierOnly ---");
+            // Since 2026-11-30 a weapon's strip slots come from its tier (comboSlotsPerWeaponTier x tier); the Wand
+            // no longer adds a hero slot of its own, so a wand reads the same as a sword of the same tier.
             var hero = new Character("Stats", 1);
-            var wand = new WeaponItem("Stick", tier: 1, baseDamage: 5, baseAttackSpeed: 0.5, WeaponType.Wand);
-            var stats = ItemStatFormatter.GetItemStats(wand, hero);
-            // The bonus is patch data (wandEquippedComboSlotBonus, 0 in recent patches): expect what is configured.
-            int bonus = ClassPresentationConfig.GetEquippedWeaponComboSlotBonus(WeaponType.Wand);
-            var ok = bonus > 0
-                ? stats.Contains($"Action slots: +{bonus}")
-                : !stats.Any(s => s.StartsWith("Action slots: +", StringComparison.Ordinal) && s != "Action slots: +0");
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine($"  FAIL: Wand weapons should show the configured +{bonus} class action slot"); }
+            var wand = new WeaponItem("Stick", tier: 2, baseDamage: 5, baseAttackSpeed: 0.5, WeaponType.Wand);
+            var sword = new WeaponItem("Blade", tier: 2, baseDamage: 5, baseAttackSpeed: 0.5, WeaponType.Sword);
+            int tierSlots = ComboSequenceMaxHelper.WeaponTierSlots(wand);
+            var wandStats = ItemStatFormatter.GetItemStats(wand, hero);
+            var swordStats = ItemStatFormatter.GetItemStats(sword, hero);
+            string WandSlotLine(System.Collections.Generic.IEnumerable<string> stats) => stats.FirstOrDefault(x => x.StartsWith("Action slots: +", StringComparison.Ordinal)) ?? "";
+            Check(tierSlots == ComboSequenceMaxHelper.WeaponTierSlots(sword), "Wand and sword of one tier add the same strip slots");
+            Check(tierSlots == 0 ? WandSlotLine(wandStats) == "" : WandSlotLine(wandStats) == $"Action slots: +{tierSlots}",
+                $"Wand shows its tier slots (+{tierSlots}), got '{WandSlotLine(wandStats)}'");
+            Check(WandSlotLine(wandStats) == WandSlotLine(swordStats), "Wand slot line matches a same-tier sword (no Wand bonus)");
         }
 
         private static void TestCatalogAttributesCollected()
         {
-            _testsRun++;
             Console.WriteLine("--- TestCatalogAttributesCollected ---");
             var feet = new FeetItem("Moccassins", 1, 0)
             {
@@ -362,17 +348,11 @@ namespace RPGGame.Tests.Unit.UI
             bool hasAgi = contribs.Exists(c =>
                 c.Label == "Agility" && c.ValueText == "+5" && c.SourceTag == "Item base");
             bool hasTec = contribs.Exists(c => c.Label == "Technique" && c.ValueText == "+1");
-            if (hasAgi && hasTec) _testsPassed++;
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine("  FAIL: catalog STR/AGI/TEC should appear in contributions");
-            }
+            Check(hasAgi && hasTec, "catalog STR/AGI/TEC should appear in contributions");
         }
 
         private static void TestSpeedPointsShowPercentAndSwingTime()
         {
-            _testsRun++;
             Console.WriteLine("--- TestSpeedPointsShowPercentAndSwingTime ---");
             var hero = new Character("Stats", 1);
             var feet = new FeetItem("Fleet", tier: 1, armor: 0) { CatalogAttackSpeed = 1 };
@@ -384,45 +364,32 @@ namespace RPGGame.Tests.Unit.UI
             bool hasSwing = expected != null && expected.Value.WithSeconds < expected.Value.WithoutSeconds &&
                             swing.ValueText.Contains("s → ", StringComparison.Ordinal) && !swing.IsDebuff;
             bool bareHasNoSwing = !ItemStatContributionCollector.Collect(feet).Exists(c => c.Label == "Swing time");
-            if (hasPct && hasSwing && bareHasNoSwing) _testsPassed++;
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  FAIL: speed points should read as % and swing seconds (pct={hasPct}, swing='{swing.ValueText}', bare={bareHasNoSwing})");
-            }
+            Check(hasPct && hasSwing && bareHasNoSwing, $"speed points should read as % and swing seconds (pct={hasPct}, swing='{swing.ValueText}', bare={bareHasNoSwing})");
         }
 
         private static void TestContributionLineHighlightsValue()
         {
-            _testsRun++;
             Console.WriteLine("--- TestContributionLineHighlightsValue ---");
             var c = new ItemStatContribution("Damage", "42");
             var segments = ItemStatFormatter.FormatContributionLine(c);
             var valueSeg = segments.LastOrDefault(s => s.Text == "42");
             var highlight = ExpectedPaletteColor(ColorPalette.Highlight);
-            if (valueSeg != null && valueSeg.Color == highlight) _testsPassed++;
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine("  FAIL: contribution value should use Highlight color");
-            }
+            Check(valueSeg != null && valueSeg.Color == highlight, "contribution value should use Highlight color");
         }
 
         private static void TestActionSlotHigherThanBaselineGreen()
         {
-            _testsRun++;
             Console.WriteLine("--- TestActionSlotHigherThanBaselineGreen ---");
             var high = new FeetItem("Striders", tier: 1, armor: 1) { ExtraActionSlots = 2 };
             var low = new FeetItem("Shoes", tier: 1, armor: 1) { ExtraActionSlots = 0 };
             var segments = ItemStatFormatter.FormatStatLine("Action slots: +2", high, weaponSpeedBaseline: null, armorComparisonBaseline: low);
             var valueSeg = FindActionSlotValueSegment(segments);
             var ok = valueSeg != null && valueSeg.Color == ExpectedPaletteColor(ColorPalette.Success);
-            if (ok) _testsPassed++; else { _testsFailed++; Console.WriteLine("  FAIL: expected success color when action slots are higher than baseline"); }
+            Check(ok, "expected success color when action slots are higher than baseline");
         }
 
         private static void TestStatLinesUseTwoSpaceIndentMatchingActions()
         {
-            _testsRun++;
             Console.WriteLine("--- TestStatLinesUseTwoSpaceIndentMatchingActions ---");
             var legs = new LegsItem("Trousers", tier: 2, armor: 0);
             var segments = ItemStatFormatter.FormatStatLine("Armor: +0", legs);
@@ -430,28 +397,17 @@ namespace RPGGame.Tests.Unit.UI
             bool ok = joined.StartsWith(ItemStatFormatter.ItemDetailLineIndent, StringComparison.Ordinal)
                 && !joined.StartsWith("   ", StringComparison.Ordinal)
                 && joined.StartsWith("  Armor:", StringComparison.Ordinal);
-            if (ok) _testsPassed++;
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  FAIL: expected two-space indent before Armor, got '{joined}'");
-            }
+            Check(ok, $"expected two-space indent before Armor, got '{joined}'");
         }
 
         private static void TestAttributeStyleStatLineKeepsTwoSpaceIndent()
         {
-            _testsRun++;
             Console.WriteLine("--- TestAttributeStyleStatLineKeepsTwoSpaceIndent ---");
             string stat = "Item base — Agility: +3";
             var segments = ItemStatFormatter.FormatStatLine(stat);
             string joined = string.Concat(segments.Select(s => s.Text ?? ""));
             bool ok = joined.StartsWith(ItemStatFormatter.ItemDetailLineIndent + "Item base", StringComparison.Ordinal);
-            if (ok) _testsPassed++;
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  FAIL: expected two-space indent on attribute line, got '{joined}'");
-            }
+            Check(ok, $"expected two-space indent on attribute line, got '{joined}'");
         }
     }
 }

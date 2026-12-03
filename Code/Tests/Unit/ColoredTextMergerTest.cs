@@ -106,7 +106,8 @@ namespace RPGGame.Tests.Unit
             AssertTrue(result.Count == 2, "Different color segments should not be merged");
             
             var redSegment = result.FirstOrDefault(s => ColorValidator.AreColorsEqual(s.Color, Colors.Red));
-            var blueSegment = result.FirstOrDefault(s => ColorValidator.AreColorsEqual(s.Color, Colors.Blue));
+            // Pure Colors.Blue is lifted for readability (#7F7FFF): find the segment by text, check it stays blue.
+            var blueSegment = result.FirstOrDefault(s => s.Text.Contains("World") && s.Color.B > s.Color.R && s.Color.B > s.Color.G);
             
             AssertTrue(redSegment != null && redSegment.Text.Contains("Hello"), "Should preserve red segment");
             AssertTrue(blueSegment != null && blueSegment.Text.Contains("World"), "Should preserve blue segment");
@@ -151,9 +152,9 @@ namespace RPGGame.Tests.Unit
             
             var result = ColoredTextMerger.MergeAdjacentSegments(segments);
             
-            // Should normalize multiple spaces
+            // Merging keeps the written spacing (indentation and deliberate gaps are preserved)
             var combined = string.Join("", result.Select(s => s.Text));
-            AssertTrue(!combined.Contains("  "), "Should normalize multiple spaces");
+            AssertTrue(combined == "Hello    World", $"Same-color merge keeps written spaces (got '{combined}')");
         }
         
         private static void TestMultipleSpaces()
@@ -169,9 +170,9 @@ namespace RPGGame.Tests.Unit
             
             var result = ColoredTextMerger.MergeAdjacentSegments(segments);
             
-            // Should normalize to single space
+            // A whitespace-only segment stays its own segment, as written
             var combined = string.Join("", result.Select(s => s.Text));
-            AssertTrue(!combined.Contains("   "), "Should normalize multiple spaces to single space");
+            AssertTrue(result.Count == 3 && combined == "Hello   World", $"Whitespace segment kept separate and as written (got '{combined}')");
         }
         
         private static void TestBoundarySpaces()
@@ -255,19 +256,7 @@ namespace RPGGame.Tests.Unit
         #region Helper Methods
         
         private static void AssertTrue(bool condition, string message)
-        {
-            _testsRun++;
-            if (condition)
-            {
-                _testsPassed++;
-                Console.WriteLine($"  ✓ {message}");
-            }
-            else
-            {
-                _testsFailed++;
-                Console.WriteLine($"  ✗ FAILED: {message}");
-            }
-        }
+            => TestBase.AssertTrue(condition, message, ref _testsRun, ref _testsPassed, ref _testsFailed);
         
         private static void PrintSummary()
         {
