@@ -24,7 +24,7 @@
   },
   {
     "action": "SHOVE",
-    "description": "Rattle 1.",
+    "description": "Rattle 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -32,7 +32,7 @@
     "speed": "0.60",
     "block": "100",
     "tags": "class, barbarian, mace, setup, core",
-    "rules": "-> APPLY rattle 1"
+    "rules": "-> APPLY rattle 2"
   },
   {
     "action": "BLOOD OATH",
@@ -444,7 +444,7 @@
   },
   {
     "action": "SPARK",
-    "description": "Focus 1.",
+    "description": "Focus 2.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -452,7 +452,7 @@
     "speed": "0.60",
     "block": "100",
     "tags": "class, wizard, wand, setup, core",
-    "rules": "-> ADD focus 1"
+    "rules": "-> ADD focus 2"
   },
   {
     "action": "PRELUDE",

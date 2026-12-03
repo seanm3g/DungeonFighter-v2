@@ -20,9 +20,9 @@
   "role": "setup",
   "body": "60% / 0.6",
   "tier": "Core",
-  "effect": "Rattle 1",
+  "effect": "Rattle 2",
   "owner": "card",
-  "line": "-> APPLY rattle 1",
+  "line": "-> APPLY rattle 2",
   "verdict": "ok"
  },
  {
@@ -181,9 +181,9 @@
   "archetype": "core",
   "name": "Thick Skull",
   "tierBand": "t6, rank 3",
-  "effect": "Take less below half HP",
+  "effect": "Take 4% less damage per rank",
   "owner": "skill",
-  "line": "WHILE IF HP<50 -> TAKEN -5%",
+  "line": "WHILE -> TAKEN -4%",
   "verdict": "ok"
  },
  {

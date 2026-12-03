@@ -425,7 +425,7 @@ namespace RPGGame.Tests.Unit
             Name("SPARK");
             r = Make("SPARK");
             Swing(r);
-            Check(Get(r.Hero, "focus") == 1, $"SPARK: Focus 1 ({Get(r.Hero, "focus")})");
+            Check(Get(r.Hero, "focus") == 2, $"SPARK: Focus 2 ({Get(r.Hero, "focus")})");
 
             Name("PRELUDE");
             r = Make("PRELUDE");

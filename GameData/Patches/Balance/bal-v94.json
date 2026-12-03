@@ -1,0 +1,122 @@
+{
+  "base": "bal-v93",
+  "description": "bal-v94 (from bal-v93, 2026-12-03 night): no TEC combo steps above 45 (55/60 rows emptied), Rogue combo edge. Pairs with the groundup class-parity content (SHOVE Rattle 2, SPARK Focus 2, Thick Skull / Warding always-on TAKEN -4%) on branch balance/overnight-2026-12-03.",
+  "combat": {
+    "techniqueMilestones": [
+      {
+        "technique": 10,
+        "hit": 1,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 15,
+        "hit": 1,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 20,
+        "hit": 1,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 25,
+        "hit": 1,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 30,
+        "hit": 0,
+        "combo": 1,
+        "crit": 0
+      },
+      {
+        "technique": 35,
+        "hit": 1,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 40,
+        "hit": 0,
+        "combo": 1,
+        "crit": 0
+      },
+      {
+        "technique": 45,
+        "hit": 0,
+        "combo": 1,
+        "crit": 0
+      },
+      {
+        "technique": 50,
+        "hit": 0,
+        "combo": 0,
+        "crit": 1
+      },
+      {
+        "technique": 55,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 60,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 65,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 70,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 75,
+        "hit": 0,
+        "combo": 0,
+        "crit": 1
+      },
+      {
+        "technique": 80,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 85,
+        "hit": 0,
+        "combo": 0,
+        "crit": 0
+      },
+      {
+        "technique": 90,
+        "hit": 0,
+        "combo": 0,
+        "crit": 1
+      },
+      {
+        "technique": 95,
+        "hit": 0,
+        "combo": 0,
+        "crit": 1
+      },
+      {
+        "technique": 100,
+        "hit": 0,
+        "combo": 0,
+        "crit": 1
+      }
+    ]
+  }
+}

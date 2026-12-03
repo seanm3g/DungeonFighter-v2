@@ -160,7 +160,7 @@ rogue = [
 
 wizard = [
  card("z-card-bolt", "core", "BOLT", "starter payoff", "100% / 1.0", "Core", "Burn 1. Close: Burn 3 instead", "-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2"),
- card("z-card-spark", "core", "SPARK", "setup", "60% / 0.6", "Core", "Focus 1", "-> ADD focus 1"),
+ card("z-card-spark", "core", "SPARK", "setup", "60% / 0.6", "Core", "Focus 2", "-> ADD focus 2"),
  card("z-card-prelude", "weave", "PRELUDE", "setup", "60% / 0.7", "Common", "Link: +10%, +20%, +30% AMP on the next 3 slots", "ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP"),
  card("z-card-coda", "weave", "CODA", "payoff", "120% / 1.3", "Common", "Release everything queued at +40%. +5% AMP per Burn on the foe", "-> RELEASE 40; -> SWING AMP 5% PER TARGET burn"),
  card("z-card-echo", "weave", "ECHO", "engine", "50% / 0.7", "Uncommon", "Burn 1. Link: replay the next card", "-> APPLY burn 1; ONCOMBO -> RETRIGGER next"),
@@ -174,7 +174,7 @@ wizard = [
  node("z-int", "core", "Intellect", "t0, rank 5", "INT", "WHILE -> INT 2"),
  node("z-wand", "core", "Wandwork", "t2", "Wand cards count as Wizard cards", "WHILE IF WEAPON wand -> TAGAS wizard"),
  node("z-heat", "core", "Searing", "t4, rank 3", "Damage vs a burning foe", "WHILE IF TARGET burn -> DAMAGE 5%"),
- node("z-ward", "core", "Warding", "t6, rank 3", "Start each fight with resist", "ONFIGHTSTART -> ADD resist 1"),
+ node("z-ward", "core", "Warding", "t6, rank 3", "Take 4% less damage per rank", "WHILE -> TAKEN -4%"),
  node("z-mana", "core", "Mana Tap", "t8", "A kill: Focus", "ONKILL -> ADD focus 2"),
  node("z-chain", "core", "Unrelenting", "t9", "+1 to combo rolls per two links (the climb per slot is halved)", "WHILE -> COMBO 1 PER STEP 2"),
  node("z-cinder", "core", "Cinders", "t10", "Every third Burn weakens", "ONSTATUSAPPLY:burn EVERY 3 -> APPLY weaken 1"),

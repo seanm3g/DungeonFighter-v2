@@ -112,12 +112,12 @@
           "cost": 1,
           "maxRank": 3,
           "requires": [],
-          "effect": "Take less below half HP.",
-          "payoff": "Take less below half HP.",
+          "effect": "Take 4% less damage per rank.",
+          "payoff": "Take 4% less damage per rank.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "WHILE IF HP<50 -> TAKEN -5%"
+          "crossWire": "WHILE -> TAKEN -4%"
         },
         {
           "id": "b-act-slamdown",
@@ -1813,12 +1813,12 @@
           "cost": 1,
           "maxRank": 3,
           "requires": [],
-          "effect": "Start each fight with resist.",
-          "payoff": "Start each fight with resist.",
+          "effect": "Take 4% less damage per rank.",
+          "payoff": "Take 4% less damage per rank.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONFIGHTSTART -> ADD resist 1"
+          "crossWire": "WHILE -> TAKEN -4%"
         },
         {
           "id": "z-act-kindle",
