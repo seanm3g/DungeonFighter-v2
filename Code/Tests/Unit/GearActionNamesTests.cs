@@ -51,9 +51,9 @@ namespace RPGGame.Tests.Unit
             var weapon = new WeaponItem
             {
                 Name = "AlignWeapon",
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 WeaponType = WeaponType.Sword,
-                ActionBonuses = { new ActionBonus { Name = "CRIT" } }
+                ActionBonuses = { new ActionBonus { Name = "HEAVY BLOW" } }
             };
 
             var a = GearActionNames.Resolve(weapon).OrderBy(x => x).ToList();
@@ -89,14 +89,14 @@ namespace RPGGame.Tests.Unit
             {
                 Name = "SwordNoBasicInGear",
                 WeaponType = WeaponType.Sword,
-                GearAction = "JAB",
+                GearAction = "QUICK JAB",
                 ActionBonuses = { }
             };
 
             var names = GearActionNames.Resolve(weapon);
             TestBase.AssertTrue(
                 names.Any(n => string.Equals(n, required, StringComparison.OrdinalIgnoreCase)),
-                $"Sword with only JAB as GearAction should still resolve its required card {required}",
+                $"Sword with only QUICK JAB as GearAction should still resolve its required card {required}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -366,21 +366,21 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("GRAVEYARD RISING") == null)
+            if (ActionLoader.GetAction("JAM") == null)
             {
-                TestBase.AssertTrue(true, "Skip: no GRAVEYARD RISING in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no JAM (enemy-only card) in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
             var legs = new LegsItem("ShinguardsTest")
             {
-                ActionBonuses = { new ActionBonus { Name = "GRAVEYARD RISING" } }
+                ActionBonuses = { new ActionBonus { Name = "JAM" } }
             };
 
             var names = GearActionNames.Resolve(legs);
             TestBase.AssertTrue(
-                !names.Any(n => string.Equals(n, "GRAVEYARD RISING", StringComparison.OrdinalIgnoreCase)),
-                $"Environment action bonus should be excluded from Resolve; names: [{string.Join(", ", names)}]",
+                !names.Any(n => string.Equals(n, "JAM", StringComparison.OrdinalIgnoreCase)),
+                $"Enemy-only action bonus should be excluded from Resolve; names: [{string.Join(", ", names)}]",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -398,25 +398,25 @@ namespace RPGGame.Tests.Unit
                 return;
             }
 
-            if (ActionLoader.GetAction("GRAVEYARD RISING") == null)
+            if (ActionLoader.GetAction("JAM") == null)
             {
-                TestBase.AssertTrue(true, "Skip: no GRAVEYARD RISING in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(true, "Skip: no JAM (enemy-only card) in action data", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 return;
             }
 
             var character = TestDataBuilders.Character().WithName("EnvAffixPool").Build();
             var legs = new LegsItem("ShinguardsPoolTest")
             {
-                ActionBonuses = { new ActionBonus { Name = "GRAVEYARD RISING" } }
+                ActionBonuses = { new ActionBonus { Name = "JAM" } }
             };
 
             var mgr = new GearActionManager();
             mgr.AddArmorActions(character, legs);
 
             bool inPool = character.ActionPool.Any(e =>
-                string.Equals(e.action.Name, "GRAVEYARD RISING", StringComparison.OrdinalIgnoreCase));
+                string.Equals(e.action.Name, "JAM", StringComparison.OrdinalIgnoreCase));
             TestBase.AssertTrue(!inPool,
-                "GRAVEYARD RISING from explicit ActionBonuses must not load into hero action pool",
+                "JAM (enemy-only) from explicit ActionBonuses must not load into hero action pool",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

@@ -62,6 +62,7 @@ namespace RPGGame.Tests.Runners
             ("ItemRoller", () => ItemRollerTests.RunAllTests()),
             ("GameDataValidator", () => GameDataValidatorTests.RunAllTests()),
             ("ActionDataValidator", () => ActionDataValidatorTests.RunAllTests()),
+            ("ActionCadenceBonusBank", () => ActionCadenceBonusBankTests.RunAllTests()),
         };
 
         public static IReadOnlyList<FilteredTestRunner.TestSuiteEntry> GetSuiteEntries()

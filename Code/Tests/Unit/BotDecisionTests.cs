@@ -33,12 +33,31 @@ namespace RPGGame.Tests.Unit
         private static void TestTimingPosition()
         {
             TestBase.SetCurrentTestName(nameof(TestTimingPosition));
-            TestBase.AssertEqual(0.0, RulesSynergy.TimingPosition("OPENING GAMBIT", 5) ?? -1, "slotIf first opens the strip", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(0.5, RulesSynergy.TimingPosition("LATE BLOOM", 5) ?? -1, "slotIf >=3 sits at slot 3 of 5", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(0.25, RulesSynergy.TimingPosition("EVEN ODDS", 5) ?? -1, "slotIf even sits at slot 2", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(0.0, RulesSynergy.TimingPosition("HEADSMAN'S PROMISE", 5) ?? -1, "a grant aimed at the last slot wants its source early", ref _run, ref _passed, ref _failed);
-            TestBase.AssertEqual(1.0, RulesSynergy.TimingPosition("NEXT TIME", 5) ?? -1, "a grant for the next cycle's first slots wants its source late", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(RulesSynergy.TimingPosition("ACTION BONUS", 5) == null, "no timing = no preferred position", ref _run, ref _passed, ref _failed);
+            // Shipped cards: SLAM DOWN grants its next cycle's first slot (wants its source late); OPENING GAMBIT's grant has no slot.
+            TestBase.AssertEqual(1.0, RulesSynergy.TimingPosition("SLAM DOWN", 5) ?? -1, "a grant for the next cycle's first slots wants its source late", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(RulesSynergy.TimingPosition("OPENING GAMBIT", 5) == null, "a grant without a slot has no preferred position", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(RulesSynergy.TimingPosition("SHIELD WALL", 5) == null, "no grant = no preferred position", ref _run, ref _passed, ref _failed);
+
+            // The other timing words, on fixture cards (the shipped set has no SLOTIF / SLOT n grants).
+            string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"df-botdecision-actions-{Guid.NewGuid():N}.json");
+            string Row(string name, string timing) =>
+                $"{{\"action\":\"{name}\",\"description\":\"fixture\",\"tier\":1,\"rarity\":\"COMMON\",\"numberOfHits\":\"1\",\"damage\":\"100%\",\"speed\":\"1.00\",\"tags\":\"setup\",\"rules\":\"-> GRANT DAMAGE 20% FOR slots 1 {timing}\"}}";
+            System.IO.File.WriteAllText(file, "[" + string.Join(",", Row("FX FIRST", "SLOTIF first"), Row("FX THIRD", "SLOTIF >=3"),
+                Row("FX EVEN", "SLOTIF even"), Row("FX LAST", "SLOT last")) + "]");
+            string shipped = ActionLoader.GetLoadedActionsFilePath() ?? ActionLoader.ResolveActionsFilePath();
+            try
+            {
+                ActionLoader.ReloadActions(file);
+                TestBase.AssertEqual(0.0, RulesSynergy.TimingPosition("FX FIRST", 5) ?? -1, "slotIf first opens the strip", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(0.5, RulesSynergy.TimingPosition("FX THIRD", 5) ?? -1, "slotIf >=3 sits at slot 3 of 5", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(0.25, RulesSynergy.TimingPosition("FX EVEN", 5) ?? -1, "slotIf even sits at slot 2", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(0.0, RulesSynergy.TimingPosition("FX LAST", 5) ?? -1, "a grant aimed at the last slot wants its source early", ref _run, ref _passed, ref _failed);
+            }
+            finally
+            {
+                ActionLoader.ReloadActions(shipped);
+                try { System.IO.File.Delete(file); } catch { }
+            }
         }
 
         private static void TestGrantMultiplier()
@@ -55,9 +74,9 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestUnminedScore));
             double floor = RulesSynergy.Data.UnminedBase;
-            TestBase.AssertTrue(RulesSynergy.UnminedScore("HEADSMAN'S PROMISE") > floor, "a damage grant lifts an unmined action", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(RulesSynergy.UnminedScore("GATHERING STORM") > RulesSynergy.UnminedScore("NEXT TIME") - 1, "scores are finite", ref _run, ref _passed, ref _failed);
-            TestBase.AssertTrue(RulesSynergy.Features("CRESCENDO").ContainsKey("ampGrant"), "AMP grant is a feature", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(RulesSynergy.UnminedScore("OPENING GAMBIT") > floor, "a damage grant lifts an unmined action", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(double.IsFinite(RulesSynergy.UnminedScore("MOMENTUM")) && double.IsFinite(RulesSynergy.UnminedScore("WIND UP")), "scores are finite", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(RulesSynergy.Features("PRELUDE").ContainsKey("ampGrant"), "AMP grant is a feature", ref _run, ref _passed, ref _failed);
         }
 
         private static Character Hero(int str, int intel)
@@ -92,12 +111,11 @@ namespace RPGGame.Tests.Unit
         {
             TestBase.SetCurrentTestName(nameof(TestImplicitRuleValue));
             var hero = Hero(30, 5);
+            RPGGame.Entity.Services.CharacterSerializer.RebuildCharacterActions(hero);
             var strip = hero.GetComboActions();
+            TestBase.AssertTrue(strip.Count > 0, "the mace hero has a strip", ref _run, ref _passed, ref _failed);
             if (strip.Count == 0)
-            {
-                TestBase.AssertTrue(true, "hero has no strip (skipped)", ref _run, ref _passed, ref _failed);
                 return;
-            }
             string first = strip[0].Name.Trim().Replace(' ', '_');
             var plain = new HeadItem("Helm", 1, 2);
             var named = new HeadItem("Helm", 1, 2) { ImplicitRule = $"WHILE IF ACTION {first} -> DAMAGE 20%" };
@@ -105,6 +123,10 @@ namespace RPGGame.Tests.Unit
             double p = ItemValueModel.Score(plain, hero), n = ItemValueModel.Score(named, hero), a = ItemValueModel.Score(absent, hero);
             TestBase.AssertTrue(n > p, $"a base modifier for a strip action adds value ({n:F1} > {p:F1})", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(p, a, "one for an action the hero doesn't run adds nothing", ref _run, ref _passed, ref _failed);
+            // Shipped base modifiers are ONMATERIAL triggers (2026-11-30): a status per material event is worth something.
+            var trigger = new HeadItem("Helm", 1, 2) { Material = "Bone", ImplicitRule = "ONMATERIAL -> APPLY bleed 1" };
+            double t = ItemValueModel.Score(trigger, hero);
+            TestBase.AssertTrue(t > p, $"an ONMATERIAL base modifier adds value ({t:F1} > {p:F1})", ref _run, ref _passed, ref _failed);
         }
     }
 }

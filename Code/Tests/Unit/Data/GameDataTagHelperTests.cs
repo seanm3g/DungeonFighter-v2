@@ -23,7 +23,7 @@ namespace RPGGame.Tests.Unit.Data
             HasEnemyTagFalseWhenMissing(ref run, ref pass, ref fail);
             HasReservePoolTagCaseInsensitive(ref run, ref pass, ref fail);
             IsGrantableOnHeroGearRejectsEnvironmentAndEnemy(ref run, ref pass, ref fail);
-            IsGrantableOnHeroGearByNameRejectsGraveyardRising(ref run, ref pass, ref fail);
+            IsGrantableOnHeroGearByNameRejectsEnemyOnlyCards(ref run, ref pass, ref fail);
 
             TestBase.PrintSummary("GameDataTagHelper Tests", run, pass, fail);
         }
@@ -184,32 +184,14 @@ namespace RPGGame.Tests.Unit.Data
             }
         }
 
-        private static void IsGrantableOnHeroGearByNameRejectsGraveyardRising(ref int run, ref int pass, ref int fail)
+        /// <summary>Enemy-only cards (shipped JAM, tag enemy) never roll onto hero gear; a plain card does.</summary>
+        private static void IsGrantableOnHeroGearByNameRejectsEnemyOnlyCards(ref int run, ref int pass, ref int fail)
         {
-            run++;
-            try
-            {
-                ActionLoader.LoadActions();
-            }
-            catch
-            {
-                pass++;
-                return;
-            }
-
-            if (ActionLoader.GetAction("GRAVEYARD RISING") == null)
-            {
-                pass++;
-                return;
-            }
-
-            if (!GameDataTagHelper.IsGrantableOnHeroGearByName("GRAVEYARD RISING"))
-                pass++;
-            else
-            {
-                fail++;
-                Console.WriteLine("FAIL IsGrantableOnHeroGearByNameRejectsGraveyardRising");
-            }
+            ActionLoader.EnsureLoaded();
+            TestBase.AssertTrue(ActionLoader.GetAction("JAM") != null && !GameDataTagHelper.IsGrantableOnHeroGearByName("JAM"),
+                "enemy-only JAM is not grantable on hero gear", ref run, ref pass, ref fail);
+            TestBase.AssertTrue(GameDataTagHelper.IsGrantableOnHeroGearByName("QUICK JAB"),
+                "plain QUICK JAB is grantable on hero gear", ref run, ref pass, ref fail);
         }
     }
 }

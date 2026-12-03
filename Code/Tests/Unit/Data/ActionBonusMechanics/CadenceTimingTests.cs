@@ -243,24 +243,11 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         {
             var expected = new (string Name, Func<CadenceTiming, bool> Ok)[]
             {
-                ("GATHERING STORM", t => t.IsRamp),
-                ("LIT FUSE", t => t.Delay == 2),
-                ("HEADSMAN'S PROMISE", t => t.Slot == "last"),
-                ("BLOOD FRENZY", t => t.IsRamp && t.UntilMiss),
-                ("MARCHING DRUM", t => t.Every == 2),
-                ("RELAY STRIKE", t => t.Delay == 1),
-                ("OPENING GAMBIT", t => t.SlotIf == "first"),
-                ("FLURRY STEP", t => t.IsDecay),
-                ("PATIENT BLADE", t => t.Delay == 1),
-                ("THIRD CUT", t => t.Slot == "3"),
-                ("COUNTED PACES", t => t.PerSlot),
-                ("EVEN ODDS", t => t.SlotIf == "even"),
-                ("CRESCENDO", t => t.PerSlot),
-                ("RUNE OF THE FIFTH", t => t.Slot == "5"),
-                ("RISING CHORD", t => t.IsRamp),
-                ("LATE BLOOM", t => t.SlotIf == ">=3"),
-                ("HOURGLASS", t => t.Delay == 3),
-                ("NEXT TIME", t => t.Slot == "first"),
+                // Shipped card set (groundup-2026-11-29): the cards whose GRANT rule carries timing words.
+                ("PRELUDE", t => t.IsRamp),
+                ("MOMENTUM", t => t.IsRamp),
+                ("MARCH", t => t.UntilMiss),
+                ("SLAM DOWN", t => t.Slot == "first"),
             };
             foreach (var (name, ok) in expected)
             {

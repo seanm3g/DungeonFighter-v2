@@ -213,7 +213,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         internal static Character BuildFourActionLabComboWithStaleStripBonus(int staleGroupCount)
         {
             var character = new Character("LabHero", 1);
-            string[] names = { "ACTION BONUS", "CRITICAL ATTACK", "FIGHT BONUS", "SLAM" };
+            string[] names = { "PRELUDE", "HEAVY BLOW", "QUICK JAB", "BRUTE SWING" };
             for (int i = 0; i < names.Length; i++)
             {
                 var action = ActionLoader.GetAction(names[i]) ?? TestDataBuilders.CreateMockAction(names[i], ActionType.Attack);

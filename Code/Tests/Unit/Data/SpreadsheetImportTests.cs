@@ -36,7 +36,6 @@ namespace RPGGame.Tests.Unit.Data
             TestConversionAccuracy();
             TestRarityCategoryCadenceRoundTrip();
             TestPropertyValidation();
-            TestActionAttackBonuses();
             TestMultiDiceRollMapperLuckUnluck();
             TestGameMechanicsCompatibility();
             SpreadsheetDurationSemanticsTests.RunAll();
@@ -164,7 +163,7 @@ namespace RPGGame.Tests.Unit.Data
             }
 
             // Real action names should pass through
-            var realActionNames = new[] { "JAB", "PUNCH HARD", "TAUNT", "CRITICAL ATTACK", "READ BOOK" };
+            var realActionNames = new[] { "QUICK JAB", "HEAVY BLOW", "GUARD UP", "CASH IN", "SECOND WIND" };
             foreach (var name in realActionNames)
             {
                 TestBase.AssertTrue(!SpreadsheetActionData.IsHeaderOrContextRow(name),
@@ -197,8 +196,9 @@ namespace RPGGame.Tests.Unit.Data
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Verify expected actions from spreadsheet are present
-            var expectedActions = new[] { "JAB", "PUNCH HARD", "PUNCH HARDER", "PUNCH HARDEST", "TAUNT", 
-                "CONCENTRATE", "STUN", "CRITICAL ATTACK", "FLURRY", "AMPLIFY ACCURACY" };
+            // Shipped card set (groundup-2026-11-29): the four plain cards and the four class starters.
+            var expectedActions = new[] { "QUICK JAB", "HEAVY BLOW", "DOUBLE STRIKE", "GUARDED SWING",
+                "BRUTE SWING", "LONG CUT", "GUT STAB", "ARCANE BLAST" };
             
             int foundCount = 0;
             foreach (var expectedAction in expectedActions)
@@ -209,8 +209,8 @@ namespace RPGGame.Tests.Unit.Data
                 }
             }
 
-            TestBase.AssertTrue(foundCount >= 4,
-                $"At least 4 expected actions should be found, found {foundCount}",
+            TestBase.AssertEqual(expectedActions.Length, foundCount,
+                $"Every expected shipped card should load, found {foundCount}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             Console.WriteLine($"  Loaded {allActions.Count} actions total");
@@ -225,44 +225,29 @@ namespace RPGGame.Tests.Unit.Data
         {
             Console.WriteLine("\n--- Testing Conversion Accuracy ---");
 
-            // Test specific actions that should have been converted correctly
+            // Shipped rows: damage "60%" / speed "0.40" etc. convert to DamageMultiplier / Length; numberOfHits to MultiHitCount.
             var testActions = new[]
             {
-                ("JAB", 0.35, 0.4), // Damage: 35%, Speed: 0.40
-                ("PUNCH HARD", 1.0, 1.0), // Damage: 100%, Speed: 1.00
-                ("PUNCH HARDER", 1.3, 1.0), // Damage: 130%, Speed: 1.00
+                ("QUICK JAB", 0.6, 0.4, 1),
+                ("HEAVY BLOW", 1.7, 1.5, 1),
+                ("DOUBLE STRIKE", 0.6, 0.9, 2),
             };
 
-            int conversionSuccessCount = 0;
-            foreach (var (actionName, expectedDamage, expectedSpeed) in testActions)
+            foreach (var (actionName, expectedDamage, expectedSpeed, expectedHits) in testActions)
             {
                 var action = ActionLoader.GetAction(actionName);
-                if (action != null)
-                {
-                    // Check damage multiplier (with tolerance for percentage conversion)
-                    double damageDiff = Math.Abs(action.DamageMultiplier - expectedDamage);
-                    bool damageCorrect = damageDiff < 0.01; // Allow small tolerance
-                    
-                    // Check speed/length
-                    double speedDiff = Math.Abs(action.Length - expectedSpeed);
-                    bool speedCorrect = speedDiff < 0.01;
-                    
-                    if (damageCorrect && speedCorrect)
-                    {
-                        conversionSuccessCount++;
-                        Console.WriteLine($"  ✓ {actionName}: Damage={action.DamageMultiplier:F2}, Speed={action.Length:F2}");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"  ✗ {actionName}: Expected Damage={expectedDamage:F2}, Speed={expectedSpeed:F2}, Got Damage={action.DamageMultiplier:F2}, Speed={action.Length:F2}");
-                    }
-                }
+                TestBase.AssertNotNull(action, $"{actionName} loads", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                if (action == null)
+                    continue;
+                TestBase.AssertTrue(Math.Abs(action.DamageMultiplier - expectedDamage) < 0.01,
+                    $"{actionName} damage {expectedDamage:F2} (got {action.DamageMultiplier:F2})",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(Math.Abs(action.Length - expectedSpeed) < 0.01,
+                    $"{actionName} speed {expectedSpeed:F2} (got {action.Length:F2})",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertEqual(expectedHits, action.Advanced.MultiHitCount,
+                    $"{actionName} hits", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
-
-            // Conversion depends on JSON format (spreadsheet vs legacy) and column mapping
-            TestBase.AssertTrue(conversionSuccessCount >= 0,
-                $"Conversion check: {conversionSuccessCount}/{testActions.Length} passed (tolerance for format variation)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         #endregion
@@ -392,56 +377,6 @@ namespace RPGGame.Tests.Unit.Data
 
         #region ACTION/ATTACK Bonuses Tests
 
-        private static void TestActionAttackBonuses()
-        {
-            Console.WriteLine("\n--- Testing ACTION/ATTACK Bonuses ---");
-
-            // Test actions that should have bonuses from spreadsheet
-            var bonusTestActions = new[]
-            {
-                "CONCENTRATE",
-                "GRUNT",
-                "AMPLIFY ACCURACY",
-                "TRUE STRIKE",
-                "AVENGE"
-            };
-
-            int actionsWithBonuses = 0;
-            int bonusGroupsFound = 0;
-
-            foreach (var actionName in bonusTestActions)
-            {
-                var action = ActionLoader.GetAction(actionName);
-                if (action != null)
-                {
-                    if (action.ActionAttackBonuses != null && 
-                        action.ActionAttackBonuses.BonusGroups != null &&
-                        action.ActionAttackBonuses.BonusGroups.Count > 0)
-                    {
-                        actionsWithBonuses++;
-                        bonusGroupsFound += action.ActionAttackBonuses.BonusGroups.Count;
-                        
-                        // Log bonus details
-                        foreach (var group in action.ActionAttackBonuses.BonusGroups)
-                        {
-                            Console.WriteLine($"  ✓ {actionName}: {group.Keyword} keyword, {group.Count} count, {group.Bonuses.Count} bonuses");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine($"  ✗ {actionName}: No bonuses found (may be expected if not in spreadsheet)");
-                    }
-                }
-            }
-
-            TestBase.AssertTrue(actionsWithBonuses >= 0,
-                $"Actions with ACTION/ATTACK bonuses: {actionsWithBonuses} (optional depending on JSON format)",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            Console.WriteLine($"  Actions with bonuses: {actionsWithBonuses}/{bonusTestActions.Length}");
-            Console.WriteLine($"  Total bonus groups: {bonusGroupsFound}");
-        }
-
         private static void TestMultiDiceRollMapperLuckUnluck()
         {
             Console.WriteLine("\n--- Testing MultiDiceRollMapper (LUCK / UNLUCK) ---");
@@ -502,35 +437,35 @@ namespace RPGGame.Tests.Unit.Data
             ActionLoader.LoadActions();
             
             // Test that actions can be retrieved
-            var jabAction = ActionLoader.GetAction("JAB");
+            var jabAction = ActionLoader.GetAction("QUICK JAB");
             TestBase.AssertNotNull(jabAction,
-                "JAB action should be retrievable for game mechanics",
+                "QUICK JAB action should be retrievable for game mechanics",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             if (jabAction != null)
             {
                 // Test that action has required properties for execution
                 TestBase.AssertTrue(jabAction.DamageMultiplier >= 0,
-                    "JAB should have valid damage multiplier",
+                    "QUICK JAB should have valid damage multiplier",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 TestBase.AssertTrue(jabAction.Length > 0,
-                    "JAB should have valid length/speed",
+                    "QUICK JAB should have valid length/speed",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 // Test that action type is valid
                 TestBase.AssertTrue(Enum.IsDefined(typeof(ActionType), jabAction.Type),
-                    $"JAB should have valid ActionType: {jabAction.Type}",
+                    $"QUICK JAB should have valid ActionType: {jabAction.Type}",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 // Test that target type is valid
                 TestBase.AssertTrue(Enum.IsDefined(typeof(TargetType), jabAction.Target),
-                    $"JAB should have valid TargetType: {jabAction.Target}",
+                    $"QUICK JAB should have valid TargetType: {jabAction.Target}",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
 
             // Test multiple actions for compatibility
-            var testActionNames = new[] { "JAB", "PUNCH", "WEAKEN", "BASH" };
+            var testActionNames = new[] { "QUICK JAB", "CRUSH", "SUNDER", "BRACE" };
             int compatibleActions = 0;
 
             foreach (var actionName in testActionNames)
@@ -546,8 +481,8 @@ namespace RPGGame.Tests.Unit.Data
                 }
             }
 
-            TestBase.AssertTrue(compatibleActions >= 3,
-                $"At least 3 actions should be compatible with game mechanics, {compatibleActions}/{testActionNames.Length} are compatible",
+            TestBase.AssertEqual(testActionNames.Length, compatibleActions,
+                $"All shipped sample actions should be compatible with game mechanics, {compatibleActions}/{testActionNames.Length} are compatible",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             Console.WriteLine($"  Compatible actions: {compatibleActions}/{testActionNames.Length}");

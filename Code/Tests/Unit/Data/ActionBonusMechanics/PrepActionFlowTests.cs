@@ -11,7 +11,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
 {
     /// <summary>
     /// Real-data PREP actions through <see cref="ActionExecutionFlow.Execute"/>: BLOOD OATH (pay 5% max HP, next action
-    /// +60% damage) and PRELUDE (next 3 actions +15% AMP), each followed by SLAM.
+    /// +40% damage on the next payoff roll) and PRELUDE (on combo: next 3 slots +10% AMP, ramping), each followed by BRUTE SWING (a payoff card).
     /// </summary>
     public static class PrepActionFlowTests
     {
@@ -26,29 +26,29 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
 
         private sealed record Swing(int Damage, bool Hit, bool Combo, double TracedMod, double Amp);
 
-        /// <summary>Strip [prep, SLAM, SLAM, SLAM]; optionally swings the prep on a combo roll, then swings SLAM at slot 2.</summary>
+        /// <summary>Strip [prep, BRUTE SWING x3]; optionally swings the prep on a combo roll, then swings BRUTE SWING at slot 2.</summary>
         private static Swing? SlamAfter(string prepName, bool prepFirst, out Character hero, out int hpPaidByPrep)
         {
             hero = new Character("PrepHero", 10);
             hpPaidByPrep = 0;
             var prep = ActionLoader.GetAction(prepName);
-            if (prep == null || ActionLoader.GetAction("SLAM") == null)
+            if (prep == null || ActionLoader.GetAction("BRUTE SWING") == null)
                 return null;
             hero.Stats.Strength = 60;
             prep.IsComboAction = true;
             prep.ComboOrder = 1;
             hero.AddAction(prep, 1.0);
             hero.Actions.AddToCombo(prep);
-            Action slam = null!;
+            Action payoff = null!;
             for (int i = 0; i < 3; i++)
             {
-                var s = ActionLoader.GetAction("SLAM")!;
+                var s = ActionLoader.GetAction("BRUTE SWING")!;
                 s.IsComboAction = true;
                 s.ComboOrder = i + 2;
                 hero.AddAction(s, 1.0);
                 hero.Actions.AddToCombo(s);
                 if (i == 0)
-                    slam = s;
+                    payoff = s;
             }
             hero.ComboStep = 0;
 
@@ -72,7 +72,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
                 }
                 Dice.SetTestRoll(ComboRoll);
                 ActionSelector.SetStoredActionRoll(hero, ComboRoll);
-                var r = ActionExecutionFlow.Execute(hero, enemy, null, null, slam, null, lastUsed, lastCritMiss);
+                var r = ActionExecutionFlow.Execute(hero, enemy, null, null, payoff, null, lastUsed, lastCritMiss);
                 return new Swing(r.Damage, r.Hit, r.IsCombo, r.DamageTrace?.NextActionDamageModPercent ?? 0, r.DamageTrace?.Amp ?? 1.0);
             }
             finally
@@ -85,20 +85,20 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         private static void TestBloodOathBuffsNextAction(ref int run, ref int passed, ref int failed)
         {
             TestBase.SetCurrentTestName(nameof(TestBloodOathBuffsNextAction));
-            Console.WriteLine("\n--- BLOOD OATH -> SLAM: +60% damage lands on SLAM ---");
+            Console.WriteLine("\n--- BLOOD OATH -> BRUTE SWING: +40% damage lands on BRUTE SWING ---");
             var plain = SlamAfter("BLOOD OATH", false, out _, out _);
             var buffed = SlamAfter("BLOOD OATH", true, out _, out _);
             if (plain == null || buffed == null)
             {
-                TestBase.AssertTrue(false, "BLOOD OATH and SLAM load", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, "BLOOD OATH and BRUTE SWING load", ref run, ref passed, ref failed);
                 return;
             }
-            Console.WriteLine($"  plain SLAM {plain.Damage}, after BLOOD OATH {buffed.Damage} (traced +{buffed.TracedMod}%)");
-            TestBase.AssertTrue(buffed.Hit && buffed.Combo, "SLAM after BLOOD OATH lands its combo roll", ref run, ref passed, ref failed);
-            TestBase.AssertTrue(Math.Abs(buffed.TracedMod - 60) < 0.001,
-                $"damage trace shows the banked +60% ({buffed.TracedMod})", ref run, ref passed, ref failed);
+            Console.WriteLine($"  plain BRUTE SWING {plain.Damage}, after BLOOD OATH {buffed.Damage} (traced +{buffed.TracedMod}%)");
+            TestBase.AssertTrue(buffed.Hit && buffed.Combo, "BRUTE SWING after BLOOD OATH lands its combo roll", ref run, ref passed, ref failed);
+            TestBase.AssertTrue(Math.Abs(buffed.TracedMod - 40) < 0.001,
+                $"damage trace shows the banked +40% ({buffed.TracedMod})", ref run, ref passed, ref failed);
             TestBase.AssertTrue(buffed.Damage > plain.Damage,
-                $"SLAM after BLOOD OATH deals more damage ({buffed.Damage} vs {plain.Damage})", ref run, ref passed, ref failed);
+                $"BRUTE SWING after BLOOD OATH deals more damage ({buffed.Damage} vs {plain.Damage})", ref run, ref passed, ref failed);
         }
 
         /// <summary>The HP cost is paid by the combat effects pass inside a real swing, not only by calling ActionCost.</summary>
@@ -121,20 +121,20 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
         private static void TestPreludeAmpsNextThreeSlots(ref int run, ref int passed, ref int failed)
         {
             TestBase.SetCurrentTestName(nameof(TestPreludeAmpsNextThreeSlots));
-            Console.WriteLine("\n--- PRELUDE -> SLAM: +15% AMP on the next 3 actions ---");
+            Console.WriteLine("\n--- PRELUDE -> BRUTE SWING: AMP on the next 3 slots ---");
             var plain = SlamAfter("PRELUDE", false, out _, out _);
             var buffed = SlamAfter("PRELUDE", true, out var hero, out _);
             if (plain == null || buffed == null)
             {
-                TestBase.AssertTrue(false, "PRELUDE and SLAM load", ref run, ref passed, ref failed);
+                TestBase.AssertTrue(false, "PRELUDE and BRUTE SWING load", ref run, ref passed, ref failed);
                 return;
             }
-            Console.WriteLine($"  plain SLAM {plain.Damage} (amp {plain.Amp:F3}), after PRELUDE {buffed.Damage} (amp {buffed.Amp:F3})");
-            TestBase.AssertTrue(buffed.Hit && buffed.Combo, "SLAM after PRELUDE lands its combo roll", ref run, ref passed, ref failed);
+            Console.WriteLine($"  plain BRUTE SWING {plain.Damage} (amp {plain.Amp:F3}), after PRELUDE {buffed.Damage} (amp {buffed.Amp:F3})");
+            TestBase.AssertTrue(buffed.Hit && buffed.Combo, "BRUTE SWING after PRELUDE lands its combo roll", ref run, ref passed, ref failed);
             TestBase.AssertTrue(buffed.Amp > plain.Amp,
-                $"PRELUDE raises SLAM's AMP ({buffed.Amp:F3} vs {plain.Amp:F3})", ref run, ref passed, ref failed);
+                $"PRELUDE raises BRUTE SWING's AMP ({buffed.Amp:F3} vs {plain.Amp:F3})", ref run, ref passed, ref failed);
             TestBase.AssertTrue(buffed.Damage > plain.Damage,
-                $"SLAM after PRELUDE deals more damage ({buffed.Damage} vs {plain.Damage})", ref run, ref passed, ref failed);
+                $"BRUTE SWING after PRELUDE deals more damage ({buffed.Damage} vs {plain.Damage})", ref run, ref passed, ref failed);
             TestBase.AssertTrue(hero.Effects.GetPendingActionBonusesForSlot(2).Count > 0 && hero.Effects.GetPendingActionBonusesForSlot(3).Count > 0,
                 "PRELUDE still holds AMP for strip slots 3 and 4", ref run, ref passed, ref failed);
         }
