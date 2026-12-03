@@ -233,23 +233,8 @@ namespace RPGGame
         internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> CountedEvents = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>SPEND's amount for "all".</summary>
         public const double SpendAllAmount = 1_000_000;
-        private static readonly Regex Compare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
-
-        /// <summary>A combat-pipeline event (not a hub event): what COUNTAS can link.</summary>
-        private static bool IsCombatEvent(string token) => TriggerEvents.TryGet(token, out var def) && def.Emitted;
-
-        /// <summary><c>ONBEAT</c> / <c>ONBEAT:n</c>, the retired every-n-th-turn event (n defaults to 4).</summary>
-        private static bool IsLegacyBeat(string token, out int period)
-        {
-            period = 0;
-            string t = TriggerEvents.Strip(token);
-            if (t != "ONBEAT" && !t.StartsWith("ONBEAT:", StringComparison.Ordinal))
-                return false;
-            period = t.Length > 7 && int.TryParse(t[7..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > 0
-                ? n
-                : 4;
-            return true;
-        }
+        /// <summary>Parses one rule line (forwarder: the parser is <see cref="Combat.Rules.RuleParser"/>).</summary>
+        public static CrossWireRule? Parse(string? spec, string source = "") => RuleParser.Parse(spec, source);
 
         /// <summary>A copy with the amount multiplied by <paramref name="scale"/> (skill rank x node power).</summary>
         public CrossWireRule WithScale(double scale) => new()

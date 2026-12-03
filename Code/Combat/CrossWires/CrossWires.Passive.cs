@@ -97,7 +97,7 @@ namespace RPGGame
                 yield break;
             foreach (string part in BaseModifierParts(item))
             {
-                var rule = Cached(part, item.Name);
+                var rule = RuleParser.Cached(part, item.Name);
                 if (rule != null)
                     yield return rule;
             }
@@ -111,9 +111,6 @@ namespace RPGGame
                     yield return rule;
             }
         }
-
-        /// <summary>A rule from generated text (affix templates), cached like written rules.</summary>
-        internal static CrossWireRule? RuleFromText(string text, string source) => Cached(text, source);
 
         private static IEnumerable<string> BaseModifierParts(Item item) =>
             (item.ImplicitRule ?? "").Split(';').Select(p => p.Trim()).Where(p => p.Length > 0);

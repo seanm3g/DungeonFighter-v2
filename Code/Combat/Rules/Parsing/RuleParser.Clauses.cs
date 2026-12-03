@@ -1,18 +1,18 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using RPGGame.Actions.Conditional;
 using RPGGame.Combat.Events;
-using RPGGame.Combat.Rules;
 using RPGGame.Data;
 
-namespace RPGGame
+namespace RPGGame.Combat.Rules
 {
-    public sealed partial class CrossWireRule
+    /// <summary>Clause parsers shared by the verbs: GRANT timing, PER, IF conditions, keys and numbers.</summary>
+    public static partial class RuleParser
     {
+        // ------------------------------------------------------------------ GRANT
+
         /// <summary>
         /// GRANT stat n[%] [FOR swing | rolls [k] | slots [k] | fight | dungeon] [timing] [PER ...] (2026-11-23, card rules
         /// plan phase 1): one verb for every timed bonus. It parses onto the existing engines, so the older spellings behave
@@ -21,8 +21,7 @@ namespace RPGGame
         /// (the card cadence deposit). Timing words for rolls / slots: RAMP | DECAY | CHARGE, IFTAG t, PERTAG t, SLOT x,
         /// DELAY n, EVERY n, PERSLOT, SLOTIF x, UNTILMISS.
         /// </summary>
-        private static CrossWireRule? ParseGrant(string when, int every, bool once, double chance, List<RuleCondition> conds,
-            string[] right, string source, string spec)
+        private static CrossWireRule? ParseGrant(RuleHead h, string[] right)
         {
             if (right.Length < 3)
                 return null;
@@ -97,7 +96,7 @@ namespace RPGGame
                 return null;
             // GRANT MAXHP n[%] FOR fight|dungeon (2026-11-29): more max HP for the span (you gain the HP too).
             if (stat == "MAXHP" ? span is not ("fight" or "dungeon") || amount <= 0 || per != null
-                : span == "swing" ? !SwingStats.Contains(stat) : !NextStats.Contains(stat))
+                : span == "swing" ? !CrossWireRule.SwingStats.Contains(stat) : !CrossWireRule.NextStats.Contains(stat))
                 return null;
 
             if (span == "turns" && stat == "MAXHP")
@@ -111,20 +110,21 @@ namespace RPGGame
                     PerSlot = perSlot, UntilMiss = untilMiss
                 }
                 : null;
-            var firstStore = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "self" && c.Op == ">=" && !SelfKeys.Contains(c.Key.ToUpperInvariant()));
-            var firstTarget = conds.FirstOrDefault(c => !c.Not && c.Or == null && c.RefKey == null && c.Subject == "target" && !c.Key.Equals("HP", StringComparison.OrdinalIgnoreCase));
+            var (firstStore, firstTarget) = LegacyConditionMirrors(h.Conds);
             return new CrossWireRule
             {
-                When = when, Every = every, Once = once, Chance = chance, Conditions = conds,
+                When = h.When, Every = h.Every, Once = h.Once, Chance = h.Chance, Conditions = h.Conds,
                 IfStore = firstStore?.Key, IfAtLeast = firstStore == null ? 0 : (int)firstStore.Value,
                 IfTargetStatus = firstTarget?.Key,
                 Verb = verb, Store = stat, Amount = amount, Percent = pct,
                 Scope = span switch { "dungeon" => "dungeon", "slots" => "slots", "turns" => "turns", _ => "fight" },
                 PerTargetStatus = per?.Kind == "target" ? per.Arg : null, Per = per,
                 Turns = timed || span == "turns" ? count : 1, Shape = shape is "ramp" or "decay" ? shape : null, IfTag = ifTag, Timing = timing,
-                Source = source, Text = spec.Trim()
+                Source = h.Source, Text = h.Text
             };
         }
+
+        // ------------------------------------------------------------------ PER
 
         private static RulePer? ParsePer(string[] t, ref int k)
         {
@@ -144,7 +144,7 @@ namespace RPGGame
                 {
                     // PER STAT attr (retired 2026-11-23) is the self key: PER STAT INT 5 = PER INT 5.
                     arg = arg.ToUpperInvariant() == "TECH" ? "TEC" : arg.ToUpperInvariant();
-                    if (!AttributeStats.Contains(arg))
+                    if (!CrossWireRule.AttributeStats.Contains(arg))
                         return null;
                     kind = "self";
                 }
@@ -170,11 +170,10 @@ namespace RPGGame
             return new RulePer { Kind = kind, Arg = arg, Div = div };
         }
 
-        private static bool TryAmount(string raw, out double amount, out bool pct)
-        {
-            pct = raw.EndsWith('%');
-            return double.TryParse(raw.TrimEnd('%').TrimStart('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out amount);
-        }
+        // ------------------------------------------------------------------ IF conditions
+
+        private static readonly Regex Compare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)(-?[0-9]+(?:\.[0-9]+)?)$", RegexOptions.Compiled);
+        private static readonly Regex RefCompare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)([A-Za-z_][A-Za-z0-9_:\-]*)$", RegexOptions.Compiled);
 
         /// <summary>One AND clause: <c>[NOT] cond [OR [NOT] cond]...</c> (2026-11-28).</summary>
         private static RuleCondition? ParseClause(string[] t, ref int i)
@@ -228,33 +227,9 @@ namespace RPGGame
                 return new RuleCondition { Subject = head.ToLowerInvariant(), Key = body.ToLowerInvariant() };
             }
             if (head == "FOE" && i + 1 < t.Length)
-            {
-                // FOE key op n / FOE key op key: the other side's own values (2026-11-29).
-                string body = t[i + 1];
-                i += 2;
-                var fm = Compare.Match(body);
-                if (fm.Success)
-                    return new RuleCondition { Subject = "foe", Key = KeyOf(fm.Groups[1].Value), Op = fm.Groups[2].Value, Value = Num(fm.Groups[3].Value) };
-                var fr = RefCompare.Match(body);
-                if (fr.Success)
-                    return RefCondition(t, ref i, "foe", fr);
-                return new RuleCondition { Subject = "foe", Key = KeyOf(body) };
-            }
+                return ParseFoeCondition(t, ref i);
             if (head is "TARGET" or "PREFIX" && i + 1 < t.Length)
-            {
-                string subject = head.ToLowerInvariant();
-                string body = t[i + 1];
-                i += 2;
-                if (subject == "prefix")
-                    return new RuleCondition { Subject = "prefix", Key = body.ToLowerInvariant() };
-                var m = Compare.Match(body);
-                if (m.Success)
-                    return new RuleCondition { Subject = "target", Key = KeyOf(m.Groups[1].Value), Op = m.Groups[2].Value, Value = Num(m.Groups[3].Value) };
-                var tr = RefCompare.Match(body);
-                if (tr.Success)
-                    return RefCondition(t, ref i, "target", tr);
-                return new RuleCondition { Subject = "target", Key = body.ToLowerInvariant() };
-            }
+                return ParseTargetOrPrefixCondition(t, ref i, head.ToLowerInvariant());
             var c = Compare.Match(t[i]);
             if (!c.Success)
             {
@@ -269,7 +244,35 @@ namespace RPGGame
             return new RuleCondition { Subject = "self", Key = KeyOf(c.Groups[1].Value), Op = c.Groups[2].Value, Value = Num(c.Groups[3].Value) };
         }
 
-        private static readonly Regex RefCompare = new(@"^([A-Za-z_][A-Za-z0-9_:\-]*?)(>=|<=|>|<|=)([A-Za-z_][A-Za-z0-9_:\-]*)$", RegexOptions.Compiled);
+        /// <summary>FOE key op n / FOE key op key / FOE key: the other side's own values (2026-11-29).</summary>
+        private static RuleCondition? ParseFoeCondition(string[] t, ref int i)
+        {
+            string body = t[i + 1];
+            i += 2;
+            var fm = Compare.Match(body);
+            if (fm.Success)
+                return new RuleCondition { Subject = "foe", Key = KeyOf(fm.Groups[1].Value), Op = fm.Groups[2].Value, Value = Num(fm.Groups[3].Value) };
+            var fr = RefCompare.Match(body);
+            if (fr.Success)
+                return RefCondition(t, ref i, "foe", fr);
+            return new RuleCondition { Subject = "foe", Key = KeyOf(body) };
+        }
+
+        /// <summary>PREFIX tag / TARGET status / TARGET key op n / TARGET key op key.</summary>
+        private static RuleCondition? ParseTargetOrPrefixCondition(string[] t, ref int i, string subject)
+        {
+            string body = t[i + 1];
+            i += 2;
+            if (subject == "prefix")
+                return new RuleCondition { Subject = "prefix", Key = body.ToLowerInvariant() };
+            var m = Compare.Match(body);
+            if (m.Success)
+                return new RuleCondition { Subject = "target", Key = KeyOf(m.Groups[1].Value), Op = m.Groups[2].Value, Value = Num(m.Groups[3].Value) };
+            var tr = RefCompare.Match(body);
+            if (tr.Success)
+                return RefCondition(t, ref i, "target", tr);
+            return new RuleCondition { Subject = "target", Key = body.ToLowerInvariant() };
+        }
 
         /// <summary>The right side of a value-to-value comparison: a self key or store, or <c>TARGET x</c> (the next token).</summary>
         private static RuleCondition? RefCondition(string[] t, ref int i, string subject, Match m)
@@ -301,23 +304,57 @@ namespace RPGGame
             return new RuleCondition { Subject = subject, Key = key, Op = m.Groups[2].Value, RefSubject = "self", RefKey = KeyOf(refWord) };
         }
 
-        /// <summary>Self keys upper-case (TECH = TEC); status ids lower-case; mints keep their spelling (RAGE).</summary>
+        // ------------------------------------------------------------------ words and numbers
+
+        /// <summary>
+        /// Self keys upper-case (TECH = TEC); status ids lower-case; mints keep their spelling (RAGE). A <c>COUNT:event</c> key
+        /// is registered in <see cref="CrossWireRule.CountedEvents"/> so combat events are tallied for it.
+        /// </summary>
         private static string KeyOf(string raw)
         {
             string up = raw.ToUpperInvariant();
             if (up == "TECH")
                 return "TEC";
             // RANK:node_id keeps the node id's spelling.
-            if (up.StartsWith(RankKeyPrefix, StringComparison.Ordinal) && raw.Length > RankKeyPrefix.Length)
-                return RankKeyPrefix + raw[RankKeyPrefix.Length..];
+            if (up.StartsWith(CrossWireRule.RankKeyPrefix, StringComparison.Ordinal) && raw.Length > CrossWireRule.RankKeyPrefix.Length)
+                return CrossWireRule.RankKeyPrefix + raw[CrossWireRule.RankKeyPrefix.Length..];
             // COUNT:event names its event canonically (COUNT:ON_TAKE_HIT = COUNT:ONTAKEHIT), and marks it counted.
-            if (up.StartsWith(CountKeyPrefix, StringComparison.Ordinal) && raw.Length > CountKeyPrefix.Length)
+            if (up.StartsWith(CrossWireRule.CountKeyPrefix, StringComparison.Ordinal) && raw.Length > CrossWireRule.CountKeyPrefix.Length)
             {
-                string counted = TriggerEvents.TryGet(raw[CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CountKeyPrefix.Length..];
-                CountedEvents.TryAdd(counted, 0);
-                return CountKeyPrefix + counted;
+                string counted = TriggerEvents.TryGet(raw[CrossWireRule.CountKeyPrefix.Length..], out var cdef) ? cdef.Token : up[CrossWireRule.CountKeyPrefix.Length..];
+                CrossWireRule.CountedEvents.TryAdd(counted, 0);
+                return CrossWireRule.CountKeyPrefix + counted;
             }
-            return SelfKeys.Contains(up) ? up : raw;
+            return CrossWireRule.SelfKeys.Contains(up) ? up : raw;
+        }
+
+        /// <summary>An owner word (MUTE / AMPLIFY / REWRITE): <c>TAG:x</c> with the tag lower-case, else upper-case.</summary>
+        private static string OwnerWord(string raw) =>
+            raw.StartsWith("TAG:", StringComparison.OrdinalIgnoreCase) ? "TAG:" + raw[4..].ToLowerInvariant() : raw.ToUpperInvariant();
+
+        private static bool IsStatus(string s) => Stores.TryGet(s, out var d) && d.Kind == StoreKind.Status;
+
+        /// <summary>A combat-pipeline event (not a hub event): what COUNTAS can link.</summary>
+        private static bool IsCombatEvent(string token) => TriggerEvents.TryGet(token, out var def) && def.Emitted;
+
+        /// <summary><c>ONBEAT</c> / <c>ONBEAT:n</c>, the retired every-n-th-turn event (n defaults to 4).</summary>
+        private static bool IsLegacyBeat(string token, out int period)
+        {
+            period = 0;
+            string t = TriggerEvents.Strip(token);
+            if (t != "ONBEAT" && !t.StartsWith("ONBEAT:", StringComparison.Ordinal))
+                return false;
+            period = t.Length > 7 && int.TryParse(t[7..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > 0
+                ? n
+                : 4;
+            return true;
+        }
+
+        /// <summary><c>n</c>, <c>+n</c> or <c>n%</c> (invariant culture).</summary>
+        private static bool TryAmount(string raw, out double amount, out bool pct)
+        {
+            pct = raw.EndsWith('%');
+            return double.TryParse(raw.TrimEnd('%').TrimStart('+'), NumberStyles.Float, CultureInfo.InvariantCulture, out amount);
         }
 
         private static double Num(string s) => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);

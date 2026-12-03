@@ -31,6 +31,7 @@ namespace RPGGame.Tests.Runners
             RPGGame.Tests.Unit.StatusTriggerSkillTests.RunAllTests();
             RPGGame.Tests.Unit.Combat.SynergyPassTests.RunAllTests();
             RPGGame.Tests.Unit.Combat.GrantVerbTests.RunAllTests();
+            RPGGame.Tests.Unit.Combat.RuleParserTests.RunAllTests();
             RPGGame.Tests.Unit.MixedMaterialsTests.RunAllTests();
             RPGGame.Tests.Unit.HybridTreesTests.RunAllTests();
             RPGGame.Tests.Unit.Combat.BuildGlueTests.RunAllTests();
