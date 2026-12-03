@@ -37,10 +37,7 @@ namespace RPGGame
                 _ => item
             };
 
-            // Remap Damascus→Iron; do not re-roll item trigger identities.
-            ItemSaveMigration.Migrate(result);
-            // Rebuild 2.1 save migration: a Common keeps its stats; its modifier and rolled actions drop (starters keep their action).
-            CommonItemRules.MakePlain(result);
+            SaveMigrations.Item(result);
             return result;
         }
 

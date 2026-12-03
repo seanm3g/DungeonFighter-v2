@@ -112,33 +112,7 @@ namespace RPGGame.Entity.Services
             character.Progression.WarriorPoints = saveData.WarriorPoints;
             character.Progression.RoguePoints = saveData.RoguePoints;
             character.Progression.WizardPoints = saveData.WizardPoints;
-            character.Progression.LearnedSkillRanks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            if (saveData.LearnedSkillRanks != null && saveData.LearnedSkillRanks.Count > 0)
-            {
-                foreach (var kv in saveData.LearnedSkillRanks)
-                {
-                    if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value <= 0) continue;
-                    character.Progression.LearnedSkillRanks[kv.Key.Trim()] = kv.Value;
-                }
-            }
-            else if (saveData.LearnedSkillNodeIds != null)
-            {
-                foreach (string id in saveData.LearnedSkillNodeIds.Where(id => !string.IsNullOrWhiteSpace(id)))
-                    character.Progression.LearnedSkillRanks[id.Trim()] = 1;
-            }
-            // Nodes removed from SkillTrees.json: drop them (their points are already free, spend is summed per tree).
-            var skillTrees = GameConfiguration.Instance.SkillTrees;
-            if (skillTrees != null && skillTrees.Trees.Count > 0)
-                foreach (string id in character.Progression.LearnedSkillRanks.Keys.ToList())
-                {
-                    var node = skillTrees.GetNode(id);
-                    if (node == null)
-                        character.Progression.LearnedSkillRanks.Remove(id);
-                    // A node whose max rank dropped (2026-11-18 rule redesign: 5-rank nodes became rank 1) keeps its max;
-                    // spent points are summed from ranks, so the extra points come back to the tree.
-                    else if (node.MaxRank > 0 && character.Progression.LearnedSkillRanks[id] > node.MaxRank)
-                        character.Progression.LearnedSkillRanks[id] = node.MaxRank;
-                }
+            character.Progression.LearnedSkillRanks = SaveMigrations.SkillRanks(saveData.LearnedSkillRanks, saveData.LearnedSkillNodeIds);
             character.Progression.EnsureSkillTreeRootsGranted();
             character.Effects.ComboStep = saveData.ComboStep;
             character.Effects.ComboBonus = saveData.ComboBonus;
@@ -161,12 +135,7 @@ namespace RPGGame.Entity.Services
             character.Equipment.Weapon = ItemTypeConverter.ConvertItemToProperType(saveData.Weapon) as WeaponItem;
             character.Equipment.Feet = ItemTypeConverter.ConvertItemToProperType(saveData.Feet);
             character.Equipment.Charm = ItemTypeConverter.ConvertItemToProperType(saveData.Charm);
-            // Rebuild 2.5 save migration: with charms off, an equipped charm moves to the bag (the slot is off).
-            if (!LootSystemConfig.CharmSlotOn && character.Equipment.Charm != null)
-            {
-                character.Equipment.Inventory.Add(character.Equipment.Charm);
-                character.Equipment.Charm = null;
-            }
+            SaveMigrations.OffSlotCharm(character);
 
             // New characters have an empty strip; rebuild the pool, then restore the saved order
             // (or fall back to InitializeDefaultCombo inside RebuildCharacterActions).
@@ -183,11 +152,7 @@ namespace RPGGame.Entity.Services
                 RebuildCharacterActions(character);
             }
 
-            // Ladder unlocks (Rebuild 0.3). A save from before the record existed opens every rung its state shows.
-            if (saveData.SystemUnlocks != null)
-                character.Unlocks.Restore(saveData.SystemUnlocks);
-            else
-                character.Unlocks = SystemUnlocks.InferFromCharacter(character);
+            SaveMigrations.Unlocks(character, saveData.SystemUnlocks);
             character.RefreshSystemUnlocks();
 
             return character;
