@@ -86,7 +86,7 @@ flowchart TD
 | Section | Built from |
 |---|---|
 | Header | name; rarity from the card record; display tags |
-| Does | the written description (an all-caps description is sentence-cased; a material convert's flat text is restated at the active convert rate); then up to 8 lines: each status the card grants explained, stacks of it already on you, and a convert card's payoff and your current units |
+| Does | the written description (an all-caps description is sentence-cased; a material convert's flat text is restated at the active convert rate); then up to 8 lines: each status the card grants explained (said as "to you" when the card's own rule ADDs it to you, "to the target" when it APPLYs it), stacks of it already on you, and a convert card's payoff and your current units |
 | Stats | damage, speed and hits for this hero at this strip slot, with the card math |
 | Triggers | older trigger conditions and bundles, then each rule line as player text; a card's own CASH / DETONATE / RELEASE line, and the APPLY line that is its verb, are left out because the verb shows elsewhere |
 | Extended details | declared mechanics, accuracy, older stat columns, cadence groups, roll mechanics, thresholds, statuses, combo routing, advanced mechanics; shown while the modifier key is held, else a "Hold Alt for more" line |

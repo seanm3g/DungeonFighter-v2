@@ -2,7 +2,7 @@
 
 # Owners and the rule book
 
-Every rule belongs to an owner: a card, a worn item, a material set, a skill node, an enemy, a room or a dungeon. The
+Every rule belongs to an owner: a card, a worn item, a skill node, an enemy, a room or a dungeon. The
 owner decides where the line is written, what it can hear and do, when it is active, and where it sits in resolution
 order. A hero's active rules are gathered into one ordered list, the rule book; everything that reads rules (triggered
 events, passive stats, event aliases, exemptions, tag aliases) reads that one list, so "what does this hero have" has one
@@ -20,8 +20,8 @@ answer.
 - **The swing's own item comes first.** The worn piece that granted the card being swung resolves before other items.
 - **Materials are triggers** (2026-11-29). A line written `ONMATERIAL -> ...` fires on the piece's material event (Bone:
   you take a hit; Glass: you crit; Willow: you combo). A skill node's ONMATERIAL is its branch's material. No material
-  reads as ONCONNECT. Material currencies (RAGE, GRAZE, ...) are switched off (`combat.materialCurrencies` false), so sets
-  add no rules.
+  reads as ONCONNECT. Material currencies (RAGE, GRAZE, ...) were switched off 2026-11-29 and removed 2026-12-03, so
+  material sets add no rules of their own.
 - **Owners can silence and rewrite each other** (2026-11-28 / 11-29): MUTE drops another owner's lines; REWRITE /
   SHUFFLE change parts of its lines for the fight or dungeon.
 
@@ -33,7 +33,6 @@ answer.
 |---|---|---|---|
 | Card | `rules` on the Actions row | during its own swing; its ONMISS / ONCRITICALMISS lines when you miss while it is up; its ONCOMBOEND lines when a chain it was played in ends | its swing's events, ONEACHHIT, hub events raised during its swing |
 | Item | item lines (`crossWire` via ItemMods families), the base modifier (`modifier`), affix templates (TUNE, STORECOND, COUNTSDOUBLE, OPENER, FINISHER, BLOODPRICE, LISTEN, generated as item lines) | while worn | every event |
-| Material set | one earn line per set, `<material event> -> ADD <currency>`, 2-piece gate checked when it fires | only while currencies are on | combat events |
 | Skill node | `crossWire` on a learned node; coded effects (conversion rows, hybrid accumulation and unique actions, per-rank pack mods) as lines after the node's written ones | while learned (rank > 0; temporary ranks count) | every event |
 | Enemy | `rules` on its affixes and region family (EnemyAffixes) and on its spawn prefix (EnemyPrefixes); fixed affix shapes `ONCONNECT [CHANCE c%] -> APPLY status n` (on-hit) and `ONFIGHTSTART -> ADD status n` (start) | its fight | its own swing, being hit, hub and state events, its own ONTURN, the hero acting, ONFIGHTSTART, ONDEATH |
 | Room | `enemyRules` on a room affix (every enemy in the room carries them) and `heroRules` (the hero carries them) | while in that room | as an enemy / as the hero |
@@ -45,8 +44,7 @@ What each owner may use is the owner table on [rule-vocabulary.md](rule-vocabula
 
 ```mermaid
 flowchart TD
-    W["Worn items<br/>Weapon, Head, Body, Legs, Feet"] --> S["Material set earn lines<br/>MaterialBuilds order<br/>(currencies on only)"]
-    S --> K["Skill nodes in tree order<br/>Core, material branches, Rite;<br/>by tier, then position;<br/>coded lines after written"]
+    W["Worn items<br/>Weapon, Head, Body, Legs, Feet"] --> K["Skill nodes in tree order<br/>Core, material branches, Rite;<br/>by tier, then position;<br/>coded lines after written"]
     K --> R["Room heroRules"]
     R --> D["Dungeon heroRules"]
 ```
@@ -55,7 +53,6 @@ flowchart TD
 |---|---|
 | Card being swung | 0 (dispatched on its own, not in the book) |
 | Items | 100 + slot (Weapon 0, Head 1, Body 2, Legs 3, Feet 4) |
-| Sets | 500 + MaterialBuilds position |
 | Skill nodes | 1000 + tree position |
 | Enemy affixes / prefix | 100000 + affix order / 100050 |
 | Room | 200000 |
@@ -68,7 +65,7 @@ prefix's lines, then the room's `enemyRules`.
 
 When the book is built, each item line written on ONMATERIAL is rebound to the piece's material event, and each skill
 line to its branch's material event. A material's event is the event named in its MaterialBuilds `synthesis` entry
-(`ON_TAKE_HIT = RAGE` → ONTAKEHIT); the part after `=` is the currency.
+(`ON_TAKE_HIT = RAGE` → ONTAKEHIT); the part after `=` is the retired currency name.
 
 | Material | Event | Material | Event |
 |---|---|---|---|
@@ -86,10 +83,10 @@ line to its branch's material event. A material's event is the event named in it
 
 | Change | Effect |
 |---|---|
-| Equip or unequip, rank change, skill trees or set data reloaded, entering a room or dungeon, the currency switch | the book is rebuilt on its next read |
+| Equip or unequip, rank change, skill trees or set data reloaded, entering a room or dungeon | the book is rebuilt on its next read |
 | RANK / AMPLIFY / CHARGE from events | held per hero for the fight (or dungeon); a rank change rebuilds the book |
 | MUTE (passive while its conditions hold, or from an event) | the muted owners' lines are left out of the book that is read; muted cards skip their rules |
-| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines and set earn lines are never rewritten; rewritten lines keep their text, so gate counters carry |
+| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines are never rewritten; rewritten lines keep their text, so gate counters carry |
 | New fight / dungeon end | counters, charges, temporary ranks and amplifies, mutes, rewrites, delayed effects and tallies of that span are cleared |
 
 ### Card set overrides
@@ -118,13 +115,13 @@ EnemyPrefixes and RoomAffixes rows carry none.
 | Mutes, rewrites | per fight, or per dungeon |
 
 Reads: worn items and their rolled lines, materials, learned nodes and ranks, skill trees, MaterialBuilds, the current
-room and dungeon, the currency switch. Writes: nothing outside itself; the engine reads it. Raises no events.
+room and dungeon. Writes: nothing outside itself; the engine reads it. Raises no events.
 
 ```mermaid
 flowchart LR
     GEAR["Worn items<br/>lines, base modifier, material"] --> BUILD["Build book"]
     NODES["Learned nodes, ranks,<br/>skill trees"] --> BUILD
-    SETS["MaterialBuilds<br/>synthesis, order"] --> BUILD
+    SETS["MaterialBuilds<br/>synthesis events"] --> BIND
     ROOM["Current room and dungeon<br/>heroRules"] --> BUILD
     BUILD --> BIND["Bind ONMATERIAL"]
     BIND --> RAW["Raw book"]
@@ -143,12 +140,12 @@ flowchart LR
 | Weapons, Armor | `modifier` | Item (base modifier) |
 | SkillTrees | node `crossWire` (132 rule nodes), `customEffectId` | Skill |
 | Conversions | conversion rows owned by a node's `customEffectId` | Skill (coded) |
-| MaterialBuilds | `material`, `synthesis` (event = currency), order; 18 materials | Set, ONMATERIAL |
+| MaterialBuilds | `material`, `synthesis` (the event before `=`); 18 materials | ONMATERIAL binding |
 | EnemyAffixes | affix / family `rules`, `dungeons[].heroRules` | Enemy, Dungeon |
 | EnemyPrefixes | `rules` | Enemy |
 | RoomAffixes | `enemyRules`, `heroRules` | Room |
 
-Knobs: `combat.materialCurrencies` false; `combat.listenerMintShare` 0.5 (a Listener's share of a set's mint, currencies on only).
+Knobs: none of its own; the book follows the data above.
 
 ## Connections
 

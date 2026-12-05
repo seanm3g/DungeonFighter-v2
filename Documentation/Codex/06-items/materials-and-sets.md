@@ -18,8 +18,8 @@ heartbeat across gear and skills.
 - **Any class wears any material** (2026-11-07). A class owns three materials only in that its tree branches and its
   weapon family use them; a material pays its own attribute whoever wears it.
 - **One material, one archetype**: the twelve set materials are the twelve archetypes' heartbeats.
-- **Material currencies are off** (`combat.materialCurrencies` false): there are no RAGE / GRAZE-style stores, no set
-  earn rules and no minting. The currency mode is described at the end for completeness.
+- **No material currencies.** They were switched off 2026-11-29 and removed 2026-12-03: there are no RAGE /
+  GRAZE-style stores to earn, no set earn rules and no minting. The old store names still parse in rule text and read 0.
 
 ## How it works
 
@@ -86,7 +86,7 @@ A material's set count over the five worn slots:
 
 | Count | Effect |
 |---|---|
-| 2+ | the material's convert card joins the hero's card pool (with currencies off it has no store to spend; under the ground-up card set the convert names map to set cards, e.g. BONE WRATH → HEAVY BLOW) |
+| 2+ | the material's convert card joins the hero's card pool (it has no material store to spend; under the ground-up card set the convert names map to set cards, e.g. BONE WRATH → HEAVY BLOW) |
 | 2+ | per-piece set passives: swing speed +% per piece, damage taken −% per piece, class attribute per piece (table below) |
 | 3+ Leather | **Lucky**: attack-roll advantage (2d20 keep highest) on one roll per Leather piece worn, per fight |
 
@@ -100,14 +100,14 @@ A new hero wears 4 Leather pieces (head, chest, legs, feet), so it starts with 4
 
 Swing speed: swing time ÷ (1 + total % / 100).
 
-### Currency mode (switched off)
+### Retired store names
 
-With `combat.materialCurrencies` true, each material also has a store (Bone RAGE, Iron CRISIS, Steel TRIUMPH, Bronze
-BEAT, Gold DRAG, Mithril STREAK, Glass GRAZE, Shadow SWING, Obsidian TROPHY, Willow CHAIN, Silver LENS, Crystal
-CONTACT, Stone GRIT, Unknown ENIGMA, Strange ODDITY, Celestial OMEN, Wood KINDLING, Cloth FRAY). A formed set adds the
-rule `<event> -> ADD <store>`, stores fill to a "full" mark of 10 (`ONSTOREFULL`), convert cards spend the store, and
-minted amounts feed per-unit speed and damage-reduction bonuses. `AMPLIFY SETS` lines scale those set rules; with
-currencies off there are none, so `AMPLIFY SETS` does nothing.
+Each material's MaterialBuilds `synthesis` still names a store after its event (Bone RAGE, Iron CRISIS, Steel TRIUMPH,
+Bronze BEAT, Gold DRAG, Mithril STREAK, Glass GRAZE, Shadow SWING, Obsidian TROPHY, Willow CHAIN, Silver LENS, Crystal
+CONTACT, Stone GRIT, Unknown ENIGMA, Strange ODDITY, Celestial OMEN, Wood KINDLING, Cloth FRAY). Since 2026-12-03 these
+names only parse: they read 0, nothing adds to them, and content validation warns on any line that uses one (the base
+card catalog still names some). A set owns no rules, so `AMPLIFY SETS` does nothing. Hovering a set shows its trigger
+event instead of mint amounts.
 
 ## System flow
 
@@ -139,11 +139,10 @@ flowchart LR
 | Data set | Fields |
 |---|---|
 | PrefixMaterialQuality (MATERIAL rows) | `Name`, `ItemRank`, `Effect` (STRENGTH / AGILITY / TECHNIQUE / INTELLIGENCE / PRIMARY), `MinValue` = `MaxValue` (the flat value), `attributeRequirements` |
-| MaterialBuilds | `material`, `class`, `synthesis` (`ON_TAKE_HIT = RAGE`: event and store), `convertAction`, `feed`, `stack2` / `stack3` / `stack5` |
+| MaterialBuilds | `material`, `class`, `synthesis` (`ON_TAKE_HIT = RAGE`: the trigger event and the retired store name), `convertAction`, `feed`, `stack2` / `stack3` / `stack5` |
 
 | Knob | Value |
 |---|---|
-| `combat.materialCurrencies` | false |
 | `lootSystem.itemGeneration.weaponClassMaterialShare` / `armorClassMaterialShare` | 0.9 / 0.5 |
 | `combat.materialSetSpeedPercentPerPiece`, `materialSetDamageReductionPercentPerPiece`, `materialSetAttributePerPiece` | above |
 | Set threshold / Leather threshold | 2 pieces / 3 pieces (fixed) |

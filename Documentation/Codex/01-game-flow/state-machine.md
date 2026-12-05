@@ -139,7 +139,7 @@ flowchart LR
 | `DF_DEV_BUILD` (environment) | unset: on in developer builds, off in release | `1`/`true`/`yes` or `0`/`false`/`no` forces it |
 | `DF_ALLOW_DEFAULT_CONFIG` (environment) | unset | `1` lets a headless run continue on default values |
 | `--patch <name>` | active patch | headless runs only |
-| PatchProfile `activeBalancePatch` | `bal-v93` | the balance patch loaded at start ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
+| PatchProfile `activeBalancePatch` | `bal-v96` | the balance patch loaded at start ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
 | Stable room pause | 1200 ms | per room for Stable heroes |
 
 ## Connections

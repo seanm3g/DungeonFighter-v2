@@ -50,7 +50,7 @@ flowchart LR
 - 2026-11-11: Expose absorbs Vulnerability and Armor Break. 2026-11-16: tempo statuses (Brittle, Stagger, Haste,
   Rattle) and an enforced Mark.
 - 2026-11-30: no hidden class damage or HP multipliers; class parity comes from visible content.
-- bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60.
+- bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60; bal-v94 (2026-12-03): after TEC 45.
 
 ## Data the section owns
 
@@ -65,5 +65,5 @@ flowchart LR
 | StatusAffinities | enemy tag × status → immune / resist / weak |
 | FlavorText (`CombatNarratives`) | narrative lines |
 
-The active balance patch on 2026-12-02 is `bal-v93`; every value on these pages is that patch's. See
+The active balance patch on 2026-12-05 is `bal-v96`; every value on these pages is that patch's. See
 [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).

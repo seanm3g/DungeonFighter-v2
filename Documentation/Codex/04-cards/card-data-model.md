@@ -110,7 +110,9 @@ from loot.
 **Names that moved.** Retired card names load as their replacement: MAGIC MISSLE → MAGIC MISSILE, ANGRY ENRAGE → ENRAGE,
 BERZERKER → BERSERKER, TURN BONUS → STEADY HAND, DUNGEON BONUS → KEEN EYE, TWISTING STRIKE → HONE, WHIRLWIND → WHETSTONE,
 VULNERABILITY → EXPOSE, the retired verb cards (LIQUIDATE, RECKONING, INDEX, MARK, TRANSMUTE, INVEST, PALM → CASH IN;
-BARRIER → BULWARK; DISTILL → DETONATE), plus the active card set's alias table.
+BARRIER → BULWARK; DISTILL → DETONATE), plus the active card set's alias table. Aliases follow chains (up to 8 hops)
+to a loaded card: under the ground-up set BARRIER → BULWARK → CASH IN. An alias whose chain reaches no loaded card is
+dropped.
 
 ## System flow
 

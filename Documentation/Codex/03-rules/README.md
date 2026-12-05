@@ -43,6 +43,7 @@ flowchart LR
 | 2026-11-29 | Materials are triggers: ONMATERIAL binds to the piece's material event; material currencies are off |
 | 2026-11-29 | Rooms and dungeons own hero lines; rules can rewrite other rules (REWRITE / SHUFFLE) |
 | 2026-11-29 | Every event × owner and verb × owner pairing is allowed or carries a recorded reason |
+| 2026-12-03 | Material currencies removed: set earn lines and mints are gone; the old store names read 0 |
 
 ## Data sets owned
 

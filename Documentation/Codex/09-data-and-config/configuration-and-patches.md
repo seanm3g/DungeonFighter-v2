@@ -36,7 +36,7 @@ A full patch has 32 sections. What each tunes:
 | `classBalance` | per-class multipliers (`barbarian`, `warrior`, `rogue`, `wizard`); class damage and HP multipliers retired 2026-11-30 (they load, nothing applies them) |
 | `classPresentation` | class names, colors and labels per path |
 | `earlyGame` | early-level helpers: `startingActionBonusLevelCap`, `startingClassPointsBonus`, `startingActionDamageMultiplier` |
-| `combat` | turn timing, crit and damage rules, status rules (`status*`), material currencies switch (`materialCurrencies`, default false), cash-in rates (`cashIntoPerUnit`) |
+| `combat` | turn timing, crit and damage rules, status rules (`status*`), TEC milestones (`techniqueMilestones`), cash-in rates (`cashIntoPerUnit`) |
 | `combatBalance` | roll damage multipliers, action mechanics, status scaling, environmental effects |
 | `rollSystem` | d20 threshold bands (miss, hit, combo, crit) |
 | `comboSystem` | combo amplifier, threshold rise per strip slot (`comboThresholdRisePerSlot` 1, `comboThresholdRiseEvery` 1, `comboThresholdRiseStartSlot` 2, cap 20) |
@@ -87,10 +87,18 @@ bottom up:
 - **arrays and scalars replace**: an overlay that changes one band rewrites the whole `bands` array;
 - chains may be at most 16 deep; deeper fails to load.
 
-Saving an overlay writes only its differences from the resolved base, so it stays an overlay. The active patch,
-`bal-v93`, is a full (flattened) patch with no base: `bal-v91`'s resolved values with the enemy HP and damage curves
-re-fit per level from L1 to L20 for fight length (about 2.5 hero actions per fight at L1, rising to 10 at L10 and
-held near 10–10.5 to L20). A long chain is flattened into a new full patch like this before it reaches the limit.
+Saving an overlay writes only its differences from the resolved base, so it stays an overlay; saving from Settings
+merges onto the existing patch first, so keys the configuration does not model (`description`, notes) are kept. The
+active patch, `bal-v96`, is a three-step overlay chain on `bal-v93`:
+
+| Patch | Base | Changes |
+|---|---|---|
+| `bal-v93` | none (full, flattened) | `bal-v91`'s resolved values with the enemy HP and damage curves re-fit per level from L1 to L20 for fight length (about 2.5 hero actions per fight at L1, rising to 10 at L10 and held near 10–10.5 to L20) |
+| `bal-v94` | `bal-v93` | `combat.techniqueMilestones`: the TEC 55 and 60 combo rows emptied (no combo steps above TEC 45) |
+| `bal-v95` | `bal-v94` | `enemySystem.dungeonScale` damage: Ashen Land 0.718 → 0.56, Desert 1.592 → 1.40, Water Temple 1.120 → 1.25 (dungeon spread within a band) |
+| `bal-v96` | `bal-v95` | `enemySystem.damageCurve` bands: L11–15 × 1.072, L16–20 × 1.05 |
+
+A long chain is flattened into a new full patch before it reaches the limit.
 
 ### Curves and bands
 
@@ -111,17 +119,20 @@ The hero HP curve applies per level step so hero HP stays on the same growth as 
 
 | Category | Player-selectable | Holds |
 |---|---|---|
-| Balance | yes | balance patches (220 local; overlays and full) |
+| Balance | yes | balance patches (about 150 in the library, overlays and full; 92 retired patches in an archive folder) |
 | Audio | yes | `cueMap`, `stateMusicMap`; `default` is shared |
 | Game settings | no (legacy) | first-run seed for player settings |
 
 Patch names are letters, digits, `-` and `_`, at most 64 characters, starting with a letter or digit. A write goes to a
 temporary file and replaces the old one, keeping a backup. Settings → Patches lists, switches, imports and exports
 patches; saving tuning from Settings asks Update or Save As. Balance patches are shared through version control, but
-new ones must be added explicitly (the folder is excluded by default).
+new ones must be added explicitly (the folder is excluded by default). Patches that are not in an active chain and no
+longer used move to the archive folder (2026-12-03); a patch name or `base` found only there still loads, so old runs
+and chains resolve.
 
 The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
-shipped defaults: balance `bal-v93`, audio `default`.
+shipped defaults: balance `bal-v96`, audio `default`. The shipped defaults also name the card set a fresh install
+plays (`groundup-2026-11-29`) when no `cardSet` setting or `DF_CARD_SET` picks one.
 
 ### Player settings
 
@@ -139,7 +150,7 @@ Local, not shared. Four groups:
 | Switch | Behaviour |
 |---|---|
 | `DF_GAMEDATA_DIR` | use this folder as the data root (tool runs on scratch data, remote sim workers); otherwise the root is the project's data folder |
-| `DF_CARD_SET=<id>` | load that card set over the base content; overrides the `cardSet` setting; `default` = none |
+| `DF_CARD_SET=<id>` | load that card set over the base content; overrides the `cardSet` setting and the shipped default; `default` = none |
 | `DF_ALLOW_DEFAULT_CONFIG=1` | let a tool run continue on built-in defaults when the patch chain failed to load |
 | `DF_ALLOW_LEGACY_TUNING_WRITES=1` | let automated writers save into the active patch |
 | `DF_DEV_BUILD=1` / `0` | force a developer or player build (developer screens and settings) |
@@ -186,8 +197,8 @@ flowchart LR
 |---|---|
 | Balance patch | `base` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
-| Patch profile | `activeBalancePatch` (now `bal-v93`), `activeAudioPatch` (`default`) |
-| Shipped defaults | `defaultBalancePatch` (`bal-v93`), `defaultAudioPatch` (`default`) |
+| Patch profile | `activeBalancePatch` (now `bal-v96`), `activeAudioPatch` (`default`) |
+| Shipped defaults | `defaultBalancePatch` (`bal-v96`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
 | Audio patch | `cueMap` {cue: file, volume, rateLimitMs}, `stateMusicMap` {state: cue} |
 | Player settings | `gameSettings`, `audioPreferences`, `uiFontPreferences`, `openAiPreferences` |
 

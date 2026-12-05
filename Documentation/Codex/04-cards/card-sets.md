@@ -23,9 +23,10 @@ saves, starter tables, enemy kits, skill nodes and material converts still find 
 
 ### Choosing a set
 
-The run's set comes from the `DF_CARD_SET` environment value, else the local `cardSet` setting; empty or `default` means
-the base data. A named set that does not exist falls back to the base data with a warning. Which set a machine plays by
-default is a local setting.
+The run's set comes from the `DF_CARD_SET` environment value, else the local `cardSet` setting, else the shipped
+default (`defaultCardSet` in the shipped defaults, `groundup-2026-11-29` since 2026-12-02). `default` means the base
+data. A named set that does not exist falls back to the base data with a warning. A fresh install therefore plays the
+ground-up set, the one the game is designed and balanced on.
 
 ### What a set may carry, and how each file merges
 
@@ -64,8 +65,13 @@ The redesign set gives each role a body: setup 70% damage / 0.70 speed, sequence
 sets keep the same five enemy-only cards (swarm and jam cards).
 
 The ground-up set uses most of the rule language (ONMATERIAL, state events, tallies, FOE reads, MUTE, THEN, rooms and
-dungeons). It validates clean (0 errors, 0 warnings) and is not balanced: dungeon clear at L13 is 27–55% by class against
-about 50% on the base data.
+dungeons). It validates clean (0 errors, 0 warnings) and is the set the balance patches are measured on: with `bal-v96`
+the L13 dungeon clear rate is about 72% and L18 about 70% (targets 73 / 68), and the class spread is about 3 points at
+L13 and 5 at L18.
+
+The 2026-12-03 class-parity pass changed set content: SHOVE applies Rattle 2 (was 1), SPARK adds Focus 2 (was 1), FEINT
+JAB's speed is 0.6 (was 0.5; every core card is now 0.6), and the class trees moved defense earlier
+([../05-heroes/skill-trees.md](../05-heroes/skill-trees.md)).
 
 ### The ground-up template
 
@@ -91,10 +97,11 @@ Hybrids (Warbrute, Ravager, Ragecaller, Duelist, Spellblade, Hexblade) each join
 
 ### Authoring a set
 
-Sets are generated from content drafts (one entry per card, node, gear line, counter, room or dungeon line, each with its
-owner and rule line). Drafts are validated with RULECHECK before a set is built, and the built set with RULELINT under that
-set ([../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md#design-intent)). The build warns when a card's
-description lacks a value from its rules ([card-text-and-tooltips.md](card-text-and-tooltips.md)).
+The redesign set was generated from content tables. The ground-up set was first generated from content drafts (one entry
+per card, node, gear line, counter, room or dungeon line); since 2026-12-03 its shipped data is the source of truth and
+is edited by hand. A set is validated with RULELINT under that set
+([../03-rules/rule-vocabulary.md](../03-rules/rule-vocabulary.md#design-intent)), and a card-text check flags any card
+whose description lacks a value from its rules ([card-text-and-tooltips.md](card-text-and-tooltips.md)).
 
 ## System flow
 
@@ -118,7 +125,7 @@ flowchart LR
 
 ## Data and knobs
 
-- `DF_CARD_SET` (environment), `cardSet` (local settings).
+- `DF_CARD_SET` (environment), `cardSet` (local settings), `defaultCardSet` (shipped defaults: `groundup-2026-11-29`).
 - Set files: Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyPrefixes, RoomAffixes, EnemyAffixes,
   rules-bot (all optional except Actions and ActionAliases).
 

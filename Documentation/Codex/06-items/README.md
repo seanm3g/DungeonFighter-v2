@@ -28,7 +28,7 @@ flowchart LR
 | [item-generation.md](item-generation.md) | the full 12-step roll: inputs, decisions, data, knobs, streams, roll-ups, influence, callers, worked example, after the drop |
 | [base-modifiers-and-lines.md](base-modifiers-and-lines.md) | base modifiers (tiers 1–5), mod families and pools, suffix kinds, line templates, affix templates, animal packs, Commons |
 | [affix-keywords.md](affix-keywords.md) | every tier keyword of every mod family (base data and card sets), Uncanny twins, how keywords make the item name |
-| [materials-and-sets.md](materials-and-sets.md) | the 12 set materials and the class-less ones, material events, set counts, set bonuses, Leather, the currency switch |
+| [materials-and-sets.md](materials-and-sets.md) | the 12 set materials and the class-less ones, material events, set counts, set bonuses, Leather, retired store names |
 | [equipment-and-inventory.md](equipment-and-inventory.md) | the item record, slots, equipping, requirements, bag, trade-up, starter kit, loading old items, loot reveal, consumables |
 
 ## Key design decisions
@@ -41,6 +41,8 @@ flowchart LR
 | 2026-11-18 | Items carry no trigger bundles; all item effects are rule lines. |
 | 2026-11-29 | Materials are triggers: `ONMATERIAL` lines fire on the piece's material event; material currencies are off. |
 | 2026-11-30 | Every item, Commons and starters included, carries its base modifier, and every modifier is an `ONMATERIAL` trigger. |
+| 2026-12-02 | An item modifier's trigger reads as the piece's material ("Obsidian (every 2): 1 brittle on the target"). |
+| 2026-12-03 | Material currencies removed; affix templates work on the material trigger only. |
 
 ## Data sets owned
 

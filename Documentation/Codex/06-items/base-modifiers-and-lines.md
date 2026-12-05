@@ -42,9 +42,12 @@ Behaviour today:
 
 - The 39 `RANK node n` modifiers name ground-up skill nodes. With the ground-up trees active they raise a learned
   node's effective rank; with the default trees, 37 of them name no node and do nothing.
-- The 21 `AMPLIFY SETS n%` modifiers (12 weapons, 9 armor) scale material-set rules, which exist only while material
-  currencies are on; with currencies off (the default) they do nothing.
+- The 21 `AMPLIFY SETS n%` modifiers (12 weapons, 9 armor) scale material-set rules; material sets own no rules since
+  material currencies were removed, so these modifiers do nothing.
 - Starter armor is Leather, which has no material event, so its `ONMATERIAL` modifiers fire on every connect.
+- On item text (detail pane, item card, tooltips, loot reveal) an `ONMATERIAL` line leads with the piece's material,
+  drawn in that material's color: "Obsidian (every 2): 1 brittle on the target". A piece with no material shows its
+  fallback event ("on connect").
 
 Modifier verbs beyond the core set: `TAGAS tag` (the swing also counts as that tag), `RANK node n` (effective rank on a
 learned node), `SETCOUNT n` (the piece counts n more toward its set). Keyword tables:
@@ -94,7 +97,7 @@ hybrid and its own single stat never share an item.
 | PrefixMaterialQuality | 18 MATERIAL rows ([materials-and-sets.md](materials-and-sets.md)); 11 QUALITY rows scaling the base's stats: Broken 0.75, Battle Scarred 0.9, Worn 0.95, Second Hand 0.97, Preowned 1.0, Like New 1.06, New 1.1, Perfect 1.18, Masterwork 1.28, Heirloom 1.35, Cosmic 2.5 |
 | StatBonuses | suffix templates |
 
-**Affix templates** become item rules. With material currencies off (the default):
+**Affix templates** become item rules, each worked on the piece's material trigger:
 
 | Effect | Rule |
 |---|---|
@@ -106,8 +109,8 @@ hybrid and its own single stat never share an item.
 | FINISHER | `WHILE IF SLOTSLEFT=0 -> DAMAGE n%` |
 | BLOODPRICE | `WHILE -> DAMAGE n%`, and each of the hero's actions costs 2% max HP (raises `ONSELFCOST`) |
 
-With currencies on, LISTEN mints the material's store at half the set's rate, TUNE adds n to every mint of the
-material, and STORECOND reads the store instead of the event count.
+Their text says what they do: Listening "&lt;event&gt; also counts as &lt;material&gt;'s trigger"; TUNE "this piece's
+lines are (n × 10)% stronger"; STORECOND "+n% damage once &lt;material&gt;'s trigger has fired 5+ times this fight".
 
 **Animal packs**: 2 worn pieces carrying the same animal family → that family's lines on those pieces × 2. A hybrid
 creature is its own animal (two Griffins pack; a Griffin and a Bear do not).
@@ -149,7 +152,6 @@ flowchart LR
 | `lootSystem.itemGeneration.commonsArePlain` | true |
 | `combat.affixConditionStoreThreshold` | 5 |
 | `combat.affixBloodPriceHpPercent` | 2 |
-| `combat.listenerMintShare` | 0.5 (currencies on only) |
 
 ItemMods family and tier fields are listed in [item-generation.md](item-generation.md#data-and-knobs). BaseModifiers
 holds class tag lists and fallback pools: a loaded item whose base left the catalog gets an `ONCONNECT` or `WHILE`

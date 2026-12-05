@@ -19,7 +19,8 @@ roll extra dice.
   COMBO never drops below 4.
 - Crit is read from the die, not the total: accuracy helps land and combo, never crit.
 - A crit amplifies the swing's effects; a crit miss is a miss with 2× recovery time (D2.5).
-- bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60.
+- bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60; bal-v94 (2026-12-03) moves that cap to
+  TEC 45 (the TEC 55 and 60 combo rows are empty).
 
 ## How it works
 
@@ -85,9 +86,9 @@ per-slot rise is added on top of the moved base and never pushes past 20.
 
 | TEC | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55 | 60 | 65 | 70 | 75 | 80 | 85 | 90 | 95 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Lowers | hit | hit | hit | hit | combo | hit | combo | combo | crit | combo | combo | — | — | crit | — | — | crit | crit | crit |
+| Lowers | hit | hit | hit | hit | combo | hit | combo | combo | crit | — | — | — | — | crit | — | — | crit | crit | crit |
 
-At most 5 HIT, 5 COMBO and 5 CRIT steps: at TEC 60 the combo threshold is 9, at TEC 100 the crit threshold is 15.
+At most 5 HIT, 3 COMBO and 5 CRIT steps: from TEC 45 the combo threshold is 11, at TEC 100 the crit threshold is 15.
 Effective TEC includes temporary and gear bonuses.
 
 **Dice.** Advantage rolls a second d20 and keeps the higher, disadvantage the lower; both at once cancel. Sources:
@@ -139,7 +140,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v93 |
+| Knob | bal-v96 |
 |---|---|
 | `rollSystem.missThreshold` / `basicAttackThreshold` / `comboThreshold` | 1–5 / 6–13 / 14–19 |
 | `rollSystem.criticalThreshold`, `combat.criticalHitThreshold` | 20 |

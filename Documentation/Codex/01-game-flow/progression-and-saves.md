@@ -54,7 +54,7 @@ bar(L)     = round(run XP(L) × runs(L) × anchor × scale),  at least 1
 - `anchor` = `progression.baseXPToLevel2` / bar(1) when that knob is above 0, else 1.
 - `scale` = `progression.xpScalingFactor` when above 0, else 1.
 
-With bal-v93:
+With bal-v96:
 
 | Level | base XP | one run | runs | bar |
 |---|---|---|---|---|
@@ -97,8 +97,8 @@ point totals.
 Combos (a second strip slot), Action interactions (first gear card next to the starter), Dungeon selection (more than
 one dungeon on offer), Rooms (first room twist or non-hostile room), Bosses (first band boss), Regions (region travel),
 Dice modifiers (first nudge or extra die), Statuses (first status in a fight), Synergies (first Uncommon), Loot depth
-(first Rare), Material sets (two worn pieces of one material), Skill tree (first skill point), Stores (first currency
-minted). The ladder is refreshed on each level-up and on load.
+(first Rare), Material sets (two worn pieces of one material), Skill tree (first skill point), Stores (was the first
+currency minted; with material currencies removed, nothing in play opens it). The ladder is refreshed on each level-up and on load.
 
 **What a save holds** (one record per hero):
 
@@ -185,7 +185,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v93) | Effect |
+| Knob | Value (bal-v96) | Effect |
 |---|---|---|
 | `progression.enemyXPBase` / `enemyXPPerLevel` | 25 / 5 | base XP per content level |
 | `progression.baseXPToLevel2` | 0 (off) | pins the L1→2 bar and scales the whole curve |

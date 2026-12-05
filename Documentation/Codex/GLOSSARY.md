@@ -35,7 +35,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Defense / DR | Armor turned into damage reduction, `effective / (effective + K)`. | [damage and defense](02-combat/damage-and-defense.md) |
 | Status | Something put on the target (Bleed, Expose, Rattle, ...). | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Resource | Something put on yourself (`harden` / **Guard**, focus, haste, temp HP, ward, resist). | [statuses and stores](02-combat/statuses-and-stores.md) |
-| Store | Any status, resource, counter or currency, read, added and spent the same way by rules. | [statuses and stores](02-combat/statuses-and-stores.md) |
+| Store | Any status, resource or counter, read, added and spent the same way by rules. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | DoT | Damage over time: poison, burn, bleed, acid ticks. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Tempo status | Brittle, Stagger, Haste, Rattle: statuses that bend timing or the next roll. | [statuses and stores](02-combat/statuses-and-stores.md) |
 | Sequence HUD | The framed panel that plays one swing's columns (attacker, roll, outcome, action, defense, damage, effects). | [combat display](08-ui/combat-display.md) |
@@ -100,7 +100,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Pack | 2 pieces with the same animal suffix double those lines. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
 | Material | Bone, Glass, Willow, ...; decides *when* the piece's lines fire (`ONMATERIAL`) and counts toward its set. | [materials and sets](06-items/materials-and-sets.md) |
 | Material set | Pieces of one material worn together (2-piece gates). | [materials and sets](06-items/materials-and-sets.md) |
-| Material currency | RAGE, GRAZE, ...: stores minted by materials; switched off (`combat.materialCurrencies`). | [materials and sets](06-items/materials-and-sets.md) |
+| Material currency | RAGE, GRAZE, ...: stores materials used to mint; removed 2026-12-03 (the names still parse and read 0). | [materials and sets](06-items/materials-and-sets.md) |
 | Plain Common | A Common keeps stats, material and base modifier, never actions or mechanic lines. | [base modifiers and lines](06-items/base-modifiers-and-lines.md) |
 | Trade-up | Turning items in for one rolled at a fixed tier and level. | [equipment and inventory](06-items/equipment-and-inventory.md) |
 
@@ -121,7 +121,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Term | Meaning | Owner |
 |---|---|---|
 | Configuration | Every tuning value the game reads, loaded from settings and the active balance patch. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
-| Balance patch | A versioned JSON of knob values (bal-v93, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
+| Balance patch | A versioned JSON of knob values (bal-v96, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | Knob | One config value a patch can set (`lootSystem.itemGeneration.poolWeights`). | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | DUNGEONSIM | Headless mode: real dungeons at a fixed level, HP carried between fights. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | Rules bot / synergy bot / smart bot | The sim players: fast priority lists / plus set and skill synergy (default) / simulation picks. | [simulation and bots](10-tools/simulation-and-bots.md) |

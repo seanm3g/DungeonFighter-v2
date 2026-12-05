@@ -2,7 +2,7 @@
 
 > Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
 
-- Whole codex in one file (large, ~534k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Whole codex in one file (large, ~536k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
 - Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
 
 
@@ -28,7 +28,7 @@
 - [Rules](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/README.md): One rule language carries every synergy in the game.
 - [Rule anatomy](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/rule-anatomy.md): A rule is one line of text: when something happens (or while something holds), check some conditions and gates, then do one thing, optionally scaled, aimed and followed by a second thing.
 - [Rule vocabulary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/rule-vocabulary.md): Every keyword of the rule language: events and who hears them, gates, conditions, self keys, the stack stores, PER forms, triggered and passive verbs, the prevention stores, which owners may use...
-- [Owners and the rule book](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/owners-and-rule-book.md): Every rule belongs to an owner: a card, a worn item, a material set, a skill node, an enemy, a room or a dungeon.
+- [Owners and the rule book](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/owners-and-rule-book.md): Every rule belongs to an owner: a card, a worn item, a skill node, an enemy, a room or a dungeon.
 - [Events and resolution](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/03-rules/events-and-resolution.md): Rules fire on events.
 
 ## Cards

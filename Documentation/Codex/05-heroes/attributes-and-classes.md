@@ -37,7 +37,7 @@ buy that path's skill tree, open class tiers (a title word), and pull loot towar
 |---|---|---|
 | STR | hero damage × (1 + (STR + primary) × 0.025). A STR-primary hero counts STR twice. No flat attribute damage while the per-point knob is above 0 | `combat.strengthDamagePerPoint` 0.025 |
 | AGI | swing time × agility factor. The factor runs from 1.0 at AGI 10 (and below) to 0.3 at AGI 300: `1.0 + (0.3 − 1.0) × ((AGI − 10) / 290)^0.8`. Hero AGI above 130 counts at 10%; AGI from class material sets and grants counts in full | `combat.agilityMin` 10, `agilityMax` 300, `agilityMinSpeedMultiplier` 1, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent` 0.8, `heroAgilitySpeedSoftCap` 130, `heroAgilitySpeedOverCapEfficiency` 0.1, `heroAgilitySoftCapExemptsSets` true |
-| TEC | milestones, each lowering one threshold by 1 (cumulative): HIT at 10 / 15 / 20 / 25 / 35; COMBO at 30 / 40 / 45 / 55 / 60; CRIT at 50 / 75 / 90 / 95 / 100. Nothing above TEC 60 lowers the combo threshold | `combat.techniqueMilestones` |
+| TEC | milestones, each lowering one threshold by 1 (cumulative): HIT at 10 / 15 / 20 / 25 / 35; COMBO at 30 / 40 / 45; CRIT at 50 / 75 / 90 / 95 / 100. Nothing above TEC 45 lowers the combo threshold | `combat.techniqueMilestones` |
 | INT | base AMP = 1 + 1.48 × (INT / 99)^1.1 up to INT 99, then rising linearly to 2.5 at INT 110, then +0.004 per point. × gear AMP lines. Strip slot k deals AMP^(k − 1) | `comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110, `comboAmplifierCurveExponent` 1.1, `comboAmplifierOverflowPerPoint` 0.004, `singleAmpFormula` true |
 
 Examples: INT 10 gives AMP about 1.12, INT 50 about 1.70, INT 110 gives 2.5. A hero with 40 STR and STR primary deals

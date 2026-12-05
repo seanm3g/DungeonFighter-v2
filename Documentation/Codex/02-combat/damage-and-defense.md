@@ -44,23 +44,22 @@ simulations all show the same number.
    thresholds.
 10. **Class tag charm (hero).** × the Mark of Class charm on cards carrying the hero's top class tag.
 11. **Floor to a whole number.** A multi-hit carries each tick's fraction into the next tick.
-12. **Material convert flat** is added (only while material currencies are on; off in bal-v93).
-13. **Cap** at `combat.maximumDamageCap` (hero) / `enemyMaximumDamageCap` (enemy), both 999999. Raw damage of 0 on a
+12. **Cap** at `combat.maximumDamageCap` (hero) / `enemyMaximumDamageCap` (enemy), both 999999. Raw damage of 0 on a
     single hit becomes 1.
-14. **Outgoing status.** × 0.5 if Weakened (`statusWeakenDamageMultiplier`) × (1 + 0.15 × Focus stacks, cap 3)
+13. **Outgoing status.** × 0.5 if Weakened (`statusWeakenDamageMultiplier`) × (1 + 0.15 × Focus stacks, cap 3)
     × animal set outgoing; round.
-15. **Tags.** × element (fire → earth → water → air → fire: × 1.5 against the weak element) × class (wizard beats
+14. **Tags.** × element (fire → earth → water → air → fire: × 1.5 against the weak element) × class (wizard beats
     warrior beats rogue beats wizard: × 1.2) × rarity (1 + 0.05 × (card rarity tier − target rarity tier)); truncate.
-16. **Verb payout.** + the CASH / DETONATE payout read from its store before the store is spent.
-17. **Passive DAMAGE rules.** + round(damage × passive `DAMAGE` %).
-18. **Taken.** × enemy prefix damage-taken (by weapon type, Frozen) × (1 + the defender's passive `TAKEN` %); round.
-19. **Defense.** remaining = round(damage × (1 − DR)), below.
-20. **Incoming sets.** × animal and material set incoming multipliers; round.
-21. **Minimum.** A hit that still deals something deals at least 2 (`combat.minimumDamage`). A multi-hit applies the
+15. **Verb payout.** + the CASH / DETONATE payout read from its store before the store is spent.
+16. **Passive DAMAGE rules.** + round(damage × passive `DAMAGE` %).
+17. **Taken.** × enemy prefix damage-taken (by weapon type, Frozen) × (1 + the defender's passive `TAKEN` %); round.
+18. **Defense.** remaining = round(damage × (1 − DR)), below.
+19. **Incoming sets.** × animal and material set incoming multipliers; round.
+20. **Minimum.** A hit that still deals something deals at least 2 (`combat.minimumDamage`). A multi-hit applies the
     minimum once to the whole swing instead.
-22. **Ward.** A `ward` charge on the defender blocks the hit entirely and is spent.
-23. **Shield.** An Arcane Shield on the defender halves the hit once.
-24. **Lethal check.** A blow that would drop the defender to 0 runs its `ONLETHAL` lines first
+21. **Ward.** A `ward` charge on the defender blocks the hit entirely and is spent.
+22. **Shield.** An Arcane Shield on the defender halves the hit once.
+23. **Lethal check.** A blow that would drop the defender to 0 runs its `ONLETHAL` lines first
     ([events-and-resolution.md](../03-rules/events-and-resolution.md)).
 
 **Defense** (heroes and enemies alike):
@@ -129,7 +128,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v93 |
+| Knob | bal-v96 |
 |---|---|
 | `combat.armorReductionFactor` (K) | 275 |
 | `combat.playerBaseArmor` | 6 |
@@ -145,7 +144,7 @@ flowchart LR
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
 | `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
-| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11–12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.844 / 1.870 / 3.088 / 3.547 / 4.131 / 4.648 / 5.962 / 6.259 |
+| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11–12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.844 / 1.870 / 3.310 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block

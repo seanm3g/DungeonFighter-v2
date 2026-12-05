@@ -29,7 +29,7 @@ gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard 
 
 **Swing time** (seconds):
 
-| Actor | Formula | bal-v93 |
+| Actor | Formula | bal-v96 |
 |---|---|---|
 | Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed %) ÷ (1 + rule SPEED %)) | base 8 (`combat.baseAttackTime`), floor 2 (`combat.minimumAttackTime`) |
 | Enemy | base × AGI factor (its identity's reference AGI) × weapon factor × archetype attack time × region speed affix × slow factor × enemy tempo ÷ (1 + rule SPEED %) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
@@ -207,7 +207,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v93 |
+| Knob | bal-v96 |
 |---|---|
 | `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 |
 | `combat.enemyAttackTimeMultiplier` | 2.5 |

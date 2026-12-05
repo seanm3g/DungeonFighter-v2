@@ -23,7 +23,7 @@ one machine, or runtime output. Content moves to the rewrite as these data sets;
 
 All sets live under one data root (the project's data folder, or `DF_GAMEDATA_DIR`). Each set loads once on first use
 and is cached; a sheet pull or a Settings save drops the cache so the next use rereads it. A card set
-(`DF_CARD_SET` / `cardSet`) replaces Actions and SkillTrees and adds to Modifications, ItemMods, EnemyPrefixes,
+(`DF_CARD_SET` / `cardSet` / the shipped default `groundup-2026-11-29`) replaces Actions and SkillTrees and adds to Modifications, ItemMods, EnemyPrefixes,
 RoomAffixes and EnemyAffixes ([card-sets.md](../04-cards/card-sets.md)).
 
 Source key: **authored** = hand or Settings; **sheet** = also written by a spreadsheet pull; **generated** = rebuilt by
@@ -39,7 +39,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 | EnemyActions | 15 templates, 232 aliases | template: `action`, `damage`, `numberOfHits`, `speed`, `block`, `tier`, `tags`, status levers (`expose`, `weaken`, `slow`, `harden`, `pierce`, `lifesteal`, ...); aliases: flavor name → template | [enemies.md](../07-world/enemies.md) | authored |
 | EnvironmentalActions | 30 | `id`, `name`, `theme`, `roomType`, `type`, `damageMultiplier`, `length`, `causes*` (stun, bleed, weaken, slow, poison, burn, acid), `poisonPercent`, `description` | [environment-and-travel.md](../07-world/environment-and-travel.md) | authored |
 | Card set `redesign-2026-11-27` | 42 cards | Actions, ActionAliases (retired name → set card), item lines, bot card lists | [card-sets.md](../04-cards/card-sets.md) | generated (from the redesign card tables) |
-| Card set `groundup-2026-11-29` | 89 cards | Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyAffixes, EnemyPrefixes, RoomAffixes, bot lists | [card-sets.md](../04-cards/card-sets.md) | generated (from the ground-up drafts); enemy / room files authored |
+| Card set `groundup-2026-11-29` | 89 cards | Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyAffixes, EnemyPrefixes, RoomAffixes, bot lists | [card-sets.md](../04-cards/card-sets.md) | authored (first generated from the ground-up drafts; hand-edited since 2026-12-03); the shipped default set |
 
 ### Heroes and skills
 
@@ -102,7 +102,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 | Balance patches | 32 config sections, optional `base` | [configuration-and-patches.md](configuration-and-patches.md) | runtime (balance tools), shared when committed |
 | Audio patches | `cueMap`, `stateMusicMap` | [configuration-and-patches.md](configuration-and-patches.md) | `default` shared; others local |
 | Patch profile | active balance and audio patch | [configuration-and-patches.md](configuration-and-patches.md) | local |
-| Shipped defaults | first-run patch names | [configuration-and-patches.md](configuration-and-patches.md) | authored |
+| Shipped defaults | first-run patch names, default card set | [configuration-and-patches.md](configuration-and-patches.md) | authored |
 | Player settings | game, audio, font, OpenAI preferences (holds an API key) | [configuration-and-patches.md](configuration-and-patches.md) | local |
 | Sheet links | per-tab spreadsheet URLs, edit URL | [content-pipeline.md](content-pipeline.md) | authored |
 | Sheet push settings | spreadsheet id, tab names, per-tab push flags, OAuth paths | [content-pipeline.md](content-pipeline.md) | local (a template is shared) |

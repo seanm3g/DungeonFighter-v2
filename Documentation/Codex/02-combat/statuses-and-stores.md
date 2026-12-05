@@ -18,12 +18,12 @@ reach any of them by name.
   store verb and rule condition works on it (tempo statuses, 2026-11-16).
 - Stacks count only up to a cap; piling past it buys nothing except Expose's armor strip.
 - A crit lands the swing's statuses twice (D2.5).
-- Statuses are encounter state: the hero's are wiped at fight end. Material currencies are off (2026-11-29); material
-  gear fires `ONMATERIAL` instead ([materials-and-sets.md](../06-items/materials-and-sets.md)).
+- Statuses are encounter state: the hero's are wiped at fight end. Material currencies were switched off 2026-11-29
+  and removed 2026-12-03; material gear fires `ONMATERIAL` instead ([materials-and-sets.md](../06-items/materials-and-sets.md)).
 
 ## How it works
 
-**Statuses** (store id, usual holder, effect, how it ends; bal-v93):
+**Statuses** (store id, usual holder, effect, how it ends; bal-v96):
 
 | Id (card text) | Holder | Effect | Ends |
 |---|---|---|---|
@@ -83,7 +83,7 @@ it. A status put on through a rule (`APPLY` / `ADD`) lasts 3 turns by default.
 the hero's always-on modification statuses (Attack cards only); gear DoT lines whose own WHEN matches (default
 `ONCRITICAL`) and freeze / stun chances; the card's own status columns (unless a card rule owns that status),
 applied twice on a crit hit; enemy written lines and on-hit affixes; the Demon's phase check; the card's rules; the
-hit streak; CASH / DETONATE spends; HP costs; the `ONMATERIAL` / mint pass. Then one `ONSTATUSAPPLY` per status the
+hit streak; CASH / DETONATE spends; HP costs; the `ONMATERIAL` pass. Then one `ONSTATUSAPPLY` per status the
 hit added.
 
 **Stores**:
@@ -93,7 +93,7 @@ hit added.
 | Status | `expose`, `poison` (unit = 0.25% max HP), `bleed`, `burn`, `acid`, `weaken`, `slow`, `stun`, `brittle`, `stagger`, `rattle`, `mark` | `ONSTATUSAPPLY` / `ONSUFFER` when they land |
 | Resource | `harden`, `fortify`, `focus`, `haste`, `temphp`, `salvage` (each turns one later plain miss into a hit) | `ONGAIN` when added |
 | Fight counter | `loaded`, `ward` (each blocks one incoming hit), `resist` (each cancels one incoming status) | cleared at fight start |
-| Material currency | one per material keyword (RAGE, GRAZE, ...) | off while `combat.materialCurrencies` is false |
+| Retired material names | one per material keyword (RAGE, GRAZE, ...) | still parse in rule text; always read 0 and take no adds (currencies removed 2026-12-03) |
 
 Every store has a read, an add and a spend. Spending reports how much was spent (CASH pays per unit). A store running
 out raises `ONLOSE` (holder) / `ONWEAROFF` (holder's foe). Guard, Focus and Fortify applied by a card reset to 3 turns;
@@ -134,7 +134,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v93 |
+| Knob | bal-v96 |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
 | `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |
@@ -146,7 +146,6 @@ flowchart LR
 | `statusEffects.effects.Freeze.speedReduction` / `duration` (Slow) | 0.2 / 2 |
 | `statusEffects.effects.Stun.skipTurns` | 1 |
 | `combat.critAmplifiesEffects`, `combat.criticalHitMultiplier` | true, 2 |
-| `combat.materialCurrencies` | false |
 | `combat.verbStatusCashPercentPerUnit` (CASH / DETONATE on a status) | 8% of the hit per unit |
 
 Data: StatusAffinities (enemy tag, status, multiplier). Card fields (Actions data): causes-status flags, poison %,

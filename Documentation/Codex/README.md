@@ -42,7 +42,7 @@ Standing design rules that cut across sections:
   Bronze, Precision / Glass, Weave / Willow, ...). Trees scale an archetype; general cards and gear accent it.
   See [05-heroes](05-heroes/README.md).
 - **Materials are triggers.** A piece's material decides *when* its lines fire (`ONMATERIAL`); its base modifier
-  decides *what* happens. Material currencies are switched off. See [materials and sets](06-items/materials-and-sets.md).
+  decides *what* happens. Material currencies were removed (2026-12-03). See [materials and sets](06-items/materials-and-sets.md).
 - **No hidden class scalers.** Class parity comes from visible content, not multipliers.
 - **Balance on real dungeons.** Judged by dungeon clear rate and fight length in headless sims, never single-fight win
   rate; current scope L1-20. See [balance pipeline](10-tools/balance-pipeline.md).

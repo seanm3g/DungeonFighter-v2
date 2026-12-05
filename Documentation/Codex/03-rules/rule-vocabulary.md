@@ -60,16 +60,16 @@ item line rolls its event from its slot's family.
 |---|---|
 | ONSTATUSAPPLY[:status] | you put a status on the target (a hit publishes what it landed once; a rule's own APPLY outside a hit raises it too) |
 | ONSUFFER[:status] | the other side puts a status on you |
-| ONGAIN[:store] | a resource, currency or attribute of yours rises (attributes from GRANT ... FOR fight / dungeon and CASH INTO an attribute) |
+| ONGAIN[:store] | a resource or attribute of yours rises (attributes from GRANT ... FOR fight / dungeon and CASH INTO an attribute) |
 | ONCASH[:store] | you spend a store (CASH, DETONATE, SPEND, converts) |
-| ONSTOREFULL[:store] | a currency reaches its cap (also Expose at max stacks) |
+| ONSTOREFULL[:store] | Expose on your foe reaches max stacks (the only store that raises it since material currencies were removed) |
 | ONSELFCOST | you pay HP, item condition or a status on yourself |
 | ONENEMYACT | the other side is about to act |
 | ONFIGHTSTART | the fight starts |
 | ONHPBELOW[:pct] | your HP crosses below pct% (50 when none); once per crossing |
 | ONHEAL | you heal (the amount is SPENT) |
 | ONDODGE | the other side's attack misses you |
-| ONLOSE[:store] | a status, resource or currency of yours runs out |
+| ONLOSE[:store] | a status or resource of yours runs out |
 | ONWEAROFF[:status] | a status on your foe runs out |
 | ONEACHHIT | each damaging hit of your swing (HIT = 1..n, DEALT = that hit's damage) |
 | ONEACHHITTAKEN | each hit you take (TAKEN = its damage) |
@@ -155,8 +155,8 @@ than AND (`IF TARGET bleed OR TARGET burn AND HP<50` = (bleed or burn) and HP<50
 | `MUTED` | how many of your owners are muted |
 | `DEPTH`, `ROOMS`, `ROOMSLEFT`, `CLEARED`, `DLEVEL` | this room's number, rooms in the dungeon, rooms after this, rooms cleared, the dungeon's level (0 outside one) |
 | `CHARGES` | charges on this line's own owner |
-| `FULLEST`, `DISTINCT` | units in your fullest material store (with currencies off: your fullest resource), distinct materials worn |
-| `<store>` | any of your stores: harden, focus, fortify, haste, temphp, ward, resist, counters (loaded, salvage), a currency while currencies are on |
+| `FULLEST`, `DISTINCT` | units in your fullest resource, distinct materials worn |
+| `<store>` | any of your stores: harden, focus, fortify, haste, temphp, ward, resist, counters (loaded, salvage); a retired material currency name (RAGE, GRAZE, ...) reads 0 |
 
 A key that is neither a self key nor a store reads 0.
 
@@ -249,7 +249,7 @@ A PER of 0 skips the line.
 | `SETCOUNT n` | the piece counts n more toward its material set |
 | `EXEMPT STREAK\|COMBO` | a miss does not end the streak / combo |
 | `DROP who n%` | that share of armor drops take that material (a class tag or a material) |
-| `MINTBONUS who n` | +n per mint of that currency |
+| `MINTBONUS who n` | +n per mint of that currency; parses, but with material currencies removed nothing mints |
 | `POTENCY status n%` | strength of your bleed / burn / poison / acid ticks |
 | `MUTE who` | while the conditions hold, the other side's rules of that owner do nothing |
 | `IMMUNE status\|all` | that status does not land on you (no ONSUFFER) |
@@ -328,7 +328,8 @@ flowchart LR
 - Rule lines live in the `rules`, `crossWire`, `modifier`, `enemyRules` and `heroRules` fields
   ([owners-and-rule-book.md](owners-and-rule-book.md#data-and-knobs)).
 - Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.15.
-- `combat.materialCurrencies` false: currency reads and mints do nothing; FULLEST reads resources.
+- Material currencies were removed 2026-12-03 (off since 2026-11-29): their store names still parse and read 0, take
+  no adds, and content validation (RULELINT) warns on any line that uses one; FULLEST reads resources.
 - `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8: CASH rates ([../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md)).
 
 ## Connections

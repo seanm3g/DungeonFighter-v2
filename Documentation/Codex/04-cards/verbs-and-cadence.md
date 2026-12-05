@@ -36,8 +36,7 @@ dungeons may use them too, and enemies use a subset.
 | `-> RELEASE n` | every queued next-rolls grant and every grant waiting on a later strip slot lands on this swing at ×(1 + n/100) |
 | `-> APPLY status n` / `-> ADD resource n` | n of a status on the target / a resource on you |
 
-FULLEST is your fullest material store while currencies are on; with currencies off (`combat.materialCurrencies` false)
-it is your fullest resource (harden, fortify, focus, haste, temp HP, ward, ...). A status or resource cashed for damage pays
+FULLEST is your fullest resource (harden, fortify, focus, haste, temp HP, ward, ...); the hover names it. A status or resource cashed for damage pays
 8% of the hit per unit (`combat.verbStatusCashPercentPerUnit`). A cash raises ONCASH for the store.
 
 **Payouts** (per unit at 100% cash; `combat.cashIntoPerUnit` overrides any rate):
@@ -177,8 +176,6 @@ flowchart LR
 |---|---|
 | `combat.verbStatusCashPercentPerUnit` | 8 (% of the hit per status / resource unit) |
 | `combat.cashIntoPerUnit` | per-payout rate overrides (defaults above) |
-| `combat.materialConvertPercentPerUnit`, `combat.materialConvertPercentByKeyword` | mint cash rates (currencies on only) |
-| `combat.materialCurrencies` | false |
 | `combatBalance.actionMechanics.swiftSpeedPercent` / `bludgeonDamagePercent` | 10 / 15 |
 
 Data: Actions `rules`, `cost`, `cadenceBundlesJson`.

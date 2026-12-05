@@ -48,6 +48,10 @@ Thick Hide `ONMATERIAL EVERY 2 -> ADD temphp 3`, Spite `ONMATERIAL -> APPLY stag
 `ONCONNECT IF HP<50 -> HEAL 5%`, Wrath Unbound `WHILE IF HP<50 -> AMPLIFY SKILLS 10%`, Undying Rage
 `ONLETHAL ONCE -> HEAL 20 THEN REWRITE SKILLS GATE INTO NONE`.
 
+Core defence first (class-parity pass, 2026-12-03): Barbarian Thick Skull and Wizard Warding sit at t4 and read
+`WHILE -> TAKEN -4%` (4% less damage taken per rank, 3 ranks); the damage nodes they swapped with, Bruiser and Searing,
+moved to t6. Warrior Guarded Strikes reads `WHILE IF fortify>=1 -> DAMAGE 5%` (damage while Fortified).
+
 ### Learning a rank
 
 ```mermaid
@@ -131,7 +135,7 @@ flowchart LR
 - **Writes**: skill-owned rules into the rule book (rebuilt when ranks or trees change), cards into the pool, attribute
   passives, and the primary-attribute override for hybrids.
 - **Events heard**: every event its rule lines name; conversions and hybrid accumulation hear `ONCONNECT`.
-- **Order in the rule book**: worn items (Weapon → Feet), material sets, then skill nodes in tree order (never learn
+- **Order in the rule book**: worn items (Weapon → Feet), then skill nodes in tree order (never learn
   order); a node's written lines, then its fixed effect.
 
 ## Data and knobs

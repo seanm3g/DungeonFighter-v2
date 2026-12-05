@@ -66,8 +66,7 @@ flowchart LR
 |---|---|---|
 | Item data builder | ItemMods (families and tier ladders); Weapons and Armor columns `class`, damage / defense range, `modifier`; RarityTable `MinLevel`, `MinLines`, `MaxLines`, `Explode` | its ladder tables + StatBonuses, Modifications, PrefixMaterialQuality, Actions, BaseModifiers. A base-modifiers-only mode rewrites only the Weapons / Armor modifiers and keeps a hand-edited ItemMods |
 | Redesign card set builder | card set `redesign-2026-11-27` (cards + aliases for every retired name) | the 2026-11-27 redesign card tables |
-| Ground-up draft generators | per-class, hybrid and general draft lists (cards, nodes, gear lines, enemy counters) and the ground-up design document | archetype tables |
-| Ground-up card set builder | card set `groundup-2026-11-29`: cards, aliases, four class trees (33 nodes each) and six hybrid trees (9 nodes each), gear line templates and families (material lines carry a `materials` filter) | the ground-up drafts |
+| Card text check | nothing (report only): every shipped card whose description lacks a value from its rules | the active set's Actions |
 | Currency-to-trigger migration | rule lines across content | rewrites lines that read or pay a material currency onto that currency's trigger event (2026-11-29, currencies off) |
 | Card rules converter | Actions `rules` | moves legacy effect columns (verb, scale, bundles) into rule lines |
 | Tag appliers | `tags` on Actions, Enemies, Rooms, Weapons / Armor, Modifications / PrefixMaterialQuality | the shared tag vocabulary |
@@ -77,7 +76,9 @@ flowchart LR
 
 ### Card sets
 
-A card set is a folder of data sets named by id. When active (`DF_CARD_SET` or the `cardSet` setting), its Actions and
+A card set is a folder of data sets named by id. The ground-up set `groundup-2026-11-29` was first built from archetype
+drafts; since 2026-12-03 its shipped data is the source of truth and is edited by hand (its generators are retired).
+When active (`DF_CARD_SET`, the `cardSet` setting, or the shipped default), its Actions and
 SkillTrees replace the base, its ActionAliases map every retired card name to a set card (saves, starter tables, enemy
 kits and skill nodes keep resolving), and its Modifications, ItemMods, EnemyPrefixes, RoomAffixes and EnemyAffixes add
 to the base (a same-named row replaces or extends). Details: [card-sets.md](../04-cards/card-sets.md).
