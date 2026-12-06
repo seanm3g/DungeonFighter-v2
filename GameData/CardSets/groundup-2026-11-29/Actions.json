@@ -36,7 +36,7 @@
   },
   {
     "action": "BLOOD OATH",
-    "description": "Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
+    "description": "Pay 1% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
     "tier": 1,
     "rarity": "COMMON",
     "numberOfHits": "1",
@@ -44,7 +44,7 @@
     "speed": "0.70",
     "block": "100",
     "tags": "class, barbarian, mace, setup, wrath",
-    "rules": "-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> ADD temphp 5"
+    "rules": "-> PAY 1% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> ADD temphp 5"
   },
   {
     "action": "RETALIATE",

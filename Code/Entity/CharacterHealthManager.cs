@@ -171,6 +171,11 @@ namespace RPGGame
                 amount = (int)(amount * (1.0 - character.DamageReduction));
             }
 
+            // Temporary HP soaks damage before real HP (2026-12-06: it was granted by cards, skills, CASH and gear
+            // but no damage path ever spent it).
+            if (amount > 0)
+                amount -= Stores.Spend(character, "temphp", amount);
+
             if (amount < 0)
             {
                 if (character is Enemy healingPack && healingPack.IsPack && !RPGGame.Tuning.DeveloperSimMode.ContinuePastZeroHp)
