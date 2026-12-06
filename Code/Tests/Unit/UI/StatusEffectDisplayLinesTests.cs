@@ -129,6 +129,14 @@ namespace RPGGame.Tests.Unit.UI
                          "expose", "hpregen", "armorbreak", "pierce", "silence", "absorb", "temporaryhp", "confusion", "mark", "slow" })
                 TestBase.AssertTrue(System.IO.File.Exists(System.IO.Path.Combine(statusArtDir, key + ".png")), $"StatusArt/{key}.png shipped", ref run, ref passed, ref failed);
 
+            // Card art: every action in the shipped card set has a painting under GameData/ActionArt.
+            TestBase.AssertEqual("riposte_strike", RPGGame.UI.Avalonia.ActionArt.Slug("RIPOSTE STRIKE"), "action art slug", ref run, ref passed, ref failed);
+            string actionArtDir = GameConstants.ResolveGameDataPath("ActionArt");
+            var noArt = RPGGame.ActionLoader.GetAllActionNames()
+                .Where(n => !System.IO.File.Exists(System.IO.Path.Combine(actionArtDir, RPGGame.UI.Avalonia.ActionArt.Slug(n) + ".webp")))
+                .ToList();
+            TestBase.AssertTrue(noArt.Count == 0, $"ActionArt shipped for every action (missing: {string.Join(", ", noArt.Take(8))})", ref run, ref passed, ref failed);
+
             TestBase.AssertTrue(StatusEffectDisplayLines.GetNonLivingEnemyImmunityLine(enemy) == null,
                 "living enemy (default isLiving): no template immunity line", ref run, ref passed, ref failed);
             var skeleton = new Enemy(name: "Skeleton", level: 1, maxHealth: 20, strength: 8, agility: 6, technique: 4, intelligence: 4, armor: 0,

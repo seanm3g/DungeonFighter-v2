@@ -308,6 +308,24 @@ namespace RPGGame.UI.Avalonia.Canvas
             return updated;
         }
 
+        /// <summary>
+        /// Drops the fill (keeps the border) of non-overlay boxes at exactly this rect, so an image drawn inside shows:
+        /// box fills marked above-backdrop paint after images. Returns the fill that was dropped (the last one), if any.
+        /// </summary>
+        public Color? ClearBoxFill(int x, int y, int width, int height)
+        {
+            Color? dropped = null;
+            foreach (var box in boxElements)
+            {
+                if (box.IsOverlay || box.X != x || box.Y != y || box.Width != width || box.Height != height)
+                    continue;
+                if (box.BackgroundColor.A > 0)
+                    dropped = box.BackgroundColor;
+                box.BackgroundColor = Colors.Transparent;
+            }
+            return dropped;
+        }
+
         /// <summary>Sets <see cref="CanvasBox.OutsetLeftCells"/> / right on non-overlay boxes at exactly this rect.</summary>
         public void SetBoxOutset(int x, int y, int width, int height, double outsetLeftCells, double outsetRightCells)
         {

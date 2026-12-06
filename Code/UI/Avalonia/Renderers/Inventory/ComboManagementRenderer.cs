@@ -435,6 +435,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             }
             var frame = element.IsHovered ? ColorPalette.Yellow.GetColor() : border;
             canvas.AddBox(cx, cy, CardWidth, CardHeight, frame, global::Avalonia.Media.Colors.Black);
+            ActionArt.DrawCardBackground(canvas, action.Name, cx, cy, CardWidth, CardHeight, dimmed ? 0.5 : 1.0);
             if (synergy is { Strong: true } && !element.IsHovered)
                 canvas.AddBorder(cx, cy, CardWidth, CardHeight, dimmed ? ActionInfoStripLayout.DarkenRgb(SynergyStrong, 0.6) : SynergyStrong, 2);
 

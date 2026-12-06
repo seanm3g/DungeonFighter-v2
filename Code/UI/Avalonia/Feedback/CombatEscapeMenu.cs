@@ -96,7 +96,8 @@ namespace RPGGame.UI.Avalonia.Feedback
             return true;
         }
 
-        private static int BoxH => 4 + Options.Length * (ButtonH + 1) + 1;
+        /// <summary>Title rows, the buttons, then the hint row and a bottom row for the border (so the hint sits inside it).</summary>
+        private static int BoxH => 3 + Options.Length * (ButtonH + 1) + 2;
 
         private static (int X, int Y, int W, int H) ButtonRect(int boxX, int boxY, int index) =>
             (boxX + 3, boxY + 3 + index * (ButtonH + 1), BoxW - 6, ButtonH);
@@ -151,7 +152,7 @@ namespace RPGGame.UI.Avalonia.Feedback
                 Text(x + Math.Max(0, (w - label.Length) / 2), y + h / 2, label, TextColor);
             }
             const string hint = "Esc: resume";
-            Text(bx + (BoxW - hint.Length) / 2, by + BoxH - 1, hint, HintColor);
+            Text(bx + (BoxW - hint.Length) / 2, by + BoxH - 2, hint, HintColor);
         }
     }
 }

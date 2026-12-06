@@ -193,7 +193,8 @@
         {
             const int boxW = 34;
             const int buttonH = 3;
-            int boxH = 4 + Options.Length * (buttonH + 1) + 1;
+            // Title rows, the buttons, then the hint row and a bottom row for the border (so the hint sits inside it).
+            int boxH = 3 + Options.Length * (buttonH + 1) + 2;
             int bx = x + Math.Max(0, (width - boxW) / 2);
             int by = y + Math.Max(0, (height - boxH) / 2);
             canvas.ClearTextInArea(bx, by, boxW, boxH);
@@ -213,7 +214,7 @@
                 rowY += buttonH + 1;
             }
             const string hint = "Esc: resume";
-            canvas.AddText(bx + (boxW - hint.Length) / 2, by + boxH - 1, hint, AsciiArtAssets.Colors.DarkGray);
+            canvas.AddText(bx + (boxW - hint.Length) / 2, by + boxH - 2, hint, AsciiArtAssets.Colors.DarkGray);
         }
     }
 

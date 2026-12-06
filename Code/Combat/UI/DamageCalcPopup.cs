@@ -18,11 +18,14 @@ namespace RPGGame.Combat.UI
         public static bool Enabled { get; set; } = true;
 
         /// <summary>Pacing inputs at 1x combat speed, scaled by the speed setting like the turn callout.</summary>
-        public const int OpenBaseMs = 140;
-        public const int RowBaseMs = 230;
-        public const int ResultBaseMs = 520;
-        public const int HoldBaseMs = 650;
-        public const int CloseBaseMs = 140;
+        public const int OpenBaseMs = 280;
+        /// <summary>The first row's length; each later row adds <see cref="RowStepMs"/>, so the more modified the
+        /// damage gets, the slower each further modification reveals.</summary>
+        public const int RowBaseMs = 400;
+        public const int RowStepMs = 50;
+        public const int ResultBaseMs = 1040;
+        public const int HoldBaseMs = 1300;
+        public const int CloseBaseMs = 280;
 
         public enum RowTone { Neutral, Up, Down, Roll }
 
@@ -104,7 +107,8 @@ namespace RPGGame.Combat.UI
         /// <summary>The popup's rows for one swing; null when there is nothing to show.</summary>
         internal static Breakdown? Build(ActionExecutionResult result, Actor source, Actor target)
         {
-            if (result?.SelectedAction == null)
+            // A miss has no damage math to show; the log line carries it.
+            if (result?.SelectedAction == null || !result.Hit)
                 return null;
             var rows = new List<Row>();
 
@@ -119,14 +123,6 @@ namespace RPGGame.Combat.UI
 
             bool attackerIsHero = source is Character && source is not Enemy;
             string actionName = string.IsNullOrWhiteSpace(result.SelectedAction.Name) ? "Attack" : result.SelectedAction.Name;
-
-            if (!result.Hit)
-            {
-                int needed = (result.ResolvedHitThreshold ?? 5) + 1;
-                rows.Add(new Row("To hit", $"{needed}+", RowTone.Neutral));
-                return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, 0, false, false,
-                    result.IsCriticalMiss ? "CRITICAL MISS" : "MISS");
-            }
 
             var trace = result.DamageTrace;
             int damage = Math.Max(0, result.Damage);
@@ -216,8 +212,8 @@ namespace RPGGame.Combat.UI
         {
             int Scale(int ms) => Math.Max(1, (int)Math.Round(DeveloperModeState.ScaleDelayMs(ms) / Math.Max(1.0, speed)));
             var steps = new List<int> { Scale(OpenBaseMs) };
-            foreach (var _ in breakdown.Rows)
-                steps.Add(Scale(RowBaseMs));
+            for (int i = 0; i < breakdown.Rows.Count; i++)
+                steps.Add(Scale(RowBaseMs + RowStepMs * i));
             steps.Add(Scale(breakdown.Hit ? ResultBaseMs : ResultBaseMs / 2));
             steps.Add(Scale(HoldBaseMs));
             steps.Add(Scale(CloseBaseMs));

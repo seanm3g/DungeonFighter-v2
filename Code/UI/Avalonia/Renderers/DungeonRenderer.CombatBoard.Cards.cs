@@ -62,6 +62,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             }
             else if (act.Actor is Environment)
             {
+                ActionArt.DrawCardBackground(canvas, act.Action.Name, r.X, r.Y, r.W, r.H, plainFill: BoardCardBackground);
                 title = act.Action.Name ?? "?";
                 sub = "room hazard";
                 color = BoardHazardColor;

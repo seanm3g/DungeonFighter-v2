@@ -236,6 +236,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             Character? defender = null)
         {
             Color Shade(Color c) => textBrightness >= 1.0 ? c : ActionInfoStripLayout.DarkenRgb(c, textBrightness);
+            ActionArt.DrawCardBackground(canvas, action?.Name, px, py, pw, panelH, textBrightness, plainFill: BoardCardBackground);
             int contentX = px + 1;
             int contentY = py + 1;
             int contentW = Math.Max(0, pw - 2);
