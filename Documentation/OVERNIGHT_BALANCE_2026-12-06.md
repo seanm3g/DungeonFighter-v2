@@ -63,6 +63,18 @@ both columns, so only the patch differs:
 | Class spread L3 / L8 / L13 / L18 | 2.8 / 3.0 / 5.9 / 7.9 | 1.6 / 2.8 / 6.8 / 4.2 | |
 | Dungeon spread L3 / L8 / L13 / L18 | 2.9 / 3.1 / 1.5 / 1.9 | 1.3 / 2.2 / 1.8 / 3.6 | |
 
+Final check on **bal-v99b**, 16 fresh seeds (10301-10316), class clear ± s.e.:
+
+| | Barbarian | Warrior | Rogue | Wizard | all | spread |
+|---|---|---|---|---|---|---|
+| L8 | 85.7 ± 0.6 | 87.0 ± 0.6 | 87.6 ± 0.9 | 83.1 ± 0.8 | 85.8 | 4.5 |
+| L13 | 74.5 ± 1.2 | 70.1 ± 1.3 | 71.4 ± 1.1 | 72.9 ± 0.9 | 72.2 | 4.4 |
+| L18 | 73.5 ± 0.9 | 69.8 ± 1.0 | 70.2 ± 1.1 | 67.4 ± 0.8 | 70.2 | 6.1 |
+
+All inside `classParityMaxSpread` 10. Wizard is now the lowest class at L8 and L18, and Barbarian is slightly ahead at L18.
+L1-20 sweep (10201-10205, branch content): mean distance from the clear target over L6-20 is 1.64 pts for bal-v99b
+vs 2.62 for bal-v96.
+
 Class spread on 6-8 seeds is noisy (the same patch read 1.4 and 6.4 at L13 on two seed sets); the 12-seed bal-v97
 sample read 2.8 / 3.0 / 4.7 at L8 / L13 / L18.
 
