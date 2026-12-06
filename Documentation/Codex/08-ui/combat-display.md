@@ -22,7 +22,9 @@ so the player can follow it.
 - Every number on a card or tooltip comes from the same calculation the swing uses (damage % converted to flat damage
   against the current defender), so display and result never disagree.
 - Speed belongs to the player: Page Up / Page Down walk 0 → 0.25 → 0.5 → 1 → 2 → 3 → 4 → 5 → 10 → 20 → no delay; F10
-  skips delays outright.
+  (developer build only) skips delays outright.
+- The math is shown, then the bar drops: each attack or spell's damage breakdown plays as a popup over the board, and
+  the fight waits for it. Popups run on a clock, never on input; a click only makes them go faster.
 
 ## How it works
 
@@ -75,6 +77,31 @@ muted combat and instant mode skip the HUD but keep setup and punchline. In the 
 column when its matching prose sentence appears instead of playing left to right. Narrative-only beats (critical,
 critical miss, stance, tempo) are not HUD columns.
 
+### Damage popup
+
+Every attack or spell resolved in an on-screen fight (not muted, headless or tool fights; support cards do not stage
+one) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
+and again (for anything still queued) when the turn ends; the fight holds until it closes. Rows, each shown only when
+it applies:
+
+| Row | Shows |
+|---|---|
+| Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
+| To hit (miss only) | the number needed (threshold + 1); the result reads MISS or CRITICAL MISS with 0 damage |
+| Base damage | the swing's base damage |
+| Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
+| Queued bonus | a queued next-action damage modifier, as ± % |
+| Other bonuses | whatever multiplier is left between those and the pre-rounding total |
+| Convert | flat damage from a conversion |
+| Status & tags | the flat change from statuses and tags before armor |
+| Armor / Defense | the amount blocked (Defense when the hero is hit) |
+| Hits | `×n` for a multi-hit |
+
+Then the damage counts up as the result, labelled CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×:
+open 140 ms, each row 230 ms, result 520 ms (half on a miss), hold 650 ms, close 140 ms, scaled by the delay setting and
+divided by 1 + (swings still queued, at most 2), so a busy turn plays faster. With delays off (zero-delay or the
+no-delay speed step) the queue is dropped. The pause step holds the popup open. A new fight clears the queue.
+
 ### Combat log
 
 **Mechanical log.** Each swing is one block: action line, roll info, indented status lines and narratives, spaced by
@@ -91,7 +118,7 @@ prose line for 1200 ms shows that swing's mechanical block as an opaque tip; a c
 leaves and returns.
 
 **Log actions.** Mouse wheel and Up / Down (Shift / Ctrl for pages) scroll; Ctrl+C copies the log as plain text;
-right-click saves a combat scene record and copies it.
+right-click copies the log as plain text (a developer build instead saves a combat scene record and copies it).
 
 ### Strip and cards
 
@@ -125,6 +152,7 @@ icon per status.
 | Owns | Lifetime |
 |---|---|
 | HUD steps, active column, reveal state | per swing |
+| damage popup queue and the one showing | per turn (cleared at fight start) |
 | held HP values | per swing, until the DAMAGE / HEAL beat |
 | log buffer with dual forms per swing | per dungeon run (cleared by menu screens unless kept) |
 | combo tension, strip flash, banner, timeline cards | per fight |
@@ -133,7 +161,7 @@ icon per status.
 Reads: the resolved swing (attacker, roll, band, card, defense, statuses, damage), the turn schedule, both combo strips
 and steps, HP, statuses, narrative banks, TextDelayConfig, speed. Writes nothing back to combat. Hears: swing resolved,
 turn change, kill, combo step and reset, HP threshold crossed, fight start and end. Order per swing: setup line → HUD
-beats → HP release → punchline → strip feedback → turn banner if the turn changes hands.
+beats → damage popup → HP release → punchline → strip feedback → turn banner if the turn changes hands.
 
 ```mermaid
 flowchart LR
@@ -160,6 +188,7 @@ flowchart LR
 | Speed ladder | steps 0, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 20, no delay | starts at 1 |
 | Low-HP vignette | hero HP ≤ 20% | fixed |
 | Prose hover delay | 1200 ms | fixed |
+| Damage popup steps (1×) | open 140, row 230, result 520, hold 650, close 140 ms | fixed |
 
 ## Connections
 

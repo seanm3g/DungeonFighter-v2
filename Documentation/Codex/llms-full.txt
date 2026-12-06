@@ -514,9 +514,10 @@ set HP share); Stable heroes wait for the player's call on the Stable screen.
 5. full heal (after XP, so new max HP is filled).
 
 The run context ends, temporary effects are cleared and the hero is healed to full again, and the state goes to
-Dungeon completion. The windowed game shows the summary, then reveals the item in steps (a key press finishes a step
-still animating); Continue puts it in the bag and opens the hub. Agents get a numbered menu: dungeon pick, inventory,
-skill tree, region travel, save and exit.
+Dungeon completion. The windowed game shows the summary, then plays the loot as a timed popup over it (a click or key
+only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). When
+the popup ends every item is in the bag and listed under the summary with its verdict; only then does Continue appear,
+and it opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
 
 **8. Death.** A lost fight records the fighter in the history, saves the hero as a tombstone, sets the state to Death,
 and the run context ends ([progression-and-saves.md](progression-and-saves.md#how-it-works)).
@@ -730,8 +731,8 @@ spaces and file-illegal characters replaced by `_`, the level at that moment (1 
 random hex digits. The live save is `character_{id}_save`, the tombstone `character_{id}_dead`.
 
 **Death.** The tombstone (the same record with `isDead` true) is written and the live save deleted. The fighter is
-appended to the fighter history: name, level, killer, dungeon, room and the life's bests. On the death screen any key
-returns to the main menu and the hero leaves the roster; a developer build also offers a clone (next generation name:
+appended to the fighter history: name, level, killer, dungeon, room and the life's bests. On the death screen 0 or Enter
+returns to the main menu (other keys do nothing, so a stray key cannot skip the summary) and the hero leaves the roster; a developer build also offers a clone (next generation name:
 "Jr.", "III", "IV"...; full HP, session statistics reset, everything else kept; saved live again).
 
 **Load.** Read the record (3 s timeout), refuse a tombstone, then rebuild the hero with these rules:
@@ -1831,7 +1832,8 @@ each action (delays from TextDelayConfig).
 **Narrative mode (F7)**: the log beats play as short prose lines instead of timed columns; each beat's column on the
 board reveals when its line plays, with extra prose beats for crit, crit miss, stance and tempo. The prose is built
 for every swing whether or not the mode is on, so a block can be swapped between prose and mechanics afterwards. F7
-is a session toggle, not saved. A zero-delay toggle (F10) and an instant-log setting skip the timed beats.
+is a session toggle, not saved. A zero-delay toggle (F10, developer build only) and an instant-log setting skip the
+timed beats.
 
 **The fight narrative**: each swing and room action adds a battle event (actor, target, card, damage, heal, roll,
 natural roll, combo step, AMP, crit, HP before and after). Each event is analysed once for narrative moments (first
@@ -5548,7 +5550,26 @@ Old saved trigger bundles and equip effects are ignored.
 At the end of a dungeon the drops reveal in order: Commons first (fast, as one batch), then by rarity, the best last.
 Each entry shows staged beats (the drop, what it is, how it compares with what is worn, its card, its modifier, its
 rule), a verdict (Upgrade, Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or an empty slot,
-else Keep. Salvage is switched off.
+else Keep. Salvage is switched off. Agents (and the reveal in the log) step through the entries with Continue.
+
+In the windowed game the reveal is a timed popup over the completion screen that waits on no input; a click or key
+only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
+callout ("A COMMON DROPS" up to "A MYTHIC DROPS!!", with the pickup sound from Uncommon up), its parts one at a time
+(slot, material, tier, then the comparison, card, modifier and rule beats), a "forging" build, the item, its verdict,
+and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
+
+| Step | Common | Uncommon and up |
+|---|---|---|
+| Anticipation beat | — | 420 + 60 r ms (Rare and up) |
+| Drop callout | 380 ms | 520 + 120 r ms |
+| Each part | 200 ms | 340 + 60 r ms |
+| Build | 320 ms | 600 + 380 r ms |
+| Item reveal | 320 ms | 560 + 140 r ms |
+| Verdict | 280 ms | 480 ms |
+| Hold | 650 ms | 800 + 280 r ms |
+
+The popup opens in 180 ms and closes in 220 ms. When it ends every item is kept in the bag (none is auto-equipped) and
+the list of items with their verdicts is added under the summary; Continue then appears.
 
 ### Consumables
 
@@ -6635,8 +6656,8 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | RegionTravel | travel map, route, travel events | destination choice |
 | DungeonSelection | dungeons with level, matchup and theme; custom difficulty, reset level | number, typed level |
 | Dungeon / Combat | room header, the run's log or the combat board; halfway leave / continue prompt | scroll, speed, view toggles; the prompt's choices |
-| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse | continue, scroll |
-| Death | death summary | continue, scroll |
+| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; Continue only once it ends; scroll |
+| Death | death summary | 0 or Enter leaves a tombstone and returns to the main menu (other keys do nothing); scroll |
 | CharacterSelection / LoadCharacterSelection | saved heroes | number |
 | Stable | several heroes running dungeons in the background, each waiting on a call | Tab = next fighter waiting |
 | Settings | opens the Settings window (below) | — |
@@ -6678,14 +6699,17 @@ flowchart TD
 ```
 
 In Dungeon and Combat, tokens only scroll the log, unless the halfway leave / continue prompt is waiting. On the hub's
-skill tree and dungeon selection tabs, the hub's Esc menu takes every token while open. The run's Esc menu offers
-Resume, Settings, Main Menu, Quit; combat keeps running under it.
+skill tree and dungeon selection tabs, the hub's Esc menu takes every token while open. The hub's Esc menu offers
+Resume, Settings, Save & Main Menu, Quit Game (a developer build adds an Action Lab snapshot row; the inventory's
+snapshot option, key 5, is likewise developer-only, so a player build's inventory keys are 1–4). The run's Esc menu
+offers Resume, Settings, Main Menu, Quit; combat keeps running under it.
 
-**Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, the tutorial coach box, the
-combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
+**Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, a timed popup (loot reveal,
+then damage breakdown; a click only ends its current step), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
 pointer, whose token is sent as input. Left-panel expanders (thresholds, gear, sets, class tags) open in place. Hover
 drives tooltips; holding Alt shows the long form. The wheel scrolls the hero panel or the combat log. Right-click on
-the log saves a combat scene record; Ctrl+C copies the log as plain text.
+the log copies it as plain text (a developer build saves a combat scene record instead); Ctrl+C copies the log as plain
+text.
 
 ### Hotkeys and toggles
 
@@ -6696,16 +6720,17 @@ the log saves a combat scene record; Ctrl+C copies the log as plain text.
 | Page Up / Page Down | combat speed ladder: 0 (pause), 0.25, 0.5, **1**, 2, 3, 4, 5, 10, 20, no delay; the skill tree and the lab use them to scroll | 1× |
 | F7 | cycle combat view: board → mechanical log → narrative log | board |
 | F9 | combat board on / off | on |
-| F10 | skip combat, room and travel delays | off |
+| F10 | skip combat, room and travel delays (developer build only) | off |
 | F5 | narrative video under the log; on the title / main menu, replay the intro | off |
 | F6 | glyph distortion (mouse wind, click burst, word pulse) | on |
 | F3 | cycle font: VT323, Noplato Mono, Pixelzone, Bytesized, Courier New | VT323 |
 | Ctrl+/-, Ctrl+0, Ctrl+Shift+0 | center zoom; reset to the font's default; save as default | per font |
-| F8 | ASCII style for room backdrops and item art; on the main menu, open the Action Lab | off |
+| F8 | ASCII style for room backdrops and item art; on the main menu of a developer build, open the Action Lab | off |
 | F1, numpad + - * /, M | inventory: detail view, sort, hide unmet requirements, auto-equip, slot filter, material filter | — |
 | Tab | Stable: next fighter waiting | — |
 
-Speed, F7, F10 and F5 are per session and not saved. A speed change tints the center panel.
+Speed, F7, F10 and F5 are per session and not saved. A speed change tints the center panel. The help overlay lists
+only the keys the build offers (developer-only entries hidden in a player build).
 
 ### Settings window
 
@@ -6997,7 +7022,9 @@ so the player can follow it.
 - Every number on a card or tooltip comes from the same calculation the swing uses (damage % converted to flat damage
   against the current defender), so display and result never disagree.
 - Speed belongs to the player: Page Up / Page Down walk 0 → 0.25 → 0.5 → 1 → 2 → 3 → 4 → 5 → 10 → 20 → no delay; F10
-  skips delays outright.
+  (developer build only) skips delays outright.
+- The math is shown, then the bar drops: each attack or spell's damage breakdown plays as a popup over the board, and
+  the fight waits for it. Popups run on a clock, never on input; a click only makes them go faster.
 
 ## How it works
 
@@ -7050,6 +7077,31 @@ muted combat and instant mode skip the HUD but keep setup and punchline. In the 
 column when its matching prose sentence appears instead of playing left to right. Narrative-only beats (critical,
 critical miss, stance, tempo) are not HUD columns.
 
+### Damage popup
+
+Every attack or spell resolved in an on-screen fight (not muted, headless or tool fights; support cards do not stage
+one) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
+and again (for anything still queued) when the turn ends; the fight holds until it closes. Rows, each shown only when
+it applies:
+
+| Row | Shows |
+|---|---|
+| Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
+| To hit (miss only) | the number needed (threshold + 1); the result reads MISS or CRITICAL MISS with 0 damage |
+| Base damage | the swing's base damage |
+| Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
+| Queued bonus | a queued next-action damage modifier, as ± % |
+| Other bonuses | whatever multiplier is left between those and the pre-rounding total |
+| Convert | flat damage from a conversion |
+| Status & tags | the flat change from statuses and tags before armor |
+| Armor / Defense | the amount blocked (Defense when the hero is hit) |
+| Hits | `×n` for a multi-hit |
+
+Then the damage counts up as the result, labelled CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×:
+open 140 ms, each row 230 ms, result 520 ms (half on a miss), hold 650 ms, close 140 ms, scaled by the delay setting and
+divided by 1 + (swings still queued, at most 2), so a busy turn plays faster. With delays off (zero-delay or the
+no-delay speed step) the queue is dropped. The pause step holds the popup open. A new fight clears the queue.
+
 ### Combat log
 
 **Mechanical log.** Each swing is one block: action line, roll info, indented status lines and narratives, spaced by
@@ -7066,7 +7118,7 @@ prose line for 1200 ms shows that swing's mechanical block as an opaque tip; a c
 leaves and returns.
 
 **Log actions.** Mouse wheel and Up / Down (Shift / Ctrl for pages) scroll; Ctrl+C copies the log as plain text;
-right-click saves a combat scene record and copies it.
+right-click copies the log as plain text (a developer build instead saves a combat scene record and copies it).
 
 ### Strip and cards
 
@@ -7100,6 +7152,7 @@ icon per status.
 | Owns | Lifetime |
 |---|---|
 | HUD steps, active column, reveal state | per swing |
+| damage popup queue and the one showing | per turn (cleared at fight start) |
 | held HP values | per swing, until the DAMAGE / HEAL beat |
 | log buffer with dual forms per swing | per dungeon run (cleared by menu screens unless kept) |
 | combo tension, strip flash, banner, timeline cards | per fight |
@@ -7108,7 +7161,7 @@ icon per status.
 Reads: the resolved swing (attacker, roll, band, card, defense, statuses, damage), the turn schedule, both combo strips
 and steps, HP, statuses, narrative banks, TextDelayConfig, speed. Writes nothing back to combat. Hears: swing resolved,
 turn change, kill, combo step and reset, HP threshold crossed, fight start and end. Order per swing: setup line → HUD
-beats → HP release → punchline → strip feedback → turn banner if the turn changes hands.
+beats → damage popup → HP release → punchline → strip feedback → turn banner if the turn changes hands.
 
 ```mermaid
 flowchart LR
@@ -7135,6 +7188,7 @@ flowchart LR
 | Speed ladder | steps 0, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 20, no delay | starts at 1 |
 | Low-HP vignette | hero HP ≤ 20% | fixed |
 | Prose hover delay | 1200 ms | fixed |
+| Damage popup steps (1×) | open 140, row 230, result 520, hold 650, close 140 ms | fixed |
 
 ## Connections
 
@@ -7334,7 +7388,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 |---|---|---|---|
 | Hero saves | one record per hero, named by first name, last name, level and a short hash; a live and a dead variant, with a backup copy | [progression-and-saves.md](../01-game-flow/progression-and-saves.md) | runtime, local |
 | Fighter history | fallen fighters and all-time bests | [progression-and-saves.md](../01-game-flow/progression-and-saves.md) | runtime, local |
-| Combat scene records | one record per saved fight (right-click on the log), live feed mirror | [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md) | runtime, local |
+| Combat scene records | one record per saved fight (right-click on the log, developer build), live feed mirror | [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md) | runtime, local |
 | Launch metrics, startup timing, settings trace | timings and logs | — | runtime, local |
 
 ## System flow
@@ -7531,9 +7585,9 @@ Local, not shared. Four groups:
 | `DF_CARD_SET=<id>` | load that card set over the base content; overrides the `cardSet` setting and the shipped default; `default` = none |
 | `DF_ALLOW_DEFAULT_CONFIG=1` | let a tool run continue on built-in defaults when the patch chain failed to load |
 | `DF_ALLOW_LEGACY_TUNING_WRITES=1` | let automated writers save into the active patch |
-| `DF_DEV_BUILD=1` / `0` | force a developer or player build (developer screens and settings) |
+| `DF_DEV_BUILD=1` / `0` | force a developer or player build (developer screens, settings, hotkeys, Action Lab snapshot, combat-scene export and feed) |
 | `DF_SIM_ROOM` | pin the room used by single-fight sims |
-| `DF_COMBAT_SCENE_FEED=0`, `DF_COMBAT_SCENE_FEED_PORT` | turn off / move the localhost combat-scene feed (default port 7877) |
+| `DF_COMBAT_SCENE_FEED=0`, `DF_COMBAT_SCENE_FEED_PORT` | turn off / move the localhost combat-scene feed (default port 7877; the feed runs only in a developer build) |
 | `DF_PROFILE`, `DF_SMARTPROF`, `DF_MEMTRACE`, `DF_SKILLTRACE`, `DF_FRAME_TIMING` (`=1`) | profiling and trace output |
 | `DF_PYTHON` | interpreter used when the MCP server starts balance jobs |
 | `DF_SPARK`, `DF_SPARK_HOST`, `DF_SPARK_APP_PER_HASH` | remote sim worker settings ([simulation-and-bots.md](../10-tools/simulation-and-bots.md)) |

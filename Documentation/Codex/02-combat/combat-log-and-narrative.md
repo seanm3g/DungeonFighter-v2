@@ -44,7 +44,8 @@ each action (delays from TextDelayConfig).
 **Narrative mode (F7)**: the log beats play as short prose lines instead of timed columns; each beat's column on the
 board reveals when its line plays, with extra prose beats for crit, crit miss, stance and tempo. The prose is built
 for every swing whether or not the mode is on, so a block can be swapped between prose and mechanics afterwards. F7
-is a session toggle, not saved. A zero-delay toggle (F10) and an instant-log setting skip the timed beats.
+is a session toggle, not saved. A zero-delay toggle (F10, developer build only) and an instant-log setting skip the
+timed beats.
 
 **The fight narrative**: each swing and room action adds a battle event (actor, target, card, damage, heal, roll,
 natural roll, combo step, AMP, crit, HP before and after). Each event is analysed once for narrative moments (first

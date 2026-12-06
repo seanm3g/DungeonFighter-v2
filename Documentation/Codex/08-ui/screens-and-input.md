@@ -58,8 +58,8 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | RegionTravel | travel map, route, travel events | destination choice |
 | DungeonSelection | dungeons with level, matchup and theme; custom difficulty, reset level | number, typed level |
 | Dungeon / Combat | room header, the run's log or the combat board; halfway leave / continue prompt | scroll, speed, view toggles; the prompt's choices |
-| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse | continue, scroll |
-| Death | death summary | continue, scroll |
+| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; Continue only once it ends; scroll |
+| Death | death summary | 0 or Enter leaves a tombstone and returns to the main menu (other keys do nothing); scroll |
 | CharacterSelection / LoadCharacterSelection | saved heroes | number |
 | Stable | several heroes running dungeons in the background, each waiting on a call | Tab = next fighter waiting |
 | Settings | opens the Settings window (below) | — |
@@ -101,14 +101,17 @@ flowchart TD
 ```
 
 In Dungeon and Combat, tokens only scroll the log, unless the halfway leave / continue prompt is waiting. On the hub's
-skill tree and dungeon selection tabs, the hub's Esc menu takes every token while open. The run's Esc menu offers
-Resume, Settings, Main Menu, Quit; combat keeps running under it.
+skill tree and dungeon selection tabs, the hub's Esc menu takes every token while open. The hub's Esc menu offers
+Resume, Settings, Save & Main Menu, Quit Game (a developer build adds an Action Lab snapshot row; the inventory's
+snapshot option, key 5, is likewise developer-only, so a player build's inventory keys are 1–4). The run's Esc menu
+offers Resume, Settings, Main Menu, Quit; combat keeps running under it.
 
-**Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, the tutorial coach box, the
-combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
+**Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, a timed popup (loot reveal,
+then damage breakdown; a click only ends its current step), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
 pointer, whose token is sent as input. Left-panel expanders (thresholds, gear, sets, class tags) open in place. Hover
 drives tooltips; holding Alt shows the long form. The wheel scrolls the hero panel or the combat log. Right-click on
-the log saves a combat scene record; Ctrl+C copies the log as plain text.
+the log copies it as plain text (a developer build saves a combat scene record instead); Ctrl+C copies the log as plain
+text.
 
 ### Hotkeys and toggles
 
@@ -119,16 +122,17 @@ the log saves a combat scene record; Ctrl+C copies the log as plain text.
 | Page Up / Page Down | combat speed ladder: 0 (pause), 0.25, 0.5, **1**, 2, 3, 4, 5, 10, 20, no delay; the skill tree and the lab use them to scroll | 1× |
 | F7 | cycle combat view: board → mechanical log → narrative log | board |
 | F9 | combat board on / off | on |
-| F10 | skip combat, room and travel delays | off |
+| F10 | skip combat, room and travel delays (developer build only) | off |
 | F5 | narrative video under the log; on the title / main menu, replay the intro | off |
 | F6 | glyph distortion (mouse wind, click burst, word pulse) | on |
 | F3 | cycle font: VT323, Noplato Mono, Pixelzone, Bytesized, Courier New | VT323 |
 | Ctrl+/-, Ctrl+0, Ctrl+Shift+0 | center zoom; reset to the font's default; save as default | per font |
-| F8 | ASCII style for room backdrops and item art; on the main menu, open the Action Lab | off |
+| F8 | ASCII style for room backdrops and item art; on the main menu of a developer build, open the Action Lab | off |
 | F1, numpad + - * /, M | inventory: detail view, sort, hide unmet requirements, auto-equip, slot filter, material filter | — |
 | Tab | Stable: next fighter waiting | — |
 
-Speed, F7, F10 and F5 are per session and not saved. A speed change tints the center panel.
+Speed, F7, F10 and F5 are per session and not saved. A speed change tints the center panel. The help overlay lists
+only the keys the build offers (developer-only entries hidden in a player build).
 
 ### Settings window
 

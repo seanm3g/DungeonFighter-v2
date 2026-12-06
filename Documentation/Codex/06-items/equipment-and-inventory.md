@@ -125,7 +125,26 @@ Old saved trigger bundles and equip effects are ignored.
 At the end of a dungeon the drops reveal in order: Commons first (fast, as one batch), then by rarity, the best last.
 Each entry shows staged beats (the drop, what it is, how it compares with what is worn, its card, its modifier, its
 rule), a verdict (Upgrade, Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or an empty slot,
-else Keep. Salvage is switched off.
+else Keep. Salvage is switched off. Agents (and the reveal in the log) step through the entries with Continue.
+
+In the windowed game the reveal is a timed popup over the completion screen that waits on no input; a click or key
+only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
+callout ("A COMMON DROPS" up to "A MYTHIC DROPS!!", with the pickup sound from Uncommon up), its parts one at a time
+(slot, material, tier, then the comparison, card, modifier and rule beats), a "forging" build, the item, its verdict,
+and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
+
+| Step | Common | Uncommon and up |
+|---|---|---|
+| Anticipation beat | — | 420 + 60 r ms (Rare and up) |
+| Drop callout | 380 ms | 520 + 120 r ms |
+| Each part | 200 ms | 340 + 60 r ms |
+| Build | 320 ms | 600 + 380 r ms |
+| Item reveal | 320 ms | 560 + 140 r ms |
+| Verdict | 280 ms | 480 ms |
+| Hold | 650 ms | 800 + 280 r ms |
+
+The popup opens in 180 ms and closes in 220 ms. When it ends every item is kept in the bag (none is auto-equipped) and
+the list of items with their verdicts is added under the summary; Continue then appears.
 
 ### Consumables
 

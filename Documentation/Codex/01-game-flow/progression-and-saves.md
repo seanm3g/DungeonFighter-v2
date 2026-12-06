@@ -127,8 +127,8 @@ spaces and file-illegal characters replaced by `_`, the level at that moment (1 
 random hex digits. The live save is `character_{id}_save`, the tombstone `character_{id}_dead`.
 
 **Death.** The tombstone (the same record with `isDead` true) is written and the live save deleted. The fighter is
-appended to the fighter history: name, level, killer, dungeon, room and the life's bests. On the death screen any key
-returns to the main menu and the hero leaves the roster; a developer build also offers a clone (next generation name:
+appended to the fighter history: name, level, killer, dungeon, room and the life's bests. On the death screen 0 or Enter
+returns to the main menu (other keys do nothing, so a stray key cannot skip the summary) and the hero leaves the roster; a developer build also offers a clone (next generation name:
 "Jr.", "III", "IV"...; full HP, session statistics reset, everything else kept; saved live again).
 
 **Load.** Read the record (3 s timeout), refuse a tombstone, then rebuild the hero with these rules:

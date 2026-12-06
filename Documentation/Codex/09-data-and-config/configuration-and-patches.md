@@ -153,9 +153,9 @@ Local, not shared. Four groups:
 | `DF_CARD_SET=<id>` | load that card set over the base content; overrides the `cardSet` setting and the shipped default; `default` = none |
 | `DF_ALLOW_DEFAULT_CONFIG=1` | let a tool run continue on built-in defaults when the patch chain failed to load |
 | `DF_ALLOW_LEGACY_TUNING_WRITES=1` | let automated writers save into the active patch |
-| `DF_DEV_BUILD=1` / `0` | force a developer or player build (developer screens and settings) |
+| `DF_DEV_BUILD=1` / `0` | force a developer or player build (developer screens, settings, hotkeys, Action Lab snapshot, combat-scene export and feed) |
 | `DF_SIM_ROOM` | pin the room used by single-fight sims |
-| `DF_COMBAT_SCENE_FEED=0`, `DF_COMBAT_SCENE_FEED_PORT` | turn off / move the localhost combat-scene feed (default port 7877) |
+| `DF_COMBAT_SCENE_FEED=0`, `DF_COMBAT_SCENE_FEED_PORT` | turn off / move the localhost combat-scene feed (default port 7877; the feed runs only in a developer build) |
 | `DF_PROFILE`, `DF_SMARTPROF`, `DF_MEMTRACE`, `DF_SKILLTRACE`, `DF_FRAME_TIMING` (`=1`) | profiling and trace output |
 | `DF_PYTHON` | interpreter used when the MCP server starts balance jobs |
 | `DF_SPARK`, `DF_SPARK_HOST`, `DF_SPARK_APP_PER_HASH` | remote sim worker settings ([simulation-and-bots.md](../10-tools/simulation-and-bots.md)) |

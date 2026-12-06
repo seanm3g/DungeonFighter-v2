@@ -139,9 +139,10 @@ set HP share); Stable heroes wait for the player's call on the Stable screen.
 5. full heal (after XP, so new max HP is filled).
 
 The run context ends, temporary effects are cleared and the hero is healed to full again, and the state goes to
-Dungeon completion. The windowed game shows the summary, then reveals the item in steps (a key press finishes a step
-still animating); Continue puts it in the bag and opens the hub. Agents get a numbered menu: dungeon pick, inventory,
-skill tree, region travel, save and exit.
+Dungeon completion. The windowed game shows the summary, then plays the loot as a timed popup over it (a click or key
+only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). When
+the popup ends every item is in the bag and listed under the summary with its verdict; only then does Continue appear,
+and it opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
 
 **8. Death.** A lost fight records the fighter in the history, saves the hero as a tombstone, sets the state to Death,
 and the run context ends ([progression-and-saves.md](progression-and-saves.md#how-it-works)).

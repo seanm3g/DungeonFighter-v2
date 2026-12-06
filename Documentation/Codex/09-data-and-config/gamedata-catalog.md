@@ -117,7 +117,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 |---|---|---|---|
 | Hero saves | one record per hero, named by first name, last name, level and a short hash; a live and a dead variant, with a backup copy | [progression-and-saves.md](../01-game-flow/progression-and-saves.md) | runtime, local |
 | Fighter history | fallen fighters and all-time bests | [progression-and-saves.md](../01-game-flow/progression-and-saves.md) | runtime, local |
-| Combat scene records | one record per saved fight (right-click on the log), live feed mirror | [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md) | runtime, local |
+| Combat scene records | one record per saved fight (right-click on the log, developer build), live feed mirror | [combat-log-and-narrative.md](../02-combat/combat-log-and-narrative.md) | runtime, local |
 | Launch metrics, startup timing, settings trace | timings and logs | — | runtime, local |
 
 ## System flow
