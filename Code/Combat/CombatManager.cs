@@ -298,6 +298,8 @@ namespace RPGGame
                     {
                         await CombatTurnAnnouncement.AnnounceAsync(player);
                         combatContinues = await turnHandler.ProcessPlayerTurnAsync(player, currentEnemy, room, forcedAction, tutorialScript);
+                        // The swing's damage math plays as a popup over the board before the next turn.
+                        await RPGGame.Combat.UI.DamageCalcPopup.PlayPendingAsync();
                     }
                     finally { CombatTurnQueue.EndTurn(); }
                     await CombatDelayManager.DelayAfterActionAsync();
@@ -319,6 +321,8 @@ namespace RPGGame
                     {
                         await CombatTurnAnnouncement.AnnounceAsync(currentEnemy);
                         combatContinues = await turnHandler.ProcessEnemyTurnAsync(player, currentEnemy, room, forcedAction: null, tutorialScript);
+                        // The swing's damage math plays as a popup over the board before the next turn.
+                        await RPGGame.Combat.UI.DamageCalcPopup.PlayPendingAsync();
                     }
                     finally { CombatTurnQueue.EndTurn(); }
                     await CombatDelayManager.DelayAfterActionAsync();
@@ -390,6 +394,8 @@ namespace RPGGame
             try
             {
                 acted = await turnHandler.ProcessRoomRollTriggerAsync(player, currentEnemy, room);
+                // The swing's damage math plays as a popup over the board before the next turn.
+                await RPGGame.Combat.UI.DamageCalcPopup.PlayPendingAsync();
             }
             finally { CombatTurnQueue.EndTurn(); }
             if (acted)

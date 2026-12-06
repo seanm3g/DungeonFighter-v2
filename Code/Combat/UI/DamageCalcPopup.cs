@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using RPGGame.Actions.RollModification;
+using RPGGame.UI;
+
+namespace RPGGame.Combat.UI
+{
+    /// <summary>
+    /// The damage popup over an on-screen fight: each swing's math (roll, base damage, every multiplier, armor) plays
+    /// in as timed rows, then the damage counts up as the result. <see cref="Stage"/> records a swing when it resolves;
+    /// the combat loop then awaits <see cref="PlayPendingAsync"/>, so the fight holds while the popup plays. It runs on
+    /// a clock, not input: a click (<see cref="Skip"/>) only makes it go faster. Muted and headless fights never stage.
+    /// </summary>
+    public static class DamageCalcPopup
+    {
+        /// <summary>Switch: false keeps fights popup-free (the log still shows the roll line).</summary>
+        public static bool Enabled { get; set; } = true;
+
+        /// <summary>Pacing inputs at 1x combat speed, scaled by the speed setting like the turn callout.</summary>
+        public const int OpenBaseMs = 140;
+        public const int RowBaseMs = 230;
+        public const int ResultBaseMs = 520;
+        public const int HoldBaseMs = 650;
+        public const int CloseBaseMs = 140;
+
+        public enum RowTone { Neutral, Up, Down, Roll }
+
+        public readonly record struct Row(string Label, string Value, RowTone Tone);
+
+        /// <param name="Damage">Damage dealt (0 on a miss).</param>
+        /// <param name="ResultWord">CRITICAL / COMBO / HIT / MISS…, shown under the number.</param>
+        public sealed record Breakdown(string Attacker, string ActionName, bool AttackerIsHero, List<Row> Rows, int Damage,
+            bool Hit, bool Critical, string ResultWord);
+
+        /// <summary>One breakdown on screen and its clock. Steps: open, each row, the result count-up, hold, close.</summary>
+        public sealed class Showing
+        {
+            public Showing(Breakdown breakdown, TimedReveal clock)
+            {
+                Breakdown = breakdown;
+                Clock = clock;
+            }
+
+            public Breakdown Breakdown { get; }
+            public TimedReveal Clock { get; }
+
+            public int OpenStep => 0;
+            public int FirstRowStep => 1;
+            public int ResultStep => 1 + Breakdown.Rows.Count;
+            public int HoldStep => ResultStep + 1;
+            public int CloseStep => ResultStep + 2;
+        }
+
+        private static readonly object Gate = new();
+        private static readonly Queue<Breakdown> Pending = new();
+        private static Showing? _current;
+        private static System.Action? _requestInvalidate;
+
+        public static Showing? Current { get { lock (Gate) return _current; } }
+
+        /// <summary>Called (off the UI thread) when a popup starts or ends; the canvas posts its repaint.</summary>
+        public static void SetRequestInvalidate(System.Action? invalidate) => _requestInvalidate = invalidate;
+
+        public static void Reset()
+        {
+            lock (Gate)
+            {
+                Pending.Clear();
+                _current = null;
+            }
+        }
+
+        /// <summary>A click on the popup: the current step ends now.</summary>
+        public static void Skip()
+        {
+            Showing? showing;
+            lock (Gate)
+                showing = _current;
+            showing?.Clock.Skip();
+            _requestInvalidate?.Invoke();
+        }
+
+        private static bool OnScreenFight =>
+            Enabled && CombatTurnQueue.IsBound && !CombatManager.DisableCombatUIOutput && !CombatUiMuteScope.IsMuted
+            && UIManager.GetCustomUIManager() != null;
+
+        /// <summary>Records <paramref name="result"/>'s math for the popup (attacks and spells only; a no-op off screen).</summary>
+        internal static void Stage(ActionExecutionResult result, Actor source, Actor target)
+        {
+            if (!OnScreenFight || result?.SelectedAction == null)
+                return;
+            if (result.SelectedAction.Type != ActionType.Attack && result.SelectedAction.Type != ActionType.Spell)
+                return;
+            var breakdown = Build(result, source, target);
+            if (breakdown == null)
+                return;
+            lock (Gate)
+                Pending.Enqueue(breakdown);
+        }
+
+        /// <summary>The popup's rows for one swing; null when there is nothing to show.</summary>
+        internal static Breakdown? Build(ActionExecutionResult result, Actor source, Actor target)
+        {
+            if (result?.SelectedAction == null)
+                return null;
+            var rows = new List<Row>();
+
+            int face = result.ModifiedBaseRoll;
+            int total = result.AttackRoll != 0 ? result.AttackRoll : face + result.RollBonus;
+            var dice = result.MultiDiceRollDetail;
+            string die = dice.HasLuckDetail && dice.Mode != MultiDiceLuckMode.Cancelled
+                ? $"2d20 {dice.HighDie},{dice.LowDie} kept {face}"
+                : $"d20 {face}";
+            string roll = result.RollBonus != 0 ? $"{die} {result.RollBonus:+0;-0} = {total}" : die;
+            rows.Add(new Row("Roll", roll, RowTone.Roll));
+
+            bool attackerIsHero = source is Character && source is not Enemy;
+            string actionName = string.IsNullOrWhiteSpace(result.SelectedAction.Name) ? "Attack" : result.SelectedAction.Name;
+
+            if (!result.Hit)
+            {
+                int needed = (result.ResolvedHitThreshold ?? 5) + 1;
+                rows.Add(new Row("To hit", $"{needed}+", RowTone.Neutral));
+                return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, 0, false, false,
+                    result.IsCriticalMiss ? "CRITICAL MISS" : "MISS");
+            }
+
+            var trace = result.DamageTrace;
+            if (trace != null && trace.BaseDamage > 0)
+            {
+                rows.Add(new Row("Base damage", trace.BaseDamage.ToString(), RowTone.Neutral));
+                AddMultiplier(rows, "Action", trace.ActionMultiplierWithoutNextActionMod);
+                if (Math.Abs(trace.NextActionDamageModPercent) > 0.0001)
+                    rows.Add(new Row("Queued bonus", $"{trace.NextActionDamageModPercent:+0.#;-0.#}%",
+                        trace.NextActionDamageModPercent > 0 ? RowTone.Up : RowTone.Down));
+                AddMultiplier(rows, "AMP", trace.Amp);
+                AddMultiplier(rows, "Strength", trace.StrengthMultiplier);
+                if (!string.IsNullOrEmpty(trace.RollBand))
+                    AddMultiplier(rows, Capitalize(trace.RollBand), trace.RollBandMultiplier);
+                double known = trace.BaseDamage * trace.ActionMultiplier * trace.Amp * trace.StrengthMultiplier * trace.RollBandMultiplier;
+                double other = known > 0 && trace.PreRoundTotal > 0 ? trace.PreRoundTotal / known : 1.0;
+                if (Math.Abs(other - 1.0) > 0.005)
+                    AddMultiplier(rows, "Other bonuses", other);
+                if (trace.ConvertFlat != 0)
+                    rows.Add(new Row("Convert", $"{trace.ConvertFlat:+0;-0}", trace.ConvertFlat > 0 ? RowTone.Up : RowTone.Down));
+                if (trace.BeforeArmor != trace.Raw)
+                {
+                    int delta = trace.BeforeArmor - trace.Raw;
+                    rows.Add(new Row("Status & tags", $"{delta:+0;-0}", delta > 0 ? RowTone.Up : RowTone.Down));
+                }
+                if (trace.Block != 0)
+                {
+                    string word = target is Character && target is not Enemy ? "Defense" : "Armor";
+                    rows.Add(new Row(word, $"-{trace.Block}", RowTone.Down));
+                }
+            }
+            int hits = Math.Max(1, result.ResolvedMultiHitCount);
+            if (hits > 1)
+                rows.Add(new Row("Hits", $"x{hits}", RowTone.Up));
+
+            string word2 = result.IsCritical && result.IsCombo ? "CRITICAL ACTION"
+                : result.IsCritical ? "CRITICAL"
+                : result.IsCombo ? "ACTION HIT"
+                : "DAMAGE";
+            return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, Math.Max(0, result.Damage), true,
+                result.IsCritical, word2);
+        }
+
+        private static void AddMultiplier(List<Row> rows, string label, double mult)
+        {
+            if (Math.Abs(mult - 1.0) <= 0.001)
+                return;
+            rows.Add(new Row(label, $"x{mult:0.##}", mult > 1 ? RowTone.Up : RowTone.Down));
+        }
+
+        private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+        /// <summary>The step lengths for one breakdown; later swings in a busy turn play faster.</summary>
+        public static int[] StepLengths(Breakdown breakdown, double speed = 1.0)
+        {
+            int Scale(int ms) => Math.Max(1, (int)Math.Round(DeveloperModeState.ScaleDelayMs(ms) / Math.Max(1.0, speed)));
+            var steps = new List<int> { Scale(OpenBaseMs) };
+            foreach (var _ in breakdown.Rows)
+                steps.Add(Scale(RowBaseMs));
+            steps.Add(Scale(breakdown.Hit ? ResultBaseMs : ResultBaseMs / 2));
+            steps.Add(Scale(HoldBaseMs));
+            steps.Add(Scale(CloseBaseMs));
+            return steps.ToArray();
+        }
+
+        /// <summary>Plays every staged breakdown in turn and returns once the last has closed.</summary>
+        public static async Task PlayPendingAsync()
+        {
+            while (true)
+            {
+                Breakdown? next;
+                int left;
+                lock (Gate)
+                {
+                    if (Pending.Count == 0)
+                        return;
+                    next = Pending.Dequeue();
+                    left = Pending.Count;
+                }
+                if (!OnScreenFight || DeveloperModeState.ScaleDelayMs(RowBaseMs) <= 0)
+                {
+                    lock (Gate)
+                        Pending.Clear();
+                    return;
+                }
+                var showing = new Showing(next, new TimedReveal(StepLengths(next, speed: 1.0 + Math.Min(2, left))));
+                lock (Gate)
+                    _current = showing;
+                _requestInvalidate?.Invoke();
+                try
+                {
+                    while (!showing.Clock.IsDone)
+                        await Task.Delay(16);
+                    await DeveloperModeState.WaitWhilePausedAsync();
+                }
+                finally
+                {
+                    lock (Gate)
+                    {
+                        if (ReferenceEquals(_current, showing))
+                            _current = null;
+                    }
+                    _requestInvalidate?.Invoke();
+                }
+            }
+        }
+    }
+}

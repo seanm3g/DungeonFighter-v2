@@ -45,6 +45,13 @@ namespace RPGGame
             stateManager.SetCurrentDungeon(null!);
             stateManager.SetCurrentRoom(null!);
 
+            // The loot popup plays on its own clock; a key press only moves it to its next step.
+            if (RPGGame.LootReveal.LootRevealPopup.Current != null)
+            {
+                RPGGame.LootReveal.LootRevealPopup.Skip();
+                return;
+            }
+
             // Rebuild 2.4 (D4.5): the summary is up; now the loot reveals item by item, then Continue (the item stays in the bag).
             if (RPGGame.LootReveal.LootRevealSession.Active is { } reveal)
             {

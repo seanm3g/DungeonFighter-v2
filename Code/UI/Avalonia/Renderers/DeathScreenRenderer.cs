@@ -242,7 +242,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             }
             else
             {
-                string promptText = "Press 0 to leave a tombstone.";
+                string promptText = "Press 0 or Enter to leave a tombstone.";
                 int promptX = x + (width / 2) - (promptText.Length / 2);
                 canvas.AddText(promptX, returnButtonY + 1, promptText, AsciiArtAssets.Colors.Gray);
             }

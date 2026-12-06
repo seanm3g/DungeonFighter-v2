@@ -95,12 +95,61 @@ namespace RPGGame.Tests.Unit.Rebuild
                     TestBase.AssertTrue(e2.Verdict != LootVerdict.Worse && e2.VerdictLine.Contains("empty strip slot"),
                         $"An action for an empty slot counts: {e2.VerdictLine}", ref _run, ref _passed, ref _failed);
                 }
+
+                TestPopup(hero, common, rare);
+                TestTimedReveal();
             }
             finally
             {
                 LootRevealSession.Clear();
+                LootRevealPopup.Clear();
             }
             TestBase.PrintSummary("LootReveal Tests", _run, _passed, _failed);
+        }
+
+        /// <summary>The windowed reveal: a timed popup, longer for rarer items, that ends the session on its own.</summary>
+        private static void TestPopup(Character hero, Item common, Item rare)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var session = LootRevealSession.Start(hero, new Item[] { rare, common })!;
+            bool finished = false;
+            var popup = new LootRevealPopup(session, () => finished = true, () => now);
+            TestBase.AssertTrue(popup.Items.Count == 2 && popup.Items[1].Rank == 2, "The popup plays every item, the Rare last", ref _run, ref _passed, ref _failed);
+            // Per-item time from the phase lengths.
+            int ItemMs(LootRevealPopup.ItemPlan plan) =>
+                LootRevealPopup.AnticipationBeats(plan.Rank) * LootRevealPopup.AnticipationMs(plan.Rank) + LootRevealPopup.DropMs(plan.Rank)
+                + plan.Parts.Count * LootRevealPopup.PartMs(plan.Rank) + LootRevealPopup.BuildMs(plan.Rank) + LootRevealPopup.RevealMs(plan.Rank)
+                + LootRevealPopup.VerdictMs(plan.Rank) + LootRevealPopup.HoldMs(plan.Rank);
+            int commonMs = ItemMs(popup.Items[0]);
+            int rareMs = ItemMs(popup.Items[1]);
+            TestBase.AssertTrue(rareMs > commonMs * 2, $"A Rare reveals longer than a Common ({rareMs} vs {commonMs} ms)", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(LootRevealPopup.BuildMs(4) > LootRevealPopup.BuildMs(2) && LootRevealPopup.AnticipationBeats(4) > LootRevealPopup.AnticipationBeats(2),
+                "Legendary builds longer and teases more than Rare", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(popup.Steps.Any(s => s.Phase == LootRevealPopup.Phase.Part) && popup.Items[1].Parts.Any(p => p.StartsWith("Material")),
+                "Parts are articulated one step each (material, slot, stats…)", ref _run, ref _passed, ref _failed);
+
+            popup.Tick();
+            TestBase.AssertFalse(finished || popup.IsDone, "Nothing happens without time passing (no input needed to start)", ref _run, ref _passed, ref _failed);
+            int before = popup.Clock.Step;
+            popup.Clock.Skip();
+            TestBase.AssertTrue(popup.Clock.Step == before + 1, "A click skips to the next step", ref _run, ref _passed, ref _failed);
+            now = now.AddMilliseconds(popup.Clock.TotalMs + 10);
+            popup.Tick();
+            TestBase.AssertTrue(finished && session.IsDone && LootRevealSession.Active == null && hero.Inventory.Contains(rare),
+                "Time alone ends the reveal; items stay in the bag", ref _run, ref _passed, ref _failed);
+        }
+
+        private static void TestTimedReveal()
+        {
+            var now = DateTimeOffset.UtcNow;
+            var clock = new RPGGame.UI.TimedReveal(new[] { 100, 200, 300 }, () => now);
+            TestBase.AssertTrue(clock.Step == 0 && clock.StepProgress == 0, "Clock starts on step 0", ref _run, ref _passed, ref _failed);
+            now = now.AddMilliseconds(200);
+            TestBase.AssertTrue(clock.Step == 1 && Math.Abs(clock.StepProgress - 0.5) < 0.01, "Clock walks steps by time", ref _run, ref _passed, ref _failed);
+            clock.Skip();
+            TestBase.AssertTrue(clock.Step == 2 && clock.StepProgress < 0.01, "Skip jumps to the next step", ref _run, ref _passed, ref _failed);
+            clock.Finish();
+            TestBase.AssertTrue(clock.IsDone && clock.ProgressOf(2) == 1.0, "Finish ends the clock", ref _run, ref _passed, ref _failed);
         }
     }
 }

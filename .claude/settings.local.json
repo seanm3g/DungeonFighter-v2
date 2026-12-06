@@ -58,7 +58,20 @@
       "Skill(balance)",
       "Bash(python Scripts/balancepatch.py resolve affix-v44m-early)",
       "Bash(python -m json.tool)",
-      "Bash(python)"
+      "Bash(python)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git branch --show-current)",
+      "Bash(git add -A -- Documentation/Codex)",
+      "Bash(python -I Scripts/codex/check_links.py:*)",
+      "Bash(python -I Scripts/codex/build_site.py:*)",
+      "Edit(/Documentation/Codex/**)",
+      "Write(/Documentation/Codex/**)",
+      "Read(/**)"
     ]
   },
   "enableAllProjectMcpServers": true,

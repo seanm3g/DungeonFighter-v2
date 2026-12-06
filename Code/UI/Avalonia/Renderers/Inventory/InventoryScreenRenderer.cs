@@ -412,9 +412,13 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             
             // Equip / unequip / discard happen on the items themselves (click, drag, right-click) and Trade Up is a hub
             // tab, so the list keeps only these. Keys 1-4 still work. On the hub, Main Menu lives in the Esc menu.
-            var snapshotButton = InventoryButtonFactory.CreateButton(x + 2, y, 28, 1, "5", MenuOptionFormatter.Format(5, UIConstants.MenuOptions.SnapshotForActionLab), Prefix + "menu:snapshot");
-            clickableElements.Add(snapshotButton);
-            canvas.AddMenuOption(x + 2, y, 5, UIConstants.MenuOptions.SnapshotForActionLab, AsciiArtAssets.Colors.White, snapshotButton.IsHovered);
+            // The Action Lab snapshot is a dev tool: player builds keep the row empty.
+            if (DevBuild.IsEnabled)
+            {
+                var snapshotButton = InventoryButtonFactory.CreateButton(x + 2, y, 28, 1, "5", MenuOptionFormatter.Format(5, UIConstants.MenuOptions.SnapshotForActionLab), Prefix + "menu:snapshot");
+                clickableElements.Add(snapshotButton);
+                canvas.AddMenuOption(x + 2, y, 5, UIConstants.MenuOptions.SnapshotForActionLab, AsciiArtAssets.Colors.White, snapshotButton.IsHovered);
+            }
             currentLineCount++;
             if (hubTabs)
             {

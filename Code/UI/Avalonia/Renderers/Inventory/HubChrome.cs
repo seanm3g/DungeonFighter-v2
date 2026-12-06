@@ -167,8 +167,15 @@
 
         public static bool IsOpen { get; set; }
 
-        /// <summary>Menu rows: label and the input each sends (number keys 1-5 pick them too).</summary>
-        public static readonly (string Label, string Token)[] Options =
+        private static readonly (string Label, string Token)[] PlayerOptions =
+        {
+            ("Resume", ResumeToken),
+            ("Settings", InventoryMenuHandler.HubSettings),
+            ("Save & Main Menu", InventoryMenuHandler.HubMainMenu),
+            ("Quit Game", InventoryMenuHandler.HubQuit),
+        };
+
+        private static readonly (string Label, string Token)[] DevOptions =
         {
             ("Resume", ResumeToken),
             ("Settings", InventoryMenuHandler.HubSettings),
@@ -176,6 +183,10 @@
             ("Save & Main Menu", InventoryMenuHandler.HubMainMenu),
             ("Quit Game", InventoryMenuHandler.HubQuit),
         };
+
+        /// <summary>Menu rows: label and the input each sends (number keys pick them too). Action Lab Snapshot is a
+        /// dev tool and shows only in a dev build (<see cref="DevBuild"/>).</summary>
+        public static (string Label, string Token)[] Options => DevBuild.IsEnabled ? DevOptions : PlayerOptions;
 
         /// <summary>Draws the menu box centered in the given area.</summary>
         public static void Draw(GameCanvasControl canvas, List<ClickableElement> clickables, int x, int y, int width, int height)

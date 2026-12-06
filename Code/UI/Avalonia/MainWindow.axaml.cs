@@ -474,7 +474,8 @@ namespace RPGGame.UI.Avalonia
 
         private bool TryHandleZeroDelayDevModeKey(Key key)
         {
-            if (key != Key.F10)
+            // Zero-delay dev mode is a dev tool (player builds use the Page Up / Page Down speed ladder).
+            if (key != Key.F10 || !DevBuild.IsEnabled)
                 return false;
 
             bool enabled = DeveloperModeState.ToggleZeroDelayDevMode();
@@ -833,7 +834,8 @@ namespace RPGGame.UI.Avalonia
             }
 
             e.Handled = true;
-            if (await TrySaveCombatSceneLog(canvasUI))
+            // Scene JSON export is a dev tool; player builds just copy the log text.
+            if (DevBuild.IsEnabled && await TrySaveCombatSceneLog(canvasUI))
                 return true;
             await ClipboardHelper.CopyDisplayBufferToClipboard(canvasUI, this);
             return true;

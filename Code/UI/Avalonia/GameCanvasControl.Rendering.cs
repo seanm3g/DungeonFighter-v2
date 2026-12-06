@@ -105,6 +105,12 @@ namespace RPGGame.UI.Avalonia
                     CombatTurnBanner.Paint(context, content.Height,
                         coordinateConverter.GetCharWidth(), coordinateConverter.GetCharHeight(), coordinateConverter.GetFontSize());
                 if (!IsAuxiliaryLayoutCanvas)
+                    DamageCalcPopupPainter.Paint(context, content.Height,
+                        coordinateConverter.GetCharWidth(), coordinateConverter.GetCharHeight(), coordinateConverter.GetFontSize());
+                if (!IsAuxiliaryLayoutCanvas)
+                    LootRevealPopupPainter.Paint(context, content.Width, content.Height,
+                        coordinateConverter.GetCharWidth(), coordinateConverter.GetCharHeight(), coordinateConverter.GetFontSize());
+                if (!IsAuxiliaryLayoutCanvas)
                     CombatTransitionWipe.Paint(context, content.Height, coordinateConverter.GetCharWidth());
                 if (!IsAuxiliaryLayoutCanvas)
                     TutorialCoachPopup.Paint(context, content.Width, content.Height,

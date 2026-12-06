@@ -450,7 +450,7 @@
                     ShowMessageEvent?.Invoke(GetMutatingMenuConfirmMessage(input));
                     ShowInventoryEvent?.Invoke();
                     break;
-                case "5":
+                case "5" when DevBuild.IsEnabled:
                     if (stateTracker.WaitingForComparisonChoice || stateTracker.WaitingForItemSelection
                         || stateTracker.WaitingForSlotSelection || stateTracker.WaitingForRaritySelection
                         || stateTracker.WaitingForTradeUpConfirmation)
@@ -468,7 +468,7 @@
                     ShowGameLoopEvent?.Invoke();
                     break;
                 default:
-                    ShowMessageEvent?.Invoke("Invalid choice. Press 1-5, * (auto-equip), + (sort), - (requirements filter), / (cycle slot filter), M (cycle material filter), F1 (detail view), D (dungeons), K (skill tree), T (trade up), E (edit action sequence), or 0 (main menu).");
+                    ShowMessageEvent?.Invoke($"Invalid choice. Press 1-{(DevBuild.IsEnabled ? 5 : 4)}, * (auto-equip), + (sort), - (requirements filter), / (cycle slot filter), M (cycle material filter), F1 (detail view), D (dungeons), K (skill tree), T (trade up), E (edit action sequence), or 0 / Esc (menu).");
                     break;
             }
         }
@@ -646,7 +646,7 @@
                     // Settings opens in its own window; the menu stays up behind it.
                     _ = HubCommandEvent?.Invoke(HubSettings);
                     break;
-                case HubEscapeMenu.SnapshotToken:
+                case HubEscapeMenu.SnapshotToken when DevBuild.IsEnabled:
                     SetEscapeMenuOpen(false);
                     RequestLabSnapshotCapture();
                     break;

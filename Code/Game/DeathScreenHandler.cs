@@ -95,7 +95,9 @@ namespace RPGGame
                 return;
             }
 
-            await ReturnToMainMenuAsDeadAsync().ConfigureAwait(true);
+            // Only the named keys leave: a stray key must not skip past the death summary.
+            if (choice is "0" or "enter")
+                await ReturnToMainMenuAsDeadAsync().ConfigureAwait(true);
         }
 
         private async Task CloneAndReturnToGameLoopAsync()

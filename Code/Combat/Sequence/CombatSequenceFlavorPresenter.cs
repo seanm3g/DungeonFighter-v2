@@ -488,12 +488,15 @@ namespace RPGGame.Combat.Sequence
                     var kind = beat.Kind.Value;
                     if (kind == CombatSequenceStepKind.Outcome)
                         AttributeDisplayHold.Release();
-                    if (cueByKind.TryGetValue(kind, out var cue))
-                        FireCue(cue);
-                    else if (kind == CombatSequenceStepKind.Outcome)
-                        FireCue(CombatSequenceCue.StripFlashAndSfx);
-                    else if (kind is CombatSequenceStepKind.Damage or CombatSequenceStepKind.Heal)
-                        FireCue(CombatSequenceCue.HealthBar);
+                    CombatSequenceCue? fire = cueByKind.TryGetValue(kind, out var cue) ? cue
+                        : kind == CombatSequenceStepKind.Outcome ? CombatSequenceCue.StripFlashAndSfx
+                        : kind is CombatSequenceStepKind.Damage or CombatSequenceStepKind.Heal ? CombatSequenceCue.HealthBar
+                        : null;
+                    // The damage math popup plays first; the bar drops once it closes.
+                    if (fire == CombatSequenceCue.HealthBar)
+                        await RPGGame.Combat.UI.DamageCalcPopup.PlayPendingAsync();
+                    if (fire.HasValue)
+                        FireCue(fire.Value);
                 }
 
                 if (!SkipDelaysForTests)

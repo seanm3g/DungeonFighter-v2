@@ -66,6 +66,8 @@ namespace RPGGame.UI.Avalonia.Handlers
                 ActionBonusBorderShimmer.SetRequestInvalidate(() => gameCanvas.Refresh());
                 ComboTension.SetRequestInvalidate(() => gameCanvas.Refresh());
                 CombatTurnBanner.SetRefresh(() => gameCanvas.Refresh());
+                DamageCalcPopupPainter.SetRefresh(() => gameCanvas.Refresh());
+                LootRevealPopupPainter.SetRefresh(() => gameCanvas.Refresh());
                 CombatTransitionWipe.SetRefresh(() => gameCanvas.Refresh());
                 TutorialCoachPopup.SetRefresh(() => gameCanvas.Refresh());
                 CombatEscapeMenu.SetRefresh(() => gameCanvas.Refresh());

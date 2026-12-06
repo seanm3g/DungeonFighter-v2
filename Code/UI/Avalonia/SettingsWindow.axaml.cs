@@ -140,7 +140,7 @@ namespace RPGGame.UI.Avalonia
                 return;
             }
 
-            if (e.Key == Key.F10)
+            if (e.Key == Key.F10 && DevBuild.IsEnabled)
             {
                 DeveloperModeState.ToggleZeroDelayDevMode();
                 canvasUI?.RefreshCenterPanelModeTint();

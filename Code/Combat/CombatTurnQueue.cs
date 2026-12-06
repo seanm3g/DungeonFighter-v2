@@ -79,6 +79,7 @@ namespace RPGGame
             if (CombatUiMuteScope.IsMuted)
                 return;
             CombatTurnAnnouncement.Reset();
+            RPGGame.Combat.UI.DamageCalcPopup.Reset();
             lock (Gate)
             {
                 _speed = speed;

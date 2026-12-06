@@ -336,6 +336,7 @@ namespace RPGGame
                 var flavorTokens = CombatSequenceFlavorTokens.From(result, source, target);
                 CombatSequenceFlavorPresenter.SetPending(sequenceSteps, flavorTokens, result.HealthBarHolds,
                     CombatSwingMathExplainer.Build(result, source, target));
+                RPGGame.Combat.UI.DamageCalcPopup.Stage(result, source, displayTargetFor(result, target));
                 if (!CombatSequenceFlavorPresenter.ShouldPlay() && CombatSequencePresenter.ShouldPlay())
                 {
                     CombatSequencePresenter.SetPending(sequenceSteps, result.HealthBarHolds);
@@ -359,6 +360,8 @@ namespace RPGGame
         /// <summary>
         /// Puts the room-structure line first among follow-ups so it sits directly under the roll footer.
         /// </summary>
+        private static Actor displayTargetFor(ActionExecutionResult result, Actor target) => result.EffectiveTarget ?? target;
+
         private static void PrependStructureRollLine(ActionExecutionResult result, List<List<ColoredText>> coloredStatusEffects)
         {
             var line = RollInfoFormatter.FormatStructureRollLine(result.StructureRollLabel, result.StructureRollShift);

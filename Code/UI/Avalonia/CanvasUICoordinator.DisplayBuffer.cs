@@ -362,6 +362,32 @@ namespace RPGGame.UI.Avalonia
                     _dungeonCompletionRenderLoot, _dungeonCompletionRenderLevelUps ?? new List<LevelUpInfo>(), _dungeonCompletionRenderItemsFound ?? new List<Item>());
         }
 
+        /// <summary>
+        /// The loot popup has played every item (all stay in the bag): list them under the completion summary with
+        /// their verdicts and repaint, so Continue now leads to the hub.
+        /// </summary>
+        private void FinishLootRevealPopup(Character player, RPGGame.LootReveal.LootRevealSession session)
+        {
+            if (textManager is not CanvasTextManager ctm || player == null)
+                return;
+            ctm.SwitchToCharacterDisplayManager(player);
+            var dm = ctm.GetDisplayManagerForCharacter(player);
+            var lines = new List<List<ColoredText>>
+            {
+                new() { new ColoredText("Loot Received:", AsciiArtAssets.Colors.Yellow) }
+            };
+            foreach (var entry in session.Entries)
+            {
+                lines.Add(RPGGame.UI.ColorSystem.Applications.ItemDisplayColoredText.FormatLootForCompletion(entry.Item));
+                lines.Add(RPGGame.UI.Avalonia.Renderers.DungeonCompletionRenderer.ColorRevealLine("    " + entry.VerdictLine));
+            }
+            dm.Buffer.AddRange(lines, UIMessageType.OutcomeSummary);
+            dm.Buffer.FinishReveals();
+            if (_dungeonCompletionRenderDungeon != null && _dungeonCompletionRenderPlayer != null)
+                RenderDungeonCompletion(_dungeonCompletionRenderDungeon, _dungeonCompletionRenderPlayer, _dungeonCompletionRenderXpGained,
+                    _dungeonCompletionRenderLoot, _dungeonCompletionRenderLevelUps ?? new List<LevelUpInfo>(), _dungeonCompletionRenderItemsFound ?? new List<Item>());
+        }
+
         private global::Avalonia.Threading.DispatcherTimer? _lootRevealTimer;
         private RPGGame.UI.Avalonia.Display.DisplayBuffer? _lootRevealBuffer;
 
@@ -432,6 +458,13 @@ namespace RPGGame.UI.Avalonia
                 UIMessageType.OutcomeSummary);
             // The summary paints at once; typed-in lines would wait on a clock this screen doesn't run.
             dm.Buffer.FinishReveals();
+            // The windowed game plays the loot as a timed popup over this screen; the log gets the list once it ends.
+            if (RPGGame.LootReveal.LootRevealSession.Active is { } popupReveal && !RPGGame.MCP.MCPMode.IsActive
+                && RPGGame.LootReveal.LootRevealPopup.Start(popupReveal, () => FinishLootRevealPopup(player, popupReveal)) != null)
+            {
+                RPGGame.UI.Avalonia.Feedback.LootRevealPopupPainter.Kick();
+                return;
+            }
             // Rebuild 2.4: the first loot item's opening beats follow the summary, animated (Q5).
             if (RPGGame.LootReveal.LootRevealSession.Active is { } reveal)
             {

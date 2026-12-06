@@ -221,6 +221,9 @@ namespace RPGGame.Combat.Sequence
                             ThresholdBarFeedback.ReleaseDeferred(); // Piece mode skips the title pass
                         if (b == beats.Count - 1)
                         {
+                            // The damage math popup plays first; the bar drops once it closes.
+                            if (step.Cue == CombatSequenceCue.HealthBar)
+                                await RPGGame.Combat.UI.DamageCalcPopup.PlayPendingAsync();
                             FireCue(step.Cue);
                             if (step.Kind == CombatSequenceStepKind.Outcome)
                                 AttributeDisplayHold.Release();

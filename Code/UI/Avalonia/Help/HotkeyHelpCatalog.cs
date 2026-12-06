@@ -35,9 +35,14 @@ namespace RPGGame.UI.Avalonia.Help
         public static int ResolveFooterHintStartColumn(int layoutRightEdge, int hintLength) =>
             Math.Max(0, layoutRightEdge - Math.Max(0, hintLength));
 
-        public readonly record struct HotkeyEntry(string Keys, string Description, string Section);
+        public readonly record struct HotkeyEntry(string Keys, string Description, string Section, bool DevOnly = false, bool PlayerOnly = false);
 
-        public static IReadOnlyList<HotkeyEntry> Entries { get; } = new HotkeyEntry[]
+        /// <summary>The hotkeys this build offers: dev-only entries (Action Lab, zero-delay mode, scene export) show only
+        /// in a dev build (<see cref="DevBuild"/>).</summary>
+        public static IReadOnlyList<HotkeyEntry> Entries =>
+            AllEntries.Where(e => DevBuild.IsEnabled ? !e.PlayerOnly : !e.DevOnly).ToArray();
+
+        private static readonly HotkeyEntry[] AllEntries =
         {
             new("H", "Toggle this help overlay", "General"),
             new("Esc", "Back / cancel / close menus", "General"),
@@ -55,13 +60,14 @@ namespace RPGGame.UI.Avalonia.Help
             new("F6", "Toggle glyph distortion: mouse wind + click burst (default on)", "General"),
             new("F8", "Toggle ASCII style for room backdrops and item art (outside main menu)", "General"),
 
-            new("Page Up / Page Down", "Combat speed ladder (1x → 2x → 3x → 4x → 5x → 10x → 20x → no delay)", "Combat"),
+            new("Page Up / Page Down", "Combat speed ladder (pause → 0.25x → 0.5x → 1x → 2x → 3x → 4x → 5x → 10x → 20x → no delay)", "Combat"),
             new("F7", "Cycle combat mode: board (default) → combat log → narrative log", "Combat"),
             new("F9", "Toggle combat board: enemy strip top, combo flow center, your strip bottom (default on)", "Combat"),
             new("F5", "Toggle narrative video feed overlay (default off); on title/main menu replays the intro", "Combat"),
-            new("F10", "Toggle dev mode: skip combat, room, and travel delays (default off)", "Combat"),
+            new("F10", "Toggle dev mode: skip combat, room, and travel delays (default off)", "Combat", DevOnly: true),
             new("Ctrl+C / Cmd+C", "Copy the full combat/dungeon text log as plain text", "Combat"),
-            new("Right-click combat log", "Save combat scene JSON (GameData/CombatLogs) and copy it; live feed at http://127.0.0.1:7877/", "Combat"),
+            new("Right-click combat log", "Save combat scene JSON (GameData/CombatLogs) and copy it; live feed at http://127.0.0.1:7877/", "Combat", DevOnly: true),
+            new("Right-click combat log", "Copy the combat log as plain text", "Combat", PlayerOnly: true),
             new("Mouse wheel (over combat log)", "Scroll the combat log", "Combat"),
 
             new("F1", "Inventory: toggle detail view (list left, description right)", "Inventory"),
@@ -78,7 +84,7 @@ namespace RPGGame.UI.Avalonia.Help
 
             new("Tab", "Stable: jump to the next fighter waiting on you", "Stable"),
 
-            new("F8", "Main menu: open Action Lab (+ Settings layout)", "Tools"),
+            new("F8", "Main menu: open Action Lab (+ Settings layout)", "Tools", DevOnly: true),
         };
 
         /// <summary>Plain multiline help body for the overlay (and canvas fallback).</summary>

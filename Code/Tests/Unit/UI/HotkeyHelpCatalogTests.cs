@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RPGGame.Tests;
 using RPGGame.UI.Avalonia.Help;
 using RPGGame.UI.Avalonia.Layout;
@@ -92,8 +93,14 @@ namespace RPGGame.Tests.Unit.UI
                 "lists F6 distortion toggle", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(HotkeyHelpCatalog.MentionsKey("Page Up"),
                 "lists Page Up combat speed", ref _run, ref _passed, ref _failed);
+            DevBuild.SetOverride(true);
             TestBase.AssertTrue(HotkeyHelpCatalog.MentionsKey("F10"),
-                "lists F10 zero-delay dev mode", ref _run, ref _passed, ref _failed);
+                "dev build lists F10 zero-delay dev mode", ref _run, ref _passed, ref _failed);
+            DevBuild.SetOverride(false);
+            TestBase.AssertTrue(!HotkeyHelpCatalog.MentionsKey("F10")
+                    && !HotkeyHelpCatalog.Entries.Any(e => e.Description.Contains("7877")),
+                "player build hides dev-only hotkeys", ref _run, ref _passed, ref _failed);
+            DevBuild.SetOverride(null);
             TestBase.AssertTrue(HotkeyHelpCatalog.MentionsKey("Ctrl+C"),
                 "lists combat log copy", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(HotkeyHelpCatalog.MentionsKey("Right-click combat log"),

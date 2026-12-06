@@ -348,6 +348,10 @@ namespace RPGGame.UI.Avalonia.Renderers
 
 
 
+            // The loot popup plays on its own clock: no Continue until it has revealed every item.
+            if (RPGGame.LootReveal.LootRevealPopup.Current != null)
+                return;
+
             // Playtest 2026-11-21: the loot reveal uses the same single Continue button (the item stays in the bag).
             // Single Continue button: the inventory is the hub (Dungeon Select, Skill Tree, Travel, Main Menu).
             // Drawn as a boxed button (3 rows tall, centered on the menu row); key 1 still works.

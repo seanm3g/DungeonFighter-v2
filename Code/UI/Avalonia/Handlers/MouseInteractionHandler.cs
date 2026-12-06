@@ -341,6 +341,12 @@ namespace RPGGame.UI.Avalonia.Handlers
                 return;
             }
 
+            // Timed popups play on their own; a click on one only makes it go faster.
+            if (LootRevealPopupPainter.TryHandleClick(gridPos.X, gridPos.Y))
+                return;
+            if (DamageCalcPopupPainter.TryHandleClick(gridPos.X, gridPos.Y))
+                return;
+
             // Training Ground coach popup: its box is the NEXT control, and it owns clicks while up.
             if (TutorialCoachPopup.TryHandleClick(gridPos.X, gridPos.Y))
                 return;

@@ -43,10 +43,12 @@ namespace RPGGame.UI.Avalonia
                 desktop.MainWindow = new MainWindow();
                 StartupTimeline.Mark("MainWindow constructed");
 
-                // Localhost combat-scene JSON for ComfyUI (http://127.0.0.1:7877/).
+                // Localhost combat-scene JSON for ComfyUI (http://127.0.0.1:7877/). Dev builds only: a player build
+                // should not open a local port.
                 try
                 {
-                    CombatSceneLiveFeedServer.TryStart();
+                    if (DevBuild.IsEnabled)
+                        CombatSceneLiveFeedServer.TryStart();
                 }
                 catch (Exception ex)
                 {
