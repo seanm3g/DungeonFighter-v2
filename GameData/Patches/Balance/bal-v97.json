@@ -1,0 +1,44 @@
+{
+  "base": "bal-v96",
+  "description": "bal-v97 (from bal-v96, 2026-12-06 night): per-dungeon health set so room fights hit heroTurnsAnchors at every dungeon (was 2.6-12.8 acts within a band: Pyramids/Dense Brush health 0.5 -> ~1, Desert/Mountains ~1.4 -> ~1.03), per-dungeon damage re-solved to the band clear target (L3 kept at 95 for fresh starts). L8 dungeons untouched.",
+  "enemySystem": {
+    "dungeonScale": {
+      "Den": {
+        "damage": 0.779,
+        "health": 0.863
+      },
+      "Dense Brush": {
+        "damage": 0.623,
+        "health": 0.962
+      },
+      "Labyrinth": {
+        "damage": 1.558,
+        "health": 1.194
+      },
+      "Ashen Land": {
+        "damage": 0.665,
+        "health": 0.85
+      },
+      "Fire Temple": {
+        "damage": 1.411,
+        "health": 1.095
+      },
+      "Lava Cave": {
+        "damage": 0.996,
+        "health": 0.95
+      },
+      "Desert": {
+        "damage": 1.743,
+        "health": 1.035
+      },
+      "Mountains": {
+        "damage": 1.61,
+        "health": 1.02
+      },
+      "Pyramids": {
+        "damage": 0.302,
+        "health": 1.111
+      }
+    }
+  }
+}

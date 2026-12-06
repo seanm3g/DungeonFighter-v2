@@ -64,7 +64,7 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "ACTION: BLOOD OATH: Pay 5% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
+          "effect": "ACTION: BLOOD OATH: Pay 1% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
           "payoff": "A new card for the strip.",
           "unlockActionName": "BLOOD OATH",
           "customEffectId": null,
@@ -1246,12 +1246,12 @@
           "cost": 1,
           "maxRank": 3,
           "requires": [],
-          "effect": "A dodge: Haste.",
-          "payoff": "A dodge: Haste.",
+          "effect": "Take 3% less damage per rank.",
+          "payoff": "Take 3% less damage per rank.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONDODGE -> ADD haste 1"
+          "crossWire": "WHILE -> TAKEN -3%"
         },
         {
           "id": "r-act-envenom",

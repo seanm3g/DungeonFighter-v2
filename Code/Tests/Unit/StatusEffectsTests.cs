@@ -201,6 +201,14 @@ namespace RPGGame.Tests.Unit
                 $"Temporary HP should apply: hp={character.TemporaryHP}, turns={character.TemporaryHPTurns}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
+            // Temporary HP soaks damage before real HP (it was never spent before 2026-12-06)
+            int shield = character.TemporaryHP ?? 0;
+            int hpBefore = character.CurrentHealth;
+            character.TakeDamage(shield + 3);
+            TestBase.AssertTrue((character.TemporaryHP ?? 0) == 0 && character.CurrentHealth == hpBefore - 3,
+                $"Temporary HP should soak damage first: shield {shield}, hp {hpBefore} -> {character.CurrentHealth}, temp left {character.TemporaryHP ?? 0}",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+
             // Test Confusion
             var confusionAction = TestDataBuilders.CreateMockAction("ConfusionAction");
             var confusionResults = new List<string>();
