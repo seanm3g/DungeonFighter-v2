@@ -32,14 +32,40 @@ namespace RPGGame.UI.Avalonia.Feedback
         /// <summary>Starts the repaint clock (call after <see cref="LootRevealPopup.Start"/>, from any thread).</summary>
         public static void Kick() => Dispatcher.UIThread.Post(EnsureTimer, DispatcherPriority.Render);
 
-        /// <summary>While the popup plays every click is its own and skips a step.</summary>
-        public static bool TryHandleClick(int gridX, int gridY)
+        /// <summary>
+        /// While the popup is up every click is its own: during the reveal it skips a step; once every item has
+        /// played, a click on CONTINUE returns <paramref name="continueToken"/> "1" for the completion handler.
+        /// </summary>
+        public static bool TryHandleClick(int gridX, int gridY, out string? continueToken)
         {
-            if (LootRevealPopup.Current == null)
+            continueToken = null;
+            if (LootRevealPopup.Current is not { } popup)
                 return false;
+            if (popup.AwaitingContinue)
+            {
+                if (_continueButton is { } b && gridX >= b.X && gridX < b.X + b.W && gridY >= b.Y && gridY < b.Y + b.H)
+                    continueToken = "1";
+                return true;
+            }
             LootRevealPopup.Skip();
             _refresh?.Invoke();
             return true;
+        }
+
+        private const int ContinueButtonH = 3;
+        private const string ContinueLabel = "CONTINUE";
+        private static (int X, int Y, int W, int H)? _continueButton;
+
+        /// <summary>The completion screen's CONTINUE button, drawn in the popup under the last item.</summary>
+        private static void PaintContinueButton(DrawingContext context, PopupGrid grid, int tx, int innerW, int y)
+        {
+            int w = Math.Min(innerW, ContinueLabel.Length + 10);
+            int x = tx + (innerW - w) / 2;
+            var accent = RPGGame.UI.ColorSystem.ColorPaletteExtensions.GetColor(RPGGame.UI.ColorSystem.ColorPalette.Success);
+            grid.Fill(x, y, w, ContinueButtonH, Color.FromRgb(236, 236, 236));
+            context.DrawRectangle(null, new Pen(new SolidColorBrush(accent), 3), grid.Cells(x, y, w, ContinueButtonH));
+            grid.Centered(x, w, y + ContinueButtonH / 2, ContinueLabel, Color.FromRgb(20, 20, 20));
+            _continueButton = (x, y, w, ContinueButtonH);
         }
 
         private static void EnsureTimer()
@@ -134,8 +160,9 @@ namespace RPGGame.UI.Avalonia.Feedback
                 foreach (var line in Wrap(Plain(plan.Parts[i]), innerW))
                     partLines.Add((i, line));
             int blockH = CombatTurnBanner.BlockFont.Height;
-            // frame, title, gap, block callout, gap, [parts], gap, bar, gap, name (3 rows), verdict, gap, hint, frame
-            int fixedRows = 2 + 1 + 1 + blockH + 1 + 1 + 1 + 1 + 3 + 1 + 1 + 1;
+            // frame, title, gap, block callout, gap, [parts], gap, bar, gap, name (3 rows), verdict, gap,
+            // hint / CONTINUE button (3 rows), frame
+            int fixedRows = 2 + 1 + 1 + blockH + 1 + 1 + 1 + 1 + 3 + 1 + 1 + ContinueButtonH;
             int partRows = Math.Max(0, Math.Min(partLines.Count, gridH - 4 - fixedRows));
             int boxH = fixedRows + partRows;
             int bx = (gridW - boxW) / 2;
@@ -267,7 +294,14 @@ namespace RPGGame.UI.Avalonia.Feedback
                 grid.Centered(tx, innerW, y, verdict, PopupGrid.Lerp(BoxFill, vc, vp));
             }
             y += 2;
-            grid.Centered(tx, innerW, Math.Min(y, by + boxH - 2), Hint, HintColor);
+            int footY = Math.Min(y, by + boxH - 1 - ContinueButtonH);
+            if (popup.AwaitingContinue)
+                PaintContinueButton(context, grid, tx, innerW, footY);
+            else
+            {
+                _continueButton = null;
+                grid.Centered(tx, innerW, footY + ContinueButtonH / 2, Hint, HintColor);
+            }
 
             // Sparkles around the box once it's revealed (Rare and up): more and brighter the rarer it is.
             if (revealed && rank >= 2)

@@ -342,8 +342,12 @@ namespace RPGGame.UI.Avalonia.Handlers
             }
 
             // Timed popups play on their own; a click on one only makes it go faster.
-            if (LootRevealPopupPainter.TryHandleClick(gridPos.X, gridPos.Y))
+            if (LootRevealPopupPainter.TryHandleClick(gridPos.X, gridPos.Y, out string? lootToken))
+            {
+                if (lootToken != null)
+                    _ = game.HandleInput(lootToken);
                 return;
+            }
             if (DamageCalcPopupPainter.TryHandleClick(gridPos.X, gridPos.Y))
                 return;
 

@@ -9,8 +9,10 @@ namespace RPGGame.LootReveal
     /// The end-of-dungeon loot reveal as a timed popup (windowed game). Each item plays its steps on a clock: a beat
     /// of anticipation (Rare and up), the drop callout, its parts one by one (slot, material, tier, how it compares,
     /// its action, modifier and rule), a "forging" build, then the item itself and its verdict. Higher rarities hold
-    /// every step longer. Nothing waits on input: a click or a key (<see cref="Skip"/>) jumps to the next step.
-    /// When the last item has played the session ends (every item stays in the bag) and <c>onFinished</c> runs.
+    /// every step longer. Nothing waits on input while it plays: a click or a key (<see cref="Skip"/>) jumps to the
+    /// next step. Once the last item has played the popup holds on it with a CONTINUE button
+    /// (<see cref="AwaitingContinue"/>); <see cref="Continue"/> ends the session (every item stays in the bag),
+    /// closes the popup and runs <c>onFinished</c>.
     /// MCP / headless play keeps the Continue-driven <see cref="LootRevealSession"/>.
     /// </summary>
     public sealed class LootRevealPopup
@@ -96,7 +98,6 @@ namespace RPGGame.LootReveal
                 Add(i, Phase.Verdict, 0, VerdictMs(r));
                 Add(i, Phase.Hold, 0, HoldMs(r));
             }
-            Add(Math.Max(0, Items.Count - 1), Phase.Close, 0, CloseMs);
             Clock = new TimedReveal(lengths, clock);
         }
 
@@ -110,6 +111,9 @@ namespace RPGGame.LootReveal
 
         public bool IsDone => Clock.IsDone;
 
+        /// <summary>Every item has played: the popup holds on the last one until <see cref="Continue"/>.</summary>
+        public bool AwaitingContinue => Clock.IsDone && !_finished;
+
         /// <summary>Starts the popup for <paramref name="session"/> (null when it is off or there is nothing to reveal).</summary>
         public static LootRevealPopup? Start(LootRevealSession session, System.Action? onFinished)
         {
@@ -121,19 +125,33 @@ namespace RPGGame.LootReveal
 
         public static void Clear() => Current = null;
 
-        /// <summary>A click or key on the popup: the current step ends now.</summary>
+        /// <summary>A click or key on the popup: the current step ends now (nothing once it waits on Continue).</summary>
         public static void Skip()
         {
-            if (Current is not { } popup)
+            if (Current is not { } popup || popup.AwaitingContinue)
                 return;
             popup.Clock.Skip();
             popup.Tick();
         }
 
         /// <summary>
-        /// Called every frame: plays the drop cue as an item's callout starts, and once the clock runs out ends the
-        /// session (each item stays in the bag) and runs <c>onFinished</c> once.
+        /// The CONTINUE button: ends the session (each item stays in the bag), closes the popup and runs
+        /// <c>onFinished</c> once. Pressed early, it skips whatever is left of the reveal.
         /// </summary>
+        public void Continue()
+        {
+            if (_finished)
+                return;
+            Clock.Finish();
+            _finished = true;
+            while (Session.Current != null)
+                Session.Choose(LootChoice.Keep);
+            if (ReferenceEquals(Current, this))
+                Current = null;
+            _onFinished?.Invoke();
+        }
+
+        /// <summary>Called every frame: plays the drop cue as an item's callout starts.</summary>
         public void Tick()
         {
             int step = Clock.Step;
@@ -144,14 +162,6 @@ namespace RPGGame.LootReveal
                 if (info.Phase == Phase.Drop && Items[info.Item].Rank >= 1)
                     TryCue(RPGGame.Audio.AudioCue.Loot_ItemPickup);
             }
-            if (!Clock.IsDone || _finished)
-                return;
-            _finished = true;
-            while (Session.Current != null)
-                Session.Choose(LootChoice.Keep);
-            if (ReferenceEquals(Current, this))
-                Current = null;
-            _onFinished?.Invoke();
         }
 
         private static void TryCue(RPGGame.Audio.AudioCue cue)

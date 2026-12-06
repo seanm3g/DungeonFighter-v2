@@ -348,7 +348,7 @@ namespace RPGGame.UI.Avalonia.Renderers
 
 
 
-            // The loot popup plays on its own clock: no Continue until it has revealed every item.
+            // The loot popup carries its own CONTINUE (shown once it has revealed every item); it leads straight to the hub.
             if (RPGGame.LootReveal.LootRevealPopup.Current != null)
                 return;
 

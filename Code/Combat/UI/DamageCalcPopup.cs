@@ -26,7 +26,9 @@ namespace RPGGame.Combat.UI
 
         public enum RowTone { Neutral, Up, Down, Roll }
 
-        public readonly record struct Row(string Label, string Value, RowTone Tone);
+        /// <param name="Running">The damage after this row applies (shown as the popup's big number); null when the
+        /// row does not change it (the roll, a miss's to-hit line).</param>
+        public readonly record struct Row(string Label, string Value, RowTone Tone, double? Running = null);
 
         /// <param name="Damage">Damage dealt (0 on a miss).</param>
         /// <param name="ResultWord">CRITICAL / COMBO / HIT / MISS…, shown under the number.</param>
@@ -127,51 +129,84 @@ namespace RPGGame.Combat.UI
             }
 
             var trace = result.DamageTrace;
+            int damage = Math.Max(0, result.Damage);
             if (trace != null && trace.BaseDamage > 0)
             {
-                rows.Add(new Row("Base damage", trace.BaseDamage.ToString(), RowTone.Neutral));
-                AddMultiplier(rows, "Action", trace.ActionMultiplierWithoutNextActionMod);
+                double running = trace.BaseDamage;
+                rows.Add(new Row("Base damage", trace.BaseDamage.ToString(), RowTone.Neutral, running));
+                AddMultiplier(rows, "Action", trace.ActionMultiplierWithoutNextActionMod, ref running);
                 if (Math.Abs(trace.NextActionDamageModPercent) > 0.0001)
+                {
+                    running *= 1.0 + trace.NextActionDamageModPercent / 100.0;
                     rows.Add(new Row("Queued bonus", $"{trace.NextActionDamageModPercent:+0.#;-0.#}%",
-                        trace.NextActionDamageModPercent > 0 ? RowTone.Up : RowTone.Down));
-                AddMultiplier(rows, "AMP", trace.Amp);
-                AddMultiplier(rows, "Strength", trace.StrengthMultiplier);
+                        trace.NextActionDamageModPercent > 0 ? RowTone.Up : RowTone.Down, running));
+                }
+                AddMultiplier(rows, "AMP", trace.Amp, ref running);
+                AddMultiplier(rows, "Strength", trace.StrengthMultiplier, ref running);
                 if (!string.IsNullOrEmpty(trace.RollBand))
-                    AddMultiplier(rows, Capitalize(trace.RollBand), trace.RollBandMultiplier);
+                    AddMultiplier(rows, Capitalize(trace.RollBand), trace.RollBandMultiplier, ref running);
                 double known = trace.BaseDamage * trace.ActionMultiplier * trace.Amp * trace.StrengthMultiplier * trace.RollBandMultiplier;
                 double other = known > 0 && trace.PreRoundTotal > 0 ? trace.PreRoundTotal / known : 1.0;
                 if (Math.Abs(other - 1.0) > 0.005)
-                    AddMultiplier(rows, "Other bonuses", other);
+                    AddMultiplier(rows, "Other bonuses", other, ref running);
                 if (trace.ConvertFlat != 0)
-                    rows.Add(new Row("Convert", $"{trace.ConvertFlat:+0;-0}", trace.ConvertFlat > 0 ? RowTone.Up : RowTone.Down));
+                {
+                    running += trace.ConvertFlat;
+                    rows.Add(new Row("Convert", $"{trace.ConvertFlat:+0;-0}", trace.ConvertFlat > 0 ? RowTone.Up : RowTone.Down, running));
+                }
                 if (trace.BeforeArmor != trace.Raw)
                 {
                     int delta = trace.BeforeArmor - trace.Raw;
-                    rows.Add(new Row("Status & tags", $"{delta:+0;-0}", delta > 0 ? RowTone.Up : RowTone.Down));
+                    running = trace.BeforeArmor;
+                    rows.Add(new Row("Status & tags", $"{delta:+0;-0}", delta > 0 ? RowTone.Up : RowTone.Down, running));
                 }
                 if (trace.Block != 0)
                 {
                     string word = target is Character && target is not Enemy ? "Defense" : "Armor";
-                    rows.Add(new Row(word, $"-{trace.Block}", RowTone.Down));
+                    running = Math.Max(0, trace.BeforeArmor - trace.Block);
+                    rows.Add(new Row(word, $"-{trace.Block}", RowTone.Down, running));
                 }
             }
             int hits = Math.Max(1, result.ResolvedMultiHitCount);
             if (hits > 1)
-                rows.Add(new Row("Hits", $"x{hits}", RowTone.Up));
+                rows.Add(new Row("Hits", $"x{hits}", RowTone.Up, damage));
 
             string word2 = result.IsCritical && result.IsCombo ? "CRITICAL ACTION"
                 : result.IsCritical ? "CRITICAL"
                 : result.IsCombo ? "ACTION HIT"
                 : "DAMAGE";
-            return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, Math.Max(0, result.Damage), true,
+            return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, damage, true,
                 result.IsCritical, word2);
         }
 
-        private static void AddMultiplier(List<Row> rows, string label, double mult)
+        private static void AddMultiplier(List<Row> rows, string label, double mult, ref double running)
         {
             if (Math.Abs(mult - 1.0) <= 0.001)
                 return;
-            rows.Add(new Row(label, $"x{mult:0.##}", mult > 1 ? RowTone.Up : RowTone.Down));
+            running *= mult;
+            rows.Add(new Row(label, $"x{mult:0.##}", mult > 1 ? RowTone.Up : RowTone.Down, running));
+        }
+
+        /// <summary>The big number while row <paramref name="index"/> is revealing at progress <paramref name="p"/>
+        /// (0..1): eases from the value before that row to the value after it. Null before any row sets a value.</summary>
+        public static double? RunningAt(Breakdown breakdown, int index, double p)
+        {
+            double? before = null, after = null;
+            for (int i = 0; i <= index && i < breakdown.Rows.Count; i++)
+            {
+                if (breakdown.Rows[i].Running is not { } v)
+                    continue;
+                if (i < index)
+                    before = v;
+                else
+                    after = v;
+            }
+            if (after is not { } target)
+                return before;
+            if (before is not { } from)
+                return target;
+            double eased = 1 - Math.Pow(1 - Math.Clamp(p, 0, 1), 3);
+            return from + (target - from) * eased;
         }
 
         private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

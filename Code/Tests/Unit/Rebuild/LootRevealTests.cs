@@ -107,7 +107,7 @@ namespace RPGGame.Tests.Unit.Rebuild
             TestBase.PrintSummary("LootReveal Tests", _run, _passed, _failed);
         }
 
-        /// <summary>The windowed reveal: a timed popup, longer for rarer items, that ends the session on its own.</summary>
+        /// <summary>The windowed reveal: a timed popup, longer for rarer items, that holds on the last item until CONTINUE.</summary>
         private static void TestPopup(Character hero, Item common, Item rare)
         {
             var now = DateTimeOffset.UtcNow;
@@ -135,8 +135,11 @@ namespace RPGGame.Tests.Unit.Rebuild
             TestBase.AssertTrue(popup.Clock.Step == before + 1, "A click skips to the next step", ref _run, ref _passed, ref _failed);
             now = now.AddMilliseconds(popup.Clock.TotalMs + 10);
             popup.Tick();
-            TestBase.AssertTrue(finished && session.IsDone && LootRevealSession.Active == null && hero.Inventory.Contains(rare),
-                "Time alone ends the reveal; items stay in the bag", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(!finished && popup.AwaitingContinue,
+                "Once every item has played the popup holds on the last one, waiting on CONTINUE", ref _run, ref _passed, ref _failed);
+            popup.Continue();
+            TestBase.AssertTrue(finished && !popup.AwaitingContinue && session.IsDone && LootRevealSession.Active == null && hero.Inventory.Contains(rare),
+                "CONTINUE ends the reveal; items stay in the bag", ref _run, ref _passed, ref _failed);
         }
 
         private static void TestTimedReveal()

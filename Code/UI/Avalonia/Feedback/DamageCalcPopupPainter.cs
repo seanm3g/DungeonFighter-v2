@@ -90,7 +90,9 @@ namespace RPGGame.UI.Avalonia.Feedback
 
             int rows = b.Rows.Count;
             bool block = areaH >= rows + 14;
-            int contentH = 2 + 2 + rows + 1 + (block ? CombatTurnBanner.BlockFont.Height + 1 : 1) + 1 + 1;
+            int bigH = block ? CombatTurnBanner.BlockFont.Height : 1;
+            // pad, title, gap, big number, gap, rows, rule, result word, pad
+            int contentH = 3 + bigH + 1 + rows + 1 + 1 + 1;
             if (contentH > areaH)
             {
                 // Too short for every row: drop the middle multipliers, keep roll and the last row.
@@ -136,8 +138,62 @@ namespace RPGGame.UI.Avalonia.Feedback
             string title = who.Length + action.Length + 3 <= innerW ? $"{who} ▸ {action}" : action;
             grid.Centered(tx, innerW, by + topPad + 1, title, side);
 
+            // The big number under the title: starts at base damage and changes as each row below lands, then settles
+            // on the damage dealt (or MISS).
+            int bigY = by + topPad + 3;
+            string? big = null;
+            Color bigColor = side;
+            if (resultShown)
+            {
+                double rp = clock.ProgressOf(showing.ResultStep);
+                if (b.Hit)
+                {
+                    double from = DamageCalcPopup.RunningAt(b, b.Rows.Count - 1, 1.0) ?? 0;
+                    double eased = 1 - Math.Pow(1 - rp, 3);
+                    big = ((int)Math.Round(from + (b.Damage - from) * eased)).ToString();
+                    bigColor = b.Critical ? CritColor : side;
+                }
+                else
+                {
+                    big = "MISS";
+                    bigColor = MissColor;
+                }
+            }
+            else
+            {
+                int current = -1;
+                for (int i = 0; i < b.Rows.Count; i++)
+                    if (clock.ProgressOf(showing.FirstRowStep + i) > 0)
+                        current = i;
+                if (current >= 0)
+                {
+                    double p = clock.ProgressOf(showing.FirstRowStep + current);
+                    double vp = p < 0.4 ? 0 : Math.Min(1.0, (p - 0.4) / 0.4);
+                    if (DamageCalcPopup.RunningAt(b, current, vp) is { } value)
+                    {
+                        big = ((int)Math.Round(value)).ToString();
+                        // The row that is changing the number tints it, fading back to the side color.
+                        var tone = b.Rows[current].Running.HasValue ? b.Rows[current].Tone : DamageCalcPopup.RowTone.Neutral;
+                        Color tint = tone switch
+                        {
+                            DamageCalcPopup.RowTone.Up => UpColor,
+                            DamageCalcPopup.RowTone.Down => DownColor,
+                            _ => side
+                        };
+                        bigColor = PopupGrid.Lerp(tint, side, vp);
+                    }
+                }
+            }
+            if (big != null)
+            {
+                if (block)
+                    grid.BlockText(tx, innerW, bigY, big, bigColor);
+                else
+                    grid.Centered(tx, innerW, bigY, big, bigColor);
+            }
+
             // The math rows: each types in on its step (label first, then the value).
-            int y = by + topPad + 3;
+            int y = bigY + bigH + 1;
             int firstShown = Math.Max(0, b.Rows.Count - rows) > 0 ? 1 : 0; // keep the roll row when trimming
             for (int i = 0; i < b.Rows.Count; i++)
             {
@@ -172,25 +228,12 @@ namespace RPGGame.UI.Avalonia.Feedback
                 y++;
             }
 
-            // Rule, then the result: the damage counts up in block digits (or MISS).
+            // Rule, then the result word once the number has settled.
             grid.Text(tx, y, new string('─', innerW), Color.FromRgb(70, 70, 80));
             y++;
             if (resultShown)
             {
                 double rp = clock.ProgressOf(showing.ResultStep);
-                double eased = 1 - Math.Pow(1 - rp, 3);
-                string big = b.Hit ? ((int)Math.Round(b.Damage * eased)).ToString() : "MISS";
-                Color bigColor = !b.Hit ? MissColor : b.Critical ? CritColor : side;
-                if (block)
-                {
-                    grid.BlockText(tx, innerW, y, big, bigColor);
-                    y += CombatTurnBanner.BlockFont.Height + 1;
-                }
-                else
-                {
-                    grid.Centered(tx, innerW, y, big, bigColor);
-                    y++;
-                }
                 if (rp >= 0.6 || step > showing.ResultStep)
                     grid.Centered(tx, innerW, y, b.ResultWord, b.Hit ? (b.Critical ? CritColor : LabelColor) : MissColor);
             }

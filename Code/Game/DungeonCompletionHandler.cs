@@ -45,11 +45,17 @@ namespace RPGGame
             stateManager.SetCurrentDungeon(null!);
             stateManager.SetCurrentRoom(null!);
 
-            // The loot popup plays on its own clock; a key press only moves it to its next step.
-            if (RPGGame.LootReveal.LootRevealPopup.Current != null)
+            // The loot popup plays on its own clock; a key press only moves it to its next step. Once every item has
+            // played it holds with the CONTINUE button: Continue closes it and goes on to the hub below.
+            if (RPGGame.LootReveal.LootRevealPopup.Current is { } popup)
             {
-                RPGGame.LootReveal.LootRevealPopup.Skip();
-                return;
+                bool continuePressed = input == "1" || input == "enter" || input == "continue";
+                if (!popup.AwaitingContinue || !continuePressed)
+                {
+                    RPGGame.LootReveal.LootRevealPopup.Skip();
+                    return;
+                }
+                popup.Continue();
             }
 
             // Rebuild 2.4 (D4.5): the summary is up; now the loot reveals item by item, then Continue (the item stays in the bag).
