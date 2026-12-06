@@ -1,0 +1,17 @@
+{
+  "base": "bal-v99",
+  "description": "bal-v99b (optional, from bal-v99, 2026-12-06 night): L1-5 dungeons (Den, Dense Brush, Labyrinth) damage x0.95 to give back the ~1 pt of fresh-start clear the bal-v97 per-dungeon re-solve cost.",
+  "enemySystem": {
+    "dungeonScale": {
+      "Den": {
+        "damage": 0.74
+      },
+      "Dense Brush": {
+        "damage": 0.592
+      },
+      "Labyrinth": {
+        "damage": 1.48
+      }
+    }
+  }
+}

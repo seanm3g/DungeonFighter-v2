@@ -94,7 +94,16 @@ bal-v97 91.1% (n=192) and 90.9% (n=384); bal-v99 86.5% (n=192) and 85.4% (n=384)
 Every death in both v97/v99 runs happened at hero level 1-8, where the two patches are identical, so that gap is
 runner noise: this runner's spread is wider than its printed intervals. A small real cost is plausible from the
 L1-5 dungeon re-solve: the seeded L1-20 sweep (9301-9304) read L1 93.0 vs 94.9 and L5 95.0 vs 97.1 (v97 vs v96).
-If fresh-start safety matters more than even fight length at L1-5, trim the L3-band dungeon damage ~5%.
+Seeded L1-5 check (10101-10108, clear / death % per dungeon):
+
+| | L1 | L3 | L4 | L5 |
+|---|---|---|---|---|
+| bal-v96 | 94.1 / 0.88 | 95.9 / 0.28 | 96.9 / 0.25 | 95.7 / 0.21 |
+| bal-v99 | 93.3 / 1.02 | 94.8 / 0.43 | 95.8 / 0.46 | 94.5 / 0.35 |
+| bal-v99b | 93.7 / 0.91 | 95.1 / 0.31 | 96.3 / 0.36 | 95.0 / 0.28 |
+
+**bal-v99b** (optional, on top of v99): Den / Dense Brush / Labyrinth damage x0.95. It gives back most of the early
+death cost without touching fight length. Pick v99b if fresh-start safety comes first.
 
 Tests: 17,354 / 17,354 pass (one test pinned BLOOD OATH at 5% and was updated). RULELINT on the groundup set:
 0 errors, 0 warnings. `lint-card-text.py`: clean.
@@ -102,7 +111,7 @@ Tests: 17,354 / 17,354 pass (one test pinned BLOOD OATH at 5% and was updated). 
 ## Open questions for you
 
 1. **Merge and activate?** Activating means pointing `PatchProfile.json` (and `ShippedPatchDefaults.json`, if it
-   should ship) at bal-v99 and merging the branch, since the card, node and Temp HP changes ship with it.
+   should ship) at bal-v99 or bal-v99b and merging the branch, since the card, node and Temp HP changes ship with it.
 2. **Temp HP never expires within a fight.** `TemporaryHPTurns` is set but nothing ticks it, so Temp HP lasts until
    the end-of-fight clear. With the fix it now matters; decide whether it should decay.
 3. **Light Feet is now the fourth `TAKEN -x%` node** (Thick Skull, Warding, Plate Drill's armor). Fine as numbers;
