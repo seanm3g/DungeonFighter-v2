@@ -79,15 +79,14 @@ critical miss, stance, tempo) are not HUD columns.
 
 ### Damage popup
 
-Every attack or spell resolved in an on-screen fight (not muted, headless or tool fights; support cards do not stage
-one) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
+Every attack or spell that hits in an on-screen fight (not muted, headless or tool fights; support cards and misses do
+not stage one, the log line carries a miss) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
 and again (for anything still queued) when the turn ends; the fight holds until it closes. Rows, each shown only when
 it applies:
 
 | Row | Shows |
 |---|---|
 | Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
-| To hit (miss only) | the number needed (threshold + 1); the result reads MISS or CRITICAL MISS with 0 damage |
 | Base damage | the swing's base damage |
 | Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
 | Queued bonus | a queued next-action damage modifier, as ± % |
@@ -97,8 +96,13 @@ it applies:
 | Armor / Defense | the amount blocked (Defense when the hero is hit) |
 | Hits | `×n` for a multi-hit |
 
-Then the damage counts up as the result, labelled CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×:
-open 140 ms, each row 230 ms, result 520 ms (half on a miss), hold 650 ms, close 140 ms, scaled by the delay setting and
+A big number sits under the popup's title (block digits when there is room). It appears with the base damage row and
+changes as each later row lands: over the last 60% of that row's step it eases to the running total after that row,
+tinted the row's up or down color and fading back to the attacker's side color. Rows that do not change the number (the
+roll) leave it alone; Hits sets it to the damage dealt. On the result step it eases to the final damage (crit color on a
+crit) and the label appears under it: CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×: open 280 ms,
+row k (from 0) 400 + 50 k ms, so each further modification reveals slower, result 1040 ms, hold 1300 ms, close 280 ms,
+scaled by the delay setting and
 divided by 1 + (swings still queued, at most 2), so a busy turn plays faster. With delays off (zero-delay or the
 no-delay speed step) the queue is dropped. The pause step holds the popup open. A new fight clears the queue.
 
@@ -123,7 +127,17 @@ right-click copies the log as plain text (a developer build instead saves a comb
 ### Strip and cards
 
 Each strip slot shows a card panel: name, swing damage and speed (flat or %), AMP, combo role (opener, finisher,
-position), metadata, description and modifier tail. The strip shows at least 5 display slots, more when the strip is longer. After a swing the card's
+position), metadata, description and modifier tail.
+
+**Card art.** Action cards are laid out like trading cards: title, then the action's painting, then the text. The
+painting fills a band inside the side borders, 2/5 of the card's inside rows (2 to 8 rows), cropped from the center to
+the band's shape; the title and text rows keep the card's fill (a card flashing its firing beat keeps the flash color).
+A fired or dimmed card darkens the painting with its text (half brightness on a dimmed hub card). Art shows on strip and
+board card panels, room hazard cards on the board, and the hub's combo cards (which grow from 9 to 13 rows tall when art
+is on). An action with no painting, a card under 7 rows tall, or the "Show card art" setting off leaves the card text
+only. Several hundred paintings ship, covering hero, enemy and hazard actions.
+
+The strip shows at least 5 display slots, more when the strip is longer. After a swing the card's
 border flashes Miss, Hit or ComboComplete. A combo-tension value (0 on the opener, 1 when the finisher is next) drives
 the card states, an accelerating glow around the next card and a vignette; a miss resets it to 0. A red vignette shows
 while the hero is at or below 20% HP. Dragging cards to reorder works only outside a dungeon run.
@@ -188,7 +202,8 @@ flowchart LR
 | Speed ladder | steps 0, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 20, no delay | starts at 1 |
 | Low-HP vignette | hero HP ≤ 20% | fixed |
 | Prose hover delay | 1200 ms | fixed |
-| Damage popup steps (1×) | open 140, row 230, result 520, hold 650, close 140 ms | fixed |
+| Damage popup steps (1×) | open 280, row 400 + 50 per earlier row, result 1040, hold 1300, close 280 ms | fixed |
+| Card art | ActionArt: one painting per action, file name = the action name lowercased, spaces as underscores, apostrophes dropped; band = 2/5 of the card's inside rows, 2–8 rows | player setting `gameSettings.showActionArt` |
 
 ## Connections
 

@@ -89,7 +89,7 @@ bottom up:
 
 Saving an overlay writes only its differences from the resolved base, so it stays an overlay; saving from Settings
 merges onto the existing patch first, so keys the configuration does not model (`description`, notes) are kept. The
-active patch, `bal-v96`, is a three-step overlay chain on `bal-v93`:
+active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
 
 | Patch | Base | Changes |
 |---|---|---|
@@ -97,6 +97,10 @@ active patch, `bal-v96`, is a three-step overlay chain on `bal-v93`:
 | `bal-v94` | `bal-v93` | `combat.techniqueMilestones`: the TEC 55 and 60 combo rows emptied (no combo steps above TEC 45) |
 | `bal-v95` | `bal-v94` | `enemySystem.dungeonScale` damage: Ashen Land 0.718 → 0.56, Desert 1.592 → 1.40, Water Temple 1.120 → 1.25 (dungeon spread within a band) |
 | `bal-v96` | `bal-v95` | `enemySystem.damageCurve` bands: L11–15 × 1.072, L16–20 × 1.05 |
+| `bal-v97` | `bal-v96` | `enemySystem.dungeonScale` per dungeon: health set so room fights hit the fight-length targets in every dungeon (Pyramids / Dense Brush 0.5 → about 1.1 / 0.96, Desert / Mountains about 1.4 → 1.04 / 1.02), damage re-solved to each band's clear target; the L6–10 dungeons untouched |
+| `bal-v98` | `bal-v97` | `enemySystem.damageCurve` L9 × 0.87, L10 × 0.92, L11 3.31 → 2.90 (L11 and L12 now separate cells) |
+| `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
+| `bal-v99b` | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
 A long chain is flattened into a new full patch before it reaches the limit.
 
@@ -131,7 +135,7 @@ longer used move to the archive folder (2026-12-03); a patch name or `base` foun
 and chains resolve.
 
 The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
-shipped defaults: balance `bal-v96`, audio `default`. The shipped defaults also name the card set a fresh install
+shipped defaults: balance `bal-v99b`, audio `default`. The shipped defaults also name the card set a fresh install
 plays (`groundup-2026-11-29`) when no `cardSet` setting or `DF_CARD_SET` picks one.
 
 ### Player settings
@@ -197,8 +201,8 @@ flowchart LR
 |---|---|
 | Balance patch | `base` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
-| Patch profile | `activeBalancePatch` (now `bal-v96`), `activeAudioPatch` (`default`) |
-| Shipped defaults | `defaultBalancePatch` (`bal-v96`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
+| Patch profile | `activeBalancePatch` (now `bal-v99b`), `activeAudioPatch` (`default`) |
+| Shipped defaults | `defaultBalancePatch` (`bal-v99b`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
 | Audio patch | `cueMap` {cue: file, volume, rateLimitMs}, `stateMusicMap` {state: cue} |
 | Player settings | `gameSettings`, `audioPreferences`, `uiFontPreferences`, `openAiPreferences` |
 

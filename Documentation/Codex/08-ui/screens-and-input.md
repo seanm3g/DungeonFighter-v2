@@ -58,7 +58,7 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | RegionTravel | travel map, route, travel events | destination choice |
 | DungeonSelection | dungeons with level, matchup and theme; custom difficulty, reset level | number, typed level |
 | Dungeon / Combat | room header, the run's log or the combat board; halfway leave / continue prompt | scroll, speed, view toggles; the prompt's choices |
-| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; Continue only once it ends; scroll |
+| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; once every item has played, its CONTINUE button (click, 1 or Enter) goes to the hub; scroll |
 | Death | death summary | 0 or Enter leaves a tombstone and returns to the main menu (other keys do nothing); scroll |
 | CharacterSelection / LoadCharacterSelection | saved heroes | number |
 | Stable | several heroes running dungeons in the background, each waiting on a call | Tab = next fighter waiting |
@@ -107,7 +107,8 @@ snapshot option, key 5, is likewise developer-only, so a player build's inventor
 offers Resume, Settings, Main Menu, Quit; combat keeps running under it.
 
 **Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, a timed popup (loot reveal,
-then damage breakdown; a click only ends its current step), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
+then damage breakdown; a click only ends its current step, except that a loot reveal that has finished takes only a
+click on its CONTINUE button), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
 pointer, whose token is sent as input. Left-panel expanders (thresholds, gear, sets, class tags) open in place. Hover
 drives tooltips; holding Alt shows the long form. The wheel scrolls the hero panel or the combat log. Right-click on
 the log copies it as plain text (a developer build saves a combat scene record instead); Ctrl+C copies the log as plain
@@ -142,6 +143,8 @@ Material Builds, Patches, Flavor Text, Spreadsheet Import. Balance (developer bu
 Generation. Testing (developer build). About. Each panel loads its values when shown and saves in a fixed order on
 Save; saved values apply to the running game. Player panels write player settings; developer panels write data sets
 or the active balance patch ([configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
+Gameplay includes "Show card art" (on by default), which turns the paintings on action cards on or off
+([combat-display.md](combat-display.md#strip-and-cards)).
 
 ### Music and sound
 
@@ -188,6 +191,7 @@ flowchart LR
 |---|---|---|
 | Player settings | `uiFontPreferences.activePreset`, `zoomByPreset`, `defaultZoomByPreset` | per player |
 | Player settings | `gameSettings.combatSpeed`, `audioPreferences.*` (master / music / SFX volume and enable, crossfade ms) | per player |
+| Player settings | `gameSettings.showActionArt` | true (card art shown) |
 | Audio patch | `cueMap` (cue → file, volume, rate limit), `stateMusicMap` (state → cue) | active audio patch |
 | UIConfiguration | `dungeonSelectionAnimation.windSway` (+ `emphasisPulse`), `roomBackdrop`, `narrativeVideoOverlay` | effects |
 | TitleAnimationConfig | `FramesPerSecond`, black / fade / pop / hold / settle / final frames, idle palette timing | title |

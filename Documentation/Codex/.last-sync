@@ -1,5 +1,5 @@
-commit=84a699ad233ca23a77045aeb4d966d4cc75cac89
-branch=v48-refactor
-activeBalancePatch=bal-v96
+commit=76a612869c29b59554b89c53e9ab1472906c07c0
+branch=v49-action-icons
+activeBalancePatch=bal-v99b
 cardSet=groundup-2026-11-29
-synced=2026-12-06
+synced=2026-12-07

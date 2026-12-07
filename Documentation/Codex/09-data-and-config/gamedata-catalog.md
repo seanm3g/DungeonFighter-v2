@@ -92,6 +92,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 | Status icons | 50 one-color icons, one per status | [combat-display.md](../08-ui/combat-display.md) | art |
 | Room backdrops | 248 images, several per room location | [screens-and-input.md](../08-ui/screens-and-input.md) | art |
 | Item art | per-material atlases + index, hero figure parts per material (18) | [screens-and-input.md](../08-ui/screens-and-input.md) | art |
+| ActionArt | one painting per action (hero, enemy and hazard), named by the action name lowercased with spaces as underscores | [combat-display.md](../08-ui/combat-display.md#strip-and-cards) | art (packed from an external art set) |
 | Video | narrative overlay video, emphasis explosion animation | [combat-display.md](../08-ui/combat-display.md) | art |
 | Music and SFX | 8 music tracks, 33 SFX (combo step and finisher jingles rise a major scale) | [screens-and-input.md](../08-ui/screens-and-input.md) | authored; finisher jingles generated from the step sample |
 

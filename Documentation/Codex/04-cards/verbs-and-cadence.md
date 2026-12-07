@@ -66,7 +66,7 @@ BLOODLET (bleed), QUICKEN (haste), IGNITE (burn), LAY BARE (expose), STEEL NERVE
 
 A card's `cost` field `HP n` pays n% of max HP (rounded) when the card resolves, hit or miss, never dropping below 1 HP,
 and raises ONSELFCOST; heroes only. The rule verb `PAY n` / `PAY n%` does the same from any owner and pairs with THEN:
-`-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` (ground-up BLOOD OATH). The base BLOOD OATH uses the field.
+`-> PAY 1% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` (ground-up BLOOD OATH, 1% since 2026-12-06). The base BLOOD OATH uses the field.
 
 ### GRANT
 

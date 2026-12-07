@@ -357,7 +357,7 @@ flowchart LR
 | `DF_DEV_BUILD` (environment) | unset: on in developer builds, off in release | `1`/`true`/`yes` or `0`/`false`/`no` forces it |
 | `DF_ALLOW_DEFAULT_CONFIG` (environment) | unset | `1` lets a headless run continue on default values |
 | `--patch <name>` | active patch | headless runs only |
-| PatchProfile `activeBalancePatch` | `bal-v96` | the balance patch loaded at start ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
+| PatchProfile `activeBalancePatch` | `bal-v99b` | the balance patch loaded at start ([../09-data-and-config/configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)) |
 | Stable room pause | 1200 ms | per room for Stable heroes |
 
 ## Connections
@@ -515,9 +515,9 @@ set HP share); Stable heroes wait for the player's call on the Stable screen.
 
 The run context ends, temporary effects are cleared and the hero is healed to full again, and the state goes to
 Dungeon completion. The windowed game shows the summary, then plays the loot as a timed popup over it (a click or key
-only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). When
-the popup ends every item is in the bag and listed under the summary with its verdict; only then does Continue appear,
-and it opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
+only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). Once
+every item has played, the popup holds on the last one with a CONTINUE button (click, 1 or Enter); Continue puts every
+item in the bag, closes the popup and opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
 
 **8. Death.** A lost fight records the fighter in the history, saves the hero as a tombstone, sets the state to Death,
 and the run context ends ([progression-and-saves.md](progression-and-saves.md#how-it-works)).
@@ -575,7 +575,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v96) | Effect |
+| Knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | `dungeonScaling.postFightHealPercent` | 0 | % of max HP healed after each won fight |
 | `dungeonScaling.roomCountBase` / `roomCountPerLevel` / `maxRoomCount` | 2 / 0.5 / 4 | rooms per dungeon ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)) |
@@ -658,7 +658,7 @@ bar(L)     = round(run XP(L) × runs(L) × anchor × scale),  at least 1
 - `anchor` = `progression.baseXPToLevel2` / bar(1) when that knob is above 0, else 1.
 - `scale` = `progression.xpScalingFactor` when above 0, else 1.
 
-With bal-v96:
+With bal-v99b:
 
 | Level | base XP | one run | runs | bar |
 |---|---|---|---|---|
@@ -789,7 +789,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v96) | Effect |
+| Knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | `progression.enemyXPBase` / `enemyXPPerLevel` | 25 / 5 | base XP per content level |
 | `progression.baseXPToLevel2` | 0 (off) | pins the L1→2 bar and scales the whole curve |
@@ -869,6 +869,7 @@ flowchart LR
   Rattle) and an enforced Mark.
 - 2026-11-30: no hidden class damage or HP multipliers; class parity comes from visible content.
 - bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60; bal-v94 (2026-12-03): after TEC 45.
+- 2026-12-06: Temporary HP soaks incoming damage before HP (it was granted but never spent by damage before).
 
 ## Data the section owns
 
@@ -883,7 +884,7 @@ flowchart LR
 | StatusAffinities | enemy tag × status → immune / resist / weak |
 | FlavorText (`CombatNarratives`) | narrative lines |
 
-The active balance patch on 2026-12-05 is `bal-v96`; every value on these pages is that patch's. See
+The active balance patch on 2026-12-07 is `bal-v99b`; every value on these pages is that patch's. See
 [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
 
 
@@ -922,7 +923,7 @@ gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard 
 
 **Swing time** (seconds):
 
-| Actor | Formula | bal-v96 |
+| Actor | Formula | bal-v99b |
 |---|---|---|
 | Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed %) ÷ (1 + rule SPEED %)) | base 8 (`combat.baseAttackTime`), floor 2 (`combat.minimumAttackTime`) |
 | Enemy | base × AGI factor (its identity's reference AGI) × weapon factor × archetype attack time × region speed affix × slow factor × enemy tempo ÷ (1 + rule SPEED %) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
@@ -1100,7 +1101,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 |
 | `combat.enemyAttackTimeMultiplier` | 2.5 |
@@ -1270,7 +1271,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `rollSystem.missThreshold` / `basicAttackThreshold` / `comboThreshold` | 1–5 / 6–13 / 14–19 |
 | `rollSystem.criticalThreshold`, `combat.criticalHitThreshold` | 20 |
@@ -1355,7 +1356,7 @@ slots = comboSequenceBaseMax + comboSlotsPerWeaponTier × weapon tier (0 for a s
         + gear extra-slot lines + passive STRIPSLOT rules                   no ceiling
 ```
 
-| Part | bal-v96 |
+| Part | bal-v99b |
 |---|---|
 | `lootSystem.comboSequenceBaseMax` | 1 |
 | Weapon tier slots | `lootSystem.comboSlotsPerWeaponTier` 1 × the tier of a non-starter weapon: T1 = 2 slots … T5 = 6 |
@@ -1430,7 +1431,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `comboSystem.comboThresholdRisePerSlot` / `comboThresholdRiseEvery` / `comboThresholdRiseStartSlot` | 1 / 1 / 2 |
 | `comboSystem.comboAmplifierMax` / `comboAmplifierMaxTech` / `comboAmplifierCurveExponent` / `comboAmplifierOverflowPerPoint` | 2.5 / 110 / 1.1 / 0.004 |
@@ -1547,7 +1548,8 @@ lifesteal. Gear HP regen heals the hero a flat amount after each of its turns. R
 `CASH ... INTO HEAL`) are rule verbs ([rule-vocabulary.md](../03-rules/rule-vocabulary.md)). Nothing heals between
 fights ([dungeon-run.md](../01-game-flow/dungeon-run.md)).
 
-**Temporary HP** is gained and spent by rules; incoming damage does not draw from it.
+**Temporary HP** is gained by rules and soaks damage: when a hit's final amount comes off the defender (hero or
+enemy), it is taken from the `temphp` store first and only the rest is lost from HP. Rules can also spend it.
 
 ## System flow
 
@@ -1584,7 +1586,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `combat.armorReductionFactor` (K) | 275 |
 | `combat.playerBaseArmor` | 6 |
@@ -1600,7 +1602,7 @@ flowchart LR
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
 | `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
-| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11–12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.844 / 1.870 / 3.310 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
+| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11 / L12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.765 / 1.870 / 3.130 / 3.575 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block
@@ -1644,7 +1646,7 @@ reach any of them by name.
 
 ## How it works
 
-**Statuses** (store id, usual holder, effect, how it ends; bal-v96):
+**Statuses** (store id, usual holder, effect, how it ends; bal-v99b):
 
 | Id (card text) | Holder | Effect | Ends |
 |---|---|---|---|
@@ -1670,7 +1672,8 @@ reach any of them by name.
 
 Silence, stat drain, HP regen and absorb mark the holder for 3 turns (absorb 5); silence is visible to rule conditions
 (`IF SILENCED`), and none of the four changes damage, stats or HP by itself. The Temporary HP status adds 10 to the
-`temphp` store; incoming damage does not draw from it.
+`temphp` store; incoming damage is taken from that store before HP
+([damage-and-defense.md](damage-and-defense.md)).
 
 **Ticks.** Poison, burn and acid tick together, on both sides, in the after-turn step of each enemy turn, and only when
 5 s of combat clock passed since that type last ticked. Bleed ticks after the holder's own turn (stun skips count). On
@@ -1755,7 +1758,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
 | `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |
@@ -3265,7 +3268,7 @@ BLOODLET (bleed), QUICKEN (haste), IGNITE (burn), LAY BARE (expose), STEEL NERVE
 
 A card's `cost` field `HP n` pays n% of max HP (rounded) when the card resolves, hit or miss, never dropping below 1 HP,
 and raises ONSELFCOST; heroes only. The rule verb `PAY n` / `PAY n%` does the same from any owner and pairs with THEN:
-`-> PAY 5% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` (ground-up BLOOD OATH). The base BLOOD OATH uses the field.
+`-> PAY 1% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff` (ground-up BLOOD OATH, 1% since 2026-12-06). The base BLOOD OATH uses the field.
 
 ### GRANT
 
@@ -5552,8 +5555,8 @@ Each entry shows staged beats (the drop, what it is, how it compares with what i
 rule), a verdict (Upgrade, Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or an empty slot,
 else Keep. Salvage is switched off. Agents (and the reveal in the log) step through the entries with Continue.
 
-In the windowed game the reveal is a timed popup over the completion screen that waits on no input; a click or key
-only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
+In the windowed game the reveal is a timed popup over the completion screen that waits on no input while it plays; a
+click or key only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
 callout ("A COMMON DROPS" up to "A MYTHIC DROPS!!", with the pickup sound from Uncommon up), its parts one at a time
 (slot, material, tier, then the comparison, card, modifier and rule beats), a "forging" build, the item, its verdict,
 and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
@@ -5568,8 +5571,9 @@ and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
 | Verdict | 280 ms | 480 ms |
 | Hold | 650 ms | 800 + 280 r ms |
 
-The popup opens in 180 ms and closes in 220 ms. When it ends every item is kept in the bag (none is auto-equipped) and
-the list of items with their verdicts is added under the summary; Continue then appears.
+The popup opens in 180 ms. After the last item's hold it stays up on that item, and the hint row becomes a CONTINUE
+button (clicks and keys no longer skip anything). Continue (the button, 1 or Enter) keeps every item in the bag (none
+is auto-equipped), closes the popup at once and goes straight to the hub.
 
 ### Consumables
 
@@ -5866,7 +5870,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Data / knob | Value (bal-v96) | Effect |
+| Data / knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | Enemies | 128 rows | `name`, `region`, `biome`, `location`, `rarity`, `archetype`, `baseAttributes`, `growthPerLevel`, `healthPercent`, `healthGrowthPercent`, `tempo`, `actions`, `kit`, `isLiving`, `resolvedPackSize`, `tags`, `description` |
 | EnemyActions | 15 `templates`, 232 `aliases` | enemy mechanics |
@@ -5875,13 +5879,13 @@ flowchart LR
 | `enemySystem.baselineStats` | health 125, attributes 5, armor 0, weaponDamage 2 | reference stats |
 | `enemySystem.progressionScales` | baseHealthScale 1, healthGrowthScale 2.8, attributeGrowthScale 1.25, combatTempoScale 1, progressionShape 0.5, pivot 10 | level growth |
 | `enemySystem.healthCurve` | per level to L20: L1 0.26, L2 0.45, L3 0.61, L4 0.95, L5 1.23, L6 1.64, L7 1.46, L8 1.59, L9 1.59, L10 1.68, L11 1.65, L12 1.87, L13 1.92, L14 1.94, L15 2.17, L16 2.18, L17 2.15, L18 2.25, L19 2.41, L20 2.56; then 5-level bands L21-25 15.3 ... L96-100 1388 | HP by band |
-| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3 1.99, L4 1.85, L5 1.44, L6 1.68, L7 1.70, L8 1.87, L9 1.84, L10 1.87, L11-12 3.31, L13 3.80, L14 4.43, L15 4.98, L16-17 6.26, L18-20 6.57; then 5-level bands L21-25 21.9 ... L96-100 2947 | damage by band |
+| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3 1.99, L4 1.85, L5 1.44, L6 1.68, L7 1.70, L8 1.87, L9 1.77, L10 1.87, L11 3.13, L12 3.58, L13 3.80, L14 4.43, L15 4.98, L16-17 6.26, L18-20 6.57; then 5-level bands L21-25 21.9 ... L96-100 2947 | damage by band |
 | `enemySystem.levelOneHealthMultiplierFloor` | 0.2 | L1 HP floor |
 | `enemySystem.attributeScale` / `armorScale` | 0.8 / 1 | final attribute and armor scale |
 | `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |
 | `enemySystem.archetypeCombat` | damage: Knight 1.16, Assassin 1.03, Berserker 0.72, Acrobat 0.73, Brute 1.13, Warlord 1.57, Sage 1.63, Duelist 0.89, Trickster 0.96 | per-archetype damage |
 | `enemySystem.packSizeCurve` | 0.2 at L1 → 1 from L11 | pack bodies |
-| `enemySystem.dungeonScale` (damage / health) | Den 0.78/1, Labyrinth 1.62/1.07, Dense Brush 0.80/0.5, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.56/1, Fire Temple 1.47/1, Lava Cave 0.95/1, Desert 1.40/1.43, Pyramids 0.5/0.5, Mountains 1.33/1.36 | per home dungeon |
+| `enemySystem.dungeonScale` (damage / health) | Den 0.74/0.86, Labyrinth 1.48/1.19, Dense Brush 0.59/0.96, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.67/0.85, Fire Temple 1.41/1.10, Lava Cave 1.00/0.95, Desert 1.74/1.04, Pyramids 0.30/1.11, Mountains 1.61/1.02 | per home dungeon (health set so room fights reach the fight-length targets in every dungeon, damage so each meets its band's clear target) |
 | `enemySystem.actionKits` | true | flavor names run templates |
 | `enemySystem.levelVariance` | 1 | enemy level spread (clamped to the dungeon level) |
 | `enemySystem.rarityRewardMultipliers` | empty | gold / XP by rarity |
@@ -6307,7 +6311,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Data / knob | Value (bal-v96) | Effect |
+| Data / knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | Regions | 20 rows | bands, element, linked themes, map position |
 | Dungeons | 15 rows: 12 regional (`name`, `theme`, `region`, `minLevel` 1, `maxLevel` 100, `possibleEnemies`), 3 Legacy | dungeon rows |
@@ -6656,7 +6660,7 @@ There are 30 game states; each has one screen ([state-machine.md](../01-game-flo
 | RegionTravel | travel map, route, travel events | destination choice |
 | DungeonSelection | dungeons with level, matchup and theme; custom difficulty, reset level | number, typed level |
 | Dungeon / Combat | room header, the run's log or the combat board; halfway leave / continue prompt | scroll, speed, view toggles; the prompt's choices |
-| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; Continue only once it ends; scroll |
+| DungeonCompletion | XP, level-ups, loot, items found, optional victory verse; the timed loot popup over it | any key or click hurries the popup; once every item has played, its CONTINUE button (click, 1 or Enter) goes to the hub; scroll |
 | Death | death summary | 0 or Enter leaves a tombstone and returns to the main menu (other keys do nothing); scroll |
 | CharacterSelection / LoadCharacterSelection | saved heroes | number |
 | Stable | several heroes running dungeons in the background, each waiting on a call | Tab = next fighter waiting |
@@ -6705,7 +6709,8 @@ snapshot option, key 5, is likewise developer-only, so a player build's inventor
 offers Resume, Settings, Main Menu, Quit; combat keeps running under it.
 
 **Mouse.** A click is converted to a cell, then checked in order: the run's Esc menu, a timed popup (loot reveal,
-then damage breakdown; a click only ends its current step), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
+then damage breakdown; a click only ends its current step, except that a loot reveal that has finished takes only a
+click on its CONTINUE button), the tutorial coach box, the combat board's middle (swaps combo cards and log), a narrative prose tip (dismisses it), then the clickable under the
 pointer, whose token is sent as input. Left-panel expanders (thresholds, gear, sets, class tags) open in place. Hover
 drives tooltips; holding Alt shows the long form. The wheel scrolls the hero panel or the combat log. Right-click on
 the log copies it as plain text (a developer build saves a combat scene record instead); Ctrl+C copies the log as plain
@@ -6740,6 +6745,8 @@ Material Builds, Patches, Flavor Text, Spreadsheet Import. Balance (developer bu
 Generation. Testing (developer build). About. Each panel loads its values when shown and saves in a fixed order on
 Save; saved values apply to the running game. Player panels write player settings; developer panels write data sets
 or the active balance patch ([configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md)).
+Gameplay includes "Show card art" (on by default), which turns the paintings on action cards on or off
+([combat-display.md](combat-display.md#strip-and-cards)).
 
 ### Music and sound
 
@@ -6786,6 +6793,7 @@ flowchart LR
 |---|---|---|
 | Player settings | `uiFontPreferences.activePreset`, `zoomByPreset`, `defaultZoomByPreset` | per player |
 | Player settings | `gameSettings.combatSpeed`, `audioPreferences.*` (master / music / SFX volume and enable, crossfade ms) | per player |
+| Player settings | `gameSettings.showActionArt` | true (card art shown) |
 | Audio patch | `cueMap` (cue → file, volume, rate limit), `stateMusicMap` (state → cue) | active audio patch |
 | UIConfiguration | `dungeonSelectionAnimation.windSway` (+ `emphasisPulse`), `roomBackdrop`, `narrativeVideoOverlay` | effects |
 | TitleAnimationConfig | `FramesPerSecond`, black / fade / pop / hold / settle / final frames, idle palette timing | title |
@@ -7079,15 +7087,14 @@ critical miss, stance, tempo) are not HUD columns.
 
 ### Damage popup
 
-Every attack or spell resolved in an on-screen fight (not muted, headless or tool fights; support cards do not stage
-one) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
+Every attack or spell that hits in an on-screen fight (not muted, headless or tool fights; support cards and misses do
+not stage one, the log line carries a miss) queues a damage breakdown. It plays as a popup over the board at the swing's HEALTH beat, before the HP bar drops,
 and again (for anything still queued) when the turn ends; the fight holds until it closes. Rows, each shown only when
 it applies:
 
 | Row | Shows |
 |---|---|
 | Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
-| To hit (miss only) | the number needed (threshold + 1); the result reads MISS or CRITICAL MISS with 0 damage |
 | Base damage | the swing's base damage |
 | Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
 | Queued bonus | a queued next-action damage modifier, as ± % |
@@ -7097,8 +7104,13 @@ it applies:
 | Armor / Defense | the amount blocked (Defense when the hero is hit) |
 | Hits | `×n` for a multi-hit |
 
-Then the damage counts up as the result, labelled CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×:
-open 140 ms, each row 230 ms, result 520 ms (half on a miss), hold 650 ms, close 140 ms, scaled by the delay setting and
+A big number sits under the popup's title (block digits when there is room). It appears with the base damage row and
+changes as each later row lands: over the last 60% of that row's step it eases to the running total after that row,
+tinted the row's up or down color and fading back to the attacker's side color. Rows that do not change the number (the
+roll) leave it alone; Hits sets it to the damage dealt. On the result step it eases to the final damage (crit color on a
+crit) and the label appears under it: CRITICAL ACTION, CRITICAL, ACTION HIT or DAMAGE. Step lengths at 1×: open 280 ms,
+row k (from 0) 400 + 50 k ms, so each further modification reveals slower, result 1040 ms, hold 1300 ms, close 280 ms,
+scaled by the delay setting and
 divided by 1 + (swings still queued, at most 2), so a busy turn plays faster. With delays off (zero-delay or the
 no-delay speed step) the queue is dropped. The pause step holds the popup open. A new fight clears the queue.
 
@@ -7123,7 +7135,17 @@ right-click copies the log as plain text (a developer build instead saves a comb
 ### Strip and cards
 
 Each strip slot shows a card panel: name, swing damage and speed (flat or %), AMP, combo role (opener, finisher,
-position), metadata, description and modifier tail. The strip shows at least 5 display slots, more when the strip is longer. After a swing the card's
+position), metadata, description and modifier tail.
+
+**Card art.** Action cards are laid out like trading cards: title, then the action's painting, then the text. The
+painting fills a band inside the side borders, 2/5 of the card's inside rows (2 to 8 rows), cropped from the center to
+the band's shape; the title and text rows keep the card's fill (a card flashing its firing beat keeps the flash color).
+A fired or dimmed card darkens the painting with its text (half brightness on a dimmed hub card). Art shows on strip and
+board card panels, room hazard cards on the board, and the hub's combo cards (which grow from 9 to 13 rows tall when art
+is on). An action with no painting, a card under 7 rows tall, or the "Show card art" setting off leaves the card text
+only. Several hundred paintings ship, covering hero, enemy and hazard actions.
+
+The strip shows at least 5 display slots, more when the strip is longer. After a swing the card's
 border flashes Miss, Hit or ComboComplete. A combo-tension value (0 on the opener, 1 when the finisher is next) drives
 the card states, an accelerating glow around the next card and a vignette; a miss resets it to 0. A red vignette shows
 while the hero is at or below 20% HP. Dragging cards to reorder works only outside a dungeon run.
@@ -7188,7 +7210,8 @@ flowchart LR
 | Speed ladder | steps 0, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 20, no delay | starts at 1 |
 | Low-HP vignette | hero HP ≤ 20% | fixed |
 | Prose hover delay | 1200 ms | fixed |
-| Damage popup steps (1×) | open 140, row 230, result 520, hold 650, close 140 ms | fixed |
+| Damage popup steps (1×) | open 280, row 400 + 50 per earlier row, result 1040, hold 1300, close 280 ms | fixed |
+| Card art | ActionArt: one painting per action, file name = the action name lowercased, spaces as underscores, apostrophes dropped; band = 2/5 of the card's inside rows, 2–8 rows | player setting `gameSettings.showActionArt` |
 
 ## Connections
 
@@ -7363,6 +7386,7 @@ a content generator; **local** = per machine, not shared; **runtime** = written 
 | Status icons | 50 one-color icons, one per status | [combat-display.md](../08-ui/combat-display.md) | art |
 | Room backdrops | 248 images, several per room location | [screens-and-input.md](../08-ui/screens-and-input.md) | art |
 | Item art | per-material atlases + index, hero figure parts per material (18) | [screens-and-input.md](../08-ui/screens-and-input.md) | art |
+| ActionArt | one painting per action (hero, enemy and hazard), named by the action name lowercased with spaces as underscores | [combat-display.md](../08-ui/combat-display.md#strip-and-cards) | art (packed from an external art set) |
 | Video | narrative overlay video, emphasis explosion animation | [combat-display.md](../08-ui/combat-display.md) | art |
 | Music and SFX | 8 music tracks, 33 SFX (combo step and finisher jingles rise a major scale) | [screens-and-input.md](../08-ui/screens-and-input.md) | authored; finisher jingles generated from the step sample |
 
@@ -7521,7 +7545,7 @@ bottom up:
 
 Saving an overlay writes only its differences from the resolved base, so it stays an overlay; saving from Settings
 merges onto the existing patch first, so keys the configuration does not model (`description`, notes) are kept. The
-active patch, `bal-v96`, is a three-step overlay chain on `bal-v93`:
+active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
 
 | Patch | Base | Changes |
 |---|---|---|
@@ -7529,6 +7553,10 @@ active patch, `bal-v96`, is a three-step overlay chain on `bal-v93`:
 | `bal-v94` | `bal-v93` | `combat.techniqueMilestones`: the TEC 55 and 60 combo rows emptied (no combo steps above TEC 45) |
 | `bal-v95` | `bal-v94` | `enemySystem.dungeonScale` damage: Ashen Land 0.718 → 0.56, Desert 1.592 → 1.40, Water Temple 1.120 → 1.25 (dungeon spread within a band) |
 | `bal-v96` | `bal-v95` | `enemySystem.damageCurve` bands: L11–15 × 1.072, L16–20 × 1.05 |
+| `bal-v97` | `bal-v96` | `enemySystem.dungeonScale` per dungeon: health set so room fights hit the fight-length targets in every dungeon (Pyramids / Dense Brush 0.5 → about 1.1 / 0.96, Desert / Mountains about 1.4 → 1.04 / 1.02), damage re-solved to each band's clear target; the L6–10 dungeons untouched |
+| `bal-v98` | `bal-v97` | `enemySystem.damageCurve` L9 × 0.87, L10 × 0.92, L11 3.31 → 2.90 (L11 and L12 now separate cells) |
+| `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
+| `bal-v99b` | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
 A long chain is flattened into a new full patch before it reaches the limit.
 
@@ -7563,7 +7591,7 @@ longer used move to the archive folder (2026-12-03); a patch name or `base` foun
 and chains resolve.
 
 The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
-shipped defaults: balance `bal-v96`, audio `default`. The shipped defaults also name the card set a fresh install
+shipped defaults: balance `bal-v99b`, audio `default`. The shipped defaults also name the card set a fresh install
 plays (`groundup-2026-11-29`) when no `cardSet` setting or `DF_CARD_SET` picks one.
 
 ### Player settings
@@ -7629,8 +7657,8 @@ flowchart LR
 |---|---|
 | Balance patch | `base` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
-| Patch profile | `activeBalancePatch` (now `bal-v96`), `activeAudioPatch` (`default`) |
-| Shipped defaults | `defaultBalancePatch` (`bal-v96`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
+| Patch profile | `activeBalancePatch` (now `bal-v99b`), `activeAudioPatch` (`default`) |
+| Shipped defaults | `defaultBalancePatch` (`bal-v99b`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
 | Audio patch | `cueMap` {cue: file, volume, rateLimitMs}, `stateMusicMap` {state: cue} |
 | Player settings | `gameSettings`, `audioPreferences`, `uiFontPreferences`, `openAiPreferences` |
 
@@ -8539,7 +8567,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Term | Meaning | Owner |
 |---|---|---|
 | Configuration | Every tuning value the game reads, loaded from settings and the active balance patch. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
-| Balance patch | A versioned JSON of knob values (bal-v96, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
+| Balance patch | A versioned JSON of knob values (bal-v99b, ...), chained by `base` overlays. | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | Knob | One config value a patch can set (`lootSystem.itemGeneration.poolWeights`). | [configuration and patches](09-data-and-config/configuration-and-patches.md) |
 | DUNGEONSIM | Headless mode: real dungeons at a fixed level, HP carried between fights. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | Rules bot / synergy bot / smart bot | The sim players: fast priority lists / plus set and skill synergy (default) / simulation picks. | [simulation and bots](10-tools/simulation-and-bots.md) |

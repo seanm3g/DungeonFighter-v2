@@ -2,7 +2,7 @@
 
 > Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
 
-- Whole codex in one file (large, ~540k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Whole codex in one file (large, ~544k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
 - Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
 
 
