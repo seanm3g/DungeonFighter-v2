@@ -11,7 +11,8 @@ namespace RPGGame.UI.Avalonia
     /// Card art for actions, packed by df-darkfantasy's <c>pack_action_art.py</c>: one painting per action at
     /// <c>GameData/ActionArt/&lt;slug&gt;.webp</c>, the slug being the action name lowercased with spaces as underscores
     /// and apostrophes dropped ("BRUTE SWING" → <c>brute_swing</c>). Each bitmap is loaded the first time it is asked for
-    /// and kept; a missing file is remembered so it is not retried every frame.
+    /// and kept; a missing file is remembered so it is not retried every frame. Shown on cards between the title and the
+    /// text (<see cref="DrawCardArt"/>) when Settings → Gameplay "Show card art" is on.
     /// </summary>
     public static class ActionArt
     {
@@ -66,29 +67,48 @@ namespace RPGGame.UI.Avalonia
             return new Rect(0, (bh - h) / 2, bw, h);
         }
 
-        /// <summary>Share of black laid over card art so the card text stays readable (more on a fired, dimmed card).</summary>
-        public const double CardScrim = 0.62;
+        /// <summary>Settings → Gameplay "Show card art": off, cards are text only.</summary>
+        public static bool Enabled => GameSettings.Instance.ShowActionArt;
 
         /// <summary>
-        /// The action's painting under a card's text: it fills the card inside its border, cropped to the card's shape,
-        /// under a dark scrim. Call after the card's box and before its text. The box's own fill is dropped so the art
-        /// shows (board boxes paint above images); a fill other than <paramref name="plainFill"/> (a card flashing its
-        /// firing beat) tints the scrim instead, so the flash still reads. No art packed: nothing changes.
+        /// Rows the art band takes on a card <paramref name="cardH"/> rows tall (border included): about two fifths of
+        /// the inside. 0 when art is switched off, none was packed for the action, or the card is too short to fit it.
         /// </summary>
-        public static void DrawCardBackground(GameCanvasControl canvas, string? actionName, int x, int y, int w, int h,
-            double brightness = 1.0, Color? plainFill = null)
+        public static int ArtRows(string? actionName, int cardH)
         {
-            if (w < 3 || h < 3 || !TryGet(actionName, out var art))
+            int inside = cardH - 2;
+            if (!Enabled || inside < 5 || !TryGet(actionName, out _))
+                return 0;
+            return Math.Clamp(inside * 2 / 5, 2, 8);
+        }
+
+        /// <summary>
+        /// Card art laid out like a trading card: the painting fills a band <paramref name="artRows"/> rows tall starting
+        /// at row <paramref name="artY"/> (under the title), inside the card's side borders; the title and text rows keep
+        /// the card's fill. Call after the card's box and before its text. Board boxes paint above images, so the box's
+        /// fill is lifted and repainted under the art (a flashing fill keeps its color). <paramref name="brightness"/>
+        /// below 1 darkens the painting with the card's text (a fired or dimmed card).
+        /// </summary>
+        public static void DrawCardArt(GameCanvasControl canvas, string? actionName, int x, int y, int w, int h,
+            int artY, int artRows, double brightness = 1.0, Color? plainFill = null)
+        {
+            if (artRows <= 0 || w < 3 || h < 3 || !TryGet(actionName, out var art))
                 return;
-            double wPx = w * canvas.GetCharWidth(), hPx = h * canvas.GetCharHeight();
-            var crop = CoverCrop(art, wPx, hPx);
-            double scrim = Math.Clamp(1.0 - (1.0 - CardScrim) * Math.Clamp(brightness, 0.0, 1.0), 0.0, 1.0);
-            var fill = canvas.ClearBoxFill(x, y, w, h);
-            var tint = fill is { } f && f.A == 255 && f != (plainFill ?? Colors.Black) && f != Colors.Black ? f : Colors.Black;
-            var scrimBrush = new SolidColorBrush(Color.FromArgb((byte)Math.Round(scrim * 255), tint.R, tint.G, tint.B));
-            canvas.AddImage(x, y, w, h, art, crop, paddingPixels: 1, fillFrame: true,
-                overlay: dc => dc.FillRectangle(scrimBrush, new Rect(1, 1, wPx - 2, hPx - 2)),
-                followsAsciiStyle: true);
+            double cw = canvas.GetCharWidth(), ch = canvas.GetCharHeight();
+            double wPx = w * cw, hPx = h * ch;
+            var fill = canvas.ClearBoxFill(x, y, w, h) ?? plainFill ?? Colors.Black;
+            var fillBrush = new SolidColorBrush(fill);
+            // Card fill under everything (a near-empty draw of the art carries the overlay that paints it).
+            canvas.AddImage(x, y, w, h, art, new Rect(0, 0, 1, 1), paddingPixels: 0, fillFrame: true,
+                overlay: dc => dc.FillRectangle(fillBrush, new Rect(1, 1, wPx - 2, hPx - 2)));
+            int bandW = w - 2;
+            var crop = CoverCrop(art, bandW * cw, artRows * ch);
+            double shade = 1.0 - Math.Clamp(brightness, 0.0, 1.0);
+            System.Action<DrawingContext>? dim = shade <= 0 ? null
+                : dc => dc.FillRectangle(new SolidColorBrush(Color.FromArgb((byte)Math.Round(shade * 255), 0, 0, 0)),
+                    new Rect(0, 0, bandW * cw, artRows * ch));
+            canvas.AddImage(x + 1, artY, bandW, artRows, art, crop, paddingPixels: 0, fillFrame: true,
+                overlay: dim, followsAsciiStyle: true);
         }
 
         private static Bitmap? Load(string key)

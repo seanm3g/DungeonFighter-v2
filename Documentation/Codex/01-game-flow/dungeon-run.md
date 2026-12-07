@@ -140,9 +140,9 @@ set HP share); Stable heroes wait for the player's call on the Stable screen.
 
 The run context ends, temporary effects are cleared and the hero is healed to full again, and the state goes to
 Dungeon completion. The windowed game shows the summary, then plays the loot as a timed popup over it (a click or key
-only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). When
-the popup ends every item is in the bag and listed under the summary with its verdict; only then does Continue appear,
-and it opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
+only jumps to the next step; [equipment-and-inventory.md](../06-items/equipment-and-inventory.md#loot-reveal)). Once
+every item has played, the popup holds on the last one with a CONTINUE button (click, 1 or Enter); Continue puts every
+item in the bag, closes the popup and opens the hub. Agents get a numbered menu: dungeon pick, inventory, skill tree, region travel, save and exit.
 
 **8. Death.** A lost fight records the fighter in the history, saves the hero as a tombstone, sets the state to Death,
 and the run context ends ([progression-and-saves.md](progression-and-saves.md#how-it-works)).
@@ -200,7 +200,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | Value (bal-v96) | Effect |
+| Knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | `dungeonScaling.postFightHealPercent` | 0 | % of max HP healed after each won fight |
 | `dungeonScaling.roomCountBase` / `roomCountPerLevel` / `maxRoomCount` | 2 / 0.5 / 4 | rooms per dungeon ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)) |

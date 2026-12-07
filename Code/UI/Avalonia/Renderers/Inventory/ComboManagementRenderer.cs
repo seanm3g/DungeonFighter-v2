@@ -36,7 +36,8 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
         }
 
         private const int CardWidth = 28;
-        private const int CardHeight = 9;
+        /// <summary>Taller with card art on, so the painting gets a band and the text keeps its rows.</summary>
+        private static int CardHeight => ActionArt.Enabled ? 13 : 9;
         private const int CardGap = 3;
 
         /// <summary>Compelled (required weapon basic) card: crimson leans toward magenta, away from the orange-red class color.</summary>
@@ -406,7 +407,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             canvas.AddOverlayText(gx + Math.Max(2, (gw - label.Length) / 2), gy + 1, label, yellow);
         }
 
-        /// <summary>One action card: name, damage | speed, then the description wrapped into what is left.</summary>
+        /// <summary>One action card: name, art (when on), damage | speed, then the description wrapped into what is left.</summary>
         private void DrawActionCard(Character character, int cx, int cy, RPGGame.Action action, string swing, global::Avalonia.Media.Color border, string key, bool dimmed,
             ActionSynergy.Link? synergy = null)
         {
@@ -435,7 +436,6 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             }
             var frame = element.IsHovered ? ColorPalette.Yellow.GetColor() : border;
             canvas.AddBox(cx, cy, CardWidth, CardHeight, frame, global::Avalonia.Media.Colors.Black);
-            ActionArt.DrawCardBackground(canvas, action.Name, cx, cy, CardWidth, CardHeight, dimmed ? 0.5 : 1.0);
             if (synergy is { Strong: true } && !element.IsHovered)
                 canvas.AddBorder(cx, cy, CardWidth, CardHeight, dimmed ? ActionInfoStripLayout.DarkenRgb(SynergyStrong, 0.6) : SynergyStrong, 2);
 
@@ -446,6 +446,9 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             if (dimmed)
                 nameColor = ActionInfoStripLayout.DarkenRgb(nameColor, 0.5);
             canvas.AddText(cx + 2, ty++, Truncate(name, innerW), nameColor);
+            int artRows = ActionArt.ArtRows(action.Name, CardHeight);
+            ActionArt.DrawCardArt(canvas, action.Name, cx, cy, CardWidth, CardHeight, ty, artRows, dimmed ? 0.5 : 1.0);
+            ty += artRows;
             if (compelled && !dimmed)
             {
                 const string tag = "required";

@@ -91,7 +91,8 @@ lifesteal. Gear HP regen heals the hero a flat amount after each of its turns. R
 `CASH ... INTO HEAL`) are rule verbs ([rule-vocabulary.md](../03-rules/rule-vocabulary.md)). Nothing heals between
 fights ([dungeon-run.md](../01-game-flow/dungeon-run.md)).
 
-**Temporary HP** is gained and spent by rules; incoming damage does not draw from it.
+**Temporary HP** is gained by rules and soaks damage: when a hit's final amount comes off the defender (hero or
+enemy), it is taken from the `temphp` store first and only the rest is lost from HP. Rules can also spend it.
 
 ## System flow
 
@@ -128,7 +129,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `combat.armorReductionFactor` (K) | 275 |
 | `combat.playerBaseArmor` | 6 |
@@ -144,7 +145,7 @@ flowchart LR
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
 | `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
-| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11–12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.844 / 1.870 / 3.310 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
+| `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11 / L12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.765 / 1.870 / 3.130 / 3.575 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block

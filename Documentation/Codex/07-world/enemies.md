@@ -165,7 +165,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Data / knob | Value (bal-v96) | Effect |
+| Data / knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | Enemies | 128 rows | `name`, `region`, `biome`, `location`, `rarity`, `archetype`, `baseAttributes`, `growthPerLevel`, `healthPercent`, `healthGrowthPercent`, `tempo`, `actions`, `kit`, `isLiving`, `resolvedPackSize`, `tags`, `description` |
 | EnemyActions | 15 `templates`, 232 `aliases` | enemy mechanics |
@@ -174,13 +174,13 @@ flowchart LR
 | `enemySystem.baselineStats` | health 125, attributes 5, armor 0, weaponDamage 2 | reference stats |
 | `enemySystem.progressionScales` | baseHealthScale 1, healthGrowthScale 2.8, attributeGrowthScale 1.25, combatTempoScale 1, progressionShape 0.5, pivot 10 | level growth |
 | `enemySystem.healthCurve` | per level to L20: L1 0.26, L2 0.45, L3 0.61, L4 0.95, L5 1.23, L6 1.64, L7 1.46, L8 1.59, L9 1.59, L10 1.68, L11 1.65, L12 1.87, L13 1.92, L14 1.94, L15 2.17, L16 2.18, L17 2.15, L18 2.25, L19 2.41, L20 2.56; then 5-level bands L21-25 15.3 ... L96-100 1388 | HP by band |
-| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3 1.99, L4 1.85, L5 1.44, L6 1.68, L7 1.70, L8 1.87, L9 1.84, L10 1.87, L11-12 3.31, L13 3.80, L14 4.43, L15 4.98, L16-17 6.26, L18-20 6.57; then 5-level bands L21-25 21.9 ... L96-100 2947 | damage by band |
+| `enemySystem.damageCurve` | L1 0.94, L2 1.33, L3 1.99, L4 1.85, L5 1.44, L6 1.68, L7 1.70, L8 1.87, L9 1.77, L10 1.87, L11 3.13, L12 3.58, L13 3.80, L14 4.43, L15 4.98, L16-17 6.26, L18-20 6.57; then 5-level bands L21-25 21.9 ... L96-100 2947 | damage by band |
 | `enemySystem.levelOneHealthMultiplierFloor` | 0.2 | L1 HP floor |
 | `enemySystem.attributeScale` / `armorScale` | 0.8 / 1 | final attribute and armor scale |
 | `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |
 | `enemySystem.archetypeCombat` | damage: Knight 1.16, Assassin 1.03, Berserker 0.72, Acrobat 0.73, Brute 1.13, Warlord 1.57, Sage 1.63, Duelist 0.89, Trickster 0.96 | per-archetype damage |
 | `enemySystem.packSizeCurve` | 0.2 at L1 → 1 from L11 | pack bodies |
-| `enemySystem.dungeonScale` (damage / health) | Den 0.78/1, Labyrinth 1.62/1.07, Dense Brush 0.80/0.5, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.56/1, Fire Temple 1.47/1, Lava Cave 0.95/1, Desert 1.40/1.43, Pyramids 0.5/0.5, Mountains 1.33/1.36 | per home dungeon |
+| `enemySystem.dungeonScale` (damage / health) | Den 0.74/0.86, Labyrinth 1.48/1.19, Dense Brush 0.59/0.96, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.67/0.85, Fire Temple 1.41/1.10, Lava Cave 1.00/0.95, Desert 1.74/1.04, Pyramids 0.30/1.11, Mountains 1.61/1.02 | per home dungeon (health set so room fights reach the fight-length targets in every dungeon, damage so each meets its band's clear target) |
 | `enemySystem.actionKits` | true | flavor names run templates |
 | `enemySystem.levelVariance` | 1 | enemy level spread (clamped to the dungeon level) |
 | `enemySystem.rarityRewardMultipliers` | empty | gold / XP by rarity |

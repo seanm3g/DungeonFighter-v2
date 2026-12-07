@@ -140,7 +140,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `rollSystem.missThreshold` / `basicAttackThreshold` / `comboThreshold` | 1–5 / 6–13 / 14–19 |
 | `rollSystem.criticalThreshold`, `combat.criticalHitThreshold` | 20 |

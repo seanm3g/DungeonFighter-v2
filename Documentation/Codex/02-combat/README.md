@@ -51,6 +51,7 @@ flowchart LR
   Rattle) and an enforced Mark.
 - 2026-11-30: no hidden class damage or HP multipliers; class parity comes from visible content.
 - bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60; bal-v94 (2026-12-03): after TEC 45.
+- 2026-12-06: Temporary HP soaks incoming damage before HP (it was granted but never spent by damage before).
 
 ## Data the section owns
 
@@ -65,5 +66,5 @@ flowchart LR
 | StatusAffinities | enemy tag × status → immune / resist / weak |
 | FlavorText (`CombatNarratives`) | narrative lines |
 
-The active balance patch on 2026-12-05 is `bal-v96`; every value on these pages is that patch's. See
+The active balance patch on 2026-12-07 is `bal-v99b`; every value on these pages is that patch's. See
 [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).

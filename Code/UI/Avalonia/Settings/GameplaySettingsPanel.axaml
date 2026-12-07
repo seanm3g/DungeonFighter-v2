@@ -59,6 +59,11 @@
                               Classes="settings-field-label"
                               FontSize="15"
                               IsChecked="False"/>
+                    <CheckBox x:Name="ShowActionArtCheckBox"
+                              Content="Show card art (title, art, then text)"
+                              Classes="settings-field-label"
+                              FontSize="15"
+                              IsChecked="True"/>
 
                     <TextBlock Text="Combo strip — hit/miss border feedback (milliseconds)"
                                Classes="settings-muted"

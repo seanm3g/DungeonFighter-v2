@@ -127,8 +127,8 @@ Each entry shows staged beats (the drop, what it is, how it compares with what i
 rule), a verdict (Upgrade, Sidegrade, Worse, NewSlot) and a pre-marked choice: Equip for an upgrade or an empty slot,
 else Keep. Salvage is switched off. Agents (and the reveal in the log) step through the entries with Continue.
 
-In the windowed game the reveal is a timed popup over the completion screen that waits on no input; a click or key
-only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
+In the windowed game the reveal is a timed popup over the completion screen that waits on no input while it plays; a
+click or key only ends the current step early. Per item it plays: anticipation beats (Rare and up: rank − 1 beats), the drop
 callout ("A COMMON DROPS" up to "A MYTHIC DROPS!!", with the pickup sound from Uncommon up), its parts one at a time
 (slot, material, tier, then the comparison, card, modifier and rule beats), a "forging" build, the item, its verdict,
 and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
@@ -143,8 +143,9 @@ and a hold. Rarer items hold every step longer (rank r: Common 0 … Mythic 5):
 | Verdict | 280 ms | 480 ms |
 | Hold | 650 ms | 800 + 280 r ms |
 
-The popup opens in 180 ms and closes in 220 ms. When it ends every item is kept in the bag (none is auto-equipped) and
-the list of items with their verdicts is added under the summary; Continue then appears.
+The popup opens in 180 ms. After the last item's hold it stays up on that item, and the hint row becomes a CONTINUE
+button (clicks and keys no longer skip anything). Continue (the button, 1 or Enter) keeps every item in the bag (none
+is auto-equipped), closes the popup at once and goes straight to the hub.
 
 ### Consumables
 

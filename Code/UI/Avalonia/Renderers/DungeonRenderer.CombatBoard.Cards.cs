@@ -62,7 +62,6 @@ namespace RPGGame.UI.Avalonia.Renderers
             }
             else if (act.Actor is Environment)
             {
-                ActionArt.DrawCardBackground(canvas, act.Action.Name, r.X, r.Y, r.W, r.H, plainFill: BoardCardBackground);
                 title = act.Action.Name ?? "?";
                 sub = "room hazard";
                 color = BoardHazardColor;
@@ -89,6 +88,12 @@ namespace RPGGame.UI.Avalonia.Renderers
             int bottom = (int)r.Bottom - 1;
             int ty = r.Y + 1;
             canvas.AddText(r.X + 1, ty++, Truncate(title, tw), color);
+            if (act.Actor is Environment)
+            {
+                int artRows = ActionArt.ArtRows(act.Action.Name, r.H);
+                ActionArt.DrawCardArt(canvas, act.Action.Name, r.X, r.Y, r.W, r.H, ty, artRows, plainFill: BoardCardBackground);
+                ty += artRows;
+            }
             if (sub.Length > 0 && ty < bottom)
                 canvas.AddText(r.X + 1, ty++, Truncate(sub, tw), AsciiArtAssets.Colors.Gray);
             foreach (var line in CombatActionStripBuilder.BuildActionStripDescriptionLines(act.Action, tw, Math.Max(0, bottom - ty)))

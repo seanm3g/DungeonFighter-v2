@@ -49,6 +49,9 @@ namespace RPGGame
         /// </summary>
         public bool DetailedCombatLog { get; set; }
 
+        /// <summary>Action cards show their painting between the title and the text (trading-card layout). Off = text-only cards.</summary>
+        public bool ShowActionArt { get; set; } = true;
+
         /// <summary>How long the combo strip border stays solid red after a hero miss (milliseconds).</summary>
         public int ActionStripMissFlashDurationMs { get; set; } = 1200;
 
@@ -284,6 +287,7 @@ namespace RPGGame
             ShowComboProgress = true;
             ShowTrainingGroundOffer = true;
             DetailedCombatLog = false;
+            ShowActionArt = true;
             ActionStripMissFlashDurationMs = 1200;
             ActionStripSuccessFlashDurationMs = 3000;
             ActionStripSuccessFlashPulseHalfPeriodMs = 150;

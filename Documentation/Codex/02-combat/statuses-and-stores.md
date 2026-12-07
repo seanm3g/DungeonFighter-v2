@@ -23,7 +23,7 @@ reach any of them by name.
 
 ## How it works
 
-**Statuses** (store id, usual holder, effect, how it ends; bal-v96):
+**Statuses** (store id, usual holder, effect, how it ends; bal-v99b):
 
 | Id (card text) | Holder | Effect | Ends |
 |---|---|---|---|
@@ -49,7 +49,8 @@ reach any of them by name.
 
 Silence, stat drain, HP regen and absorb mark the holder for 3 turns (absorb 5); silence is visible to rule conditions
 (`IF SILENCED`), and none of the four changes damage, stats or HP by itself. The Temporary HP status adds 10 to the
-`temphp` store; incoming damage does not draw from it.
+`temphp` store; incoming damage is taken from that store before HP
+([damage-and-defense.md](damage-and-defense.md)).
 
 **Ticks.** Poison, burn and acid tick together, on both sides, in the after-turn step of each enemy turn, and only when
 5 s of combat clock passed since that type last ticked. Bleed ticks after the holder's own turn (stun skips count). On
@@ -134,7 +135,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Knob | bal-v96 |
+| Knob | bal-v99b |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
 | `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |

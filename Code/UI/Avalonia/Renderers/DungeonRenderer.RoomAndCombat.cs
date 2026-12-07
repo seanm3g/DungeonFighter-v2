@@ -227,7 +227,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             RenderActionStripTooltipOverlay(player, 0, 0, ActionStripDamageLineMode.EffectiveWithComboAmp);
 
         /// <summary>
-        /// Draws one action card's text (name, role, swing, description, modifiers, threshold) inside the
+        /// Draws one action card's text (name, art when on, role, swing, description, modifiers, threshold) inside the
         /// bordered rect. Shared by the action strip and the combat board (<see cref="CombatBoardRenderer"/>).
         /// </summary>
         /// <param name="textBrightness">RGB scale for every line (below 1 dims a combo slot that already fired this run).</param>
@@ -236,7 +236,6 @@ namespace RPGGame.UI.Avalonia.Renderers
             Character? defender = null)
         {
             Color Shade(Color c) => textBrightness >= 1.0 ? c : ActionInfoStripLayout.DarkenRgb(c, textBrightness);
-            ActionArt.DrawCardBackground(canvas, action?.Name, px, py, pw, panelH, textBrightness, plainFill: BoardCardBackground);
             int contentX = px + 1;
             int contentY = py + 1;
             int contentW = Math.Max(0, pw - 2);
@@ -249,6 +248,10 @@ namespace RPGGame.UI.Avalonia.Renderers
                 : ActionNameColors.Resolve(action);
             canvas.AddText(contentX, contentY, name, Shade(nameColor));
             contentY++;
+            // Trading-card layout: the painting sits between the title and the text.
+            int artRows = ActionArt.ArtRows(action?.Name, panelH);
+            ActionArt.DrawCardArt(canvas, action?.Name, px, py, pw, panelH, contentY, artRows, textBrightness, BoardCardBackground);
+            contentY += artRows;
 
             bool hasThreshold = !string.IsNullOrEmpty(info.ThresholdText);
             int reserveBottomRows = hasThreshold ? 1 : 0;

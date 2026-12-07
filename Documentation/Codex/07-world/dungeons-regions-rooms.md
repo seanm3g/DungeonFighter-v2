@@ -180,7 +180,7 @@ flowchart LR
 
 ## Data and knobs
 
-| Data / knob | Value (bal-v96) | Effect |
+| Data / knob | Value (bal-v99b) | Effect |
 |---|---|---|
 | Regions | 20 rows | bands, element, linked themes, map position |
 | Dungeons | 15 rows: 12 regional (`name`, `theme`, `region`, `minLevel` 1, `maxLevel` 100, `possibleEnemies`), 3 Legacy | dungeon rows |

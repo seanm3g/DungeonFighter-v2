@@ -68,6 +68,9 @@ namespace RPGGame.UI.Avalonia.Managers.Settings.PanelHandlers
             var detailedLogCb = gameplayPanel.FindControl<CheckBox>("DetailedCombatLogCheckBox");
             if (detailedLogCb != null)
                 detailedLogCb.IsCheckedChanged += (s, e) => { if (detailedLogCb.IsChecked.HasValue) GameSettings.Instance.DetailedCombatLog = detailedLogCb.IsChecked.Value; };
+            var actionArtCb = gameplayPanel.FindControl<CheckBox>("ShowActionArtCheckBox");
+            if (actionArtCb != null)
+                actionArtCb.IsCheckedChanged += (s, e) => { if (actionArtCb.IsChecked.HasValue) GameSettings.Instance.ShowActionArt = actionArtCb.IsChecked.Value; };
 
             var missFlashTb = gameplayPanel.ActionStripMissFlashMsTextBox ?? gameplayPanel.FindControl<TextBox>("ActionStripMissFlashMsTextBox");
             var successTotalTb = gameplayPanel.ActionStripSuccessFlashMsTextBox ?? gameplayPanel.FindControl<TextBox>("ActionStripSuccessFlashMsTextBox");
@@ -167,6 +170,8 @@ namespace RPGGame.UI.Avalonia.Managers.Settings.PanelHandlers
             if (trainingOffer != null) trainingOffer.IsChecked = s.ShowTrainingGroundOffer;
             var detailedLog = gameplayPanel.FindControl<CheckBox>("DetailedCombatLogCheckBox");
             if (detailedLog != null) detailedLog.IsChecked = s.DetailedCombatLog;
+            var actionArt = gameplayPanel.FindControl<CheckBox>("ShowActionArtCheckBox");
+            if (actionArt != null) actionArt.IsChecked = s.ShowActionArt;
 
             var missFlashTb = gameplayPanel.ActionStripMissFlashMsTextBox ?? gameplayPanel.FindControl<TextBox>("ActionStripMissFlashMsTextBox");
             var successTotalTb = gameplayPanel.ActionStripSuccessFlashMsTextBox ?? gameplayPanel.FindControl<TextBox>("ActionStripSuccessFlashMsTextBox");
