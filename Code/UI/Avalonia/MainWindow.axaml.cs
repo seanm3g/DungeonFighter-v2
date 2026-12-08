@@ -362,6 +362,12 @@ namespace RPGGame.UI.Avalonia
                 return;
             }
 
+            if (TryHandleActionArtKey(e.Key))
+            {
+                e.Handled = true;
+                return;
+            }
+
             // Title screen: Enter / Space press the Enter button once it is showing; other keys do nothing.
             if (initializationHandler != null && initializationHandler.WaitingForKeyAfterAnimation)
             {
@@ -593,6 +599,22 @@ namespace RPGGame.UI.Avalonia
                 canvasUI.Refresh();
 
             ShowCombatSpeedNotification(look.IsAscii ? "ASCII art: ON" : "ASCII art: OFF", forceAutoDismiss: true);
+            return true;
+        }
+
+        /// <summary>F4: card art on action cards on / off (Settings → Gameplay "Show card art"; saved).</summary>
+        private bool TryHandleActionArtKey(Key key)
+        {
+            if (key != Key.F4)
+                return false;
+
+            var settings = GameSettings.Instance;
+            settings.ShowActionArt = !settings.ShowActionArt;
+            settings.SaveSettings();
+            if (initializationHandler?.CanvasUIManager is CanvasUICoordinator canvasUI)
+                canvasUI.Refresh();
+
+            ShowCombatSpeedNotification(settings.ShowActionArt ? "Card art: ON" : "Card art: OFF", forceAutoDismiss: true);
             return true;
         }
 

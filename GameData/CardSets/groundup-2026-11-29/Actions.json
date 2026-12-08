@@ -2,61 +2,61 @@
   {
     "action": "BRUTE SWING",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "160%",
     "speed": "1.40",
     "block": "100",
-    "tags": "startingweapon, mace, class, barbarian, payoff"
+    "tags": "common, startingweapon, mace, class, barbarian, payoff"
   },
   {
     "action": "CRUSH",
     "description": "Stagger 1. Close: Stagger 3 instead.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "class, barbarian, mace, firstcard, payoff",
-    "rules": "-> APPLY stagger 1; IF SLOTSLEFT=0 -> APPLY stagger 2"
+    "rules": "-\u003E APPLY stagger 1; IF SLOTSLEFT=0 -\u003E APPLY stagger 2",
+    "tags": "common, class, barbarian, mace, firstcard, payoff"
   },
   {
     "action": "SHOVE",
     "description": "Rattle 2.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, core",
-    "rules": "-> APPLY rattle 2"
+    "rules": "-\u003E APPLY rattle 2",
+    "tags": "common, class, barbarian, mace, setup, core"
   },
   {
     "action": "BLOOD OATH",
-    "description": "Pay 1% max HP, then +40% damage on your next Payoff. When you pay HP: Temp HP 5.",
-    "tier": 1,
+    "description": "Pay 1% max HP, then \u002B40% damage on your next Payoff. When you pay HP: Temp HP 5.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, wrath",
-    "rules": "-> PAY 1% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -> ADD temphp 5"
+    "rules": "-\u003E PAY 1% THEN GRANT DAMAGE 40% FOR rolls 1 IFTAG payoff; ONSELFCOST -\u003E ADD temphp 5",
+    "tags": "common, class, barbarian, mace, setup, wrath"
   },
   {
     "action": "RETALIATE",
-    "description": "+2% damage per hit taken this fight. Below 50% HP: +30% damage.",
-    "tier": 1,
+    "description": "\u002B2% damage per hit taken this fight. Below 50% HP: \u002B30% damage.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.20",
     "block": "100",
-    "tags": "class, barbarian, mace, payoff, wrath",
-    "rules": "-> SWING DAMAGE 2% PER COUNT:ONTAKEHIT; IF HP<50 -> SWING DAMAGE 30%"
+    "rules": "-\u003E SWING DAMAGE 2% PER COUNT:ONTAKEHIT; IF HP\u003C50 -\u003E SWING DAMAGE 30%",
+    "tags": "common, class, barbarian, mace, payoff, wrath"
   },
   {
     "action": "SCAR TISSUE",
@@ -66,32 +66,32 @@
     "damage": "50%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, engine, wrath",
-    "rules": "-> ADD temphp 10; ONGAIN:temphp -> APPLY rattle 1"
+    "rules": "-\u003E ADD temphp 10; ONGAIN:temphp -\u003E APPLY rattle 1",
+    "tags": "class, barbarian, mace, setup, engine, wrath"
   },
   {
     "action": "SUNDERING BLOW",
     "description": "Stagger 2. Foe below 50% HP: Weaken 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "80%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, executioner",
-    "rules": "-> APPLY stagger 2; IF TARGET HP<50 -> APPLY weaken 1"
+    "rules": "-\u003E APPLY stagger 2; IF TARGET HP\u003C50 -\u003E APPLY weaken 1",
+    "tags": "common, class, barbarian, mace, setup, executioner"
   },
   {
     "action": "HEADSMAN",
-    "description": "Cash the foe's Stagger at 100%. Foe below 25% HP: +100% damage.",
-    "tier": 1,
+    "description": "Cash the foe\u0027s Stagger at 100%. Foe below 25% HP: \u002B100% damage.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "140%",
     "speed": "1.50",
     "block": "100",
-    "tags": "class, barbarian, mace, payoff, executioner",
-    "rules": "-> CASH stagger 100; IF TARGET HP<25 -> SWING DAMAGE 100%"
+    "rules": "-\u003E CASH stagger 100; IF TARGET HP\u003C25 -\u003E SWING DAMAGE 100%",
+    "tags": "common, class, barbarian, mace, payoff, executioner"
   },
   {
     "action": "BREAK POINT",
@@ -101,32 +101,32 @@
     "damage": "60%",
     "speed": "0.90",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, engine, executioner",
-    "rules": "-> APPLY stagger 1; ONHEALTHTHRESHOLD -> RETRIGGER finisher"
+    "rules": "-\u003E APPLY stagger 1; ONHEALTHTHRESHOLD -\u003E RETRIGGER finisher",
+    "tags": "class, barbarian, mace, setup, engine, executioner"
   },
   {
     "action": "SLAM DOWN",
-    "description": "Link: end the chain, then +50% damage on your next opener.",
-    "tier": 1,
+    "description": "Link: end the chain, then \u002B50% damage on your next opener.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, barbarian, mace, sequence, victor",
-    "rules": "ONCOMBO -> STRIP stop; ONCOMBO -> GRANT DAMAGE 50% FOR slots 1 SLOT first"
+    "rules": "ONCOMBO -\u003E STRIP stop; ONCOMBO -\u003E GRANT DAMAGE 50% FOR slots 1 SLOT first",
+    "tags": "common, class, barbarian, mace, sequence, victor"
   },
   {
     "action": "TRIUMPH",
-    "description": "+10% damage per combo step. Close: Guard 2.",
-    "tier": 1,
+    "description": "\u002B10% damage per combo step. Close: Guard 2.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "130%",
     "speed": "1.30",
     "block": "100",
-    "tags": "class, barbarian, mace, payoff, victor",
-    "rules": "-> SWING DAMAGE 10% PER STEP; IF SLOTSLEFT=0 -> ADD harden 2"
+    "rules": "-\u003E SWING DAMAGE 10% PER STEP; IF SLOTSLEFT=0 -\u003E ADD harden 2",
+    "tags": "common, class, barbarian, mace, payoff, victor"
   },
   {
     "action": "ENCORE",
@@ -136,67 +136,67 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, barbarian, mace, setup, engine, victor",
-    "rules": "ONCOMBOEND -> RETRIGGER opener"
+    "rules": "ONCOMBOEND -\u003E RETRIGGER opener",
+    "tags": "class, barbarian, mace, setup, engine, victor"
   },
   {
     "action": "LONG CUT",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "150%",
     "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, sword, class, warrior, payoff"
+    "tags": "common, startingweapon, sword, class, warrior, payoff"
   },
   {
     "action": "STRIKE",
     "description": "Guard 1. Close: Guard 3 instead.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.00",
     "block": "180",
-    "tags": "class, warrior, sword, firstcard, payoff",
-    "rules": "-> ADD harden 1; IF SLOTSLEFT=0 -> ADD harden 2"
+    "rules": "-\u003E ADD harden 1; IF SLOTSLEFT=0 -\u003E ADD harden 2",
+    "tags": "common, class, warrior, sword, firstcard, payoff"
   },
   {
     "action": "GUARD UP",
     "description": "Fortify 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, warrior, sword, setup, core",
-    "rules": "-> ADD fortify 1"
+    "rules": "-\u003E ADD fortify 1",
+    "tags": "common, class, warrior, sword, setup, core"
   },
   {
     "action": "QUICKSTEP",
-    "description": "Haste 1. With 3+ Haste: +20% speed for 2 turns.",
-    "tier": 1,
+    "description": "Haste 1. With 3\u002B Haste: \u002B20% speed for 2 turns.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, warrior, sword, setup, cadence",
-    "rules": "-> ADD haste 1; IF haste>=3 -> GRANT SPEED 20% FOR turns 2"
+    "rules": "-\u003E ADD haste 1; IF haste\u003E=3 -\u003E GRANT SPEED 20% FOR turns 2",
+    "tags": "common, class, warrior, sword, setup, cadence"
   },
   {
     "action": "DRUMBEAT",
-    "description": "+3% damage per fight turn.",
-    "tier": 1,
+    "description": "\u002B3% damage per fight turn.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.10",
     "block": "100",
-    "tags": "class, warrior, sword, payoff, cadence",
-    "rules": "-> SWING DAMAGE 3% PER TURN"
+    "rules": "-\u003E SWING DAMAGE 3% PER TURN",
+    "tags": "common, class, warrior, sword, payoff, cadence"
   },
   {
     "action": "METRONOME",
@@ -206,32 +206,32 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, warrior, sword, setup, engine, cadence",
-    "rules": "ONCOMBO IF TURN>=4 -> RETRIGGER next"
+    "rules": "ONCOMBO IF TURN\u003E=4 -\u003E RETRIGGER next",
+    "tags": "class, warrior, sword, setup, engine, cadence"
   },
   {
     "action": "HAMSTRING",
     "description": "Slow 1. When you apply Slow: Guard 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, warrior, sword, setup, bulwark",
-    "rules": "-> APPLY slow 1; ONSLOW -> ADD harden 1"
+    "rules": "-\u003E APPLY slow 1; ONSLOW -\u003E ADD harden 1",
+    "tags": "common, class, warrior, sword, setup, bulwark"
   },
   {
     "action": "RIPOSTE",
-    "description": "+10% damage per Guard. Lead: Guard 2.",
-    "tier": 1,
+    "description": "\u002B10% damage per Guard. Lead: Guard 2.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
-    "damage": "110%",
+    "damage": "110.0%",
     "speed": "1.20",
     "block": "100",
-    "tags": "class, warrior, sword, payoff, bulwark",
-    "rules": "-> SWING DAMAGE 10% PER SELF harden; IF SLOT=1 -> ADD harden 2"
+    "rules": "-\u003E SWING DAMAGE 10% PER SELF harden; IF SLOT=1 -\u003E ADD harden 2",
+    "tags": "common, class, warrior, sword, payoff, bulwark"
   },
   {
     "action": "SHIELD WALL",
@@ -241,32 +241,32 @@
     "damage": "40%",
     "speed": "1.00",
     "block": "200",
-    "tags": "class, warrior, sword, setup, engine, bulwark",
-    "rules": "-> ADD harden 2; ONGAIN:harden -> DAMAGE 5"
+    "rules": "-\u003E ADD harden 2; ONGAIN:harden -\u003E DAMAGE 5",
+    "tags": "class, warrior, sword, setup, engine, bulwark"
   },
   {
     "action": "MARCH",
-    "description": "+2 combo on your next 3 rolls, until a miss.",
-    "tier": 1,
+    "description": "\u002B2 combo on your next 3 rolls, until a miss.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, warrior, sword, setup, flow",
-    "rules": "-> GRANT COMBO 2 FOR rolls 3 UNTILMISS"
+    "rules": "-\u003E GRANT COMBO 2 FOR rolls 3 UNTILMISS",
+    "tags": "common, class, warrior, sword, setup, flow"
   },
   {
     "action": "FLOWING CUT",
-    "description": "+5% damage per hit in your streak.",
-    "tier": 1,
+    "description": "\u002B5% damage per hit in your streak.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
-    "damage": "115%",
+    "damage": "115.0%",
     "speed": "1.00",
     "block": "100",
-    "tags": "class, warrior, sword, payoff, flow",
-    "rules": "-> SWING DAMAGE 5% PER HITSTREAK"
+    "rules": "-\u003E SWING DAMAGE 5% PER HITSTREAK",
+    "tags": "common, class, warrior, sword, payoff, flow"
   },
   {
     "action": "RALLY",
@@ -276,67 +276,67 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, warrior, sword, setup, engine, flow",
-    "rules": "ONCOMBO IF SLOT=1 -> RETRIGGER finisher; ONCOMBO IF SLOTSLEFT=0 -> RETRIGGER opener"
+    "rules": "ONCOMBO IF SLOT=1 -\u003E RETRIGGER finisher; ONCOMBO IF SLOTSLEFT=0 -\u003E RETRIGGER opener",
+    "tags": "class, warrior, sword, setup, engine, flow"
   },
   {
     "action": "GUT STAB",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "150%",
     "speed": "1.20",
     "block": "100",
-    "tags": "startingweapon, dagger, class, rogue, payoff"
+    "tags": "common, startingweapon, dagger, class, rogue, payoff"
   },
   {
     "action": "STAB",
     "description": "Bleed 1. Close: Bleed 3 instead.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "2",
     "damage": "50%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, rogue, dagger, firstcard, payoff",
-    "rules": "-> APPLY bleed 1; IF SLOTSLEFT=0 -> APPLY bleed 2"
+    "rules": "-\u003E APPLY bleed 1; IF SLOTSLEFT=0 -\u003E APPLY bleed 2",
+    "tags": "common, class, rogue, dagger, firstcard, payoff"
   },
   {
     "action": "FEINT JAB",
     "description": "Expose 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, core",
-    "rules": "-> APPLY expose 1"
+    "rules": "-\u003E APPLY expose 1",
+    "tags": "common, class, rogue, dagger, setup, core"
   },
   {
     "action": "TAKING AIM",
-    "description": "Crit on 18+ this fight. Crit: +30% damage on the next card.",
-    "tier": 1,
+    "description": "Crit on 18\u002B this fight. Crit: \u002B30% damage on the next card.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, precision",
-    "rules": "-> CRITFACE 18; ONCRITICAL -> GRANT DAMAGE 30% FOR slots 1"
+    "rules": "-\u003E CRITFACE 18; ONCRITICAL -\u003E GRANT DAMAGE 30% FOR slots 1",
+    "tags": "common, class, rogue, dagger, setup, precision"
   },
   {
     "action": "SURGICAL",
-    "description": "+5% damage per crit this fight. Crit: Brittle 2.",
-    "tier": 1,
+    "description": "\u002B5% damage per crit this fight. Crit: Brittle 2.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.10",
     "block": "100",
-    "tags": "class, rogue, dagger, payoff, precision",
-    "rules": "-> SWING DAMAGE 5% PER CRITS; ONCRITICAL -> APPLY brittle 2"
+    "rules": "-\u003E SWING DAMAGE 5% PER CRITS; ONCRITICAL -\u003E APPLY brittle 2",
+    "tags": "common, class, rogue, dagger, payoff, precision"
   },
   {
     "action": "LOADED DICE",
@@ -346,67 +346,67 @@
     "damage": "50%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, engine, precision",
-    "rules": "ONCE -> NEXTROLL 20"
+    "rules": "ONCE -\u003E NEXTROLL 20",
+    "tags": "class, rogue, dagger, setup, engine, precision"
   },
   {
     "action": "FLURRY",
     "description": "Each hit: Bleed 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "4",
     "damage": "25%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, shade",
-    "rules": "ONEACHHIT -> APPLY bleed 1"
+    "rules": "ONEACHHIT -\u003E APPLY bleed 1",
+    "tags": "common, class, rogue, dagger, setup, shade"
   },
   {
     "action": "FAN OF KNIVES",
-    "description": "+10% damage per Bleed on the foe.",
-    "tier": 1,
+    "description": "\u002B10% damage per Bleed on the foe.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "4",
     "damage": "30%",
     "speed": "1.00",
     "block": "100",
-    "tags": "class, rogue, dagger, payoff, shade",
-    "rules": "-> SWING DAMAGE 10% PER TARGET bleed"
+    "rules": "-\u003E SWING DAMAGE 10% PER TARGET bleed",
+    "tags": "common, class, rogue, dagger, payoff, shade"
   },
   {
     "action": "SHADOWSTEP",
-    "description": "+2 combo on your next 2 rolls. After a miss: +2 combo on your next roll.",
+    "description": "\u002B2 combo on your next 2 rolls. After a miss: \u002B2 combo on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.50",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, engine, shade",
-    "rules": "-> GRANT COMBO 2 FOR rolls 2; ONAFTERMISS -> GRANT COMBO 2 FOR rolls 1"
+    "rules": "-\u003E GRANT COMBO 2 FOR rolls 2; ONAFTERMISS -\u003E GRANT COMBO 2 FOR rolls 1",
+    "tags": "class, rogue, dagger, setup, engine, shade"
   },
   {
     "action": "ENVENOM",
     "description": "Poison 2. Foe below 50% HP: Bleed 2.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, bounty",
-    "rules": "-> APPLY poison 2; IF TARGET HP<50 -> APPLY bleed 2"
+    "rules": "-\u003E APPLY poison 2; IF TARGET HP\u003C50 -\u003E APPLY bleed 2",
+    "tags": "common, class, rogue, dagger, setup, bounty"
   },
   {
     "action": "HEADHUNT",
-    "description": "Foe below 30% HP: +100% damage. Kill: replay your opener.",
-    "tier": 1,
+    "description": "Foe below 30% HP: \u002B100% damage. Kill: replay your opener.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.10",
     "block": "100",
-    "tags": "class, rogue, dagger, payoff, bounty",
-    "rules": "IF TARGET HP<30 -> SWING DAMAGE 100%; ONKILL -> RETRIGGER opener"
+    "rules": "IF TARGET HP\u003C30 -\u003E SWING DAMAGE 100%; ONKILL -\u003E RETRIGGER opener",
+    "tags": "common, class, rogue, dagger, payoff, bounty"
   },
   {
     "action": "OPEN VEINS",
@@ -416,67 +416,67 @@
     "damage": "50%",
     "speed": "0.90",
     "block": "100",
-    "tags": "class, rogue, dagger, setup, engine, bounty",
-    "rules": "-> APPLY bleed 1; ONKILL -> APPLY bleed 3 RANDOM"
+    "rules": "-\u003E APPLY bleed 1; ONKILL -\u003E APPLY bleed 3 RANDOM",
+    "tags": "class, rogue, dagger, setup, engine, bounty"
   },
   {
     "action": "ARCANE BLAST",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "150%",
     "speed": "1.30",
     "block": "100",
-    "tags": "startingweapon, wand, class, wizard, payoff"
+    "tags": "common, startingweapon, wand, class, wizard, payoff"
   },
   {
     "action": "BOLT",
     "description": "Burn 1. Close: Burn 3 instead.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.00",
     "block": "100",
-    "tags": "class, wizard, wand, firstcard, payoff",
-    "rules": "-> APPLY burn 1; IF SLOTSLEFT=0 -> APPLY burn 2"
+    "rules": "-\u003E APPLY burn 1; IF SLOTSLEFT=0 -\u003E APPLY burn 2",
+    "tags": "common, class, wizard, wand, firstcard, payoff"
   },
   {
     "action": "SPARK",
     "description": "Focus 2.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, wizard, wand, setup, core",
-    "rules": "-> ADD focus 2"
+    "rules": "-\u003E ADD focus 2",
+    "tags": "common, class, wizard, wand, setup, core"
   },
   {
     "action": "PRELUDE",
-    "description": "Link: +10%, +20%, +30% AMP on the next 3 slots.",
-    "tier": 1,
+    "description": "Link: \u002B10%, \u002B20%, \u002B30% AMP on the next 3 slots.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, wizard, wand, setup, weave",
-    "rules": "ONCOMBO -> GRANT AMP 10% FOR slots 3 RAMP"
+    "rules": "ONCOMBO -\u003E GRANT AMP 10% FOR slots 3 RAMP",
+    "tags": "common, class, wizard, wand, setup, weave"
   },
   {
     "action": "CODA",
-    "description": "Release everything queued at +40%. +5% AMP per Burn on the foe.",
-    "tier": 1,
+    "description": "Release everything queued at \u002B40%. \u002B5% AMP per Burn on the foe.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.30",
     "block": "100",
-    "tags": "class, wizard, wand, payoff, weave",
-    "rules": "-> RELEASE 40; -> SWING AMP 5% PER TARGET burn"
+    "rules": "-\u003E RELEASE 40; -\u003E SWING AMP 5% PER TARGET burn",
+    "tags": "common, class, wizard, wand, payoff, weave"
   },
   {
     "action": "ECHO",
@@ -486,32 +486,32 @@
     "damage": "50%",
     "speed": "0.70",
     "block": "100",
-    "tags": "class, wizard, wand, setup, engine, weave",
-    "rules": "-> APPLY burn 1; ONCOMBO -> RETRIGGER next"
+    "rules": "-\u003E APPLY burn 1; ONCOMBO -\u003E RETRIGGER next",
+    "tags": "class, wizard, wand, setup, engine, weave"
   },
   {
     "action": "CHANNEL",
     "description": "Focus 1 per strip slot (slot 3: Focus 3).",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, wizard, wand, setup, lens",
-    "rules": "-> ADD focus 1 PER SELF SLOT"
+    "rules": "-\u003E ADD focus 1 PER SELF SLOT",
+    "tags": "common, class, wizard, wand, setup, lens"
   },
   {
     "action": "CLARITY",
-    "description": "+8% damage per Focus.",
-    "tier": 1,
+    "description": "\u002B8% damage per Focus.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
-    "damage": "110%",
+    "damage": "110.0%",
     "speed": "1.10",
     "block": "100",
-    "tags": "class, wizard, wand, payoff, lens",
-    "rules": "-> SWING DAMAGE 8% PER SELF focus"
+    "rules": "-\u003E SWING DAMAGE 8% PER SELF focus",
+    "tags": "common, class, wizard, wand, payoff, lens"
   },
   {
     "action": "FORESIGHT",
@@ -521,32 +521,32 @@
     "damage": "40%",
     "speed": "0.60",
     "block": "100",
-    "tags": "class, wizard, wand, setup, engine, lens",
-    "rules": "-> ADD focus 1; ONFOCUS -> GRANT ADVANTAGE 1 FOR rolls 1"
+    "rules": "-\u003E ADD focus 1; ONFOCUS -\u003E GRANT ADVANTAGE 1 FOR rolls 1",
+    "tags": "class, wizard, wand, setup, engine, lens"
   },
   {
     "action": "KINDLE",
     "description": "Burn 2. When you apply Burn: Expose 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "tags": "class, wizard, wand, setup, sigil",
-    "rules": "-> APPLY burn 2; ONSTATUSAPPLY:burn -> APPLY expose 1"
+    "rules": "-\u003E APPLY burn 2; ONSTATUSAPPLY:burn -\u003E APPLY expose 1",
+    "tags": "common, class, wizard, wand, setup, sigil"
   },
   {
     "action": "DETONATE",
-    "description": "Cash the foe's largest status at 100%. When you cash: Burn 1.",
-    "tier": 1,
+    "description": "Cash the foe\u0027s largest status at 100%. When you cash: Burn 1.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.20",
     "block": "100",
-    "tags": "class, wizard, wand, payoff, sigil",
-    "rules": "-> DETONATE 100; ONCASH -> APPLY burn 1"
+    "rules": "-\u003E DETONATE 100; ONCASH -\u003E APPLY burn 1",
+    "tags": "common, class, wizard, wand, payoff, sigil"
   },
   {
     "action": "WILDFIRE",
@@ -556,30 +556,30 @@
     "damage": "60%",
     "speed": "1.00",
     "block": "100",
-    "tags": "class, wizard, wand, setup, engine, sigil",
-    "rules": "-> APPLY burn 1 ALL"
+    "rules": "-\u003E APPLY burn 1 ALL",
+    "tags": "class, wizard, wand, setup, engine, sigil"
   },
   {
     "action": "IRONHIDE",
-    "description": "Guard 1. With 3+ Guard: Stagger 2.",
+    "description": "Guard 1. With 3\u002B Guard: Stagger 2.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "tags": "hybrid, warbrute, barbarian, warrior, setup",
-    "rules": "-> ADD harden 1; IF harden>=3 -> APPLY stagger 2"
+    "rules": "-\u003E ADD harden 1; IF harden\u003E=3 -\u003E APPLY stagger 2",
+    "tags": "hybrid, warbrute, barbarian, warrior, setup"
   },
   {
     "action": "BATTERING RAM",
-    "description": "+5% damage per Guard. Foe with 3+ Stagger: Stun 1.",
+    "description": "\u002B5% damage per Guard. Foe with 3\u002B Stagger: Stun 1.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "130%",
     "speed": "1.40",
     "block": "100",
-    "tags": "hybrid, warbrute, barbarian, warrior, payoff",
-    "rules": "-> SWING DAMAGE 5% PER SELF harden; IF TARGET stagger>=3 -> APPLY stun 1"
+    "rules": "-\u003E SWING DAMAGE 5% PER SELF harden; IF TARGET stagger\u003E=3 -\u003E APPLY stun 1",
+    "tags": "hybrid, warbrute, barbarian, warrior, payoff"
   },
   {
     "action": "RIP",
@@ -589,19 +589,19 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "tags": "hybrid, ravager, barbarian, rogue, setup",
-    "rules": "-> APPLY bleed 1 PER TARGET stagger"
+    "rules": "-\u003E APPLY bleed 1 PER TARGET stagger",
+    "tags": "hybrid, ravager, barbarian, rogue, setup"
   },
   {
     "action": "CARVE",
-    "description": "Foe below 35% HP: +60% damage. Kill: deal the overkill to a random foe.",
+    "description": "Foe below 35% HP: \u002B60% damage. Kill: deal the overkill to a random foe.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "120%",
     "speed": "1.20",
     "block": "100",
-    "tags": "hybrid, ravager, barbarian, rogue, payoff",
-    "rules": "IF TARGET HP<35 -> SWING DAMAGE 60%; ONKILL -> DAMAGE 1 PER OVERKILL RANDOM"
+    "rules": "IF TARGET HP\u003C35 -\u003E SWING DAMAGE 60%; ONKILL -\u003E DAMAGE 1 PER OVERKILL RANDOM",
+    "tags": "hybrid, ravager, barbarian, rogue, payoff"
   },
   {
     "action": "SCREAM",
@@ -611,19 +611,19 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "tags": "hybrid, ragecaller, barbarian, wizard, setup",
-    "rules": "-> PAY 5% THEN APPLY burn 1 PER MISSINGHP 20"
+    "rules": "-\u003E PAY 5% THEN APPLY burn 1 PER MISSINGHP 20",
+    "tags": "hybrid, ragecaller, barbarian, wizard, setup"
   },
   {
     "action": "IMMOLATE",
-    "description": "+5% damage per Burn on the foe. Pay 3% max HP, then Acid 2.",
+    "description": "\u002B5% damage per Burn on the foe. Pay 3% max HP, then Acid 2.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "130%",
     "speed": "1.30",
     "block": "100",
-    "tags": "hybrid, ragecaller, barbarian, wizard, payoff",
-    "rules": "-> SWING DAMAGE 5% PER TARGET burn; -> PAY 3% THEN APPLY acid 2"
+    "rules": "-\u003E SWING DAMAGE 5% PER TARGET burn; -\u003E PAY 3% THEN APPLY acid 2",
+    "tags": "hybrid, ragecaller, barbarian, wizard, payoff"
   },
   {
     "action": "FEINT",
@@ -633,19 +633,19 @@
     "damage": "60%",
     "speed": "0.50",
     "block": "100",
-    "tags": "hybrid, duelist, warrior, rogue, setup",
-    "rules": "ONEVEN -> ADD harden 1; ONODD -> APPLY bleed 1"
+    "rules": "ONEVEN -\u003E ADD harden 1; ONODD -\u003E APPLY bleed 1",
+    "tags": "hybrid, duelist, warrior, rogue, setup"
   },
   {
     "action": "RIPOSTE STRIKE",
-    "description": "Hit streak above the foe's: +30% damage. Crit: Haste 1.",
+    "description": "Hit streak above the foe\u0027s: \u002B30% damage. Crit: Haste 1.",
     "tier": 2,
     "numberOfHits": "1",
-    "damage": "110%",
+    "damage": "110.0%",
     "speed": "0.90",
     "block": "100",
-    "tags": "hybrid, duelist, warrior, rogue, payoff",
-    "rules": "IF HITSTREAK>FOE HITSTREAK -> SWING DAMAGE 30%; ONCRITICAL -> ADD haste 1"
+    "rules": "IF HITSTREAK\u003EFOE HITSTREAK -\u003E SWING DAMAGE 30%; ONCRITICAL -\u003E ADD haste 1",
+    "tags": "hybrid, duelist, warrior, rogue, payoff"
   },
   {
     "action": "WARD ECHO",
@@ -655,8 +655,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "100",
-    "tags": "hybrid, spellblade, warrior, wizard, setup",
-    "rules": "-> ADD harden 1; ONCOMBO -> RETRIGGER slot:1"
+    "rules": "-\u003E ADD harden 1; ONCOMBO -\u003E RETRIGGER slot:1",
+    "tags": "hybrid, spellblade, warrior, wizard, setup"
   },
   {
     "action": "ARCANE PARRY",
@@ -666,8 +666,8 @@
     "damage": "100%",
     "speed": "1.00",
     "block": "180",
-    "tags": "hybrid, spellblade, warrior, wizard, payoff",
-    "rules": "-> ADD ward 1; ONCOMBO AFTER 1 -> APPLY burn 2"
+    "rules": "-\u003E ADD ward 1; ONCOMBO AFTER 1 -\u003E APPLY burn 2",
+    "tags": "hybrid, spellblade, warrior, wizard, payoff"
   },
   {
     "action": "HEX",
@@ -677,103 +677,103 @@
     "damage": "70%",
     "speed": "0.80",
     "block": "100",
-    "tags": "hybrid, hexblade, rogue, wizard, setup",
-    "rules": "-> APPLY bleed 1; ONSTATUSAPPLY:bleed -> APPLY burn 1; ONSTATUSAPPLY:burn -> APPLY bleed 1"
+    "rules": "-\u003E APPLY bleed 1; ONSTATUSAPPLY:bleed -\u003E APPLY burn 1; ONSTATUSAPPLY:burn -\u003E APPLY bleed 1",
+    "tags": "hybrid, hexblade, rogue, wizard, setup"
   },
   {
     "action": "CURSE",
-    "description": "+4% damage per status stack on the foe. Scramble the foe's lines.",
+    "description": "\u002B4% damage per status stack on the foe. Scramble the foe\u0027s lines.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.10",
     "block": "100",
-    "tags": "hybrid, hexblade, rogue, wizard, payoff",
-    "rules": "-> SWING DAMAGE 4% PER TARGET UNITS; -> SHUFFLE FOE ENEMY STORE"
+    "rules": "-\u003E SWING DAMAGE 4% PER TARGET UNITS; -\u003E SHUFFLE FOE ENEMY STORE",
+    "tags": "hybrid, hexblade, rogue, wizard, payoff"
   },
   {
     "action": "SUNDER",
     "description": "Expose 1. Armored foe: Expose 3 instead.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "70%",
     "speed": "0.70",
     "block": "100",
-    "tags": "setup, accent",
-    "rules": "-> APPLY expose 1; IF PREFIX armored -> APPLY expose 2"
+    "rules": "-\u003E APPLY expose 1; IF PREFIX armored -\u003E APPLY expose 2",
+    "tags": "common, setup, accent"
   },
   {
     "action": "BRACE",
     "description": "Fortify 1. Below 50% HP: Ward 1.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "180",
-    "tags": "setup, accent",
-    "rules": "-> ADD fortify 1; IF HP<50 -> ADD ward 1"
+    "rules": "-\u003E ADD fortify 1; IF HP\u003C50 -\u003E ADD ward 1",
+    "tags": "common, setup, accent"
   },
   {
     "action": "STARE DOWN",
     "description": "Focus 1. Close: Brittle 2.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.60",
     "block": "100",
-    "tags": "setup, accent",
-    "rules": "-> ADD focus 1; IF SLOTSLEFT=0 -> APPLY brittle 2"
+    "rules": "-\u003E ADD focus 1; IF SLOTSLEFT=0 -\u003E APPLY brittle 2",
+    "tags": "common, setup, accent"
   },
   {
     "action": "SECOND WIND",
     "description": "Heal 2% max HP per strip slot. Kill: heal 10 HP.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "40%",
     "speed": "0.80",
     "block": "100",
-    "tags": "setup, accent",
-    "rules": "-> HEAL 2 PER SELF SLOT; ONKILL -> HEAL 10 HP"
+    "rules": "-\u003E HEAL 2 PER SELF SLOT; ONKILL -\u003E HEAL 10 HP",
+    "tags": "common, setup, accent"
   },
   {
     "action": "WHETSTONE",
-    "description": "First hit: +1 weapon damage for the dungeon. Kill: +1 weapon damage for the dungeon.",
-    "tier": 1,
+    "description": "First hit: \u002B1 weapon damage for the dungeon. Kill: \u002B1 weapon damage for the dungeon.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "tags": "setup, accent",
-    "rules": "ONFIRSTHIT -> GRANT WEAPONDAMAGE 1 FOR dungeon; ONKILL -> GRANT WEAPONDAMAGE 1 FOR dungeon"
+    "rules": "ONFIRSTHIT -\u003E GRANT WEAPONDAMAGE 1 FOR dungeon; ONKILL -\u003E GRANT WEAPONDAMAGE 1 FOR dungeon",
+    "tags": "common, setup, accent"
   },
   {
     "action": "PRESS ON",
-    "description": "Combo step 2+: +20% damage.",
-    "tier": 1,
+    "description": "Combo step 2\u002B: \u002B20% damage.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "90%",
     "speed": "0.80",
     "block": "100",
-    "tags": "sequence, accent",
-    "rules": "IF STEP>=2 -> SWING DAMAGE 20%"
+    "rules": "IF STEP\u003E=2 -\u003E SWING DAMAGE 20%",
+    "tags": "common, sequence, accent"
   },
   {
     "action": "OPENING GAMBIT",
-    "description": "+30% damage on your next Payoff.",
-    "tier": 1,
+    "description": "\u002B30% damage on your next Payoff.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.60",
     "block": "100",
-    "tags": "setup, modify",
-    "rules": "-> GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff"
+    "rules": "-\u003E GRANT DAMAGE 30% FOR rolls 1 IFTAG payoff",
+    "tags": "common, setup, modify"
   },
   {
     "action": "ECHO STEP",
@@ -783,8 +783,8 @@
     "damage": "40%",
     "speed": "0.70",
     "block": "100",
-    "tags": "sequence, modify",
-    "rules": "ONCOMBO -> RETRIGGER next"
+    "rules": "ONCOMBO -\u003E RETRIGGER next",
+    "tags": "sequence, modify"
   },
   {
     "action": "SWITCHBACK",
@@ -794,111 +794,111 @@
     "damage": "50%",
     "speed": "0.80",
     "block": "100",
-    "tags": "sequence, modify",
-    "rules": "ONCOMBO IF SLOTSLEFT=0 -> STRIP loop 1"
+    "rules": "ONCOMBO IF SLOTSLEFT=0 -\u003E STRIP loop 1",
+    "tags": "sequence, modify"
   },
   {
     "action": "WIND UP",
-    "description": "Next turn: +50% damage on your next roll.",
+    "description": "Next turn: \u002B50% damage on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.90",
     "block": "100",
-    "tags": "setup, modify",
-    "rules": "ONCONNECT AFTER 1 -> GRANT DAMAGE 50% FOR rolls 1"
+    "rules": "ONCONNECT AFTER 1 -\u003E GRANT DAMAGE 50% FOR rolls 1",
+    "tags": "setup, modify"
   },
   {
     "action": "CASH IN",
-    "description": "Cash your fullest resource at 100%. When you cash: +1 combo on your next roll.",
-    "tier": 1,
+    "description": "Cash your fullest resource at 100%. When you cash: \u002B1 combo on your next roll.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.20",
     "block": "100",
-    "tags": "payoff, use",
-    "rules": "-> CASH FULLEST 100; ONCASH -> GRANT COMBO 1 FOR rolls 1"
+    "rules": "-\u003E CASH FULLEST 100; ONCASH -\u003E GRANT COMBO 1 FOR rolls 1",
+    "tags": "common, payoff, use"
   },
   {
     "action": "BURST",
-    "description": "Cash the foe's largest status at 100%. When you cash: Expose 1.",
-    "tier": 1,
+    "description": "Cash the foe\u0027s largest status at 100%. When you cash: Expose 1.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.20",
     "block": "100",
-    "tags": "payoff, use",
-    "rules": "-> DETONATE 100; ONCASH -> APPLY expose 1"
+    "rules": "-\u003E DETONATE 100; ONCASH -\u003E APPLY expose 1",
+    "tags": "common, payoff, use"
   },
   {
     "action": "CONVERGENCE",
-    "description": "+3% damage per status stack on the foe.",
+    "description": "\u002B3% damage per status stack on the foe.",
     "tier": 2,
     "numberOfHits": "1",
-    "damage": "110%",
+    "damage": "110.0%",
     "speed": "1.20",
     "block": "100",
-    "tags": "payoff, use",
-    "rules": "-> SWING DAMAGE 3% PER TARGET UNITS"
+    "rules": "-\u003E SWING DAMAGE 3% PER TARGET UNITS",
+    "tags": "payoff, use"
   },
   {
     "action": "FINISHING BLOW",
-    "description": "Foe below 20% HP: +150% damage.",
-    "tier": 1,
+    "description": "Foe below 20% HP: \u002B150% damage.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "100%",
     "speed": "1.30",
     "block": "100",
-    "tags": "payoff, use",
-    "rules": "IF TARGET HP<20 -> SWING DAMAGE 150%"
+    "rules": "IF TARGET HP\u003C20 -\u003E SWING DAMAGE 150%",
+    "tags": "common, payoff, use"
   },
   {
     "action": "STEADY HANDS",
-    "description": "+2 combo on your next roll.",
-    "tier": 1,
+    "description": "\u002B2 combo on your next roll.",
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.50",
     "block": "100",
-    "tags": "setup, chain",
-    "rules": "-> GRANT COMBO 2 FOR rolls 1"
+    "rules": "-\u003E GRANT COMBO 2 FOR rolls 1",
+    "tags": "common, setup, chain"
   },
   {
     "action": "MOMENTUM",
-    "description": "+1, +2, +3 combo on your next 3 rolls.",
+    "description": "\u002B1, \u002B2, \u002B3 combo on your next 3 rolls.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.70",
     "block": "100",
-    "tags": "sequence, chain",
-    "rules": "-> GRANT COMBO 1 FOR rolls 3 RAMP"
+    "rules": "-\u003E GRANT COMBO 1 FOR rolls 3 RAMP",
+    "tags": "sequence, chain"
   },
   {
     "action": "IRON NERVE",
-    "description": "Ward 1. Link: +1 combo on your next roll.",
+    "description": "Ward 1. Link: \u002B1 combo on your next roll.",
     "tier": 2,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.60",
     "block": "100",
-    "tags": "setup, chain",
-    "rules": "-> ADD ward 1; ONCOMBO -> GRANT COMBO 1 FOR rolls 1"
+    "rules": "-\u003E ADD ward 1; ONCOMBO -\u003E GRANT COMBO 1 FOR rolls 1",
+    "tags": "setup, chain"
   },
   {
     "action": "LAST LINK",
-    "description": "Combo step 4+: +50% damage. Step 7+: +150% instead.",
+    "description": "Combo step 4\u002B: \u002B50% damage. Step 7\u002B: \u002B150% instead.",
     "tier": 3,
     "numberOfHits": "1",
     "damage": "140%",
     "speed": "1.30",
     "block": "100",
-    "tags": "payoff, chain",
-    "rules": "IF STEP>=4 -> SWING DAMAGE 50%; IF STEP>=7 -> SWING DAMAGE 100%"
+    "rules": "IF STEP\u003E=4 -\u003E SWING DAMAGE 50%; IF STEP\u003E=7 -\u003E SWING DAMAGE 100%",
+    "tags": "payoff, chain"
   },
   {
     "action": "GRIMOIRE PAGE",
@@ -908,63 +908,63 @@
     "damage": "40%",
     "speed": "1.00",
     "block": "100",
-    "tags": "setup, engine",
-    "rules": "ONCE -> REWRITE CARDS GATE INTO NONE"
+    "rules": "ONCE -\u003E REWRITE CARDS GATE INTO NONE",
+    "tags": "setup, engine"
   },
   {
     "action": "WILD CARD",
-    "description": "Once per fight: deal your cards' statuses out again.",
+    "description": "Once per fight: deal your cards\u0027 statuses out again.",
     "tier": 3,
     "numberOfHits": "1",
     "damage": "50%",
     "speed": "0.80",
     "block": "100",
-    "tags": "setup, engine",
-    "rules": "ONCE -> SHUFFLE CARDS STORE"
+    "rules": "ONCE -\u003E SHUFFLE CARDS STORE",
+    "tags": "setup, engine"
   },
   {
     "action": "HEAVY BLOW",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "170%",
     "speed": "1.50",
     "block": "180",
-    "tags": "payoff, plain"
+    "tags": "common, payoff, plain"
   },
   {
     "action": "QUICK JAB",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
     "damage": "60%",
     "speed": "0.40",
     "block": "100",
-    "tags": "payoff, plain"
+    "tags": "common, payoff, plain"
   },
   {
     "action": "DOUBLE STRIKE",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "2",
     "damage": "60%",
     "speed": "0.90",
     "block": "100",
-    "tags": "payoff, plain"
+    "tags": "common, payoff, plain"
   },
   {
     "action": "GUARDED SWING",
     "description": "A plain hit.",
-    "tier": 1,
     "rarity": "COMMON",
+    "tier": 1,
     "numberOfHits": "1",
-    "damage": "110%",
+    "damage": "110.0%",
     "speed": "1.00",
     "block": "200",
-    "tags": "payoff, plain"
+    "tags": "common, payoff, plain"
   },
   {
     "action": "JAM",
@@ -974,8 +974,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "0",
-    "tags": "enemy",
-    "rules": "-> STRIP strip_skip 1"
+    "rules": "-\u003E STRIP strip_skip 1",
+    "tags": "enemy"
   },
   {
     "action": "BURN OUT",
@@ -985,8 +985,8 @@
     "damage": "60%",
     "speed": "0.80",
     "block": "0",
-    "tags": "enemy",
-    "rules": "-> STRIP strip_disable 1"
+    "rules": "-\u003E STRIP strip_disable 1",
+    "tags": "enemy"
   },
   {
     "action": "BAT SWARM",

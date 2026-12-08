@@ -126,6 +126,7 @@ text.
 | F10 | skip combat, room and travel delays (developer build only) | off |
 | F5 | narrative video under the log; on the title / main menu, replay the intro | off |
 | F6 | glyph distortion (mouse wind, click burst, word pulse) | on |
+| F4 | card art on action cards (same as Settings → Gameplay "Show card art"; saved) | on |
 | F3 | cycle font: VT323, Noplato Mono, Pixelzone, Bytesized, Courier New | VT323 |
 | Ctrl+/-, Ctrl+0, Ctrl+Shift+0 | center zoom; reset to the font's default; save as default | per font |
 | F8 | ASCII style for room backdrops and item art; on the main menu of a developer build, open the Action Lab | off |

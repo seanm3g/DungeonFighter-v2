@@ -58,6 +58,7 @@ namespace RPGGame.UI.Avalonia.Help
             new("Ctrl+0 / Cmd+0", "Reset UI size to this font's default", "General"),
             new("Ctrl+Shift+0 / Cmd+Shift+0", "Save current UI size as this font's default", "General"),
             new("F6", "Toggle glyph distortion: mouse wind + click burst (default on)", "General"),
+            new("F4", "Toggle card art on action cards (saved; also Settings → Gameplay)", "General"),
             new("F8", "Toggle ASCII style for room backdrops and item art (outside main menu)", "General"),
 
             new("Page Up / Page Down", "Combat speed ladder (pause → 0.25x → 0.5x → 1x → 2x → 3x → 4x → 5x → 10x → 20x → no delay)", "Combat"),
