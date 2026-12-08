@@ -1,0 +1,182 @@
+[
+  {
+    "class": "BARBARIAN",
+    "material": "Iron",
+    "synthesis": "ON_HEALTH_THRESHOLD = CRISIS",
+    "convertAction": "",
+    "feed": "+/x per IRON",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "BARBARIAN",
+    "material": "Steel",
+    "synthesis": "ON_COMBO_END = TRIUMPH",
+    "convertAction": "",
+    "feed": "+/x per STEEL",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "BARBARIAN",
+    "material": "Bone",
+    "synthesis": "ON_TAKE_HIT = RAGE",
+    "convertAction": "",
+    "feed": "+/x per BONE",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WARRIOR",
+    "material": "Bronze",
+    "synthesis": "ON_TURN = BEAT",
+    "convertAction": "",
+    "feed": "+/x per BRONZE",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WARRIOR",
+    "material": "Gold",
+    "synthesis": "ON_SLOW = DRAG",
+    "convertAction": "",
+    "feed": "+/x per GOLD",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WARRIOR",
+    "material": "Mithril",
+    "synthesis": "ON_CONSECUTIVE_ATTACK = STREAK",
+    "convertAction": "",
+    "feed": "+/x per MITHRIL",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "ROGUE",
+    "material": "Glass",
+    "synthesis": "ON_CRITICAL = GRAZE",
+    "convertAction": "",
+    "feed": "+/x per GLASS",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "ROGUE",
+    "material": "Shadow",
+    "synthesis": "ON_ATTACK = SWING",
+    "convertAction": "",
+    "feed": "+/x per SHADOW",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "ROGUE",
+    "material": "Obsidian",
+    "synthesis": "ON_KILL = TROPHY",
+    "convertAction": "",
+    "feed": "+/x per OBSIDIAN",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WIZARD",
+    "material": "Willow",
+    "synthesis": "ON_COMBO = CHAIN",
+    "convertAction": "",
+    "feed": "+/x per WILLOW",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WIZARD",
+    "material": "Silver",
+    "synthesis": "ON_FOCUS = LENS",
+    "convertAction": "",
+    "feed": "+/x per SILVER",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "WIZARD",
+    "material": "Crystal",
+    "synthesis": "ON_CONNECT = CONTACT",
+    "convertAction": "",
+    "feed": "+/x per CRYSTAL",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Stone",
+    "synthesis": "ON_CONNECT = GRIT",
+    "convertAction": "",
+    "feed": "+/x per STONE",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Unknown",
+    "synthesis": "ON_TURN = ENIGMA",
+    "convertAction": "",
+    "feed": "+/x per UNKNOWN",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Strange",
+    "synthesis": "ON_FIRST_HIT = ODDITY",
+    "convertAction": "",
+    "feed": "+/x per STRANGE",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Celestial",
+    "synthesis": "ON_AFTER_MISS = OMEN",
+    "convertAction": "",
+    "feed": "+/x per CELESTIAL",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Wood",
+    "synthesis": "ON_ODD = KINDLING",
+    "convertAction": "",
+    "feed": "+/x per WOOD",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  },
+  {
+    "class": "",
+    "material": "Cloth",
+    "synthesis": "ON_TAKE_HIT = FRAY",
+    "convertAction": "",
+    "feed": "+/x per CLOTH",
+    "stack2": "SYNTHESIS + CONVERT UNLOCK",
+    "stack3": "+ feed",
+    "stack5": "x feed"
+  }
+]

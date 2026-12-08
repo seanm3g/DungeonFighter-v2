@@ -262,7 +262,7 @@
             // Post-combat search (happens FIRST, before room cleared message). Skip on the final room:
             // any consumable buff is dungeon-scoped and combat is over, so search would be pointless noise.
             bool foundLoot = false;
-            if (!isLastRoom && explorationManager != null && stateManager.CurrentPlayer != null && stateManager.CurrentDungeon != null)
+            if (!isLastRoom && RPGGame.Data.CardSet.RoomSearchOn && explorationManager != null && stateManager.CurrentPlayer != null && stateManager.CurrentDungeon != null)
             {
                 var searchResult = explorationManager.SearchRoom(room, stateManager.CurrentPlayer, 
                     stateManager.CurrentDungeon.MinLevel);

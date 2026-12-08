@@ -103,7 +103,7 @@ namespace RPGGame.Combat.Rules
         }
 
         /// <summary>
-        /// The enemy's written rule lines: its affixes' <c>rules</c>, its prefix's, and the room affix's <c>enemyRules</c>, in
+        /// The enemy's written rule lines: its affixes' <c>rules</c>, its prefix's, the room affix's <c>enemyRules</c> and the dungeon identity's <c>enemyRules</c>, in
         /// that order. They live in the enemy's rule book and fire on its swing events, on taking a hit, on hub events and
         /// at fight start, through the same engine as hero rules.
         /// </summary>
@@ -133,6 +133,8 @@ namespace RPGGame.Combat.Rules
                 AddLines(prefix.Rules, new RuleOwner(RuleOwnerKind.Enemy, prefix.Name, RuleBook.EnemyOrder + 50));
             if (room?.RoomAffix is { } roomAffix)
                 AddLines(roomAffix.EnemyRules, new RuleOwner(RuleOwnerKind.Room, roomAffix.Name ?? "room", RuleBook.RoomOrder));
+            if (DungeonContext.Identity(enemy) is { } identity)
+                AddLines(identity.EnemyRules, new RuleOwner(RuleOwnerKind.Room, identity.Theme ?? "dungeon", RuleBook.RoomOrder + 1));
             return list;
         }
 

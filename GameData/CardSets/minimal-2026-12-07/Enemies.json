@@ -1,0 +1,112 @@
+[
+  {
+    "region": "n/a",
+    "biome": "n/a",
+    "location": "Haunted Crypt",
+    "rarity": "common",
+    "name": "Ghoul",
+    "archetype": "Assassin",
+    "baseAttributes": {
+      "strength": 0,
+      "agility": 4,
+      "technique": 4,
+      "intelligence": 4
+    },
+    "growthPerLevel": {
+      "strength": 0.8,
+      "agility": 2.3,
+      "technique": 2.3,
+      "intelligence": 0.5
+    },
+    "healthPercent": 100,
+    "healthGrowthPercent": 3.64,
+    "tempo": "fast",
+    "actions": [
+      "CLAW",
+      "REND"
+    ],
+    "isLiving": false,
+    "resolvedPackSize": 1,
+    "description": "A ravenous undead that lunges from the shadows",
+    "tags": [
+      "undead"
+    ]
+  },
+  {
+    "region": "Fire",
+    "biome": "Fire Temple",
+    "location": "Fire Temple",
+    "rarity": "common",
+    "name": "Temple Knight",
+    "archetype": "Knight",
+    "baseAttributes": {
+      "strength": 3,
+      "agility": 3,
+      "technique": 2,
+      "intelligence": 4
+    },
+    "growthPerLevel": {
+      "strength": 2.3,
+      "agility": 0.8,
+      "technique": 2.3,
+      "intelligence": 0.5
+    },
+    "healthPercent": 100,
+    "healthGrowthPercent": 4.29,
+    "tempo": "slow",
+    "actions": [
+      "SHIELD UP",
+      "SHIELD BASH"
+    ],
+    "isLiving": true,
+    "resolvedPackSize": 1,
+    "description": "A zealot knight sworn to the flame temple — armored, trained, unyielding",
+    "tags": [
+      "living",
+      "fire",
+      "earth",
+      "young",
+      "has_hands",
+      "has_feet",
+      "has_legs",
+      "has_head"
+    ]
+  },
+  {
+    "region": "Forest",
+    "biome": "Den",
+    "location": "The Den",
+    "rarity": "common",
+    "name": "Cursed Bear",
+    "archetype": "Brute",
+    "baseAttributes": {
+      "strength": 1,
+      "agility": 2,
+      "technique": 4,
+      "intelligence": 5
+    },
+    "growthPerLevel": {
+      "strength": 3.5,
+      "agility": 0.7,
+      "technique": 1.1,
+      "intelligence": 0.7
+    },
+    "healthPercent": 100,
+    "healthGrowthPercent": 4.29,
+    "tempo": "heavy",
+    "actions": [
+      "MAUL",
+      "ROAR"
+    ],
+    "isLiving": true,
+    "resolvedPackSize": 1,
+    "description": "A bear twisted by forest hexes — powerful, brutal, and hard to fell",
+    "tags": [
+      "living",
+      "giant",
+      "has_feet",
+      "has_legs",
+      "has_head"
+    ]
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "region": "Forest",
+    "biome": "Crypt",
+    "location": "Crumbling Hall",
+    "description": "Broken pillars and fallen stones litter the floor of this once-grand chamber.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Ghoul",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Crypt",
+    "location": "Crypt Passage",
+    "description": "Ancient stone walls lined with burial niches, the air thick with dust and decay.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Ghoul",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Crypt",
+    "location": "Quiet Ossuary",
+    "description": "A quiet corner to catch your breath.",
+    "isHostile": false,
+    "actions": [],
+    "enemies": [],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Fire Temple",
+    "location": "Lava Moat Bridge",
+    "description": "A narrow bridge over a moat of slow-moving lava.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Temple Knight",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Fire Temple",
+    "location": "Throne Room",
+    "description": "A throne of blackened gold before a wall of fire.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Temple Knight",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Fire Temple",
+    "location": "Cooling Alcove",
+    "description": "A quiet corner to catch your breath.",
+    "isHostile": false,
+    "actions": [],
+    "enemies": [],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Den",
+    "location": "Cave Entrance",
+    "description": "A low cave mouth ringed with claw marks; something large sleeps further in.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Cursed Bear",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Den",
+    "location": "Offering Mound",
+    "description": "A heap of bones and trinkets left for whatever rules the den.",
+    "actions": [],
+    "enemies": [
+      {
+        "name": "Cursed Bear",
+        "weight": 1.0
+      }
+    ],
+    "tags": []
+  },
+  {
+    "region": "Forest",
+    "biome": "Den",
+    "location": "Empty Burrow",
+    "description": "A quiet corner to catch your breath.",
+    "isHostile": false,
+    "actions": [],
+    "enemies": [],
+    "tags": []
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "description": "Minimal set: no room affixes or terrain.",
+  "rollChance": 0,
+  "maxEnemies": 3,
+  "elementStatus": {},
+  "terrain": [],
+  "affixes": []
+}

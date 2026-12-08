@@ -179,8 +179,20 @@ namespace RPGGame
         /// <summary>Deepest tier a node may sit on (last entry of <see cref="TierPointGates"/>).</summary>
         public static int MaxTier => TierPointGates.Length - 1;
 
-        public static int TierPointGate(int tier) =>
-            tier <= 0 ? 0 : TierPointGates[Math.Min(tier, TierPointGates.Length - 1)];
+        public static int TierPointGate(int tier)
+        {
+            if (tier <= 0)
+                return 0;
+            // A tree file may set its own gates (minimal mode 2026-12-07: tiers 1 / 2 / 3 at 1 / 5 / 10 class points).
+            int[] gates = GameConfiguration.Instance?.SkillTrees?.TierPointGatesOverride is { Count: > 0 } custom
+                ? custom.ToArray()
+                : TierPointGates;
+            return gates[Math.Min(tier, gates.Length - 1)];
+        }
+
+        /// <summary>Optional <c>tierPointGates</c> in SkillTrees.json: class points needed per tier (index = tier).</summary>
+        [JsonPropertyName("tierPointGates")]
+        public List<int>? TierPointGatesOverride { get; set; }
 
         [JsonPropertyName("trees")]
         public List<SkillTreeDefinition> Trees { get; set; } = new();

@@ -1,0 +1,30 @@
+{
+  "_doc": "Minimal mode (Documentation/MINIMAL_2026-12-07.md). replaces: base GameData files this set swaps out whole (CardSet.Replacement). featuresOff: AffixFeatures keys. hazards / roomSearch / gearActions: off.",
+  "replaces": [
+    "Dungeons.json",
+    "Enemies.json",
+    "EnemyAffixes.json",
+    "EnemyPrefixes.json",
+    "RoomAffixes.json",
+    "Regions.json",
+    "Rooms.json",
+    "Weapons.json",
+    "Armor.json",
+    "Modifications.json",
+    "ItemMods.json",
+    "MaterialBuilds.json"
+  ],
+  "featuresOff": [
+    "region",
+    "dungeon",
+    "prefix",
+    "room",
+    "terrain",
+    "wander",
+    "demon",
+    "kits"
+  ],
+  "hazards": false,
+  "roomSearch": false,
+  "gearActions": false
+}

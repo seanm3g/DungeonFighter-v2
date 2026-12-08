@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Haunted Crypt",
+    "theme": "Crypt",
+    "minLevel": 1,
+    "maxLevel": 20,
+    "possibleEnemies": [
+      "Ghoul"
+    ]
+  },
+  {
+    "name": "Fire Temple",
+    "theme": "Fire Temple",
+    "minLevel": 1,
+    "maxLevel": 20,
+    "possibleEnemies": [
+      "Temple Knight"
+    ]
+  },
+  {
+    "name": "The Den",
+    "theme": "Den",
+    "minLevel": 1,
+    "maxLevel": 20,
+    "possibleEnemies": [
+      "Cursed Bear"
+    ]
+  }
+]

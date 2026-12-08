@@ -153,11 +153,11 @@ namespace RPGGame.Combat.Rules
         private static IEnumerable<(string Owner, string Text)> EnemyLines(string? onlyField = null)
         {
             var files = onlyField == null
-                ? new[] { ("EnemyAffixes.json", "rules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") }
+                ? new[] { ("EnemyAffixes.json", "rules"), ("EnemyAffixes.json", "enemyRules"), ("EnemyPrefixes.json", "rules"), ("RoomAffixes.json", "enemyRules") }
                 : new[] { ("EnemyAffixes.json", onlyField), ("RoomAffixes.json", onlyField) };
             // An active card set's copies add rows to the base files (CardSet.Overlay), so lint both.
             var paths = files.SelectMany(f => new[] { (f.Item1, f.Item2, GameConstants.ResolveGameDataPath(f.Item1)),
-                                                      (f.Item1, f.Item2, RPGGame.Data.CardSet.FilePath(f.Item1) ?? "") });
+                                                      (f.Item1, f.Item2, RPGGame.Data.CardSet.Replaces(f.Item1) ? "" : RPGGame.Data.CardSet.FilePath(f.Item1) ?? "") });
             foreach (var (file, field, path) in paths)
             {
                 if (path.Length == 0 || !File.Exists(path))

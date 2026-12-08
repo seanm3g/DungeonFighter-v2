@@ -1,0 +1,52 @@
+{
+  "_doc": "Minimal set: each dungeon's boon and bane apply to both sides (heroRules + enemyRules). Replaces the base file.",
+  "wander": {
+    "roomChance": 0,
+    "enemyChance": 0
+  },
+  "regionFamilies": [],
+  "dungeons": [
+    {
+      "theme": "Crypt",
+      "region": "",
+      "material": "",
+      "signature": [],
+      "demon": "",
+      "boon": "Feast: Kills heal 10% max HP.",
+      "bane": "Open Wounds: Every crit also Bleeds 1.",
+      "affix": null,
+      "heroRules": "ONKILL -> HEAL 10%; ONCRITICAL -> APPLY bleed 1",
+      "enemyRules": "ONKILL -> HEAL 10%; ONCRITICAL -> APPLY bleed 1"
+    },
+    {
+      "theme": "Fire Temple",
+      "region": "",
+      "material": "",
+      "signature": [],
+      "demon": "",
+      "boon": "Tempered: Fights start with Temp HP equal to 10% max HP.",
+      "bane": "Searing Floor: Every miss costs 3% max HP.",
+      "affix": null,
+      "heroRules": "ONFIGHTSTART -> ADD temphp 1 PER MAXHP 10; ONMISS -> PAY 3%",
+      "enemyRules": "ONFIGHTSTART -> ADD temphp 1 PER MAXHP 10; ONMISS -> PAY 3%"
+    },
+    {
+      "theme": "Den",
+      "region": "",
+      "material": "",
+      "signature": [],
+      "demon": "",
+      "boon": "Cornered: Below half HP: +25% damage.",
+      "bane": "Thunder: Every 3rd turn: Rattle 1.",
+      "affix": null,
+      "heroRules": "WHILE IF HP<50 -> DAMAGE 25%; ONTURN EVERY 3 -> APPLY rattle 1",
+      "enemyRules": "WHILE IF HP<50 -> DAMAGE 25%; ONTURN EVERY 3 -> APPLY rattle 1"
+    }
+  ],
+  "demon": {
+    "regionRankBonus": 0,
+    "maxActions": 2,
+    "phaseAtHealth": 0,
+    "phaseRegionMultiplier": 1.0
+  }
+}

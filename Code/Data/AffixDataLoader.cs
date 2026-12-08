@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -74,6 +74,8 @@ namespace RPGGame.Data
         [JsonPropertyName("affix")] public EnemyAffixDef? Affix { get; set; }
         /// <summary>Written rule lines the hero carries while in this dungeon (owner Dungeon; 2026-11-29).</summary>
         [JsonPropertyName("heroRules")] public string HeroRules { get; set; } = "";
+        /// <summary>Written rule lines every enemy carries in this dungeon (owner Room order; minimal mode 2026-12-07).</summary>
+        [JsonPropertyName("enemyRules")] public string EnemyRules { get; set; } = "";
     }
 
     public sealed class EnemyWanderConfig

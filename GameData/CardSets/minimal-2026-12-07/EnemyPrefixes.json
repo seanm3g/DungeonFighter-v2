@@ -1,0 +1,10 @@
+{
+  "description": "Minimal set: no prefixes.",
+  "roomRoll": {
+    "chance": 0,
+    "chancePerLevel": 0,
+    "maxChance": 0
+  },
+  "bossPrefix": "",
+  "prefixes": []
+}

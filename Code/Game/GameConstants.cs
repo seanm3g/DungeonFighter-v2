@@ -305,6 +305,8 @@ namespace RPGGame
         /// </summary>
         public static string ResolveGameDataPath(params string[] parts)
         {
+            if (parts.Length == 1 && RPGGame.Data.CardSet.Replacement(parts[0]) is { } setCopy)
+                return setCopy;
             string root = GetSettingsDirectory() ?? GameDataDirectory;
             return parts.Length == 0 ? root : Path.Combine(root, Path.Combine(parts));
         }
@@ -334,6 +336,9 @@ namespace RPGGame
         /// <returns>The full path to the file</returns>
         public static string GetGameDataFilePath(string fileName)
         {
+            // A card set that replaces this file outright (CardSet.Replacement, set.json "replaces").
+            if (RPGGame.Data.CardSet.Replacement(fileName) is { } setCopy)
+                return setCopy;
             // Prefer project-root GameData first (same folder for dotnet run / terminal)
             string? projectRoot = GetSettingsDirectory();
             if (projectRoot != null)
@@ -479,6 +484,8 @@ namespace RPGGame
         {
             // Repo (or DF_GAMEDATA_DIR) GameData only: falling back to other folders silently read stale copies
             // (e.g. a 2025 GameData one level above the repo) for any file missing here.
+            if (RPGGame.Data.CardSet.Replacement(fileName) is { } setCopy)
+                return new[] { setCopy };
             string? projectRoot = GetSettingsDirectory();
             if (projectRoot != null)
                 return new[] { Path.Combine(projectRoot, fileName) };

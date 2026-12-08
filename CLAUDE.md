@@ -145,7 +145,7 @@ Actions loaded from `GameData/ActionTables.json` via `ActionLoader`.
 `Action` has: Name, Type (`ActionType`: Attack, Spell, Support, etc.), Tags (string list), ComboOrder, length, damage/effect values.  
 Tags drive behavior via `GameDataTagHelper`, `TagDamageCalculator`, `ActionMechanicTagProcessor`, `ActionRollTagProcessor`.  
 Environment/hazard actions from `GameData/EnvironmentalActions.json`.  
-Card sets (`Code/Data/CardSet.cs`): `DF_CARD_SET=<id>` (or GeneralSettings `cardSet`, else `defaultCardSet` in `GameData/ShippedPatchDefaults.json`, currently `groundup-2026-11-29`; `default` = the base catalog) loads `GameData/CardSets/<id>/`. The shipped set's JSON is the source of truth (generators archived 2026-12-03); card text follows `Documentation/CARD_TEXT_STYLE.md`, checked by `python Scripts/lint-card-text.py`.  
+Card sets (`Code/Data/CardSet.cs`): `DF_CARD_SET=<id>` (or GeneralSettings `cardSet`, else `defaultCardSet` in `GameData/ShippedPatchDefaults.json`, currently `groundup-2026-11-29`; `default` = the base catalog) loads `GameData/CardSets/<id>/`. The shipped set's JSON is the source of truth (generators archived 2026-12-03); card text follows `Documentation/CARD_TEXT_STYLE.md`, checked by `python Scripts/lint-card-text.py`. A set's `set.json` can replace base GameData files whole and switch systems off (`CardSet.Replacement`); minimal mode `minimal-2026-12-07` (4 classes × 5 cards, 3 dungeons × 1 enemy) is built by `Scripts/build-minimal-set.py`, see `Documentation/MINIMAL_2026-12-07.md`.  
 Cadence timing, gear action rolls and verbs (CASH / DETONATE / RELEASE / APPLY): `Documentation/SYSTEMS_NOTES.md`.  
 
 ### Rule system (`Code/Combat/Rules/`, `Code/Combat/CrossWires/`)

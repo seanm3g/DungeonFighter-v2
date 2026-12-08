@@ -26,21 +26,24 @@ namespace RPGGame
         private static readonly HashSet<string> Off = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Region family affix on every enemy.</summary>
-        public static bool Region => !Off.Contains(RegionKey);
+        public static bool Region => On(RegionKey);
         /// <summary>Dungeon affix on Rare enemies / Lair rooms / the Demon.</summary>
-        public static bool Dungeon => !Off.Contains(DungeonKey);
+        public static bool Dungeon => On(DungeonKey);
         /// <summary>Prefix effects and prefix-tag affinities (off = prefixes only rename, as before).</summary>
-        public static bool Prefix => !Off.Contains(PrefixKey);
+        public static bool Prefix => On(PrefixKey);
         /// <summary>Rolled room affix.</summary>
-        public static bool Room => !Off.Contains(RoomKey);
+        public static bool Room => On(RoomKey);
         /// <summary>Terrain tags (scorched / flooded / overgrown hazards, exposed crits).</summary>
-        public static bool Terrain => !Off.Contains(TerrainKey);
+        public static bool Terrain => On(TerrainKey);
         /// <summary>10% wandering rooms and enemies.</summary>
-        public static bool Wander => !Off.Contains(WanderKey);
+        public static bool Wander => On(WanderKey);
         /// <summary>Demon build (signature kit, affixes, phase) and the always-hostile last room.</summary>
-        public static bool Demon => !Off.Contains(DemonKey);
+        public static bool Demon => On(DemonKey);
         /// <summary>Per-enemy signature kits (off = the flavor aliases, as before).</summary>
-        public static bool Kits => !Off.Contains(KitsKey);
+        public static bool Kits => On(KitsKey);
+
+        // Off by the tool switch, or by the active card set's set.json featuresOff (minimal mode 2026-12-07).
+        private static bool On(string key) => !Off.Contains(key) && !RPGGame.Data.CardSet.FeatureOff(key);
 
         /// <summary>Comma list of feature keys to switch off ("all" = every feature); null or empty = all on.</summary>
         public static void SetOff(string? list)

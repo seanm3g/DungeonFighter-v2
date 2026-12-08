@@ -587,7 +587,9 @@ namespace RPGGame.Data.ItemGeneration
                 // material prefix (outside the line count); the "material" pool is listeners, TUNE / STORECOND /
                 // COUNTSDOUBLE and cross-wire rules, i.e. mechanics (D0.7), so a Common never rolls from it.
                 bool plain = CommonItemRules.MustBePlain(_item);
-                int actions = plain ? 0 : Math.Min(lineCount, Cfg.GuaranteedActionLines);
+                // A card set can stop gear from carrying cards (minimal mode, set.json gearActions: false).
+                bool gearActions = RPGGame.Data.CardSet.GearActionsOn;
+                int actions = plain || !gearActions ? 0 : Math.Min(lineCount, Cfg.GuaranteedActionLines);
                 var lineRng = For("lines");
                 // Suffixes take lines out of the rarity's count, never on top of it (a 1-line Common is just its action).
                 int suffixes = RollSuffixes(rarity, For("suffixes"), lineRng, lineCount - actions);
@@ -605,6 +607,7 @@ namespace RPGGame.Data.ItemGeneration
                         var open = ModPools.All
                             .Where(p => !Dead(p) && Cfg.PoolWeights.GetValueOrDefault(p) > 0
                                 && !(plain && p != ModPools.Stat)
+                                && !(p == ModPools.Action && !gearActions)
                                 && (p == ModPools.Action || EligibleFamilies(p).Count > 0))
                             .ToList();
                         if (open.Count == 0)
@@ -626,7 +629,7 @@ namespace RPGGame.Data.ItemGeneration
                     }
                 }
 
-                if (!plain)
+                if (!plain && gearActions)
                     actions = Math.Max(actions, _item.MinGeneratedActionBonuses);
                 for (int i = 0; i < actions; i++)
                     if (!RollAction(lineRng, ModPools.Action))

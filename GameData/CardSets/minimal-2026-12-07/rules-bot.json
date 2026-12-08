@@ -1,0 +1,117 @@
+{
+  "description": "Minimal set bot lists (Scripts/build-minimal-set.py): tree order, card priority.",
+  "sources": 0,
+  "skillOrder": {
+    "Barbarian": [
+      "b-scale",
+      "b-str1",
+      "b-str1",
+      "b-sequence",
+      "b-str1",
+      "b-str1",
+      "b-str2",
+      "b-str2",
+      "b-cash",
+      "b-str1",
+      "b-str2",
+      "b-str2",
+      "b-str2",
+      "b-str3",
+      "b-str3",
+      "b-str3",
+      "b-str3",
+      "b-str3"
+    ],
+    "Warrior": [
+      "w-scale",
+      "w-agi1",
+      "w-agi1",
+      "w-sequence",
+      "w-agi1",
+      "w-agi1",
+      "w-agi2",
+      "w-agi2",
+      "w-cash",
+      "w-agi1",
+      "w-agi2",
+      "w-agi2",
+      "w-agi2",
+      "w-agi3",
+      "w-agi3",
+      "w-agi3",
+      "w-agi3",
+      "w-agi3"
+    ],
+    "Rogue": [
+      "r-scale",
+      "r-tec1",
+      "r-tec1",
+      "r-sequence",
+      "r-tec1",
+      "r-tec1",
+      "r-tec2",
+      "r-tec2",
+      "r-cash",
+      "r-tec1",
+      "r-tec2",
+      "r-tec2",
+      "r-tec2",
+      "r-tec3",
+      "r-tec3",
+      "r-tec3",
+      "r-tec3",
+      "r-tec3"
+    ],
+    "Wizard": [
+      "z-scale",
+      "z-int1",
+      "z-int1",
+      "z-sequence",
+      "z-int1",
+      "z-int1",
+      "z-int2",
+      "z-int2",
+      "z-cash",
+      "z-int1",
+      "z-int2",
+      "z-int2",
+      "z-int2",
+      "z-int3",
+      "z-int3",
+      "z-int3",
+      "z-int3",
+      "z-int3"
+    ]
+  },
+  "actionPriority": {
+    "Barbarian": [
+      "CRUSH",
+      "BRUISER",
+      "QUAKE",
+      "HEADSMAN",
+      "BRUTE SWING"
+    ],
+    "Warrior": [
+      "STRIKE",
+      "RIPOSTE",
+      "VANGUARD",
+      "SHIELD SLAM",
+      "LONG CUT"
+    ],
+    "Rogue": [
+      "NICK",
+      "FAN OF KNIVES",
+      "FLURRY",
+      "HEMORRHAGE",
+      "GUT STAB"
+    ],
+    "Wizard": [
+      "SPARK",
+      "CLARITY",
+      "LENS",
+      "EPIPHANY",
+      "ARCANE BLAST"
+    ]
+  },
+  "actionOrder": {}
+}

@@ -62,7 +62,7 @@ namespace RPGGame
         /// </summary>
         public int GetStrikeThreshold(bool isHostile)
         {
-            if (environmentActionCount >= maxEnvironmentActions || !isHostile)
+            if (environmentActionCount >= maxEnvironmentActions || !isHostile || !RPGGame.Data.CardSet.HazardsOn)
                 return 21;
 
             int faces = (int)Math.Floor((BaseStrikeFaces + failedAttempts * StrikeFacesPerFailedAttempt) * strikeFacesMultiplier);

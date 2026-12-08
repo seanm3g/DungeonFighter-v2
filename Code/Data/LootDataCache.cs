@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using RPGGame.Data;
 
@@ -204,7 +204,7 @@ namespace RPGGame
             }
 
             // An active card set adds its own templates (reaction lines, CardSets/<id>/Modifications.json).
-            if (RPGGame.Data.CardSet.FilePath("Modifications.json") is { } setMods)
+            if (!RPGGame.Data.CardSet.Replaces("Modifications.json") && RPGGame.Data.CardSet.FilePath("Modifications.json") is { } setMods)
                 Modifications.AddRange(JsonLoader.LoadJsonList<Modification>(setMods) ?? new List<Modification>());
 
             string? prefixExtra = JsonLoader.FindGameDataFile("PrefixMaterialQuality.json");

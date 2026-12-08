@@ -1,0 +1,17 @@
+[
+  {
+    "id": "forest",
+    "displayName": "The Three Doors",
+    "theme": "Forest",
+    "description": "Three dungeons, one foe each. Pick the matchup.",
+    "minLevel": 0,
+    "maxLevel": 0,
+    "mapX": 50,
+    "mapY": 50,
+    "linkedDungeonThemes": [
+      "Crypt",
+      "Fire Temple",
+      "Den"
+    ]
+  }
+]
