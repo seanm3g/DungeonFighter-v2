@@ -121,6 +121,7 @@ feed every owner; tools run the same game headless to measure balance.
 | 08 | [UI](08-ui/README.md) | screens, layout and input, the color and text system, the combat display | [screens and input](08-ui/screens-and-input.md) · [color and text](08-ui/color-and-text.md) · [combat display](08-ui/combat-display.md) |
 | 09 | [Data and config](09-data-and-config/README.md) | every data set, configuration and balance patches, how content gets into data | [data catalog](09-data-and-config/gamedata-catalog.md) · [configuration and patches](09-data-and-config/configuration-and-patches.md) · [content pipeline](09-data-and-config/content-pipeline.md) |
 | 10 | [Tools](10-tools/README.md) | the balance method, headless modes and bots, the MCP server | [balance pipeline](10-tools/balance-pipeline.md) · [simulation and bots](10-tools/simulation-and-bots.md) · [MCP server](10-tools/mcp-server.md) |
+| 11 | [On-chain](11-onchain/README.md) | the port contract for the Solana / MagicBlock build: determinism, randomness and VRF seeding, numbers and rounding, state and accounts | [determinism contract](11-onchain/determinism-contract.md) · [randomness](11-onchain/randomness.md) · [numbers and rounding](11-onchain/numbers-and-rounding.md) · [state and accounts](11-onchain/state-and-accounts.md) |
 
 ## Data at a glance
 

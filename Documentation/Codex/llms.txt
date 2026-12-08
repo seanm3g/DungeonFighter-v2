@@ -2,7 +2,7 @@
 
 > Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
 
-- Whole codex in one file (large, ~544k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Whole codex in one file (large, ~583k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
 - Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
 
 
@@ -76,5 +76,12 @@
 - [Balance pipeline](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/balance-pipeline.md): How difficulty is measured and tuned: bots play real dungeons headless, the results are compared with designer targets, and enemy curves are solved one band and one knob at a time.
 - [Simulation and bots](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/simulation-and-bots.md): The game can run headless: a mode name given at launch runs a tool instead of the window.
 - [MCP server](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/10-tools/mcp-server.md): The game runs headless as a Model Context Protocol server over stdio.
+
+## On-chain
+- [On-chain](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/README.md): This section is the port contract for an on-chain build of the game on Solana with MagicBlock Ephemeral Rollups.
+- [Determinism contract](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/determinism-contract.md): An on-chain fight has to come out the same for every validator, every client preview and every later replay.
+- [Randomness](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/randomness.md): Every chance in the game comes from one seeded stream per run, plus one split-off stream per item roll stage.
+- [Numbers and rounding](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/numbers-and-rounding.md): Combat math today runs in double-precision floats and turns into whole numbers at fixed points, using four different rounding rules.
+- [State and accounts](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/state-and-accounts.md): What the game remembers, how long each piece lives, and what the player can change.
 - [Glossary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/GLOSSARY.md): The game's own words, one line each, with the page that owns the idea.
 - [Codex conventions](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/CONVENTIONS.md): How the codex is laid out and how every page is written.

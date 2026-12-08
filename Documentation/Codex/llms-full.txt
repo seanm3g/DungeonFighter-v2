@@ -1,6 +1,6 @@
 # Demon Fighter Codex (full text)
 
-All 51 codex pages in reading order. Each page starts with a "Source:" line naming its file in the repo; relative links inside a page are relative to that file.
+All 56 codex pages in reading order. Each page starts with a "Source:" line naming its file in the repo; relative links inside a page are relative to that file.
 
 
 ================================================================================
@@ -130,6 +130,7 @@ feed every owner; tools run the same game headless to measure balance.
 | 08 | [UI](08-ui/README.md) | screens, layout and input, the color and text system, the combat display | [screens and input](08-ui/screens-and-input.md) · [color and text](08-ui/color-and-text.md) · [combat display](08-ui/combat-display.md) |
 | 09 | [Data and config](09-data-and-config/README.md) | every data set, configuration and balance patches, how content gets into data | [data catalog](09-data-and-config/gamedata-catalog.md) · [configuration and patches](09-data-and-config/configuration-and-patches.md) · [content pipeline](09-data-and-config/content-pipeline.md) |
 | 10 | [Tools](10-tools/README.md) | the balance method, headless modes and bots, the MCP server | [balance pipeline](10-tools/balance-pipeline.md) · [simulation and bots](10-tools/simulation-and-bots.md) · [MCP server](10-tools/mcp-server.md) |
+| 11 | [On-chain](11-onchain/README.md) | the port contract for the Solana / MagicBlock build: determinism, randomness and VRF seeding, numbers and rounding, state and accounts | [determinism contract](11-onchain/determinism-contract.md) · [randomness](11-onchain/randomness.md) · [numbers and rounding](11-onchain/numbers-and-rounding.md) · [state and accounts](11-onchain/state-and-accounts.md) |
 
 ## Data at a glance
 
@@ -8441,6 +8442,724 @@ flowchart LR
 
 
 ================================================================================
+Source: Documentation/Codex/11-onchain/README.md
+================================================================================
+
+[Codex](../README.md) › On-chain
+
+# On-chain
+
+This section is the port contract for an on-chain build of the game on Solana with MagicBlock Ephemeral Rollups. In
+that build items, heroes, randomness and combat are all on chain. The other sections say what the game does. This
+section says what an on-chain engine must keep **exactly** so that a fight replays the same everywhere: who supplies
+the randomness, how numbers are rounded, what state exists and how long it lives, and which player inputs exist. It
+describes the game as it behaves on 2026-12-07, and it names the places where the current build is not yet
+deterministic enough to be a reference.
+
+The mechanics themselves stay in their own sections and are normative for the port:
+- turn order and the swing: [turn and swing](../02-combat/turn-and-swing.md)
+- the d20 ladder: [dice and rolls](../02-combat/dice-and-rolls.md)
+- damage and defense: [damage and defense](../02-combat/damage-and-defense.md)
+- statuses: [statuses and stores](../02-combat/statuses-and-stores.md)
+- rule semantics: [events and resolution](../03-rules/events-and-resolution.md)
+- item rolls: [item generation](../06-items/item-generation.md)
+
+```mermaid
+flowchart LR
+    VRF["Randomness<br/>(VRF seed)"] --> RNG["Seeded streams"]
+    CFG[("Game data and<br/>balance patch")] --> ENG["Combat and loot engine<br/>(deterministic)"]
+    HERO[("Hero record")] --> ENG
+    ITEMS[("Item records")] --> ENG
+    RNG --> ENG
+    IN["Player inputs<br/>(between fights only)"] --> HERO
+    ENG -->|"swing results"| RUN[("Run state")]
+    RUN -->|"commit at room / run end"| HERO
+    ENG -->|"loot"| ITEMS
+    ENG -->|"same seed, same data"| REF["Reference build<br/>(conformance vectors)"]
+```
+
+| Page | Covers |
+|---|---|
+| [determinism-contract.md](determinism-contract.md) | the run as a pure function, what must match bit for bit, where today's build breaks determinism, conformance vectors |
+| [randomness.md](randomness.md) | where randomness comes from today, every gameplay draw and its order, item sub-streams, cosmetic draws, a VRF seed plan |
+| [numbers-and-rounding.md](numbers-and-rounding.md) | number types, every rounding mode the formulas use, non-integer math, the clock, a fixed-point plan |
+| [state-and-accounts.md](state-and-accounts.md) | hero, item, run and fight state with lifetimes, the player's inputs, static data size, an account and transaction layout |
+
+## Key design decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-07 | The on-chain build is developed by a collaborator outside this repository. This section is the hand-off spec. |
+| 2026-12-07 | Target: Solana programs with accounts delegated to MagicBlock Ephemeral Rollups for fights; state commits back to Solana at room or run boundaries. |
+| (standing) | Nothing inside a fight takes input ([dungeon run](../01-game-flow/dungeon-run.md)). Because of this, a fight is a pure function of build, enemy, room, data and seed. |
+| (open) | Whether combat runs on chain swing by swing, or runs off chain and is replayed or verified on chain. The contract on these pages holds either way. |
+
+## Data sets owned
+
+None. The on-chain build stores the existing data sets as configuration accounts. See
+[state-and-accounts.md](state-and-accounts.md#data-and-knobs).
+
+
+================================================================================
+Source: Documentation/Codex/11-onchain/determinism-contract.md
+================================================================================
+
+[Codex](../README.md) › [On-chain](README.md) › Determinism contract
+
+# Determinism contract
+
+An on-chain fight has to come out the same for every validator, every client preview and every later replay. This page
+sets the contract that makes that true:
+- what a run is a function of,
+- what must match bit for bit,
+- where today's build is not yet deterministic,
+- how a port proves it matches.
+
+**Zoom out:** [On-chain](README.md) · **Related:** [randomness.md](randomness.md), [numbers-and-rounding.md](numbers-and-rounding.md), [state-and-accounts.md](state-and-accounts.md), [turn-and-swing.md](../02-combat/turn-and-swing.md), [simulation-and-bots.md](../10-tools/simulation-and-bots.md)
+
+## Design intent
+
+- **A fight is a pure function.** No input is taken inside a dungeon except the continue / leave choice between rooms
+  ([dungeon run](../01-game-flow/dungeon-run.md)). So the outcome of a fight is fully set by:
+  - the hero record,
+  - the item records worn,
+  - the enemy and the room,
+  - the game data and balance patch in force,
+  - the random seed.
+- **One engine is the authority.** The on-chain engine decides outcomes. The game client draws them, and it may
+  preview a fight by running the same contract locally, but a preview never decides anything.
+- **Display never touches gameplay.** Log text, narrative, names, art and pacing must not draw from the gameplay
+  random stream or read the clock that orders turns.
+- **Match the contract, not the old internals.** A port does not have to copy the current build's internal random
+  generator or its floating-point quirks. It must meet this contract and pass the conformance vectors
+  ([below](#how-it-works)) produced from a reference that meets the same contract.
+
+## How it works
+
+### Inputs and outputs
+
+| Scope | Inputs | Outputs |
+|---|---|---|
+| One swing | both actors' state, the swung card, the rule book, data, the next draws of the fight stream | HP, store and status changes, combo step, events fired, the actor's next action time, one log beat |
+| One fight | hero, worn items, enemy, room, data, fight seed | win or loss, final HP, carried stores, swing list |
+| One room | the above plus room generation draws | fight result, search finds, XP |
+| One run | hero, items, dungeon choice, data, run seed, the continue / leave answer after each room | clear / leave / death, XP, loot item, HP |
+
+All of a run's randomness comes from its seed through the streams in [randomness.md](randomness.md). Nothing else may
+vary: not wall time, not process, not machine, not locale.
+
+### What must match bit for bit
+
+- Every random draw, in order, with its range and its mapping to a result (d20 face, weighted pick, chance check).
+- Every integer conversion, with the rounding mode it uses today ([numbers-and-rounding.md](numbers-and-rounding.md)).
+- The turn order: next-action times, and the tie-break when two are equal.
+- The order of operations in a fight, turn and swing ([turn and swing](../02-combat/turn-and-swing.md#how-it-works)).
+- The order of rule resolution: owner order, chains, and stop on a repeat fire
+  ([events and resolution](../03-rules/events-and-resolution.md)).
+- The iteration order of every weighted table. Data tables are ordered lists, and a weighted pick walks them in file
+  order.
+
+### Where today's build is not deterministic
+
+These are observable behaviours of the current build. The reference build must fix them, or route around them,
+before its output can serve as conformance vectors.
+
+| Area | Today | Required |
+|---|---|---|
+| Turn clock | In interactive play the combat clock also advances with real elapsed time while the game ticker runs, which can change who acts next. Seeded headless runs use an isolated clock and are unaffected. | The clock advances only by swing durations and the documented jumps. |
+| Tie-break | Equal next-action times go to the alphabetically first name. The live scheduler compares names in a locale-sensitive way, while the turn preview compares them by code point. | Compare names by code point, or better, by a fixed actor index (hero, enemy, room). |
+| Cosmetic draws | Exploration messages, fallback room names and descriptions, default hero names, victory limericks and verse attribution draw from the same stream as gameplay. | All of these move to a separate cosmetic stream, or become seeded from the swing result. |
+| Per-process hashes | One victory epithet seeds from a per-process string hash. It is cosmetic only, but it varies per run of the program. | A stable hash (for example FNV-1a, as item rolls already use). |
+| Weighted maps | Item slot weights, pool weights and class-material chances are walked in map insertion order. This holds in practice but is not specified anywhere. | Ordered lists in data, walked in file order. |
+| Test overrides | Developer roll overrides can force die faces. They are off in play. | No override path on chain. |
+| Locale | Rule and modifier parsing ignores locale, but one spreadsheet import parses decimals with the machine's locale. | Data is parsed off chain into fixed-point values ([numbers-and-rounding.md](numbers-and-rounding.md)). |
+| Number types | Combat math uses double-precision floats, with several rounding modes in a fixed order. | Fixed-point integers that reproduce each documented rounding point. |
+
+### Conformance vectors
+
+A port proves it matches by replaying recorded fights:
+
+1. The reference build (today's game with the fixes above) runs seeded headless fights and dungeons
+   ([simulation and bots](../10-tools/simulation-and-bots.md)). Seeded runs there already replay exactly across machines
+   when they read the same data.
+2. Each vector records:
+   - the input set: hero, items, enemy, room, data hash, patch hash, seed,
+   - the swing list: actor, card, d20 face, modified face, flags, damage, HP after, next action time,
+   - the final state.
+3. The port runs the same inputs and must produce the same swing list and final state, field by field.
+4. Vectors cover the single-card fight snapshots used for card regression, every enemy kit, every room affix, each
+   status, multi-hit, crit and crit miss, a wrap of the strip, a kill mid-chain, and full dungeons at the band
+   midpoints (L3, L8, L13, L18).
+
+```mermaid
+flowchart LR
+    IN[("Input set<br/>hero · items · enemy · room<br/>data hash · seed")] --> REF["Reference build"]
+    IN --> PORT["On-chain engine"]
+    REF --> V1[("Swing list + final state")]
+    PORT --> V2[("Swing list + final state")]
+    V1 --> CMP{"Field by field equal?"}
+    V2 --> CMP
+```
+
+## System flow
+
+| Owns | Lifetime |
+|---|---|
+| The contract: the input set, the ordered draw list, the rounding points | per release of game data |
+| Conformance vectors | per data hash and patch hash; regenerated when either changes |
+
+- **Reads**: every combat and loot rule from [Combat](../02-combat/README.md), [Rules](../03-rules/README.md) and
+  [Items](../06-items/README.md).
+- **Produces**: the pass / fail verdict for a port, and the data hash that a game account pins.
+- **Order**: data release → reference vectors → port replays → only then may the data hash be accepted on chain.
+
+## Data and knobs
+
+| Field | Purpose |
+|---|---|
+| data hash | hash of the static data sets in force (the headless provenance line already prints one) |
+| patch hash | hash of the balance patch chain |
+| seed | the run seed ([randomness.md](randomness.md)) |
+
+A balance patch changes outcomes, so it changes the data hash. A run is always replayed against the hash it started
+with.
+
+## Connections
+
+- Reads: [turn-and-swing.md](../02-combat/turn-and-swing.md), [events-and-resolution.md](../03-rules/events-and-resolution.md),
+  [item-generation.md](../06-items/item-generation.md), [configuration-and-patches.md](../09-data-and-config/configuration-and-patches.md).
+- Read by: [randomness.md](randomness.md), [numbers-and-rounding.md](numbers-and-rounding.md),
+  [state-and-accounts.md](state-and-accounts.md), [simulation-and-bots.md](../10-tools/simulation-and-bots.md).
+
+
+================================================================================
+Source: Documentation/Codex/11-onchain/randomness.md
+================================================================================
+
+[Codex](../README.md) › [On-chain](README.md) › Randomness
+
+# Randomness
+
+Every chance in the game comes from one seeded stream per run, plus one split-off stream per item roll stage. This page
+covers:
+- where randomness comes from today,
+- every gameplay draw and the order it happens in,
+- which draws are cosmetic,
+- how an on-chain build should seed the same streams from a verifiable random function (VRF).
+
+**Zoom out:** [On-chain](README.md) · **Related:** [determinism-contract.md](determinism-contract.md), [dice-and-rolls.md](../02-combat/dice-and-rolls.md), [item-generation.md](../06-items/item-generation.md), [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md), [simulation-and-bots.md](../10-tools/simulation-and-bots.md)
+
+## Design intent
+
+- **One seed per run, not one VRF call per die.** A run makes hundreds of draws. Asking a VRF for each one costs
+  latency and fees and adds nothing: a single verifiable seed, expanded deterministically, is just as fair and anyone
+  can replay it.
+- **Stages are isolated.** A draw added to one system must not shift another system's results. Item rolls already
+  work this way (one stream per roll stage). The port extends this to every scope.
+- **Cosmetic text gets its own stream.** Changing a flavor line must never change a fight.
+- **The seed is fixed before the player can react.** The seed for a run is requested when the dungeon is chosen and
+  revealed only after the choice is final, so a player cannot reroll by abandoning.
+
+## How it works
+
+### Today
+
+- One ambient generator per run. Seeded headless runs install a seeded generator for the whole run. Interactive play
+  uses fresh entropy.
+- Batch seeds derive one seed per run: `seed × 1,000,003 + menuSlot × 10,007 + runIndex`
+  ([simulation and bots](../10-tools/simulation-and-bots.md)).
+- **Item roll seed.** Each item roll takes one 31-bit draw from the run stream as its item seed. Each roll stage then
+  gets its own generator, seeded with:
+  - FNV-1a 32-bit over the stage name, then XOR the item seed, then × 16777619,
+  - then h XOR (h >> 15), masked to 31 bits.
+- **Roll stages**: ilvl, base, tier, material, forced, rarity, rarity-up, implicit, bare, explode, lines, suffixes,
+  pools.
+- The seeded generator itself is the host runtime's built-in seeded generator, a subtractive generator. A port should
+  not reproduce it. It replaces it (below), and the reference build switches to the same replacement.
+
+### Gameplay draws, in order
+
+**A hero swing** ([dice and rolls](../02-combat/dice-and-rolls.md)):
+
+| # | Draw | Range |
+|---|---|---|
+| 1 | Selection d20 (skipped when a face is forced by `NEXTROLL` or replace-roll; a forced retrigger rolls fresh) | 1–20 |
+| 2 | Random strip routing, when a card routes to a random enabled slot | 1–n |
+| 3 | Unique-action chance, then which unique action | 1–100, 1–n |
+| 4 | Second d20 for advantage or disadvantage (including the surprise opener) | 1–20 |
+| 5 | A card's extra dice: N × d20 for multiple dice; up to 10 chained d20 for exploding dice; one chance draw then one d20 for a reroll | 1–20 |
+| 6 | Confusion: re-pick the target | 1–n |
+| 7 | On hit: freeze and stun chances from modifications, then one chance draw per enemy on-hit affix | 1–100, [0, 1) |
+| 8 | Rule engine, in resolution order: `CHANCE` gates, fractional-amount rounding, `random` targets, `SHUFFLE`, conversion power chance, alias chance | [0, 1), 1–n |
+
+Hit, combo, crit and crit miss come from comparing faces to thresholds. There is no separate crit draw.
+
+**An enemy swing**: the selection d20, then a weighted pick over its action pool when no strip card applies. The pick
+draws one value in [0, total weight) and walks the pool in list order. Steps 4–8 above follow as for a hero.
+
+**A hostile room**:
+- the room's trigger face, one d20 when the room is built;
+- each room turn, one d20 against its act threshold;
+- each hazard, a 2d2 − 2 duration per target.
+
+**Between rooms**: the hidden scouting d20 before the continue / leave prompt, and the exploration d20s (explore,
+surprise, hazard damage d5) ([dungeon run](../01-game-flow/dungeon-run.md)).
+
+**Building a dungeon** ([dungeons, regions, rooms](../07-world/dungeons-regions-rooms.md)):
+1. room count;
+2. per room, in this order:
+   - hostile chance,
+   - room level,
+   - wander check,
+   - room pick,
+   - room affix (one chance draw, then a weighted pick; the pick is drawn even when the feature is off, so the stream
+     stays aligned);
+3. map layout and path steps.
+
+**Spawning an enemy** ([enemies](../07-world/enemies.md)), per enemy:
+1. level variance,
+2. wander chance,
+3. template pick,
+4. prefix chance and prefix pick,
+5. enemy weapon.
+
+**Loot** ([item generation](../06-items/item-generation.md)):
+- the 5% charm drop is drawn on the run stream;
+- every other step uses the item seed and its stage streams.
+
+**Progression**: XP and level-ups draw nothing.
+
+### Cosmetic draws
+
+These are display only, but today some of them draw from the gameplay stream. The port moves every one of them to a
+cosmetic stream ([determinism contract](determinism-contract.md#how-it-works)).
+
+| Draw | Today |
+|---|---|
+| Exploration message picks | gameplay stream, interleaved with the exploration d20s |
+| Fallback room type, name and description | gameplay stream |
+| Environment discovery text | gameplay stream |
+| Default hero names, victory limericks, verse attribution | gameplay stream |
+| Victory epithet | own generator, seeded from a per-process name hash |
+| Narrative lines, health-tracker lines, surprise messages, room backdrop art, title screens | own unseeded generators |
+
+### The on-chain seed plan
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant G as Game program
+    participant V as VRF
+    participant R as Rollup (fight)
+    P->>G: choose dungeon (build locked)
+    G->>V: request randomness
+    V-->>G: run seed (verifiable)
+    G->>R: delegate run account with run seed
+    loop each swing
+        R->>R: draw(run seed, scope, counter)
+    end
+    R-->>G: commit room / run result
+```
+
+- **Run seed**: one VRF output, requested when the dungeon is chosen. The hero's build is locked from that request
+  until the run ends.
+- **Draw function**: a counter-based hash, `draw(run seed, scope, index)`, where scope is a fixed label:
+  `dungeon`, `room:n`, `spawn:n:k`, `fight:n:k`, `scout:n`, `loot`, `item:<stage>`, `cosmetic`. Each scope keeps its
+  own counter. A counter-based hash needs no stored generator state. It replaces the single ambient stream, so a draw
+  added to one scope cannot shift another.
+- **Ranges**:
+  - an integer in [1, n] comes from rejection sampling on the 64-bit output, never from a modulo bias or a float;
+  - a chance check compares against a basis-point threshold (0–10,000);
+  - a weighted pick draws in [0, total weight) over integer weights in list order.
+- **Item rolls** keep their stage design: the item seed is one `loot` draw, and each stage is the scope
+  `item:<stage>`.
+- **Who can replay**: anyone with the run seed, the data hash and the hero and item records can recompute every draw.
+
+## System flow
+
+| Owns | Lifetime |
+|---|---|
+| Run seed | per run (stored on the run record, kept for replay) |
+| Per-scope draw counters | per scope; the fight counters live with the fight |
+| Item seed | per item roll (stored on the item) |
+
+- **Reads**: the VRF result; scope labels from the systems that draw.
+- **Produces**: every die face, chance result and weighted pick in the run.
+- **Order**: VRF request → dungeon build → per room: spawn → fight → scout → loot at clear.
+
+## Data and knobs
+
+| Knob / field | Purpose |
+|---|---|
+| run seed | 32 bytes from the VRF; the only source of gameplay randomness |
+| item seed | stored on each item, so its roll can be re-checked |
+| stage names | the fixed item stage list above; renaming a stage changes every roll |
+| chance values in data | converted to basis points when data is published on chain |
+
+## Connections
+
+- Reads: [dice-and-rolls.md](../02-combat/dice-and-rolls.md), [item-generation.md](../06-items/item-generation.md),
+  [dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md), [enemies.md](../07-world/enemies.md),
+  [rule-vocabulary.md](../03-rules/rule-vocabulary.md).
+- Read by: [determinism-contract.md](determinism-contract.md), [state-and-accounts.md](state-and-accounts.md).
+
+
+================================================================================
+Source: Documentation/Codex/11-onchain/numbers-and-rounding.md
+================================================================================
+
+[Codex](../README.md) › [On-chain](README.md) › Numbers and rounding
+
+# Numbers and rounding
+
+Combat math today runs in double-precision floats and turns into whole numbers at fixed points, using four different
+rounding rules. An on-chain engine works in integers, so it must reproduce each rounding point with the same rule. This
+page lists:
+- the number types,
+- every rounding point in the damage, healing, scaling and loot paths,
+- the non-integer functions the formulas use,
+- a fixed-point plan.
+
+**Zoom out:** [On-chain](README.md) · **Related:** [determinism-contract.md](determinism-contract.md), [damage-and-defense.md](../02-combat/damage-and-defense.md), [turn-and-swing.md](../02-combat/turn-and-swing.md), [enemies.md](../07-world/enemies.md), [progression-and-saves.md](../01-game-flow/progression-and-saves.md)
+
+## Design intent
+
+- **Whole numbers where the player sees them.** HP, damage, armor, attributes, stacks, XP and levels are integers.
+  Everything between them (multipliers, percents, time) is fractional today.
+- **The rounding rule is part of the rule.** A port that rounds half up where the game rounds half to even drifts by
+  one HP here and there. Over a dungeon that changes kills, and then everything after.
+- **Fixed point on chain.** No floats in the on-chain engine. Fractions become scaled integers with a stated scale, and
+  every rounding point names its mode.
+
+## How it works
+
+### Types today
+
+| Integer | Fractional |
+|---|---|
+| HP and max HP, damage, armor, STR / AGI / TEC / INT, level, XP | the combat clock, next-action times, swing time, swing length, speed % |
+| status stacks and intensities, Burn / Acid / Bleed amounts, acid armor shred | poison % of max HP, DoT potency, damage reduction, Expose strip |
+| Temp HP, Absorb, ward and other store amounts | standing block (stance) multiplier, slow multiplier |
+| | weapon attack speed, rolled modifier values |
+
+### The four rounding rules
+
+| Rule | Meaning | Used where |
+|---|---|---|
+| **Half to even** | 2.5 → 2, 3.5 → 4. This is the default rounding everywhere unless stated. | most "round" steps below |
+| **Half away from zero** | 2.5 → 3 | defense (damage reduction), block, Expose strip, displayed defense |
+| **Truncate** | toward zero | single-hit raw damage, tag damage modifier, shield halving, damage-reduction store, room and search XP, max-HP change keeping the HP percent, some modifier bonuses |
+| **Floor** | toward −∞ | multi-hit ticks (with carry), poison ticks, attribute damage, enemy level HP and stats, final enemy HP |
+
+### Rounding points, in order
+
+**Damage for one hit** ([damage and defense](../02-combat/damage-and-defense.md#how-it-works)):
+
+1. Base damage, an integer: attribute damage (floor) + weapon damage (flat × tier, half-even) + equipment and
+   modification flat. At least 1.
+2. Multiplier chain, kept fractional with no rounding in between:
+   - card damage % × early-game ramp × (1 + DMGMOD %)
+   - × combo AMP: AMP base raised to the slot, × (1 + AMPMOD %) × (1 + skill AMP %) × INT multiplier
+   - × damage multiplier × next-attack multiplier × STR multiplier × speed overflow × retrigger × enemy scaling
+   - × crit, or the roll-band multiplier
+   - × class tag
+3. To an integer:
+   - single hit: truncate;
+   - multi-hit: floor each tick and carry the fraction into the next tick; the swing total is then held to its
+     minimum.
+4. Add the convert bonus, cap at the damage cap, and raise to at least 1.
+5. Final steps, each one back to an integer before the next:
+
+   | Step | Rule |
+   |---|---|
+   | outgoing status / set multiplier | half-even |
+   | tag modifier | truncate |
+   | verb bonus | integer add |
+   | affix % | half-even |
+   | enemy affix damage taken | half-even |
+   | passive `TAKEN` % | half-even |
+   | defense: DR = effective ÷ (\|effective\| + K), floored at −0.5; remaining = damage × (1 − DR) | away from zero |
+   | incoming set multiplier | half-even |
+   | minimum damage | clamp |
+
+**Other paths**:
+
+| Path | Rule |
+|---|---|
+| Lifesteal: max(1, damage × %) | half-even |
+| Poison tick: max HP × % ÷ 100 | floor |
+| Burn / Bleed level scaling, hero DoT curve, foe potency, per-status share, DoT values from gear | half-even |
+| Shield: damage × 0.5 | truncate |
+| Rule heals | half-even, or floor with a 1e-9 nudge for fractional units |
+| Max-HP bonus, payouts | half-even (payouts: some floor) |
+| Enemy HP: level curve, then × runtime × tempo × health curve | floor, then floor |
+| Enemy identity HP | half-even |
+| Enemy stats and armor, identity reference attributes | floor |
+| Dungeon scale on HP: a ratio rescale of current max | half-even (applied again on every rebuild) |
+| Enemy damage curve × identity × encounter × affix × dungeon scale | stays fractional until the hit pipeline |
+| Hero HP per level: round(total(L)) − round(total(L − 1)) | half-even |
+| XP bar | half-even; room and search terms truncate |
+| Gold and XP rewards | half-even |
+| Item rolled values: min + u × (max − min), u a fraction in [0, 1) | kept fractional on the item; truncated or half-even where read, depending on the stat |
+| Weapon damage: max(1, sum × quality); armor quality | half-even |
+
+### Non-integer functions
+
+| Function | Where |
+|---|---|
+| p^0.8 | AGI speed curve ([turn and swing](../02-combat/turn-and-swing.md#how-it-works)) |
+| AMP base ^ slot, INT curve power | combo AMP ([combo strip](../02-combat/combo-strip.md)) |
+| level ^ exponent, log-space interpolation between anchors (exp of a log) | enemy damage and health curves, identity calibration ([enemies](../07-world/enemies.md)) |
+| t ^ exponent | enemy HP growth weight |
+| (1 − p) ^ n | XP bar's hostile-room estimate |
+| power on rarity weights | rarity chances ([item generation](../06-items/item-generation.md)) |
+| power on region danger | region travel |
+
+None of these depend on the swing. Each one is a function of level, attribute, slot or data. So the plan is to
+**precompute them into tables when data is published**:
+- enemy curves per level,
+- the AGI factor per AGI value,
+- AMP per slot,
+- rarity weights per level.
+
+The on-chain engine then only looks them up.
+
+### The combat clock
+
+- Time is fractional seconds.
+- A swing's duration is swing time × length × modifiers.
+- A free combo swing charges avg(durations) × (1 + 0.25 × (n − 1)) minus what was already charged.
+- A fallback turn advance adds a 0.01 s buffer.
+- First strike puts the opener at 0 and the other side at 1; the room starts at 15.
+- DoTs tick when now − last tick ≥ 5 s.
+- Turn order compares times for exact equality before the name tie-break.
+
+On chain, the clock is an integer count of milliseconds. Every duration rounds once, half-even, at the point it is
+added. With integers, ties are exact and need the fixed tie-break from the
+[determinism contract](determinism-contract.md#how-it-works).
+
+### Values the port must settle
+
+| Value | Today | Port |
+|---|---|---|
+| Damage-reduction store | One step reads it as a percent (÷ 100), others read it as a fraction and decay it by 0.1 per turn. | One unit, basis points. |
+| Dungeon scale on enemy HP | Applied as a ratio to the current max and rounded each time, so rebuilding an enemy more than once can drift its HP by a point. | Apply once, to the base HP. |
+| Single-hit vs multi-hit conversion | Truncate vs floor-with-carry. They agree for positive damage. | Keep both. Damage is never negative at that point. |
+
+## System flow
+
+| Owns | Lifetime |
+|---|---|
+| The fixed-point scales and rounding modes | per data release |
+| Precomputed curve tables | per data release, stored with the configuration |
+
+- **Reads**: every formula in [Combat](../02-combat/README.md), [enemies](../07-world/enemies.md),
+  [progression and saves](../01-game-flow/progression-and-saves.md) and [item generation](../06-items/item-generation.md).
+- **Produces**: the integer values every swing writes.
+
+## Data and knobs
+
+Suggested scales for the on-chain engine:
+
+| Quantity | Unit |
+|---|---|
+| percents, chances, damage reduction, multipliers | basis points (1.0 = 10,000); long chains in a 128-bit intermediate, rounded once at each listed point |
+| time | milliseconds |
+| rolled item values | integer at the stat's own scale (rolled once, stored) |
+| curve tables | integers per level or attribute, precomputed |
+
+Knobs that set the numbers above live in the balance patch: `combat.maximumDamageCap`,
+`combat.criticalHitMultiplier`, `combat.agilitySpeedCurveExponent`, `comboSystem.comboChainGrowth`,
+`poison.tickInterval` and the enemy curve anchors
+([configuration and patches](../09-data-and-config/configuration-and-patches.md)).
+
+## Connections
+
+- Reads: [damage-and-defense.md](../02-combat/damage-and-defense.md), [turn-and-swing.md](../02-combat/turn-and-swing.md),
+  [combo-strip.md](../02-combat/combo-strip.md), [statuses-and-stores.md](../02-combat/statuses-and-stores.md),
+  [enemies.md](../07-world/enemies.md), [item-generation.md](../06-items/item-generation.md).
+- Read by: [determinism-contract.md](determinism-contract.md), [state-and-accounts.md](state-and-accounts.md).
+
+
+================================================================================
+Source: Documentation/Codex/11-onchain/state-and-accounts.md
+================================================================================
+
+[Codex](../README.md) › [On-chain](README.md) › State and accounts
+
+# State and accounts
+
+What the game remembers, how long each piece lives, and what the player can change. Those three facts decide the
+on-chain account layout. Heroes and items are long-lived records. A run and its fights are short-lived state that
+belongs on an Ephemeral Rollup. Game data is a read-only configuration that every outcome depends on.
+
+**Zoom out:** [On-chain](README.md) · **Related:** [determinism-contract.md](determinism-contract.md), [randomness.md](randomness.md), [progression-and-saves.md](../01-game-flow/progression-and-saves.md), [equipment-and-inventory.md](../06-items/equipment-and-inventory.md), [dungeon-run.md](../01-game-flow/dungeon-run.md)
+
+## Design intent
+
+- **Store identity, derive the rest.** Today a save holds whole item objects (a save can run from a few KB to
+  hundreds of KB) and copies catalog values into each item. On chain an item stores only what was rolled; everything
+  else comes from the catalog at the pinned data hash.
+- **Inputs only between fights.** Every player instruction happens at the hub or at the continue / leave prompt.
+  Fights take none.
+- **The build is locked during a run.** Gear, strip and skills cannot change from the dungeon choice until the run
+  ends, so the run seed cannot be gamed ([randomness](randomness.md#design-intent)).
+- **Death is permanent.** A lost fight writes the tombstone at once, as today
+  ([progression and saves](../01-game-flow/progression-and-saves.md)).
+
+## How it works
+
+### Hero record
+
+| Stored | Derived on load (never stored on chain) |
+|---|---|
+| name, level, XP, current HP, base max HP | effective max HP |
+| STR, AGI, TEC, INT; class points (Barbarian, Warrior, Rogue, Wizard) | the action pool: rebuilt from gear, class points and weapon type, with set actions synced |
+| learned skill ranks {node: rank} | skill tree roots (granted automatically) |
+| strip: ordered card names | combo step (always 0 at load) |
+| equipped items: head, body, legs, feet, weapon, charm; bag items | unlocks, when not stored |
+| dead flag (tombstone), current region, dungeon difficulty anchor, unlocks | |
+| session statistics (about 40 counters) | history only, never a gameplay input; optional on chain |
+
+Today a few combat leftovers are also saved (combo bonus, temporary combo bonus and turns, damage reduction). The
+on-chain record drops them: none survives a run end.
+
+Today, loading a save repairs it against the current catalog:
+- old items are migrated, and Commons are made plain;
+- skill nodes that no longer exist are dropped, and ranks are clamped to max rank;
+- an off-slot charm moves to the bag;
+- unlocks are inferred.
+
+On chain this becomes an explicit **migration instruction** run when the data hash changes. It is not a side effect
+of loading.
+
+### Item record
+
+| Identity (stored) | From the catalog (derived) |
+|---|---|
+| base name, slot / type, weapon type, tier, item level, rarity, drop rarity, material | base attributes, base hit / combo / crit, extra action slots, attack speed, base damage, tags, attribute requirements |
+| item seed ([randomness](randomness.md#how-it-works)) | the base modifier rule (fixed per base; only its values roll) |
+| each mod line: family, tier, affix, rolled-up flag, rolled value | line text, min / max, keyword (from ItemMods) |
+| rolled defense or damage, rolled weapon damage bonus | the composed item name |
+| the gear action, action bonus names, roll-ups | |
+| the player's "exclude from trade-up" flag | |
+
+Because each item stores its seed, anyone can re-roll it and check it against the stored lines.
+
+### Run state (one dungeon)
+
+| State | Reset |
+|---|---|
+| dungeon, rooms, room index, total rooms, cleared count, pending skips | at run start |
+| hero HP | carries room to room; full heal on clear, on leave and on a level-up |
+| dungeon-scope rule state: once-per-dungeon, ranks, AMP, charges, tallies, mutes, rewrites, max-HP bonus | at run start |
+| dungeon search buffs, material keyword banks | at run start |
+| run seed, scope counters | per run |
+
+### Fight state (one fight)
+
+| State | Reset |
+|---|---|
+| clock, each actor's next-action time, turn counter | fight start |
+| combo step, standing block (stance), thresholds | fight start and end |
+| statuses and stores on both actors | fight start; the hero's are wiped at fight end |
+| fight-scope rule state: gates, ranks, AMP, charges, last roll; fight counters | fight start |
+| DoT tick stamps | fight start |
+| carried stores: capstone skill nodes snapshot some hero stores (harden, fortify, focus, Temp HP, streak) and target stores (expose, mark, poison, bleed, burn) at fight end and restore them at the next fight's start | per run |
+
+None of the fight state is saved today. On chain it lives only on the rollup.
+
+### Player inputs
+
+Each input below is one instruction. None can be sent while a run is open, except continue / leave.
+
+| Input | Where |
+|---|---|
+| create hero, pick starting weapon (and the Training Ground path) | [state machine](../01-game-flow/state-machine.md) |
+| equip, unequip, discard, auto-equip empty slots, trade-up (pick a rarity, confirm), exclude-from-trade-up toggle | [equipment and inventory](../06-items/equipment-and-inventory.md) |
+| strip: add, remove, reorder | [combo strip](../02-combat/combo-strip.md) |
+| learn a skill node | [skill trees](../05-heroes/skill-trees.md) |
+| travel to a region, choose a dungeon (and difficulty anchor) | [dungeon run](../01-game-flow/dungeon-run.md) |
+| continue or leave after a room | [dungeon run](../01-game-flow/dungeon-run.md) |
+
+There is no selling. Room-search consumables apply automatically and are not a choice.
+
+### Account layout
+
+```mermaid
+flowchart TB
+    subgraph BASE["Solana base layer"]
+        CFG[("Game config<br/>data hash · patch · curve tables")]
+        HERO[("Hero account")]
+        ITEM[("Item accounts / tokens")]
+    end
+    subgraph ER["Ephemeral Rollup"]
+        RUN[("Run account<br/>seed · rooms · HP · dungeon state")]
+        FIGHT[("Fight state<br/>clock · statuses · stores")]
+    end
+    HERO -->|"delegate at dungeon choice"| RUN
+    CFG -.->|"read"| RUN
+    ITEM -.->|"read (locked)"| RUN
+    RUN --> FIGHT
+    FIGHT -->|"swing by swing"| FIGHT
+    RUN -->|"commit at clear / leave / death"| HERO
+    RUN -->|"mint loot"| ITEM
+```
+
+| Account | Holds | Written by |
+|---|---|---|
+| Game config | the data sets in force, the balance patch, precomputed curve tables, data hash | an admin instruction (a balance patch is a config change) |
+| Hero | the hero record above | hub instructions; the run's commit |
+| Item | the item record above | the run's loot mint; trade-up; discard |
+| Run | run state + run seed | the rollup while the run is open |
+
+- **Run flow**:
+  1. Choose a dungeon. This locks the build and requests the VRF seed.
+  2. Delegate the hero and run accounts to the rollup.
+  3. Fights run on the rollup.
+  4. At clear, leave or death, the run commits and undelegates. XP, HP, loot and the tombstone are written back.
+- **Swing granularity**: one swing (with its free combo swings) per rollup transaction fits a per-transaction compute
+  budget better than a whole fight does. Because fights take no input, the alternative also works: run the fight in one
+  pass off chain and post only the result plus the seed, so anyone can replay and dispute it. The determinism contract
+  is the same for both.
+- **Static data size**: the data sets that combat and loot read come to about 1.1 MB. On top of that sit the active
+  balance patch (bal-v99b, about 134 KB) and the shipped card set (groundup-2026-11-29, about 281 KB, which overrides
+  the base files of the same name). Text-only sets (flavor text, travel events) can stay off chain.
+
+## System flow
+
+| Owns | Lifetime |
+|---|---|
+| Hero and item records | until death (hero) or discard / trade-up (item) |
+| Run and fight state | per run, on the rollup |
+| Config | per data release |
+
+- **Reads**: [progression and saves](../01-game-flow/progression-and-saves.md),
+  [equipment and inventory](../06-items/equipment-and-inventory.md), [dungeon run](../01-game-flow/dungeon-run.md),
+  [statuses and stores](../02-combat/statuses-and-stores.md), [owners and rule book](../03-rules/owners-and-rule-book.md).
+- **Produces**: the account layout and instruction list the on-chain program implements.
+- **Order**: hub inputs → dungeon choice (lock + seed) → delegate → rooms and fights → commit and undelegate → hub.
+
+## Data and knobs
+
+| Data set | On chain as |
+|---|---|
+| Actions (and the card set's Actions) | config |
+| Weapons, Armor, ItemMods, Modifications, BaseModifiers, StatBonuses, RarityTable, TierDistribution, MaterialBuilds, Charms, Consumables, Conversions | config |
+| Enemies, EnemyActions, EnemyPrefixes, EnemyAffixes, Regions, Dungeons, Rooms, RoomAffixes, EnvironmentalActions | config |
+| SkillTrees, StatusAffinities | config |
+| the active balance patch | config (folded with its bases into one resolved table) |
+| FlavorText, TravelEvents text, color and UI sets | off chain (client only) |
+
+## Connections
+
+- Reads: [progression-and-saves.md](../01-game-flow/progression-and-saves.md), [dungeon-run.md](../01-game-flow/dungeon-run.md),
+  [equipment-and-inventory.md](../06-items/equipment-and-inventory.md), [item-generation.md](../06-items/item-generation.md),
+  [statuses-and-stores.md](../02-combat/statuses-and-stores.md), [gamedata-catalog.md](../09-data-and-config/gamedata-catalog.md).
+- Read by: [determinism-contract.md](determinism-contract.md), [randomness.md](randomness.md).
+
+
+================================================================================
 Source: Documentation/Codex/GLOSSARY.md
 ================================================================================
 
@@ -8574,6 +9293,16 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | bo-solve | Bayesian band solve of a knob against targets. | [balance pipeline](10-tools/balance-pipeline.md) |
 | MCP server | The game exposed as tools for an AI player and balance jobs. | [MCP server](10-tools/mcp-server.md) |
 
+## On-chain
+
+| Term | Meaning | Owner |
+|---|---|---|
+| Ephemeral Rollup | MagicBlock's fast, fee-free execution layer for Solana accounts; a run is delegated to it and commits back at the end. | [state and accounts](11-onchain/state-and-accounts.md) |
+| Run seed | The one verifiable random value a run's every draw is derived from. | [randomness](11-onchain/randomness.md) |
+| Draw scope | A fixed label (`fight:n:k`, `item:<stage>`, `cosmetic`, ...) with its own counter, so draws in one system never shift another. | [randomness](11-onchain/randomness.md) |
+| Conformance vector | A recorded seeded fight (inputs, swing list, final state) a port must reproduce field by field. | [determinism contract](11-onchain/determinism-contract.md) |
+| Data hash | Hash of the game data and patch in force; a run replays against the hash it started with. | [determinism contract](11-onchain/determinism-contract.md) |
+
 
 ================================================================================
 Source: Documentation/Codex/CONVENTIONS.md
@@ -8636,6 +9365,7 @@ Paths are relative to `Documentation/Codex/`. Link to these exact filenames.
 | [08-ui](08-ui/README.md) | `screens-and-input.md`, `color-and-text.md`, `combat-display.md` |
 | [09-data-and-config](09-data-and-config/README.md) | `gamedata-catalog.md`, `configuration-and-patches.md`, `content-pipeline.md` |
 | [10-tools](10-tools/README.md) | `balance-pipeline.md`, `simulation-and-bots.md`, `mcp-server.md` |
+| [11-onchain](11-onchain/README.md) | `determinism-contract.md`, `randomness.md`, `numbers-and-rounding.md`, `state-and-accounts.md` |
 
 Also at the root: [GLOSSARY.md](GLOSSARY.md).
 

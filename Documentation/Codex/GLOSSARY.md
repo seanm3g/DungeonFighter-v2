@@ -127,3 +127,13 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Rules bot / synergy bot / smart bot | The sim players: fast priority lists / plus set and skill synergy (default) / simulation picks. | [simulation and bots](10-tools/simulation-and-bots.md) |
 | bo-solve | Bayesian band solve of a knob against targets. | [balance pipeline](10-tools/balance-pipeline.md) |
 | MCP server | The game exposed as tools for an AI player and balance jobs. | [MCP server](10-tools/mcp-server.md) |
+
+## On-chain
+
+| Term | Meaning | Owner |
+|---|---|---|
+| Ephemeral Rollup | MagicBlock's fast, fee-free execution layer for Solana accounts; a run is delegated to it and commits back at the end. | [state and accounts](11-onchain/state-and-accounts.md) |
+| Run seed | The one verifiable random value a run's every draw is derived from. | [randomness](11-onchain/randomness.md) |
+| Draw scope | A fixed label (`fight:n:k`, `item:<stage>`, `cosmetic`, ...) with its own counter, so draws in one system never shift another. | [randomness](11-onchain/randomness.md) |
+| Conformance vector | A recorded seeded fight (inputs, swing list, final state) a port must reproduce field by field. | [determinism contract](11-onchain/determinism-contract.md) |
+| Data hash | Hash of the game data and patch in force; a run replays against the hash it started with. | [determinism contract](11-onchain/determinism-contract.md) |

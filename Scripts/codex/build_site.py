@@ -14,7 +14,7 @@ CODEX = os.path.join(DOC, 'Codex')
 EXTRA = []
 
 SECTION_ORDER = ['01-game-flow', '02-combat', '03-rules', '04-cards', '05-heroes', '06-items', '07-world',
-                 '08-ui', '09-data-and-config', '10-tools']
+                 '08-ui', '09-data-and-config', '10-tools', '11-onchain']
 
 
 def page_id(path):

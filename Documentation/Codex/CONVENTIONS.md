@@ -55,6 +55,7 @@ Paths are relative to `Documentation/Codex/`. Link to these exact filenames.
 | [08-ui](08-ui/README.md) | `screens-and-input.md`, `color-and-text.md`, `combat-display.md` |
 | [09-data-and-config](09-data-and-config/README.md) | `gamedata-catalog.md`, `configuration-and-patches.md`, `content-pipeline.md` |
 | [10-tools](10-tools/README.md) | `balance-pipeline.md`, `simulation-and-bots.md`, `mcp-server.md` |
+| [11-onchain](11-onchain/README.md) | `determinism-contract.md`, `randomness.md`, `numbers-and-rounding.md`, `state-and-accounts.md` |
 
 Also at the root: [GLOSSARY.md](GLOSSARY.md).
 
