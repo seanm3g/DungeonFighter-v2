@@ -179,7 +179,7 @@ namespace RPGGame
             double scale = GameConfiguration.Instance.Combat.AttributeDamageScale;
             if (scale <= 0)
                 scale = 0.05;
-            return Math.Max(0, (int)Math.Floor(sum * scale));
+            return Math.Max(0, RPGGame.Combat.FixedMath.Times(sum, scale));
         }
 
         /// <summary>
@@ -313,7 +313,7 @@ namespace RPGGame
         public int GetEquipmentHealthBonus() => _character.Equipment.GetEquipmentHealthBonus(_character);
         public int GetEquipmentRollBonus() => _character.Equipment.GetEquipmentRollBonus(_character);
         /// <summary>Gear magic find plus passive FIND n rules (2026-11-29).</summary>
-        public int GetMagicFind() => _character.Equipment.GetMagicFind(_character) + (int)Math.Round(CrossWires.Passive(_character, "FIND"));
+        public int GetMagicFind() => _character.Equipment.GetMagicFind(_character) + RPGGame.Combat.FixedMath.Units(CrossWires.Passive(_character, "FIND"));
         public double GetEquipmentAttackSpeedBonus() => _character.Equipment.GetEquipmentAttackSpeedBonus(_character);
         public int GetEquipmentHealthRegenBonus() => _character.Equipment.GetEquipmentHealthRegenBonus(_character);
         public int GetTotalArmor() => _character.Equipment.GetTotalArmor(_character);

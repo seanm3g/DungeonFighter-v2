@@ -48,7 +48,7 @@ namespace RPGGame
         {
             if (armor <= 0 || actor.ExposeArmorStrip <= 0 || !IsExposed(actor))
                 return armor;
-            return Math.Max(0, armor - (int)Math.Round(armor * actor.ExposeArmorStrip, MidpointRounding.AwayFromZero));
+            return Math.Max(0, armor - RPGGame.Combat.FixedMath.Times(armor, actor.ExposeArmorStrip));
         }
 
         /// <summary>Ends Expose (both tiers).</summary>

@@ -96,7 +96,7 @@ namespace RPGGame
             // same numbers on every redraw (hover) and the picked weapon matches its card.
             using var scope = RandomUtility.InSeededScope
                 ? null
-                : RandomUtility.BeginSeededScope(new Random(unchecked(_starterRollSeed * 397 + weaponChoice1Based)));
+                : RandomUtility.BeginSeededScope(new RPGGame.DfRng(unchecked(_starterRollSeed * 397 + weaponChoice1Based)));
             return RollStarterWeaponForMenuIndex(weaponChoice1Based);
         }
 

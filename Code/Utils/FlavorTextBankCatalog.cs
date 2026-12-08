@@ -381,7 +381,7 @@ namespace RPGGame
         {
             if (string.IsNullOrEmpty(template)) return "";
             categories ??= new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-            random ??= new Random();
+            random ??= RandomUtility.Cosmetic;
 
             string expanded = CategoryRefPattern.Replace(template, match =>
             {
@@ -410,7 +410,7 @@ namespace RPGGame
         public static string GenerateFormMany(FlavorTextData data, string formId, int count, Random? random = null)
         {
             count = Math.Clamp(count, 1, 50);
-            random ??= new Random();
+            random ??= RandomUtility.Cosmetic;
             var sb = new StringBuilder();
             for (int i = 0; i < count; i++)
             {

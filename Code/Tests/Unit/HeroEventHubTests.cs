@@ -120,7 +120,7 @@ namespace RPGGame.Tests.Unit
             int max = hero.GetEffectiveMaxHealth();
             var oath = new Action { Name = "TEST_OATH", Cost = "HP 5" };
             int paid = ActionCost.Pay(hero, oath);
-            TestBase.AssertEqual((int)Math.Round(max * 0.05), paid, "pays 5% max HP", ref _run, ref _passed, ref _failed);
+            TestBase.AssertEqual(max * 5 / 100, paid, "pays 5% max HP", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(max - paid, hero.CurrentHealth, "HP drops by the cost", ref _run, ref _passed, ref _failed);
             hero.CurrentHealth = 1;
             TestBase.AssertEqual(0, ActionCost.Pay(hero, oath), "never pays the last HP", ref _run, ref _passed, ref _failed);

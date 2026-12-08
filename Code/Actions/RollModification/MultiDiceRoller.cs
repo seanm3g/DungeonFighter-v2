@@ -47,7 +47,7 @@ namespace RPGGame.Actions.RollModification
             {
                 DiceSelectionMode.TakeLowest => rolls.Min(),
                 DiceSelectionMode.TakeHighest => rolls.Max(),
-                DiceSelectionMode.TakeAverage => (int)Math.Round(rolls.Average()),
+                DiceSelectionMode.TakeAverage => rolls.Sum() / rolls.Count,
                 DiceSelectionMode.Sum => rolls.Sum(),
                 _ => rolls.Sum()
             };

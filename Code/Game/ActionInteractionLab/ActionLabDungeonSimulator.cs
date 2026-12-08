@@ -126,7 +126,7 @@ namespace RPGGame.ActionInteractionLab
                 if (!forced.IsComboAction)
                     forced.IsComboAction = true;
 
-                var rng = new Random(seed);
+                var rng = new RPGGame.DfRng(seed);
                 for (int ri = 0; ri < rooms.Count; ri++)
                 {
                     var room = rooms[ri];

@@ -9,7 +9,7 @@ namespace RPGGame
     /// </summary>
     public class EnvironmentDiscoveryGenerator
     {
-        private static readonly Random random = RandomUtility.Ambient;
+        private static readonly Random random = RandomUtility.Cosmetic; // display text only
 
         /// <summary>
         /// Generates a discovery message based on room theme and type

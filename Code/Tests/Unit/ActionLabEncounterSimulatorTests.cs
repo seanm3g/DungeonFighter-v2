@@ -227,7 +227,7 @@ namespace RPGGame.Tests.Unit
             {
                 sequential[i] = ActionLabEncounterSimulator.RunSingleEncounterAsync(
                         snapshot,
-                        new Random(ActionLabEncounterSimulator.DeriveEncounterRandomSeed(batchSeed, i)))
+                        new RPGGame.DfRng(ActionLabEncounterSimulator.DeriveEncounterRandomSeed(batchSeed, i)))
                     .GetAwaiter().GetResult();
             }
 

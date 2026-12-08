@@ -856,9 +856,9 @@ namespace RPGGame.Tests.Unit
             Wear(hero, "WHILE -> MAXHP 50");
             Ok(hero.GetEffectiveMaxHealth() == m + 50, $"WHILE -> MAXHP 50 adds 50 max HP ({m} -> {hero.GetEffectiveMaxHealth()})");
             Wear(hero, "WHILE -> MAXHP 10%");
-            Ok(hero.GetEffectiveMaxHealth() == m + 50 + (int)Math.Round(m * 0.1), "MAXHP 10% adds a tenth of max HP");
+            Ok(hero.GetEffectiveMaxHealth() == m + 50 + m / 10, "MAXHP 10% adds a tenth of max HP");
             Wear(hero, "WHILE IF HP<50 -> MAXHP 20");
-            Ok(hero.GetEffectiveMaxHealth() == m + 50 + (int)Math.Round(m * 0.1), "an HP condition on MAXHP reads without looping");
+            Ok(hero.GetEffectiveMaxHealth() == m + 50 + m / 10, "an HP condition on MAXHP reads without looping");
 
             var grown = Hero("Grown");
             CrossWires.ResetFight(grown);

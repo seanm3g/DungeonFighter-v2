@@ -91,8 +91,7 @@ namespace RPGGame.Tests.Unit.Entity
 
             int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
             int mitigated = DamageCalculator.CalculateDamage(attacker, defender, action, 1.0, 1.0, 0, 10);
-            double dr = ClassDefenseCalculator.ComputeDr(defender.GetMaxArmor(), ClassDefenseCalculator.GetK(), pierce: false);
-            int expected = (int)Math.Round(raw * (1.0 - dr), MidpointRounding.AwayFromZero);
+            int expected = RPGGame.Combat.FixedMath.ApplyBp(raw, RPGGame.Combat.FixedMath.One - ClassDefenseCalculator.ComputeDrBp(defender.GetMaxArmor(), ClassDefenseCalculator.GetKPoints()));
             int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
             if (expected > 0)
                 expected = Math.Max(min, expected);

@@ -45,7 +45,7 @@ namespace RPGGame.Data.ItemGeneration
             double mult = Multiplier(bundle, itemLevel, cfg);
             if (mult <= 1.0 || bundle.Value is not { } old)
                 return false;
-            double scaled = Math.Max(old, Math.Round(old * mult));
+            double scaled = Math.Max(old, RPGGame.Combat.FixedMath.Units(old, mult));
             if (scaled == old)
                 return false;
             bundle.Value = scaled;

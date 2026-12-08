@@ -349,10 +349,8 @@ namespace RPGGame.Tests.Unit.Combat
         private static int ExpectedWowRemaining(int incoming, Character hero, double actionMult)
         {
             int rating = Math.Max(0, hero.GetMaxArmor());
-            double k = ClassDefenseCalculator.GetK();
-            double effective = rating * actionMult;
-            double dr = ClassDefenseCalculator.ComputeDr(effective, k, pierce: false);
-            int remaining = (int)Math.Round(incoming * (1.0 - dr), MidpointRounding.AwayFromZero);
+            long effective = RPGGame.Combat.FixedMath.ApplyBp((long)rating, RPGGame.Combat.FixedMath.ToBp(actionMult));
+            int remaining = RPGGame.Combat.FixedMath.ApplyBp(incoming, RPGGame.Combat.FixedMath.One - ClassDefenseCalculator.ComputeDrBp(effective, ClassDefenseCalculator.GetKPoints()));
             int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
             return remaining <= 0 ? 0 : Math.Max(min, remaining);
         }

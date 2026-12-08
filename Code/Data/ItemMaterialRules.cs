@@ -65,7 +65,7 @@ namespace RPGGame
 
         public static string PickClassMaterial(WeaponType weaponType, Random random, double familyShare)
         {
-            if (random.NextDouble() < Math.Clamp(familyShare, 0, 1)
+            if (random.Chance(Math.Clamp(familyShare, 0, 1))
                 && TryPickFamilyMaterial(weaponType, random, out string family))
                 return family;
             return ClassMaterials[random.Next(ClassMaterials.Length)];

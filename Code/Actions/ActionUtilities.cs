@@ -231,13 +231,22 @@ namespace RPGGame
         {
             if (slot <= 0)
                 return 1.0;
+            // Integer (Codex 11-onchain/integer-math.md): AMP^slot is slot repeated multiplies in basis points, each
+            // floored; linear is 10,000 + (AMP − 10,000) × slot; the hero's per-slot % is one more floored multiply.
             var combo = GameConfiguration.Instance.ComboSystem;
-            if (combo.SingleAmpFormula)
-                return Math.Pow(baseAmp, slot);
-            double mult = combo.ComboAmplifierLinearSlots ? 1.0 + (baseAmp - 1.0) * slot : Math.Pow(baseAmp, slot);
-            if (hero && combo.ComboSlotDamagePercentPerStep > 0)
-                mult *= 1.0 + slot * combo.ComboSlotDamagePercentPerStep / 100.0;
-            return mult;
+            long ampBp = RPGGame.Combat.FixedMath.ToBp(baseAmp);
+            long mult;
+            if (!combo.SingleAmpFormula && combo.ComboAmplifierLinearSlots)
+                mult = RPGGame.Combat.FixedMath.One + (ampBp - RPGGame.Combat.FixedMath.One) * slot;
+            else
+            {
+                mult = RPGGame.Combat.FixedMath.One;
+                for (int i = 0; i < slot; i++)
+                    mult = RPGGame.Combat.FixedMath.ApplyBp(mult, ampBp);
+            }
+            if (!combo.SingleAmpFormula && hero && combo.ComboSlotDamagePercentPerStep > 0)
+                mult = RPGGame.Combat.FixedMath.ApplyBp(mult, RPGGame.Combat.FixedMath.One + slot * RPGGame.Combat.FixedMath.PctToBp(combo.ComboSlotDamagePercentPerStep));
+            return RPGGame.Combat.FixedMath.FromBp(Math.Max(0, mult));
         }
 
         /// <summary>

@@ -18,7 +18,7 @@ namespace RPGGame.Combat.Narrative
             string first = FlavorText.GetRandomName(data.Names.CharacterFirstNames);
             string last = FlavorText.GetRandomName(data.Names.CharacterLastNames);
             // Next is exclusive on the upper bound — use MaxYearAod + 1 for inclusive 0–250.
-            int year = RandomUtility.Next(MinYearAod, MaxYearAod + 1);
+            int year = RandomUtility.Cosmetic.Next(MinYearAod, MaxYearAod + 1);
             return Format(first, last, year);
         }
 

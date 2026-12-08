@@ -593,7 +593,7 @@ namespace RPGGame.Tuning
                     if (ActionLabEncounterSimulator.ValidateSnapshot(snapshot) != null)
                         continue;
                     ProfSim.Start();
-                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, perEnemy, new Random(17), maxDegreeOfParallelism: 1)
+                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, perEnemy, new RPGGame.DfRng(17), maxDegreeOfParallelism: 1)
                         .ConfigureAwait(false);
                     ProfSim.Stop();
                     foreach (var e in report.Encounters.Where(e => string.IsNullOrEmpty(e.ErrorMessage)))

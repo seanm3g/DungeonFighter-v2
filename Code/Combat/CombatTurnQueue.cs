@@ -298,8 +298,8 @@ namespace RPGGame
                 CombatEntity? best = null;
                 foreach (var e in schedule)
                 {
-                    if (best == null || e.NextActionTime < best.NextActionTime
-                        || (e.NextActionTime == best.NextActionTime && string.CompareOrdinal(e.Entity.Name, best.Entity.Name) < 0))
+                    // Same rule as the scheduler: lowest tick, a tie goes to the entity added first (hero, enemy, room).
+                    if (best == null || e.NextActionTicks < best.NextActionTicks)
                         best = e;
                 }
                 if (best == null)

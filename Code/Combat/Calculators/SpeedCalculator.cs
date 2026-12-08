@@ -29,10 +29,16 @@ namespace RPGGame.Combat.Calculators
         public double SetSpeedPercent { get; init; }
         /// <summary>Slow and set bonuses combined (the tempo layer on the swing).</summary>
         public double TempoFactor => SlowFactor / (1.0 + SetSpeedPercent / 100.0);
-        /// <summary>Swing before the floor.</summary>
-        public double RawSeconds { get; init; }
-        public double FloorSeconds { get; init; }
-        public double FinalSeconds => Math.Max(FloorSeconds, RawSeconds);
+        /// <summary>Swing before the floor, in whole ticks (100 per second, floored).</summary>
+        public long RawTicks { get; init; }
+        /// <summary>Minimum swing in whole ticks.</summary>
+        public long FloorTicks { get; init; }
+        /// <summary>The swing: max(floor, raw), in ticks. This is what combat schedules.</summary>
+        public long FinalTicks => Math.Max(FloorTicks, RawTicks);
+        /// <summary>Swing before the floor, in seconds (display; set from seconds floors to ticks).</summary>
+        public double RawSeconds { get => RPGGame.Combat.FixedMath.TicksToSeconds(RawTicks); init => RawTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
+        public double FloorSeconds { get => RPGGame.Combat.FixedMath.TicksToSeconds(FloorTicks); init => FloorTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
+        public double FinalSeconds => RPGGame.Combat.FixedMath.TicksToSeconds(FinalTicks);
     }
 
     /// <summary>
@@ -179,6 +185,27 @@ namespace RPGGame.Combat.Calculators
             };
         }
 
+        /// <summary>
+        /// The swing in whole ticks (Codex 11-onchain/integer-math.md). Each factor is a function of the build only, so it
+        /// becomes basis points once (a port precomputes the AGI curve as a table); then
+        /// <code>
+        /// ticks = floor( base ticks × AGI × WEAPON × SLOW × 10,000 / (10,000 + SPEED bp) )
+        /// </code>
+        /// where SPEED sums every "+X% speed" bonus (set bonuses and WHILE -> SPEED lines) in one bucket. The accumulator
+        /// truncates at 1/10,000 of a tick; one floor at the end.
+        /// </summary>
+        public static long SwingTicks(double baseSeconds, double agilityFactor, double weaponFactor, double slowFactor, double setSpeedPct, double ruleSpeedPct)
+        {
+            long speedBp = Math.Max(-RPGGame.Combat.FixedMath.One / 2,
+                RPGGame.Combat.FixedMath.PctToBp(setSpeedPct) + RPGGame.Combat.FixedMath.PctToBp(ruleSpeedPct));
+            var acc = RPGGame.Combat.FixedMath.Acc.Of(RPGGame.Combat.FixedMath.ToTicks(baseSeconds))
+                .Mul(RPGGame.Combat.FixedMath.ToBp(agilityFactor))
+                .Mul(RPGGame.Combat.FixedMath.ToBp(weaponFactor))
+                .Mul(RPGGame.Combat.FixedMath.ToBp(slowFactor))
+                .Div(RPGGame.Combat.FixedMath.One + speedBp);
+            return acc.Whole;
+        }
+
         /// <summary>Resolves every swing-time input for <paramref name="actor"/>.</summary>
         public static SpeedBreakdown GetBreakdown(Actor actor)
         {
@@ -216,7 +243,7 @@ namespace RPGGame.Combat.Calculators
             if (cap <= 0 || capped <= cap)
                 return agility;
             double share = Math.Clamp(combat.HeroAgilitySpeedOverCapEfficiency, 0.0, 1.0);
-            return cap + (int)Math.Round((capped - cap) * share) + exempt;
+            return cap + RPGGame.Combat.FixedMath.Times(capped - cap, share) + exempt;
         }
 
         private static SpeedBreakdown HeroBreakdown(Character hero, double baseSeconds, double floor, WeaponItem? weaponOverride, bool overrideWeapon)
@@ -259,11 +286,9 @@ namespace RPGGame.Combat.Calculators
             double setPct = Math.Max(0, AnimalSetController.GetGeneralSpeedPct(hero) + AnimalSetController.GetTaxonSpeedPct(hero)
                 + MaterialSetController.GetSetSpeedPercent(hero));
 
-            double raw = baseSeconds * agilityFactor * weaponFactor * slowFactor / (1.0 + setPct / 100.0);
             // Item / skill rules: WHILE -> SPEED ±n% (+ = faster), floored at -50%.
             double ruleSpeed = Math.Max(-50, CrossWires.Passive(hero, "SPEED"));
-            if (ruleSpeed != 0)
-                raw /= 1.0 + ruleSpeed / 100.0;
+            long rawTicks = SwingTicks(baseSeconds, agilityFactor, weaponFactor, slowFactor, setPct + 0, ruleSpeed);
             return new SpeedBreakdown
             {
                 BaseSeconds = baseSeconds,
@@ -274,7 +299,7 @@ namespace RPGGame.Combat.Calculators
                 WeaponFactor = weaponFactor,
                 SlowFactor = slowFactor,
                 SetSpeedPercent = setPct,
-                RawSeconds = Math.Max(0.001, raw),
+                RawTicks = Math.Max(1, rawTicks),
                 FloorSeconds = floor
             };
         }
@@ -294,11 +319,9 @@ namespace RPGGame.Combat.Calculators
             double slowFactor = enemy.SlowTurns > 0 ? 1.0 / Math.Max(0.1, enemy.SlowMultiplier) : 1.0;
 
             double enemyTempo = GameConfiguration.Instance.Combat.EnemyAttackTimeMultiplier;
-            double raw = baseSeconds * agilityFactor * weaponFactor * archetype * slowFactor * (enemyTempo > 0 ? enemyTempo : 1.0);
             // Written enemy lines: WHILE -> SPEED ±n% (+ = faster), floored at -50% (2026-11-28).
             double ruleSpeed = Math.Max(-50, CrossWires.Passive(enemy, "SPEED"));
-            if (ruleSpeed != 0)
-                raw /= 1.0 + ruleSpeed / 100.0;
+            long rawTicks = SwingTicks(baseSeconds, agilityFactor, weaponFactor * archetype * (enemyTempo > 0 ? enemyTempo : 1.0), slowFactor, 0, ruleSpeed);
             return new SpeedBreakdown
             {
                 BaseSeconds = baseSeconds,
@@ -309,7 +332,7 @@ namespace RPGGame.Combat.Calculators
                 WeaponFactor = weaponFactor,
                 ArchetypeFactor = archetype,
                 SlowFactor = slowFactor,
-                RawSeconds = Math.Max(0.001, raw),
+                RawTicks = Math.Max(1, rawTicks),
                 FloorSeconds = floor
             };
         }

@@ -87,7 +87,7 @@ namespace RPGGame
             if (!row.Requires.All(s => IsUp(target, s)))
                 return 0;
             if (!ignoreChance && row.Chance.Equals("power", StringComparison.OrdinalIgnoreCase)
-                && !(RandomUtility.NextDouble() < Math.Min(1.0, SkillRanks.GetPower(hero, row.Owner))))
+                && !RandomUtility.Current.Chance(Math.Min(1.0, SkillRanks.GetPower(hero, row.Owner))))
                 return 0;
 
             int passes = isCritical ? Math.Max(1, row.RepeatOnCrit) : 1;

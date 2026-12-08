@@ -15,7 +15,7 @@ namespace RPGGame.Combat.Rules
         /// <summary>NEXTROLL n: the holder's next natural roll is n.</summary>
         private static bool NextRoll(VerbCall v)
         {
-            int face = (int)Math.Round(v.Written);
+            int face = RPGGame.Combat.FixedMath.Units(v.Written);
             CombatTriggerContext.SetPendingReplaceRollFace(v.Holder, face);
             v.Messages?.Add($"{v.Holder.Name}'s next roll becomes {face}.");
             return true;
@@ -26,7 +26,7 @@ namespace RPGGame.Combat.Rules
         {
             if (v.Hero == null || (v.IsCard && v.Rule.IsPassive))
                 return false;
-            RuleState.For(v.Hero).AddTempRank(v.Rule.Store, (int)Math.Round(v.Written), v.Rule.Scope);
+            RuleState.For(v.Hero).AddTempRank(v.Rule.Store, RPGGame.Combat.FixedMath.Units(v.Written), v.Rule.Scope);
             return true;
         }
 
@@ -50,7 +50,7 @@ namespace RPGGame.Combat.Rules
             string? key = v.Ctx.OwnerKey;
             if (key == null)
                 return false;
-            RuleState.For(v.Hero).AddCharges(key, (int)Math.Round(v.Written), v.Rule.Scope);
+            RuleState.For(v.Hero).AddCharges(key, RPGGame.Combat.FixedMath.Units(v.Written), v.Rule.Scope);
             return true;
         }
 
@@ -60,7 +60,7 @@ namespace RPGGame.Combat.Rules
 
         /// <summary>CRITFACE n: an owned rule's lasts the fight; a card line's only with FOR fight.</summary>
         private static bool CritFaceVerb(VerbCall v) =>
-            CritFace(v.Holder, (int)Math.Round(v.Written), !v.IsCard || v.Rule.Scope == "fight", v.Messages ?? new List<string>());
+            CritFace(v.Holder, RPGGame.Combat.FixedMath.Units(v.Written), !v.IsCard || v.Rule.Scope == "fight", v.Messages ?? new List<string>());
 
         /// <summary>MUTE from an event: the other side's rules of that owner stop for the fight (or the dungeon).</summary>
         private static bool Mute(VerbCall v)
@@ -137,10 +137,10 @@ namespace RPGGame.Combat.Rules
             {
                 case "NEXTROOM":
                     return rule.Store == "enemies"
-                        ? holder is Character nh && DungeonContext.RemoveNextRoomEnemies(nh, (int)Math.Round(rule.Amount))
+                        ? holder is Character nh && DungeonContext.RemoveNextRoomEnemies(nh, RPGGame.Combat.FixedMath.Units(rule.Amount))
                         : holder is Character na && DungeonContext.SetNextRoomAffix(na, rule.Store["affix:".Length..]);
                 case "SKIPROOM":
-                    return holder is Character ns && DungeonContext.Skip(ns, (int)Math.Round(rule.Amount));
+                    return holder is Character ns && DungeonContext.Skip(ns, RPGGame.Combat.FixedMath.Units(rule.Amount));
             }
             bool foe = rule.Store.StartsWith("FOE:", StringComparison.Ordinal);
             string who = foe ? rule.Store[4..] : rule.Store;

@@ -62,7 +62,7 @@ namespace RPGGame
             if (!TryParsePotency(potencyRaw, out bool isPercent, out int magnitude))
                 return 1;
             if (isPercent)
-                return Math.Max(1, (int)Math.Round(player.MaxHealth * (magnitude / 100.0)));
+                return Math.Max(1, RPGGame.Combat.FixedMath.PctOf(player.MaxHealth, magnitude));
             return Math.Max(1, magnitude);
         }
 
@@ -86,7 +86,7 @@ namespace RPGGame
                         RoomSearchConsumableKind.PotionIntelligence => player.Stats.Intelligence,
                         _ => 1
                     };
-                    return Math.Max(1, (int)Math.Round(baseStat * (magnitude / 100.0)));
+                    return Math.Max(1, RPGGame.Combat.FixedMath.PctOf(baseStat, magnitude));
                 }
 
                 return Math.Max(1, magnitude);

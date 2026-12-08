@@ -413,6 +413,9 @@ namespace RPGGame
         {
             tutorialScript?.Reset();
 
+            // Every fight draws from its own sub-stream of the run (one parent draw per fight).
+            using var fightStream = RandomUtility.BeginSubStream("fight");
+
             // Muted/headless fights isolate the encounter clock so Reset() cannot zero live combat time.
             using var tickerIsolation = CombatUiMuteScope.IsMuted
                 ? GameTicker.BeginIsolatedEncounterGameTime()

@@ -45,7 +45,7 @@ namespace RPGGame.Combat.Rules
             if (flat == 0 && pct == 0)
                 return 0;
             // Never below 1 max HP.
-            return Math.Max(1 - baseMax, (int)Math.Round(flat + baseMax * pct / 100.0));
+            return Math.Max(1 - baseMax, RPGGame.Combat.FixedMath.Units(flat) + RPGGame.Combat.FixedMath.PctOf(baseMax, pct));
         }
 
         /// <summary>GRANT MAXHP n[%] FOR fight|dungeon: raises the cap and heals the HP it added.</summary>

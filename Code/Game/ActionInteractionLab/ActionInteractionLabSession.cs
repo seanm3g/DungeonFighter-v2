@@ -125,7 +125,7 @@ namespace RPGGame.ActionInteractionLab
         private Random _seededD20Rng = new(42);
 
         /// <summary>Restarts the seeded d20 stream from <see cref="D20SequenceSeed"/>.</summary>
-        public void RewindSeededD20Stream() => _seededD20Rng = new Random(D20SequenceSeed);
+        public void RewindSeededD20Stream() => _seededD20Rng = new RPGGame.DfRng(D20SequenceSeed);
 
         /// <summary>Returns the d20 value for the next Step (seeded / random / fixed).</summary>
         public int ResolveD20ForNextStep()

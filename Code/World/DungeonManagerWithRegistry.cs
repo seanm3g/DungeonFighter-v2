@@ -185,9 +185,9 @@ namespace RPGGame
                         var levels = Enumerable.Range(bandLow, bandHigh - bandLow + 1).ToList();
                         var areaThemes = new List<string>(levels.Count);
                         while (areaThemes.Count < levels.Count)
-                            areaThemes.AddRange(biomes.OrderBy(_ => random.Next()));
+                            areaThemes.AddRange(RandomUtility.Shuffled(biomes, random));
                         areaThemes = areaThemes.Take(levels.Count).ToList();
-                        var shuffledLevels = levels.OrderBy(_ => random.Next()).ToList();
+                        var shuffledLevels = RandomUtility.Shuffled(levels, random).ToList();
                         for (int i = 0; i < areaThemes.Count; i++)
                             picks.Add((PickRow(areaThemes[i]), shuffledLevels[i]));
                     }
@@ -221,7 +221,7 @@ namespace RPGGame
 
             // One entry per slot: cycle a shuffled theme pool so the three picks usually show different themes
             // when the pool has more than one theme and matching dungeon rows exist.
-            var shuffledThemes = themePool.OrderBy(_ => random.Next()).ToList();
+            var shuffledThemes = RandomUtility.Shuffled(themePool, random).ToList();
             var selectedDungeons = new List<DungeonData>(3);
             for (int i = 0; i < 3; i++)
             {

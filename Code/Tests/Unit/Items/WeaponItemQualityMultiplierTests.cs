@@ -62,7 +62,7 @@ namespace RPGGame.Tests.Unit.Items
             TestBase.AssertEqual(15, w.GetTotalDamage(), "quality increases weapon damage", ref run, ref passed, ref failed);
 
             var w2 = CreateWeaponWithQuality("Weak", baseDamage: 10, baseSpeed: 1.0, qualityMultiplier: 0.75);
-            TestBase.AssertEqual(8, w2.GetTotalDamage(), "quality reduces weapon damage (round)", ref run, ref passed, ref failed);
+            TestBase.AssertEqual(7, w2.GetTotalDamage(), "quality reduces weapon damage (floor)", ref run, ref passed, ref failed);
 
             TestBase.ClearCurrentTestName();
         }

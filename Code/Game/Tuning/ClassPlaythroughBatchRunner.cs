@@ -47,7 +47,7 @@ namespace RPGGame.Tuning
                     // Seeded: each run replays exactly (dungeons, loot, combat), independent of the other classes in the batch.
                     // The run also gets its own game clock: the global ticker follows wall time, which shifts turn order.
                     using var runScope = seed.HasValue
-                        ? RandomUtility.BeginSeededScope(new Random(DeriveRunSeed(seed.Value, menuSlot, runIndex)))
+                        ? RandomUtility.BeginSeededScope(new RPGGame.DfRng(DeriveRunSeed(seed.Value, menuSlot, runIndex)))
                         : null;
                     using var runClock = seed.HasValue ? GameTicker.BeginIsolatedEncounterGameTime() : null;
                     var run = await ClassPlaythroughRunner.RunAsync(

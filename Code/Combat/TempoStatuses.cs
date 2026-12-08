@@ -134,23 +134,32 @@ namespace RPGGame
         }
 
         /// <summary>One action's time with Stagger (spent here) and Haste applied.</summary>
-        public static double AdjustDuration(Actor entity, double duration)
+        public static double AdjustDuration(Actor entity, double duration) =>
+            RPGGame.Combat.FixedMath.TicksToSeconds(AdjustTicks(entity, RPGGame.Combat.FixedMath.ToTicks(duration)));
+
+        /// <summary>
+        /// Stagger and Haste on a swing in ticks: × (10,000 + stagger stacks × bp) ÷ (10,000 + haste stacks × bp), each
+        /// floored. Spends Stagger and one Haste stack.
+        /// </summary>
+        public static long AdjustTicks(Actor entity, long ticks)
         {
             int stagger = entity.StaggerStacks;
             if (stagger > 0)
             {
-                duration *= 1.0 + stagger * Math.Max(0, Cfg.StatusStaggerLengthPerStack);
+                ticks = RPGGame.Combat.FixedMath.ApplyBp(ticks,
+                    RPGGame.Combat.FixedMath.One + stagger * RPGGame.Combat.FixedMath.ToBp(Math.Max(0, Cfg.StatusStaggerLengthPerStack)));
                 entity.StaggerStacks = 0;
             }
             int haste = Haste(entity);
             if (haste > 0)
             {
-                duration /= 1.0 + haste * Math.Max(0, Cfg.StatusHasteSpeedPerStack);
+                long divisor = RPGGame.Combat.FixedMath.One + haste * RPGGame.Combat.FixedMath.ToBp(Math.Max(0, Cfg.StatusHasteSpeedPerStack));
+                ticks = RPGGame.Combat.FixedMath.FloorDiv(ticks * RPGGame.Combat.FixedMath.One, divisor);
                 // One stack falls off per own action, once it has sped this one up (2026-11-29: it used to fall off at the
                 // end of the swing, before the swing's duration was priced, so a single stack never did anything).
                 entity.HasteStacks--;
             }
-            return duration;
+            return ticks;
         }
 
         /// <summary>After the holder acts. Haste now falls off where it is used (<see cref="AdjustDuration"/>).</summary>

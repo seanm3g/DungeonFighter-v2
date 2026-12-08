@@ -34,7 +34,7 @@ namespace RPGGame
                 room.CritShift += terrain.CritShift;
             }
 
-            if (file.Affixes.Count == 0 || random.NextDouble() >= file.RollChance)
+            if (file.Affixes.Count == 0 || !random.Chance(file.RollChance))
                 return;
             if (!AffixFeatures.Room)
             {
@@ -133,17 +133,9 @@ namespace RPGGame
 
         private static RoomAffixDef? PickWeighted(List<RoomAffixDef> affixes, Random random)
         {
-            double total = affixes.Sum(a => Math.Max(0, a.Weight));
-            if (total <= 0)
+            if (affixes.Sum(a => Math.Max(0, a.Weight)) <= 0)
                 return null;
-            double roll = random.NextDouble() * total;
-            foreach (var a in affixes)
-            {
-                roll -= Math.Max(0, a.Weight);
-                if (roll < 0)
-                    return a;
-            }
-            return affixes[^1];
+            return random.Pick(affixes, a => a.Weight);
         }
     }
 }

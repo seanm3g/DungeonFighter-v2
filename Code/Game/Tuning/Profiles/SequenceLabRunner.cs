@@ -90,7 +90,7 @@ namespace RPGGame.Tuning.Profiles
                 ActionLabEncounterSimulationReport report;
                 try
                 {
-                    report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, encounters, new Random(seed), maxDegreeOfParallelism: 1)
+                    report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, encounters, new RPGGame.DfRng(seed), maxDegreeOfParallelism: 1)
                         .ConfigureAwait(false);
                 }
                 finally

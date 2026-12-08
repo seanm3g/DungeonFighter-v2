@@ -91,7 +91,7 @@ namespace RPGGame
             // WHILE -> ARMOR n%: hero rules, and an enemy's written lines (2026-11-28).
             double rulePct = CrossWires.Passive(character, "ARMOR");
             if (rulePct != 0)
-                max = Math.Max(0, (int)Math.Round(max * (1.0 + rulePct / 100.0)));
+                max = Math.Max(0, max + RPGGame.Combat.FixedMath.PctOf(max, rulePct));
             max = ExposeStatus.ApplyArmorStrip(character, max);
             if (character.AcidArmorReduction > 0)
                 max = Math.Max(0, max - character.AcidArmorReduction);
@@ -312,7 +312,7 @@ namespace RPGGame
         /// <param name="multiplier">Health multiplier</param>
         public void ApplyHealthMultiplier(double multiplier)
         {
-            MaxHealth = (int)(MaxHealth * multiplier);
+            MaxHealth = RPGGame.Combat.FixedMath.Times(MaxHealth, multiplier);
             CurrentHealth = MaxHealth;
         }
 
@@ -334,7 +334,7 @@ namespace RPGGame
             {
                 // If max health decreased, maintain health percentage but cap at new max
                 double healthPercentage = (double)_currentHealth / oldMaxHealth;
-                int newCurrentHealth = (int)(newMaxHealth * healthPercentage);
+                int newCurrentHealth = (int)RPGGame.Combat.FixedMath.FloorDiv((long)newMaxHealth * _currentHealth, oldMaxHealth);
                 // Set directly to avoid clamping issues during equipment change
                 _currentHealth = Math.Max(0, Math.Min(newCurrentHealth, newMaxHealth));
             }

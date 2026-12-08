@@ -314,8 +314,9 @@ namespace RPGGame.Tests.Unit.Actions
             TestBase.AssertTrue(Math.Abs(example - 3.96) < 1e-9,
                 $"ChainCost(5 swings, g .25) should be 3.96; got {example:F4}",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(Math.Abs(ActionSpeedSystem.ChainCost(1.7 + 2.0, 2, 0.5) - 2.775) < 1e-9,
-                "ChainCost(1.7, 2.0, g .5) should be 2.775",
+            // 370 ticks × 15,000 / 20,000 = 277.5 → floor 277 ticks.
+            TestBase.AssertTrue(Math.Abs(ActionSpeedSystem.ChainCost(1.7 + 2.0, 2, 0.5) - 2.77) < 1e-9,
+                "ChainCost(1.7, 2.0, g .5) should be 2.77 (floored to a tick)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

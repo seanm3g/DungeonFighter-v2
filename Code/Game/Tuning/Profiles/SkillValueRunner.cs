@@ -205,7 +205,7 @@ namespace RPGGame.Tuning.Profiles
                         labEnemyBattleConfig: null);
                     if (ActionLabEncounterSimulator.ValidateSnapshot(snapshot) != null)
                         continue;
-                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, encounters, new Random(seed), maxDegreeOfParallelism: 1)
+                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, encounters, new RPGGame.DfRng(seed), maxDegreeOfParallelism: 1)
                         .ConfigureAwait(false);
                     foreach (var e in report.Encounters.Where(e => string.IsNullOrEmpty(e.ErrorMessage)))
                     {

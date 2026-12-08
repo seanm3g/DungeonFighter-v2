@@ -50,7 +50,7 @@ namespace RPGGame
             }
         }
 
-        private static int Value(Modification mod) => Math.Max(1, (int)Math.Round(mod.RolledValue > 0 ? mod.RolledValue : mod.MinValue));
+        private static int Value(Modification mod) => Math.Max(1, RPGGame.Combat.FixedMath.Units(mod.RolledValue > 0 ? mod.RolledValue : mod.MinValue));
 
         /// <summary>
         /// The template as item rules: they resolve with the piece's other rules in owner order. Material currencies were
@@ -109,7 +109,7 @@ namespace RPGGame
             if (pieces == 0)
                 return 0;
             double pct = GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent * pieces;
-            int hp = (int)Math.Round(hero.GetEffectiveMaxHealth() * pct / 100.0);
+            int hp = RPGGame.Combat.FixedMath.PctOf(hero.GetEffectiveMaxHealth(), pct);
             hp = Math.Min(hp, Math.Max(0, hero.CurrentHealth - 1));
             if (hp <= 0)
                 return 0;

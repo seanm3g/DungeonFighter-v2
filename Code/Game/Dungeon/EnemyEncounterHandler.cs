@@ -244,7 +244,7 @@ namespace RPGGame
                 if (player != null && postFightHeal > 0 && player.CurrentHealth > 0)
                 {
                     int maxHp = player.GetEffectiveMaxHealth();
-                    int heal = Math.Min(maxHp - player.CurrentHealth, (int)Math.Ceiling(maxHp * postFightHeal / 100.0));
+                    int heal = Math.Min(maxHp - player.CurrentHealth, RPGGame.Combat.FixedMath.PctOf(maxHp, postFightHeal));
                     if (heal > 0)
                         player.Heal(heal);
                 }
@@ -328,7 +328,7 @@ namespace RPGGame
                 $"{foe} has the element of surprise - it acts first, with the advantage!"
             };
 
-            random ??= new Random();
+            random ??= RandomUtility.Cosmetic;
             string surpriseMessage = surpriseMessages[random.Next(surpriseMessages.Length)];
             var surpriseBuilder = new ColoredTextBuilder()
                 .AddRange(DungeonNarrativeColoredText.FormatEnemySurpriseMessage(surpriseMessage));
@@ -352,7 +352,7 @@ namespace RPGGame
                 $"{char.ToUpperInvariant(foe[0]) + foe.Substring(1)} hasn't noticed you - you strike first{tail}",
                 $"You get the drop on {foe} - you act first{tail}"
             };
-            random ??= new Random();
+            random ??= RandomUtility.Cosmetic;
             displayManager.AddCombatEvent("", player);
             displayManager.AddCombatEvent(
                 new ColoredTextBuilder().Add(messages[random.Next(messages.Length)], ColorPalette.Success),

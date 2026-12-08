@@ -20,20 +20,20 @@ namespace RPGGame.Combat.Rules
                 if (!rule.Flat && !rule.Percent && v.Hero is { } healer)
                 {
                     // HEAL n = n% of max HP (the item-rule reading), × PER.
-                    int hp = Math.Max(1, (int)Math.Round(healer.GetEffectiveMaxHealth() * rule.Amount * v.Per / 100.0));
+                    int hp = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(healer.GetEffectiveMaxHealth(), rule.Amount, v.Per));
                     return HealFlat(v.Holder, hp, v.Messages!);
                 }
                 int amount = v.Card!.Advanced?.HealAmount ?? 0;
                 if (amount <= 0 && rule.Amount > 0)
-                    amount = Math.Max(1, (int)Math.Round(rule.Amount * v.Per));
+                    amount = Math.Max(1, RPGGame.Combat.FixedMath.Units(rule.Amount, v.Per));
                 return HealFlat(v.Holder, amount, v.Messages!);
             }
             var hero = v.Hero!;
             int heal = rule.Flat
                 ? RoundUnits(v.Amount) // already crit-amplified
                 : rule.Percent
-                    ? (int)Math.Floor(Math.Max(0, v.EventAmount) * v.Amount / 100.0 + 1e-9)
-                    : Math.Max(1, (int)Math.Round(hero.GetEffectiveMaxHealth() * v.Amount / 100.0));
+                    ? RPGGame.Combat.FixedMath.PctOf((long)Math.Max(0, v.EventAmount), v.Amount)
+                    : Math.Max(1, RPGGame.Combat.FixedMath.PctOf(hero.GetEffectiveMaxHealth(), v.Amount));
             if (heal <= 0 || hero.CurrentHealth <= 0)
                 return false;
             hero.Heal(heal);
@@ -47,7 +47,7 @@ namespace RPGGame.Combat.Rules
                 return false;
             int dmg = v.Rule.Flat
                 ? RoundUnits(v.Amount) // already crit-amplified
-                : (int)Math.Floor(Math.Max(0, v.EventAmount) * v.Amount / 100.0 + 1e-9);
+                : RPGGame.Combat.FixedMath.PctOf((long)Math.Max(0, v.EventAmount), v.Amount);
             if (dmg <= 0 || v.Target == null || ReferenceEquals(v.Target, v.Holder))
                 return false;
             ActionUtilities.ApplyDamage(v.Target, dmg);
@@ -63,11 +63,11 @@ namespace RPGGame.Combat.Rules
             {
                 if (rule.IsPassive)
                     return false;
-                dmg = rule.Percent ? (int)Math.Floor(Math.Max(0, v.Event?.Damage ?? 0) * rule.Amount * v.Per / 100.0 + 1e-9)
-                    : (int)Math.Round(rule.Amount * v.Per);
+                dmg = rule.Percent ? RPGGame.Combat.FixedMath.PctOf(Math.Max(0, v.Event?.Damage ?? 0), rule.Amount, v.Per)
+                    : RPGGame.Combat.FixedMath.Units(rule.Amount, v.Per);
             }
             else
-                dmg = rule.Percent ? (int)Math.Floor(Math.Max(0, v.EventAmount) * v.Amount / 100.0 + 1e-9) : RoundUnits(v.Amount);
+                dmg = rule.Percent ? RPGGame.Combat.FixedMath.PctOf((long)Math.Max(0, v.EventAmount), v.Amount) : RoundUnits(v.Amount);
             return DealDamage(v.Holder, v.Target, rule, dmg);
         }
 

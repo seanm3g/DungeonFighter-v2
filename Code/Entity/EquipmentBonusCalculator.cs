@@ -54,7 +54,7 @@ namespace RPGGame
                 return flat;
 
             double reference = ResolveSuffixPercentReference(characterContext, t);
-            int fromPercent = (int)Math.Floor(reference * (pct / 100.0) + 1e-9);
+            int fromPercent = RPGGame.Combat.FixedMath.Units(reference, pct / 100.0);
             if (pct > 0 && reference > 0 && fromPercent == 0)
                 fromPercent = 1;
             return flat + fromPercent;
@@ -561,7 +561,7 @@ namespace RPGGame
             if (effect == "Health" && modification.GetPrefixCategory() == ModificationPrefixCategory.Adjective)
                 return 0;
 
-            int value = (int)Math.Round(modification.RolledValue);
+            int value = RPGGame.Combat.FixedMath.Units(modification.RolledValue);
             return effect switch
             {
                 "STR" when string.Equals(statType, "STR", StringComparison.OrdinalIgnoreCase) => value,
@@ -593,7 +593,7 @@ namespace RPGGame
                 foreach (var modification in item.Modifications)
                 {
                     if (string.Equals(modification.Effect?.Trim(), "PRIMARY", StringComparison.OrdinalIgnoreCase))
-                        total += (int)Math.Round(modification.RolledValue);
+                        total += RPGGame.Combat.FixedMath.Units(modification.RolledValue);
                 }
             }
             if (total == 0)

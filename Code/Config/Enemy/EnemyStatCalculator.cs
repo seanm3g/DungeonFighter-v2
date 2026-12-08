@@ -64,7 +64,7 @@ namespace RPGGame
             int levelScaledHealth = EnemyProgressionCurveEvaluator.ComputeLevelScaledHealth(
                 baseHealth, growthHealth, level, prog);
             if (identity != null)
-                levelScaledHealth = Math.Max(1, (int)Math.Round(levelScaledHealth * identity.Health));
+                levelScaledHealth = Math.Max(1, RPGGame.Combat.FixedMath.Times(levelScaledHealth, identity.Health));
             int levelScaledStrength = FloorToInt(baseStrength + lv * growthStrengthS);
             int levelScaledAgility = FloorToInt(baseAgility + lv * growthAgilityS);
             int levelScaledTechnique = FloorToInt(baseTechnique + lv * growthTechniqueS);

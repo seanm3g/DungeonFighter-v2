@@ -267,18 +267,8 @@ namespace RPGGame
             if (totalProbability <= 0)
                 return rollable.Last().action;
 
-            double randomValue = RandomUtility.Current.NextDouble() * totalProbability;
-            double cumulativeProbability = 0;
-
-            foreach ((Action action, double probability) in rollable)
-            {
-                cumulativeProbability += probability;
-                if (randomValue <= cumulativeProbability)
-                    return action;
-            }
-
-            // Fallback to the last rollable action if no action was selected
-            return rollable.Last().action;
+            // Weighted pick: weights in basis points, one draw in [0, total), walk in pool order.
+            return RandomUtility.Current.Pick(rollable, item => item.probability).action;
         }
 
         /// <summary>
@@ -335,6 +325,10 @@ namespace RPGGame
         /// <summary>Max HP used for poison % damage ticks (character/enemy override).</summary>
         public virtual int GetMaxHealthForPoisonDot() => 1;
 
+        /// <summary>A DoT ticks when whole ticks since its last tick reach the interval in ticks (500 = 5 s).</summary>
+        static bool DotTickDue(double now, double last, double interval) =>
+            RPGGame.Combat.FixedMath.ToTicks(now) - RPGGame.Combat.FixedMath.ToTicks(last) >= RPGGame.Combat.FixedMath.ToTicks(interval);
+
         static double GetStatusDotTickIntervalSeconds()
         {
             double interval = GameConfiguration.Instance.Poison.TickInterval;
@@ -353,11 +347,11 @@ namespace RPGGame
             // Then currentTime - LastPoisonTickTime is negative and no DoT ever runs until real time catches up.
             if (LastPoisonTickTime > currentTime)
                 LastPoisonTickTime = 0;
-            if (currentTime - LastPoisonTickTime < interval)
+            if (!DotTickDue(currentTime, LastPoisonTickTime, interval))
                 return 0;
             LastPoisonTickTime = currentTime;
             int maxHp = Math.Max(1, GetMaxHealthForPoisonDot());
-            return (int)Math.Floor(maxHp * PoisonPercentOfMaxHealth / 100.0);
+            return RPGGame.Combat.FixedMath.PctOf(maxHp, PoisonPercentOfMaxHealth);
         }
 
         /// <summary>
@@ -370,7 +364,7 @@ namespace RPGGame
             double interval = GetStatusDotTickIntervalSeconds();
             if (LastBurnTickTime > currentTime)
                 LastBurnTickTime = 0;
-            if (currentTime - LastBurnTickTime < interval)
+            if (!DotTickDue(currentTime, LastBurnTickTime, interval))
                 return 0;
             LastBurnTickTime = currentTime;
             int pending = PendingBurnFromHits;
@@ -394,7 +388,7 @@ namespace RPGGame
             if (k <= 0 || damage <= 0)
                 return damage;
             int level = this is Character c ? Math.Max(1, c.Level) : 1;
-            return (int)Math.Round(damage * (1.0 + (level - 1) * k));
+            return (int)RPGGame.Combat.FixedMath.ApplyBp(damage, RPGGame.Combat.FixedMath.One + (level - 1) * RPGGame.Combat.FixedMath.ToBp(k));
         }
 
         /// <summary>
@@ -408,7 +402,7 @@ namespace RPGGame
             double interval = GetStatusDotTickIntervalSeconds();
             if (LastAcidTickTime > currentTime)
                 LastAcidTickTime = 0;
-            if (currentTime - LastAcidTickTime < interval)
+            if (!DotTickDue(currentTime, LastAcidTickTime, interval))
                 return 0;
             LastAcidTickTime = currentTime;
             int pending = PendingAcidFromHits;

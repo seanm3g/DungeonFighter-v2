@@ -58,7 +58,7 @@ namespace RPGGame.Data.ItemGeneration
                 h ^= (uint)seed;
                 h *= 16777619;
                 h ^= h >> 15;
-                return new Random((int)(h & 0x7FFFFFFF));
+                return new RPGGame.DfRng((int)(h & 0x7FFFFFFF));
             }
         }
 
@@ -106,7 +106,7 @@ namespace RPGGame.Data.ItemGeneration
                 int hero = Math.Max(1, _req.HeroLevel);
                 int dungeon = Math.Max(1, _req.DungeonLevel);
                 // Passive LOOTLEVEL n rules (2026-11-29) raise the loot level of rolled drops.
-                int ruleLevels = _req.ItemLevel == null && _req.Hero != null ? (int)Math.Round(CrossWires.Passive(_req.Hero, "LOOTLEVEL")) : 0;
+                int ruleLevels = _req.ItemLevel == null && _req.Hero != null ? RPGGame.Combat.FixedMath.Units(CrossWires.Passive(_req.Hero, "LOOTLEVEL")) : 0;
                 int lootLevel = Math.Clamp(_req.ItemLevel ?? dungeon - (hero - dungeon) + ruleLevels, 1, 100);
                 _spec.LootLevel = lootLevel;
                 _ilvl = lootLevel;
@@ -192,7 +192,7 @@ namespace RPGGame.Data.ItemGeneration
                 var own = heroClasses.Where(c => ClassTags.All.Contains(c)).ToList();
                 if (own.Count == 0 || own.Count >= ClassTags.All.Length)
                     return ClassTags.All[rng.Next(ClassTags.All.Length)];
-                if (rng.NextDouble() < Cfg.HeroClassShare)
+                if (rng.Chance(Cfg.HeroClassShare))
                     return own[rng.Next(own.Count)];
                 var others = ClassTags.All.Where(c => !own.Contains(c)).ToList();
                 return others[rng.Next(others.Count)];
@@ -322,7 +322,7 @@ namespace RPGGame.Data.ItemGeneration
                     _ => new FeetItem(row.Name, row.Tier, defense)
                 };
                 double attr = 1.0 + Cfg.AttributePerItemLevel * (_ilvl - 1);
-                int Scale(int v) => v == 0 ? 0 : (int)Math.Round(v * attr);
+                int Scale(int v) => v == 0 ? 0 : RPGGame.Combat.FixedMath.Times(v, attr);
                 item.BaseName = row.Name;
                 item.Level = _ilvl;
                 item.DefenseRolled = true;
@@ -405,7 +405,7 @@ namespace RPGGame.Data.ItemGeneration
                 string material;
                 bool weapon = _item is WeaponItem;
                 double share = weapon ? Cfg.WeaponClassMaterialShare : Cfg.ArmorClassMaterialShare;
-                if (rng.NextDouble() < share && ClassTags.WeaponOf(_spec.Class) is WeaponType classWeapon
+                if (rng.Chance(share) && ClassTags.WeaponOf(_spec.Class) is WeaponType classWeapon
                     && ItemMaterialRules.TryPickFamilyMaterial(classWeapon, rng, out string family))
                 {
                     material = family;
@@ -421,7 +421,7 @@ namespace RPGGame.Data.ItemGeneration
                     material = ItemMaterialRules.PickNonWeaponMaterial(materialMods, _item.Rarity, rng);
                     foreach (var kv in context.ClassMaterialChance)
                     {
-                        if (kv.Value <= 0 || rng.NextDouble() >= kv.Value)
+                        if (kv.Value <= 0 || !rng.Chance(kv.Value))
                             continue;
                         if (ClassTags.WeaponOf(kv.Key) is WeaponType wt && ItemMaterialRules.TryPickFamilyMaterial(wt, rng, out string marketPick))
                         {
@@ -554,12 +554,12 @@ namespace RPGGame.Data.ItemGeneration
             {
                 // A bare Common: material and base only, no prefix or suffix (own stream, so other stages don't shift).
                 if (string.Equals(rarity.Name, "Common", StringComparison.OrdinalIgnoreCase)
-                    && For("bare").NextDouble() < Cfg.BareCommonChance)
+                    && For("bare").Chance(Cfg.BareCommonChance))
                     return 0;
                 int total = Math.Max(0, rarity.MinLines);
                 var rng = For("explode");
                 int maxLines = Math.Max(total, rarity.MaxLines);
-                while (total < maxLines && rng.NextDouble() < rarity.Explode)
+                while (total < maxLines && rng.Chance(rarity.Explode))
                     total++;
                 return total;
             }
@@ -654,7 +654,7 @@ namespace RPGGame.Data.ItemGeneration
             {
                 var kinds = new HashSet<string>(Cfg.SuffixKindsFor(rarity.Name), StringComparer.OrdinalIgnoreCase);
                 // A small chance of a poetic phrase on items whose rarity doesn't guarantee one.
-                if (!kinds.Contains(SuffixKinds.Rare) && kindRng.NextDouble() < Cfg.PoeticSuffixChance)
+                if (!kinds.Contains(SuffixKinds.Rare) && kindRng.Chance(Cfg.PoeticSuffixChance))
                     kinds.Add(SuffixKinds.Rare);
                 // Poetic (rare) suffixes are the mechanic families: never on a plain Common (D0.7).
                 if (CommonItemRules.MustBePlain(_item))
@@ -796,8 +796,8 @@ namespace RPGGame.Data.ItemGeneration
                 }
 
                 var tier = family.Tiers[tierIndex];
-                double value = tier.Min + rng.NextDouble() * Math.Max(0, tier.Max - tier.Min);
-                value = family.Integer ? Math.Round(value) : Math.Round(value, 2);
+                double hiValue = Math.Max(tier.Min, tier.Max);
+                double value = family.Integer ? rng.RollInt(tier.Min, hiValue) : rng.RollCenti(tier.Min, hiValue);
 
                 var info = new ItemModLineInfo
                 {
@@ -878,7 +878,7 @@ namespace RPGGame.Data.ItemGeneration
                         return true;
 
                     case "slots":
-                        int slots = Math.Max(1, (int)Math.Round(value));
+                        int slots = Math.Max(1, RPGGame.Combat.FixedMath.Units(value));
                         _item.ExtraActionSlots += slots;
                         _item.Modifications.Add(new Modification
                         {
@@ -913,8 +913,7 @@ namespace RPGGame.Data.ItemGeneration
                     var part = parts[i]!;
                     var pt = part.Tiers[Math.Min(tierIndex, part.Tiers.Count - 1)];
                     double lo = pt.Min * share, hi = pt.Max * share;
-                    double v = lo + rng.NextDouble() * Math.Max(0, hi - lo);
-                    v = part.Integer ? Math.Max(1, Math.Round(v)) : Math.Round(v, 2);
+                    double v = part.Integer ? Math.Max(1, rng.RollInt(lo, Math.Max(lo, hi))) : rng.RollCenti(lo, Math.Max(lo, hi));
                     var partTier = new ItemModTier { Keyword = tier.Keyword, Min = lo, Max = hi, Level = tier.Level, Weight = tier.Weight, MaxRarity = tier.MaxRarity };
                     var partInfo = new ItemModLineInfo
                     {
@@ -952,7 +951,7 @@ namespace RPGGame.Data.ItemGeneration
                 {
                     var classPool = candidates.Where(x => GearActionPools.IsClassAction(x.Data?.Tags, weapon.WeaponType)).ToList();
                     var rest = candidates.Except(classPool).ToList();
-                    bool useClass = classPool.Count > 0 && (rest.Count == 0 || rng.NextDouble() < Cfg.WeaponActionClassShare);
+                    bool useClass = classPool.Count > 0 && (rest.Count == 0 || rng.Chance(Cfg.WeaponActionClassShare));
                     candidates = useClass ? classPool : rest;
                 }
 
@@ -1057,19 +1056,7 @@ namespace RPGGame.Data.ItemGeneration
 
             private static T PickWeighted<T>(Random rng, IReadOnlyList<T> options, Func<T, double> weight)
             {
-                double total = 0;
-                foreach (var o in options)
-                    total += Math.Max(0, weight(o));
-                if (total <= 0)
-                    return options[rng.Next(options.Count)];
-                double roll = rng.NextDouble() * total;
-                foreach (var o in options)
-                {
-                    roll -= Math.Max(0, weight(o));
-                    if (roll < 0)
-                        return o;
-                }
-                return options[options.Count - 1];
+                return rng.Pick(options, weight);
             }
         }
     }

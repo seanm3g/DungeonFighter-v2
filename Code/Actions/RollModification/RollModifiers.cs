@@ -45,7 +45,7 @@ namespace RPGGame.Actions.RollModification
 
         public int ModifyRoll(int baseRoll, RollModificationContext context)
         {
-            return (int)Math.Round(baseRoll * _multiplier);
+            return RPGGame.Combat.FixedMath.Times(baseRoll, _multiplier);
         }
     }
 
@@ -96,7 +96,7 @@ namespace RPGGame.Actions.RollModification
                 return baseRoll;
 
             // Roll for reroll chance
-            if (RandomUtility.Current.NextDouble() < _chance)
+            if (RandomUtility.Current.Chance(_chance))
             {
                 // Reroll - return new roll
                 return Dice.Roll(20);

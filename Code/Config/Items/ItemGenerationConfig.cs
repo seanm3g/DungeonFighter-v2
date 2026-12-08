@@ -25,7 +25,7 @@ namespace RPGGame
         {
             int steps = 0;
             double chance = Math.Clamp(Chance * chanceScale, 0, 1);
-            while (steps < Max && rng.NextDouble() < chance)
+            while (steps < Max && rng.Chance(chance))
             {
                 steps++;
                 chance *= Decay;

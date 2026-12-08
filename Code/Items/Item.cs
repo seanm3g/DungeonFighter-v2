@@ -663,7 +663,7 @@ namespace RPGGame
         {
             int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = (int)Math.Round(totalArmor * q);
+            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
 
             // Prevent integer overflow
             return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
@@ -686,7 +686,7 @@ namespace RPGGame
         {
             int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = (int)Math.Round(totalArmor * q);
+            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
             
             // Prevent integer overflow
             return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
@@ -709,7 +709,7 @@ namespace RPGGame
         {
             int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = (int)Math.Round(totalArmor * q);
+            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
             
             // Prevent integer overflow
             return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
@@ -732,7 +732,7 @@ namespace RPGGame
         {
             int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = (int)Math.Round(totalArmor * q);
+            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
 
             return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
         }
@@ -759,7 +759,7 @@ namespace RPGGame
         {
             int sum = BaseDamage + RolledDamageBonus + BonusDamage;
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            return Math.Max(1, (int)Math.Round(sum * q));
+            return Math.Max(1, RPGGame.Combat.FixedMath.Times(sum, q));
         }
 
         /// <summary>Single-line damage text: total, then flat components (base, optional catalog roll, optional tier <see cref="Item.BonusDamage"/>).</summary>

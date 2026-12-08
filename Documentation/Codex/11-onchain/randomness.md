@@ -26,8 +26,23 @@ covers:
 
 ### Today
 
-- One ambient generator per run. Seeded headless runs install a seeded generator for the whole run. Interactive play
-  uses fresh entropy.
+- **One generator, `DfRng`** (2026-12-08, `Code/Utils/DfRng.cs`): counter-based SplitMix64. Draw n of a stream
+  with seed s is `mix(s + n × 0x9E3779B97F4A7C15)`, wrapping u64; mix is the SplitMix64 finalizer
+  (`z ^= z >> 30; z *= 0xBF58476D1CE4E5B9; z ^= z >> 27; z *= 0x94D049BB133111EB; z ^= z >> 31`). Every
+  gameplay draw, seeded or not, uses it; interactive play seeds it from entropy.
+- **Mappings** (`DfRng`, `RandomExtensions`):
+  - integer in [0, n): rejection sampling, accept x ≤ u64::MAX − ((u64::MAX % n) + 1) % n, return x % n;
+  - chance p: one integer in [0, 10,000) below p in bp;
+  - percent roll: one integer in [0, 10,000), ÷ 100;
+  - weighted pick: weights to bp, one integer in [0, total), walk the list in order;
+  - value roll: a uniform integer between the bounds (inclusive), or between the bounds × 100 for two-decimal values;
+  - shuffle: Fisher-Yates from the last index down, j = integer in [0, i + 1).
+- **Sub-streams.** Opening a scope takes one draw d from the current stream and seeds the scope with
+  `mix(d XOR FNV-1a-64(scope))`. Every fight is a `fight` scope and every unseeded dungeon build a `dungeon` scope,
+  so however many draws a fight makes, the run stream moves by one.
+- **Cosmetic stream.** Flavor text, names, exploration and surprise messages, discovery text, verse attribution and
+  victory epithets draw from a separate entropy stream that never touches gameplay. The epithet hash is FNV-1a 64.
+- One ambient generator per run. Seeded headless runs install a seeded generator for the whole run.
 - Batch seeds derive one seed per run: `seed × 1,000,003 + menuSlot × 10,007 + runIndex`
   ([simulation and bots](../10-tools/simulation-and-bots.md)).
 - **Item roll seed.** Each item roll takes one 31-bit draw from the run stream as its item seed. Each roll stage then
@@ -36,8 +51,7 @@ covers:
   - then h XOR (h >> 15), masked to 31 bits.
 - **Roll stages**: ilvl, base, tier, material, forced, rarity, rarity-up, implicit, bare, explode, lines, suffixes,
   pools.
-- The seeded generator itself is the host runtime's built-in seeded generator, a subtractive generator. A port should
-  not reproduce it. It replaces it (below), and the reference build switches to the same replacement.
+- The stage generators are `DfRng` too (until 2026-12-08 they were the host runtime's subtractive generator).
 
 ### Gameplay draws, in order
 
@@ -93,17 +107,17 @@ surprise, hazard damage d5) ([dungeon run](../01-game-flow/dungeon-run.md)).
 
 ### Cosmetic draws
 
-These are display only, but today some of them draw from the gameplay stream. The port moves every one of them to a
-cosmetic stream ([determinism contract](determinism-contract.md#how-it-works)).
+These are display only. Since 2026-12-08 every one of them draws from the cosmetic stream (`RandomUtility.Cosmetic`),
+never the gameplay stream ([determinism contract](determinism-contract.md#how-it-works)).
 
-| Draw | Today |
+| Draw | Stream |
 |---|---|
-| Exploration message picks | gameplay stream, interleaved with the exploration d20s |
-| Fallback room type, name and description | gameplay stream |
-| Environment discovery text | gameplay stream |
-| Default hero names, victory limericks, verse attribution | gameplay stream |
-| Victory epithet | own generator, seeded from a per-process name hash |
-| Narrative lines, health-tracker lines, surprise messages, room backdrop art, title screens | own unseeded generators |
+| Exploration message picks | cosmetic (the exploration d20s stay on the gameplay stream) |
+| Fallback room name and description | cosmetic (the fallback room type stays on the gameplay stream) |
+| Environment discovery text, default names and other flavor text | cosmetic |
+| Verse attribution, surprise messages | cosmetic |
+| Victory epithet | cosmetic, offset by a stable FNV-1a 64 hash of the hero name |
+| Narrative lines, health-tracker lines, room backdrop art, title screens | own unseeded generators (display only) |
 
 ### The on-chain seed plan
 

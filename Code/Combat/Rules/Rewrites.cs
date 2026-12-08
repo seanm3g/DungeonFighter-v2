@@ -146,7 +146,7 @@ namespace RPGGame.Combat.Rules
             if (lines.Count < 2)
                 return false;
             var values = lines.Select(r => ValueOf(r, part)!).ToList();
-            var dealt = values.OrderBy(_ => RandomUtility.NextDouble()).ToList();
+            var dealt = RandomUtility.Shuffled(values); // SHUFFLE: Fisher-Yates on the gameplay stream
             bool moved = false;
             for (int i = 0; i < lines.Count; i++)
             {

@@ -27,7 +27,7 @@ namespace RPGGame
         internal static string? TryPickWanderingRoom(string dungeonTheme, Random r)
         {
             var file = AffixDataLoader.Enemy;
-            if (file.DungeonFor(dungeonTheme) == null || r.NextDouble() >= file.Wander.RoomChance || !AffixFeatures.Wander)
+            if (file.DungeonFor(dungeonTheme) == null || !r.Chance(file.Wander.RoomChance) || !AffixFeatures.Wander)
                 return null;
             var others = file.Dungeons
                 .Where(d => !string.Equals(d.Theme, dungeonTheme, StringComparison.OrdinalIgnoreCase))
@@ -71,8 +71,8 @@ namespace RPGGame
             {
                 // Fallback to generated room if no theme-specific rooms exist
                 string roomType = GenerateRoomType(r);
-                string roomName = GenerateRoomName(dungeonTheme, roomType, r);
-                string description = GenerateRoomDescription(dungeonTheme, roomType, isHostile, r);
+                string roomName = GenerateRoomName(dungeonTheme, roomType, RandomUtility.Cosmetic); // display text: cosmetic stream
+                string description = GenerateRoomDescription(dungeonTheme, roomType, isHostile, RandomUtility.Cosmetic);
                 
                 var environment = new Environment(roomName, description, isHostile, dungeonTheme, roomType, random: r);
                 

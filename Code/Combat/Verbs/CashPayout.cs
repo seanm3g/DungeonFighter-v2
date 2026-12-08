@@ -82,13 +82,13 @@ namespace RPGGame
             if (hero == null || spent <= 0 || share <= 0)
                 return 0;
             double raw = spent * share * RatePerUnit(payout);
-            int amount = Math.Max(1, (int)Math.Floor(raw + 1e-9));
+            int amount = Math.Max(1, RPGGame.Combat.FixedMath.Units(raw));
 
             if (payout == Heal)
             {
                 double cap = RatePerUnit(HealCapKey);
                 double pct = cap > 0 ? Math.Min(cap, raw) : raw;
-                int hp = Math.Max(1, (int)Math.Round(hero.GetEffectiveMaxHealth() * pct / 100.0));
+                int hp = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(hero.GetEffectiveMaxHealth(), pct));
                 if (hero.CurrentHealth > 0)
                     hero.Heal(hp);
                 return hp;
@@ -103,7 +103,7 @@ namespace RPGGame
                     "INT" => hero.GetEffectiveIntelligence(),
                     _ => hero.GetEffectiveStrength()
                 };
-                int points = Math.Max(1, (int)Math.Round(Math.Max(1, current) * raw / 100.0));
+                int points = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(Math.Max(1, current), raw));
                 // Cadence buffs spell Technique "TECH" (a "TEC" buff is never read).
                 string buffType = code == "TEC" ? DynamicAttributeCategoryResolver.CodeTechnique : code;
                 hero.FightCadenceBuffs.MergeAdditively(new[] { new ActionAttackBonusItem { Type = buffType, Value = points } });
@@ -112,7 +112,7 @@ namespace RPGGame
             }
             if (string.Equals(payout, "temphp", StringComparison.OrdinalIgnoreCase))
             {
-                int hp = Math.Max(1, (int)Math.Round(hero.GetEffectiveMaxHealth() * raw / 100.0));
+                int hp = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(hero.GetEffectiveMaxHealth(), raw));
                 return Stores.Add(hero, "temphp", hp);
             }
             return Stores.Add(VerbPresets.Holder(hero, target, payout), payout, amount);

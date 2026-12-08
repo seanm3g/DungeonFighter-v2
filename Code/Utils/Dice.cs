@@ -319,7 +319,7 @@ namespace RPGGame
             }
             
             // Define weighted ranges for different modification tiers from config
-            double roll = RandomUtility.Current.NextDouble() * 100.0;
+            double roll = RandomUtility.Current.PercentRoll();
             
             // Apply tier bonus - higher tier items get better chances
             double tierBonus = Math.Max(0, (itemTier - 1) * config.TierBonusPerLevel);
@@ -343,7 +343,7 @@ namespace RPGGame
             if (roll < commonThreshold) // Common modifications (1-4, 29)
             {
                 // 90% chance for regular common mods, 10% for magic find
-                if (RandomUtility.Current.NextDouble() < 0.9)
+                if (RandomUtility.Current.Chance(0.9))
                     return Roll(4); // DiceResult 1-4
                 else
                     return 29; // Magic Fingers
@@ -351,7 +351,7 @@ namespace RPGGame
             else if (roll < uncommonThreshold) // Uncommon modifications (5-8, 30)
             {
                 // 90% chance for regular uncommon mods, 10% for magic find
-                if (RandomUtility.Current.NextDouble() < 0.9)
+                if (RandomUtility.Current.Chance(0.9))
                     return Roll(4) + 4; // DiceResult 5-8
                 else
                     return 30; // Lucky Magic Find
@@ -363,7 +363,7 @@ namespace RPGGame
             else if (roll < epicThreshold) // Epic modifications (13-16, 31)
             {
                 // 90% chance for regular epic mods, 10% for magic find
-                if (RandomUtility.Current.NextDouble() < 0.9)
+                if (RandomUtility.Current.Chance(0.9))
                     return Roll(4) + 12; // DiceResult 13-16
                 else
                     return 31; // Magical Lamp
@@ -388,7 +388,7 @@ namespace RPGGame
         private static int RollModificationFallback(int itemTier = 1, int bonus = 0)
         {
             // Hardcoded fallback values
-            double roll = RandomUtility.Current.NextDouble() * 100.0;
+            double roll = RandomUtility.Current.PercentRoll();
             double tierBonus = Math.Max(0, (itemTier - 1) * 1.5);
             roll -= tierBonus;
             roll -= bonus * 1.0;
@@ -466,7 +466,7 @@ namespace RPGGame
             
             double finalChance = baseChance + levelBonus;
             
-            return RandomUtility.Current.NextDouble() < finalChance;
+            return RandomUtility.Current.Chance(finalChance);
         }
     }
 

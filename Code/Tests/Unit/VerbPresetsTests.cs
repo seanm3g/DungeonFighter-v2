@@ -207,7 +207,7 @@ namespace RPGGame.Tests.Unit
                 int max = heal.GetEffectiveMaxHealth();
                 heal.CurrentHealth = max / 2;
                 VerbPresets.OnConnect(heal, foe, Verb("RESTORE", "CASH ATTUNED 100 INTO HEAL"));
-                int expectHeal = (int)Math.Round(max * 0.02);
+                int expectHeal = max * 2 / 100;
                 TestBase.AssertEqual(Math.Min(max, max / 2 + expectHeal), heal.CurrentHealth, "6 salvage x 0.75% = 4.5%, capped at 2% max HP", ref _run, ref _passed, ref _failed);
 
                 var capped = Hero("IntoHealCap", "Bone", "Bone");
@@ -215,7 +215,7 @@ namespace RPGGame.Tests.Unit
                 int capMax = capped.GetEffectiveMaxHealth();
                 capped.CurrentHealth = capMax / 2;
                 VerbPresets.OnConnect(capped, foe, Verb("RESTORE", "CASH ATTUNED 100 INTO HEAL"));
-                TestBase.AssertEqual(capMax / 2 + (int)Math.Round(capMax * 0.02), capped.CurrentHealth, "10 salvage x 0.75% = 7.5%, capped at 2% per cash", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(capMax / 2 + capMax * 2 / 100, capped.CurrentHealth, "10 salvage x 0.75% = 7.5%, capped at 2% per cash", ref _run, ref _passed, ref _failed);
 
                 var temp = Fresh("IntoTemp");
                 VerbPresets.OnConnect(temp, foe, Verb("BULWARK", "CASH ATTUNED 100 INTO temphp"));

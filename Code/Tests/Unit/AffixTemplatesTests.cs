@@ -100,7 +100,7 @@ namespace RPGGame.Tests.Unit
             hero.CurrentHealth = hero.GetEffectiveMaxHealth();
             int max = hero.GetEffectiveMaxHealth();
             int paid = AffixTemplates.PayActionCosts(hero);
-            int expected = (int)Math.Round(max * GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent / 100.0);
+            int expected = RPGGame.Combat.FixedMath.PctOf(max, GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent);
             TestBase.AssertEqual(expected, paid, "pays 2% max HP per action", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(15.0, AffixTemplates.OutgoingDamagePercent(hero, null), "+15% damage", ref _run, ref _passed, ref _failed);
         }

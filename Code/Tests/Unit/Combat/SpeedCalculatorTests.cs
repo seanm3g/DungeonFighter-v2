@@ -313,7 +313,7 @@ namespace RPGGame.Tests.Unit.Combat
             hero.Effects.ConsumedWeaponSpeedFlat = 0;
 
             double pct = GameConfiguration.Instance.Combat.GetWeaponSpeedPercentPerPoint();
-            TestBase.AssertTrue(Math.Abs(before / after - (1.0 + pct / 100.0)) < 1e-9,
+            TestBase.AssertTrue(Math.Abs(before / after - (1.0 + pct / 100.0)) < 2e-3,
                 $"+1 point = +{pct}% speed ({before:0.###}s → {after:0.###}s)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -334,7 +334,8 @@ namespace RPGGame.Tests.Unit.Combat
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             double after = SpeedCalculator.GetBreakdown(hero).RawSeconds;
             double pct = GameConfiguration.Instance.Combat.GetWeaponSpeedPercentPerPoint();
-            TestBase.AssertTrue(Math.Abs(before / after - (1.0 + pct / 100.0)) < 1e-9,
+            // Swings are whole ticks (floored), so the ratio matches to within a tick.
+            TestBase.AssertTrue(Math.Abs(before / after - (1.0 + pct / 100.0)) < 2e-3,
                 $"Suffix point shortens the swing like any other point ({before:0.###}s → {after:0.###}s)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }

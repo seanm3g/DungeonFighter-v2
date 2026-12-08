@@ -62,7 +62,8 @@ namespace RPGGame.Combat.Calculators
         /// </summary>
         private sealed class MultiHitSwing
         {
-            public double Fraction;
+            /// <summary>Damage below one point carried to the next tick, in 1/10,000 points.</summary>
+            public long FractionRaw;
         }
 
         private static readonly AsyncLocal<MultiHitSwing?> _multiHitSwing = new();
@@ -124,7 +125,7 @@ namespace RPGGame.Combat.Calculators
             double flat = character.Effects.ConsumedWeaponDamageFlat;
             if (flat == 0) return 0;
             int tier = character.Weapon is WeaponItem weapon ? Math.Max(1, weapon.Tier) : 1;
-            return (int)Math.Round(flat * tier);
+            return RPGGame.Combat.FixedMath.Units(flat, tier);
         }
 
         /// <param name="roll">Total attack roll (modified d20 + roll bonuses) used for combo/normal damage bands.</param>
@@ -140,6 +141,19 @@ namespace RPGGame.Combat.Calculators
         }
 
         public static int CalculateRawDamage(Actor attacker, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int roll = 0, int rollBonusForCritEval = 0)
+            => CalculateRawDamage(attacker, null, action, comboAmplifier, damageMultiplier, roll, rollBonusForCritEval);
+
+        /// <summary>
+        /// Raw damage before the target's reductions, in the integer bucket model (Codex 11-onchain/integer-math.md):
+        /// <code>
+        /// raw = floor( base × CARD × CALLER × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × SIDE )
+        /// </code>
+        /// Each bucket is basis points. Bonuses inside a bucket add; buckets multiply, in this order, on a
+        /// <see cref="FixedMath.Acc"/> that truncates at 1/10,000 of a point. One floor at the end. Then the convert bonus,
+        /// the damage cap and the minimum. <paramref name="target"/> lets passive DAMAGE % lines read the target; previews
+        /// pass null and leave those lines out.
+        /// </summary>
+        private static int CalculateRawDamage(Actor attacker, Actor? target, Action? action, double comboAmplifier, double damageMultiplier, int roll, int rollBonusForCritEval)
         {
             // Get base damage from attacker
             int baseDamage = 0;
@@ -176,72 +190,76 @@ namespace RPGGame.Combat.Calculators
                 baseDamage = 1;
             }
 
-            // Apply action damage multiplier if action is provided
-            double actionMultiplier = action?.DamageMultiplier ?? 1.0;
+            // CARD: the card's damage % (the early-game ramp on starter cards is an INCREASED bonus below).
+            long cardBp = FixedMath.ToBp(action?.DamageMultiplier ?? 1.0);
+            // CALLER: the swing's own multiplier (multi-hit share, verb presets that rescale a hit).
+            long callerBp = Math.Max(0, FixedMath.ToBp(damageMultiplier));
 
-            if (attacker is Character earlyGameCharacter)
-            {
-                double startingActionMult = EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(earlyGameCharacter, action);
-                actionMultiplier *= startingActionMult;
-            }
-
-            // Apply consumed DAMAGE_MOD from ACTION/ABILITY keyword (next action/ability only)
+            // INCREASED: every "+X% damage" bonus, summed.
+            long increasedBp = 0;
             double nextActionDamageModPercent = 0;
-            if (attacker is Character damageModCharacter && damageModCharacter.Effects.ConsumedDamageModPercent != 0)
+            double strMultForTrace = 1.0;
+            if (attacker is Character incHero)
             {
-                nextActionDamageModPercent = damageModCharacter.Effects.ConsumedDamageModPercent;
-                actionMultiplier *= (1.0 + nextActionDamageModPercent / 100.0);
+                increasedBp += FixedMath.ToBp(EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(incHero, action)) - FixedMath.One;
+                // Consumed DAMAGE_MOD (next action only).
+                nextActionDamageModPercent = incHero.Effects.ConsumedDamageModPercent;
+                increasedBp += FixedMath.PctToBp(nextActionDamageModPercent);
+                // Next-attack multiplier (Follow Through and similar), consumed here.
+                increasedBp += FixedMath.ToBp(incHero.Effects.ConsumeNextTurnDamageMultiplier()) - FixedMath.One;
+                // Passive DAMAGE % lines (items, skills, an enemy's or a dungeon's WHILE lines); they may read the target.
+                if (action != null && target != null)
+                    increasedBp += FixedMath.PctToBp(AffixTemplates.OutgoingDamagePercent(incHero, action, target));
+                if (incHero is not Enemy)
+                {
+                    strMultForTrace = incHero.GetStrengthDamageMultiplier();
+                    increasedBp += FixedMath.ToBp(SpeedCalculator.GetSpeedOverflowDamageMultiplier(incHero)) - FixedMath.One;
+                    increasedBp += FixedMath.ToBp(AnimalSetController.GetOutgoingDamageMultiplier(incHero)) - FixedMath.One;
+                    // Mark of Class charm: primary class-tagged cards.
+                    if (action != null)
+                    {
+                        double classTagMult = CharmBonusController.GetClassTagDamageMultiplier(incHero);
+                        if (classTagMult > 1.0 && ActionHasHeroPrimaryClassTag(incHero, action))
+                            increasedBp += FixedMath.ToBp(classTagMult) - FixedMath.One;
+                    }
+                }
             }
+            // Focus: +X% per active stack, for heroes and enemies alike.
+            increasedBp += StatusCombatModifiers.FocusIncreasedBp(attacker);
+            if (_sequenceTrace != null)
+                _sequenceTrace.StrengthMultiplier = strMultForTrace;
+            long increasedBucket = Math.Max(0, FixedMath.One + increasedBp);
+            // STAT: the hero's STR scaling (its own bucket, so card and gear bonuses aren't diluted by attributes).
+            long statBp = Math.Max(0, FixedMath.ToBp(strMultForTrace));
 
-            // Apply consumed AMP_MOD from ACTION/ABILITY keyword (next action/ability only; % bonus, multiply).
-            // A plain % on this slot's multiplier, matching the HUD and combat log (2026-11-29: an opener no longer jumps to
-            // the full combo amplifier first).
-            if (attacker is Character ampModCharacter && ampModCharacter.Effects.ConsumedAmpModPercent != 0)
-                comboAmplifier *= 1.0 + ampModCharacter.Effects.ConsumedAmpModPercent / 100.0;
-
-            // Skill-tree AMP (First Glyph, Pure Prefer): a plain % on the current multiplier.
-            if (attacker is Character skillAmpHero)
+            // SLOT AMP: the combo slot's multiplier. AMP MODS: consumed AMP_MOD, skill AMP and INT, summed.
+            long slotAmpBp = Math.Max(0, FixedMath.ToBp(comboAmplifier));
+            long ampModsBp = 0;
+            long intBp = FixedMath.One;
+            if (attacker is Character ampHero)
             {
-                double skillAmp = SkillAmpPercent(skillAmpHero, action);
-                if (skillAmp != 0)
-                    comboAmplifier *= 1.0 + skillAmp / 100.0;
+                ampModsBp += FixedMath.PctToBp(ampHero.Effects.ConsumedAmpModPercent);
+                ampModsBp += FixedMath.PctToBp(SkillAmpPercent(ampHero, action));
+                // INT: the hero's AMP scaling, its own bucket.
+                if (ampHero is not Enemy)
+                    intBp = Math.Max(0, FixedMath.ToBp(ampHero.GetIntelligenceAmpMultiplier()));
             }
+            long ampModsBucket = Math.Max(0, FixedMath.One + ampModsBp);
 
-            // INT potency (combat.intelligenceAmpPerPoint): INT scales the hero's AMP.
-            if (attacker is Character intHero && intHero is not Enemy)
-                comboAmplifier *= intHero.GetIntelligenceAmpMultiplier();
-
-            // Apply next attack damage multiplier (for Follow Through and similar effects)
-            // Consume it so it only applies once
-            double nextAttackMultiplier = 1.0;
-            if (attacker is Character characterAttacker)
-            {
-                nextAttackMultiplier = characterAttacker.Effects.ConsumeNextTurnDamageMultiplier();
-            }
-
-            // Calculate total damage before armor
-            double totalDamage = (baseDamage * actionMultiplier * comboAmplifier * damageMultiplier * nextAttackMultiplier);
-            if (attacker is Character strengthHero)
-            {
-                double strMult = strengthHero.GetStrengthDamageMultiplier();
-                totalDamage *= strMult;
-                if (_sequenceTrace != null)
-                    _sequenceTrace.StrengthMultiplier = strMult;
-                totalDamage *= SpeedCalculator.GetSpeedOverflowDamageMultiplier(strengthHero);
-                // Retrigger swings re-resolve late, high-AMP strip slots; combat.retriggerDamageMultiplier trims them.
-                if (strengthHero is not Enemy && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
-                    totalDamage *= GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier();
-            }
-
-            // Opt-in enemy damage curve by level (enemySystem.damageCurve).
+            // SIDE: enemy damage scaling (level curve × identity × encounter × affix, one number per enemy), or the
+            // hero's retrigger trim.
+            long sideBp = FixedMath.One;
             if (attacker is Enemy curvedEnemy)
-                totalDamage *= GetEnemyDamageScaling(curvedEnemy);
+                sideBp = GetEnemyDamageScalingBp(curvedEnemy);
+            else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
+                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
 
             // Get combat configuration
             var combatConfig = GameConfiguration.Instance.Combat;
             var combatBalance = GameConfiguration.Instance.CombatBalance;
 
-            // Apply roll-based damage scaling
+            // ROLL: crit, combo band or normal band.
+            double rollBandMultiplier = 1.0;
             bool appliedCritDamage = false;
             if (roll > 0)
             {
@@ -267,7 +285,7 @@ namespace RPGGame.Combat.Calculators
                         {
                         }
                     }
-                    totalDamage *= combatBalance.CriticalHitDamageMultiplier;
+                    rollBandMultiplier = combatBalance.CriticalHitDamageMultiplier;
                     if (_sequenceTrace != null)
                     {
                         _sequenceTrace.RollBand = "crit";
@@ -294,7 +312,7 @@ namespace RPGGame.Combat.Calculators
                         {
                             comboMultiplier = 1.0;
                         }
-                        totalDamage *= comboMultiplier;
+                        rollBandMultiplier = comboMultiplier;
                         if (_sequenceTrace != null)
                         {
                             _sequenceTrace.RollBand = "action roll";
@@ -309,7 +327,7 @@ namespace RPGGame.Combat.Calculators
                         {
                             basicMultiplier = 1.0;
                         }
-                        totalDamage *= basicMultiplier;
+                        rollBandMultiplier = basicMultiplier;
                         if (_sequenceTrace != null)
                         {
                             _sequenceTrace.RollBand = "normal hit";
@@ -320,31 +338,29 @@ namespace RPGGame.Combat.Calculators
             }
 
             // No class damage multiplier (retired 2026-11-30): a class never scales its cards by a hidden number.
-            // classBalance.<class>.damageMultiplier / damageCurve in old patches are ignored.
 
-            // Mark of Class: amplify primary class-tagged actions
-            if (attacker is Character tagHero && tagHero is not Enemy && action != null)
-            {
-                double classTagMult = CharmBonusController.GetClassTagDamageMultiplier(tagHero);
-                if (classTagMult > 1.0 && ActionHasHeroPrimaryClassTag(tagHero, action))
-                    totalDamage *= classTagMult;
-            }
+            var acc = FixedMath.Acc.Of(baseDamage)
+                .Mul(cardBp)
+                .Mul(callerBp)
+                .Mul(statBp)
+                .Mul(increasedBucket)
+                .Mul(slotAmpBp)
+                .Mul(ampModsBucket)
+                .Mul(intBp)
+                .Mul(FixedMath.ToBp(rollBandMultiplier))
+                .Mul(sideBp);
 
             if (_sequenceTrace != null)
-                _sequenceTrace.PreRoundTotal = totalDamage;
+                _sequenceTrace.PreRoundTotal = acc.Raw / (double)FixedMath.One;
 
+            // Multi-hit: each tick carries its fraction (below one point) into the next; one floor per tick.
             var swing = _multiHitSwing.Value;
-            int wholeDamage;
             if (swing != null)
             {
-                double exact = totalDamage + swing.Fraction;
-                wholeDamage = (int)Math.Floor(exact);
-                swing.Fraction = exact - wholeDamage;
+                acc.AddRaw(swing.FractionRaw);
+                swing.FractionRaw = acc.Fraction;
             }
-            else
-            {
-                wholeDamage = (int)totalDamage;
-            }
+            int wholeDamage = (int)Math.Min(int.MaxValue, acc.Whole);
 
             int result = wholeDamage;
 
@@ -368,9 +384,9 @@ namespace RPGGame.Combat.Calculators
             if (_sequenceTrace != null)
             {
                 _sequenceTrace.BaseDamage = baseDamage;
-                _sequenceTrace.ActionMultiplier = actionMultiplier;
+                _sequenceTrace.ActionMultiplier = FixedMath.FromBp(cardBp) * FixedMath.FromBp(increasedBucket);
                 _sequenceTrace.NextActionDamageModPercent = nextActionDamageModPercent;
-                _sequenceTrace.Amp = comboAmplifier;
+                _sequenceTrace.Amp = FixedMath.FromBp(slotAmpBp) * FixedMath.FromBp(ampModsBucket) * FixedMath.FromBp(intBp);
                 _sequenceTrace.ConvertFlat = convertFlat;
                 _sequenceTrace.Raw = result;
                 _sequenceTrace.CritDamage = appliedCritDamage;
@@ -386,33 +402,30 @@ namespace RPGGame.Combat.Calculators
         {
             var sw = CombatHotPathMetrics.IsEnabled ? Stopwatch.StartNew() : null;
 
-            // Calculate raw damage before armor
-            int totalDamage = CalculateRawDamage(attacker, action, comboAmplifier, damageMultiplier, roll, rollBonus);
-            double outgoing = StatusCombatModifiers.OutgoingDamageMultiplier(attacker)
-                * AnimalSetController.GetOutgoingDamageMultiplier(attacker);
-            if (outgoing != 1.0)
-                totalDamage = (int)Math.Round(totalDamage * outgoing);
+            // Raw damage: the bucket product, one floor (see the private CalculateRawDamage).
+            int totalDamage = CalculateRawDamage(attacker, target, action, comboAmplifier, damageMultiplier, roll, rollBonus);
 
-            // Apply tag-based damage modification
+            // From here on every % change is its own step, floored to a whole number, in this order. Reductions never sum
+            // with each other, so stacking them can't reach 100%.
+            // 1. Weaken on the attacker.
+            long weakenBp = StatusCombatModifiers.WeakenBp(attacker);
+            if (weakenBp != FixedMath.One)
+                totalDamage = FixedMath.ApplyBp(totalDamage, weakenBp);
+
             if (action != null)
             {
-                double tagModifier = Combat.TagDamageCalculator.GetDamageModifier(action, target);
-                totalDamage = (int)(totalDamage * tagModifier);
-                // Verb presets (CASH IN, DETONATE, RECKONING, …) read their store before the hit spends it.
+                // 2. Tag matchups (element / class / rarity tags vs the target).
+                long tagBp = FixedMath.ToBp(Combat.TagDamageCalculator.GetDamageModifier(action, target));
+                if (tagBp != FixedMath.One)
+                    totalDamage = FixedMath.ApplyBp(totalDamage, tagBp);
+                // 3. Verb presets (CASH IN, DETONATE, RECKONING, …): a whole-number add, read before the hit spends the store.
                 totalDamage += VerbPresets.GetDamageBonus(attacker, target, action, totalDamage);
-                // Passive DAMAGE rules: hero items / skills, and an enemy's written WHILE lines (2026-11-28).
-                if (attacker is Character affixHero)
-                {
-                    double affixPct = AffixTemplates.OutgoingDamagePercent(affixHero, action, target);
-                    if (affixPct != 0)
-                        totalDamage += (int)Math.Round(totalDamage * affixPct / 100.0);
-                }
             }
 
-            // Enemy prefixes that change damage taken (Skeleton / Ghost by weapon type, Frozen brittle).
+            // 4. Enemy prefixes that change damage taken (Skeleton / Ghost by weapon type, Frozen brittle).
             if (target is Enemy affixTarget && affixTarget.Affixes.Count > 0)
-                totalDamage = (int)Math.Round(totalDamage * EnemyAffixRuntime.DamageTakenMultiplier(affixTarget, attacker));
-            // Passive TAKEN lines on the defender (2026-11-29): TAKEN -20% = 20% less damage taken.
+                totalDamage = FixedMath.ApplyBp(totalDamage, Math.Max(0, FixedMath.ToBp(EnemyAffixRuntime.DamageTakenMultiplier(affixTarget, attacker))));
+            // 5. Passive TAKEN lines on the defender (2026-11-29): TAKEN -20% = 20% less damage taken.
             if (target is Character takenBy && !ReferenceEquals(takenBy, attacker))
                 totalDamage = CrossWires.ScaleTaken(takenBy, attacker, totalDamage);
 
@@ -476,13 +489,11 @@ namespace RPGGame.Combat.Calculators
                 remaining = damage - armorReduction;
             }
 
-            double damageReductionMultiplier = 1.0;
+            // Damage-reduction store, in percent: its own floored step.
             if (target.DamageReduction > 0)
-            {
-                damageReductionMultiplier = 1.0 - (target.DamageReduction / 100.0);
-            }
+                remaining = FixedMath.ApplyBp(remaining, Math.Max(0, FixedMath.One - FixedMath.PctToBp(target.DamageReduction)));
 
-            int finalDamage = Math.Max(GameConfiguration.Instance.Combat.MinimumDamage, (int)(remaining * damageReductionMultiplier));
+            int finalDamage = Math.Max(GameConfiguration.Instance.Combat.MinimumDamage, remaining);
             if (target is Character remainingHero && remaining <= 0)
                 return 0;
             return finalDamage;
@@ -513,6 +524,21 @@ namespace RPGGame.Combat.Calculators
         }
 
         /// <summary>
+        /// <see cref="GetEnemyDamageScaling"/> as one basis-point number: each factor converted to basis points, multiplied
+        /// in order, each product floored. It depends only on the enemy, so a port precomputes it at spawn.
+        /// </summary>
+        public static long GetEnemyDamageScalingBp(Enemy enemy)
+        {
+            long bp = FixedMath.ToBp(GameConfiguration.Instance.EnemySystem?.DamageCurve?.MultiplierAt(enemy.Level) ?? 1.0);
+            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(enemy.Identity is { } identity
+                ? identity.HitDamage * identity.Calibration
+                : enemy.GetArchetypeDamageMultiplier()));
+            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(enemy.EncounterDamageMultiplier));
+            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(EnemyAffixRuntime.DamageMultiplier(enemy)));
+            return Math.Max(0, bp);
+        }
+
+        /// <summary>
         /// Preview of a hit's damage after the hero's Defense and incoming-damage statuses (no state is consumed):
         /// the same hero mitigation the swing's damage resolution uses for a single hit.
         /// </summary>
@@ -525,11 +551,16 @@ namespace RPGGame.Combat.Calculators
             return remaining > 0 && remaining < minimumDamage ? minimumDamage : remaining;
         }
 
+        /// <summary>7–8. Incoming set reductions on the target, each its own floored step.</summary>
         private static int ApplyIncomingStatus(Actor target, int damage)
         {
-            double incoming = AnimalSetController.GetIncomingDamageMultiplier(target)
-                * MaterialSetController.GetIncomingDamageMultiplier(target);
-            return incoming == 1.0 ? damage : (int)Math.Round(damage * incoming);
+            long animalBp = FixedMath.ToBp(AnimalSetController.GetIncomingDamageMultiplier(target));
+            if (animalBp != FixedMath.One)
+                damage = FixedMath.ApplyBp(damage, animalBp);
+            long materialBp = FixedMath.ToBp(MaterialSetController.GetIncomingDamageMultiplier(target));
+            if (materialBp != FixedMath.One)
+                damage = FixedMath.ApplyBp(damage, materialBp);
+            return damage;
         }
 
         /// <summary>

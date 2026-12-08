@@ -144,7 +144,7 @@ namespace RPGGame
 
             int baseHealth = GameConfiguration.Instance.Character.GetEffectivePlayerBaseHealth(CharacterConfig.RuntimeFallbackBaseHealth);
             double Total(int level) => (baseHealth + (double)linearStep * (level - 1)) * curve.MultiplierAt(level);
-            int step = (int)Math.Round(Total(toLevel)) - (int)Math.Round(Total(toLevel - 1));
+            int step = (int)(RPGGame.Combat.FixedMath.TableFloor(Total(toLevel)) - RPGGame.Combat.FixedMath.TableFloor(Total(toLevel - 1)));
             return Math.Max(1, step);
         }
 

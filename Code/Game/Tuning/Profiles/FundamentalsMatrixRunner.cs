@@ -230,7 +230,7 @@ namespace RPGGame.Tuning.Profiles
             {
                 for (int i = 0; i < fights; i++)
                 {
-                    var rng = new Random(RPGGame.ActionInteractionLab.ActionLabEncounterSimulator.DeriveEncounterRandomSeed(seed, i));
+                    var rng = new RPGGame.DfRng(RPGGame.ActionInteractionLab.ActionLabEncounterSimulator.DeriveEncounterRandomSeed(seed, i));
                     var m = await RPGGame.ActionInteractionLab.ActionLabEncounterSimulator.RunSingleEncounterAsync(snapshot, rng)
                         .ConfigureAwait(false);
                     Console.WriteLine($"--- Fight {i + 1}: L{level} {config.WeaponType} vs {snapshot.SessionEnemyLoaderType} | hero HP {m.PlayerMaxHealth} enemy HP {m.EnemyMaxHealth} | swing time hero {m.PlayerAttackTime:F2}s enemy {m.EnemyAttackTime:F2}s ---");

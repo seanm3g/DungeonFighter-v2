@@ -202,7 +202,7 @@ namespace RPGGame.Tuning.Profiles
                 for (int i = 0; i < fights; i++)
                 {
                     probe.Begin();
-                    var rng = new Random(ActionLabEncounterSimulator.DeriveEncounterRandomSeed(seed, i));
+                    var rng = new RPGGame.DfRng(ActionLabEncounterSimulator.DeriveEncounterRandomSeed(seed, i));
                     var report = await ActionLabEncounterSimulator.RunBatchAsync(snapshot, 1, rng, maxDegreeOfParallelism: 1).ConfigureAwait(false);
                     var states = probe.End();
                     var e = report.Encounters.FirstOrDefault();

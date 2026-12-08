@@ -190,7 +190,7 @@ namespace RPGGame
             if (CountAnimals(hero) < GeneralThreshold)
                 return 0;
             double mult = CharmBonusController.GetAnimalLadderMultiplier(hero);
-            return Math.Max(0, (int)Math.Round(BaseGeneralSpeedPct * mult));
+            return Math.Max(0, RPGGame.Combat.FixedMath.Units(BaseGeneralSpeedPct, mult));
         }
 
         public static bool HasTaxonSet(Character? hero, string taxon) =>

@@ -78,7 +78,7 @@ namespace RPGGame
                     {
                         Outcome = ExplorationOutcome.FindNothing,
                         Roll = roll,
-                        Message = nothingMessages[random.Next(nothingMessages.Length)],
+                        Message = nothingMessages[RandomUtility.Cosmetic.Next(nothingMessages.Length)],
                         IsSurprised = isSurprised
                     };
                 }
@@ -118,7 +118,7 @@ namespace RPGGame
                     {
                         Outcome = ExplorationOutcome.SpotEnemyEarly,
                         Roll = roll,
-                        Message = spotMessages[random.Next(spotMessages.Length)],
+                        Message = spotMessages[RandomUtility.Cosmetic.Next(spotMessages.Length)],
                         PlayerGetsFirstAttack = true
                     };
                 }
@@ -141,7 +141,7 @@ namespace RPGGame
                 "You check every corner...",
                 "You take a moment to search around..."
             };
-            string setup = setupMessages[random.Next(setupMessages.Length)];
+            string setup = setupMessages[RandomUtility.Cosmetic.Next(setupMessages.Length)];
             const string nothingFallback = "...but find nothing of value.";
 
             if (roll <= 18)
@@ -161,7 +161,7 @@ namespace RPGGame
                     LootItem = null,
                     Roll = roll,
                     SetupMessage = setup,
-                    Message = nothingMessages[random.Next(nothingMessages.Length)]
+                    Message = nothingMessages[RandomUtility.Cosmetic.Next(nothingMessages.Length)]
                 };
             }
 
@@ -174,7 +174,7 @@ namespace RPGGame
                 $"...something catches your eye: {loot?.Name ?? "nothing"}"
             };
             string message = loot != null
-                ? foundMessages[random.Next(foundMessages.Length)]
+                ? foundMessages[RandomUtility.Cosmetic.Next(foundMessages.Length)]
                 : nothingFallback;
 
             return new SearchResult
@@ -206,7 +206,7 @@ namespace RPGGame
                     "A wall of stone slams down, blocking your progress!",
                     "The corridor ahead collapses, leaving no way forward!"
                 };
-                message = skipMessages[random.Next(skipMessages.Length)];
+                message = skipMessages[RandomUtility.Cosmetic.Next(skipMessages.Length)];
             }
             else
             {
@@ -221,7 +221,7 @@ namespace RPGGame
                     $"A spike trap triggers underfoot! You take {damage} damage!",
                     $"Acid sprays from the walls! You take {damage} damage!"
                 };
-                message = damageMessages[random.Next(damageMessages.Length)];
+                message = damageMessages[RandomUtility.Cosmetic.Next(damageMessages.Length)];
             }
 
             return new EnvironmentalHazard

@@ -65,7 +65,7 @@ namespace RPGGame
             if (environmentActionCount >= maxEnvironmentActions || !isHostile || !RPGGame.Data.CardSet.HazardsOn)
                 return 21;
 
-            int faces = (int)Math.Floor((BaseStrikeFaces + failedAttempts * StrikeFacesPerFailedAttempt) * strikeFacesMultiplier);
+            int faces = RPGGame.Combat.FixedMath.Units(BaseStrikeFaces + failedAttempts * StrikeFacesPerFailedAttempt, strikeFacesMultiplier);
             faces = Math.Clamp(faces, 1, MaxStrikeFaces);
             return 21 - faces;
         }

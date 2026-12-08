@@ -20,7 +20,7 @@ namespace RPGGame
         /// Tools only: item seeds come from a seeded generator so loot sampling is reproducible (e.g. fundamentals
         /// "typical gear"). Each item's stage streams derive from its seed.
         /// </summary>
-        public static void ReseedForTools(int seed) => _random = new Random(seed);
+        public static void ReseedForTools(int seed) => _random = new RPGGame.DfRng(seed);
 
         private static LootDataCache DataCache => _dataCache ??= LootDataCache.Load();
 
@@ -80,7 +80,7 @@ namespace RPGGame
             if (!LootSystemConfig.CharmSlotOn || CharmsLoader.GetAll().Count == 0)
                 return null;
             rng ??= RandomUtility.Ambient;
-            if (rng.NextDouble() >= 0.05)
+            if (!rng.Chance(0.05))
                 return null;
             return CharmsLoader.CreateRandomItem(rng);
         }

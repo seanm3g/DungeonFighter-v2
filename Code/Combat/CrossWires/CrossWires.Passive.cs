@@ -70,7 +70,7 @@ namespace RPGGame
                 var ranks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 foreach (var item in MaterialSetController.EnumerateEquipped(hero))
                     foreach (var rule in ItemRules(item).Where(r => r.Verb == "RANK" && r.IsPassive))
-                        ranks[rule.Store] = ranks.GetValueOrDefault(rule.Store) + (int)Math.Round(rule.Amount);
+                        ranks[rule.Store] = ranks.GetValueOrDefault(rule.Store) + RPGGame.Combat.FixedMath.Units(rule.Amount);
                 // Ranks from events this fight / dungeon (RANK ... FOR fight|dungeon).
                 foreach (var temp in RuleState.For(hero).RankTables())
                     foreach (var kv in temp)
@@ -180,7 +180,7 @@ namespace RPGGame
                     continue;
                 foreach (var r in ItemRules(item))
                     if (r.Verb == "SETCOUNT")
-                        n += (int)Math.Round(r.Amount);
+                        n += RPGGame.Combat.FixedMath.Units(r.Amount);
             }
             return n;
         }
@@ -290,7 +290,8 @@ namespace RPGGame
             double pct = Passive(defender, "TAKEN", attacker);
             if (pct == 0)
                 return damage;
-            return Math.Max(0, (int)Math.Round(damage * Math.Max(0, 1 + pct / 100.0)));
+            // Its own reduction step: floor(damage × max(0, 10,000 + TAKEN bp) / 10,000).
+            return Math.Max(0, RPGGame.Combat.FixedMath.ApplyBp(damage, Math.Max(0, RPGGame.Combat.FixedMath.One + RPGGame.Combat.FixedMath.PctToBp(pct))));
         }
 
         /// <summary>Re-entrancy guard only (MAXHP conditions reading max HP), not rule semantics.</summary>
@@ -335,7 +336,7 @@ namespace RPGGame
 
         /// <summary>Flat armor from <c>WHILE -> ARMOR n</c> rules (no %), e.g. <c>ARMOR 1 PER LASTROLL</c>.</summary>
         public static int ArmorFlat(Character? hero) =>
-            hero == null ? 0 : (int)Math.Round(SumPassive(hero, "ARMOR", r => !r.Percent));
+            hero == null ? 0 : RPGGame.Combat.FixedMath.Units(SumPassive(hero, "ARMOR", r => !r.Percent));
 
         private static bool EnemyPassive(string stat) =>
             Array.IndexOf(Combat.Rules.EnemyRules.EnemyPassiveVerbs, stat.ToUpperInvariant()) >= 0;

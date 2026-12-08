@@ -101,7 +101,7 @@ namespace RPGGame.Actions.Execution
             if (percent <= 0)
                 return;
 
-            int heal = Math.Max(1, (int)Math.Round(damageDealt * percent));
+            int heal = Math.Max(1, RPGGame.Combat.FixedMath.Times(damageDealt, percent));
             ActionUtilities.ApplyHealing(source, heal);
             if (source is Character healCharacter)
                 ActionStatisticsTracker.RecordHealingReceived(healCharacter, heal);

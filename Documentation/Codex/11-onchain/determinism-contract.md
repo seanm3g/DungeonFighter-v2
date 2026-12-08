@@ -60,14 +60,14 @@ before its output can serve as conformance vectors.
 
 | Area | Today | Required |
 |---|---|---|
-| Turn clock | In interactive play the combat clock also advances with real elapsed time while the game ticker runs, which can change who acts next. Seeded headless runs use an isolated clock and are unaffected. | The clock advances only by swing durations and the documented jumps. |
-| Tie-break | Equal next-action times go to the alphabetically first name. The live scheduler compares names in a locale-sensitive way, while the turn preview compares them by code point. | Compare names by code point, or better, by a fixed actor index (hero, enemy, room). |
-| Cosmetic draws | Exploration messages, fallback room names and descriptions, default hero names, victory limericks and verse attribution draw from the same stream as gameplay. | All of these move to a separate cosmetic stream, or become seeded from the swing result. |
-| Per-process hashes | One victory epithet seeds from a per-process string hash. It is cosmetic only, but it varies per run of the program. | A stable hash (for example FNV-1a, as item rolls already use). |
-| Weighted maps | Item slot weights, pool weights and class-material chances are walked in map insertion order. This holds in practice but is not specified anywhere. | Ordered lists in data, walked in file order. |
+| Turn clock | **Fixed 2026-12-08.** The clock is whole ticks and moves only by swing durations and the documented jumps; wall time no longer advances it ([integer-math.md](integer-math.md#turn-order)). | The clock advances only by swing durations and the documented jumps. |
+| Tie-break | **Fixed 2026-12-08.** Equal next-action ticks go to the actor added first: hero, enemy, room. The turn preview uses the same rule. | A fixed actor index (hero, enemy, room). |
+| Cosmetic draws | **Fixed 2026-12-08.** Flavor picks draw from a separate cosmetic stream ([randomness.md](randomness.md#cosmetic-draws)). | All of these move to a separate cosmetic stream. |
+| Per-process hashes | **Fixed 2026-12-08.** The epithet uses FNV-1a 64. | A stable hash. |
+| Weighted maps | Item slot weights, pool weights and class-material chances are walked in map insertion order (file order). Every pick is now an integer-weight walk ([randomness.md](randomness.md#today)). | Ordered lists in data, walked in file order. |
 | Test overrides | Developer roll overrides can force die faces. They are off in play. | No override path on chain. |
 | Locale | Rule and modifier parsing ignores locale, but one spreadsheet import parses decimals with the machine's locale. | Data is parsed off chain into fixed-point values ([numbers-and-rounding.md](numbers-and-rounding.md)). |
-| Number types | Combat math uses double-precision floats, with several rounding modes in a fixed order. | Fixed-point integers that reproduce each documented rounding point. |
+| Number types | **Fixed 2026-12-08.** Every gameplay result is an integer with floor rounding; curves are exported tables ([integer-math.md](integer-math.md)). | Integers everywhere. |
 
 ### Conformance vectors
 

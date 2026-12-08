@@ -11,11 +11,69 @@ namespace RPGGame
     {
         private static readonly AsyncLocal<Random?> _scoped = new();
 
+        /// <summary>Interactive play's gameplay stream: the game's own generator (<see cref="DfRng"/>), seeded from entropy.</summary>
+        private static readonly DfRng _entropy = DfRng.FromEntropy();
+
         /// <summary>
-        /// Generator for the current async flow: a seeded scope (simulation) when active, otherwise the thread-safe shared generator.
+        /// Generator for the current async flow: a seeded scope (simulation) when active, otherwise the process gameplay
+        /// stream. Both are <see cref="DfRng"/>, the portable generator the on-chain port reproduces.
         /// Combat code should draw from this so seeded sims replay identically.
         /// </summary>
-        public static Random Current => _scoped.Value ?? Random.Shared;
+        public static Random Current => _scoped.Value ?? _entropy;
+
+        /// <summary>
+        /// The cosmetic stream: flavor text, names, narrative picks. It is never the gameplay stream, so changing a
+        /// flavor line never changes a fight (Codex 11-onchain/randomness.md).
+        /// </summary>
+        public static Random Cosmetic { get; } = DfRng.FromEntropy();
+
+        /// <summary>
+        /// Opens a sub-stream for <paramref name="scope"/> ("fight", "dungeon", …) until disposed. It takes exactly one
+        /// draw d from the current stream and seeds the scope with mix(d XOR FNV-1a-64(scope)), so however many draws the
+        /// scope makes, the parent stream moves by one: a draw added inside a fight never shifts the next fight.
+        /// </summary>
+        public static IDisposable BeginSubStream(string scope)
+        {
+            ulong d = Current is DfRng parent ? parent.NextU64() : unchecked((ulong)Current.NextInt64());
+            return BeginSeededScope(new DfRng(DfRng.Mix(d ^ DfRng.Fnv1a64(scope))));
+        }
+
+        /// <summary>A seeded gameplay generator (the portable <see cref="DfRng"/>).</summary>
+        public static Random Seeded(int seed) => new DfRng(seed);
+
+        /// <summary>True with probability <paramref name="bp"/> / 10,000, drawn as one integer in [0, 10,000).</summary>
+        public static bool ChanceBp(long bp)
+        {
+            if (bp <= 0)
+                return false;
+            if (bp >= 10_000)
+                return true;
+            return Current.Next(10_000) < bp;
+        }
+
+        /// <summary>True with probability <paramref name="percent"/> / 100 (converted to basis points, nearest).</summary>
+        public static bool ChancePercent(double percent) => ChanceBp(RPGGame.Combat.FixedMath.PctToBp(percent));
+
+        /// <summary>
+        /// Weighted pick over integer weights in list order: one draw in [0, total), then walk the list. Weights &lt;= 0
+        /// never win. Returns -1 when no weight is positive.
+        /// </summary>
+        public static int WeightedIndex(System.Collections.Generic.IReadOnlyList<long> weights, Random? rng = null)
+        {
+            long total = 0;
+            foreach (long w in weights)
+                if (w > 0) total += w;
+            if (total <= 0)
+                return -1;
+            long r = (rng ?? Current).NextInt64(total);
+            for (int i = 0; i < weights.Count; i++)
+            {
+                if (weights[i] <= 0) continue;
+                if (r < weights[i]) return i;
+                r -= weights[i];
+            }
+            return weights.Count - 1;
+        }
 
         /// <summary>True while a seeded scope (e.g. a simulation) is active on this async flow.</summary>
         public static bool InSeededScope => _scoped.Value != null;
@@ -159,7 +217,22 @@ namespace RPGGame
         /// <returns>A random boolean</returns>
         public static bool NextBool(double probability)
         {
-            return Current.NextDouble() < probability;
+            return ChanceBp(RPGGame.Combat.FixedMath.ToBp(probability));
+        }
+
+        /// <summary>
+        /// A shuffled copy (Fisher-Yates from the last index down, j = Next(i + 1)), the one shuffle a port implements.
+        /// </summary>
+        public static System.Collections.Generic.List<T> Shuffled<T>(System.Collections.Generic.IEnumerable<T> items, Random? rng = null)
+        {
+            var list = new System.Collections.Generic.List<T>(items);
+            var r = rng ?? Current;
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = r.Next(i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+            return list;
         }
 
         /// <summary>

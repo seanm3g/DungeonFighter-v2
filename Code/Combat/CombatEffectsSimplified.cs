@@ -318,11 +318,11 @@ namespace RPGGame
                     if (effect.Equals("weaponPoison", StringComparison.OrdinalIgnoreCase))
                         poisonPct += v;
                     else if (effect.Equals("weaponBurn", StringComparison.OrdinalIgnoreCase))
-                        burnAmt += (int)Math.Round(v);
+                        burnAmt += RPGGame.Combat.FixedMath.Units(v);
                     else if (effect.Equals("weaponAcid", StringComparison.OrdinalIgnoreCase))
-                        acidAmt += (int)Math.Round(v);
+                        acidAmt += RPGGame.Combat.FixedMath.Units(v);
                     else if (effect.Equals("weaponBleed", StringComparison.OrdinalIgnoreCase))
-                        bleedAmt += (int)Math.Round(v);
+                        bleedAmt += RPGGame.Combat.FixedMath.Units(v);
                 }
             }
 

@@ -106,7 +106,7 @@ namespace RPGGame
                 foreach (var kv in ArmorSlotWeights)
                     if (string.Equals(kv.Key, key, System.StringComparison.OrdinalIgnoreCase))
                         weight = kv.Value;
-            return (int)System.Math.Round(catalogArmor * mult + weight * extra);
+            return RPGGame.Combat.FixedMath.Times(catalogArmor, mult) + RPGGame.Combat.FixedMath.Units(weight, extra);
         }
 
         public void EnsureSensibleDefaults()

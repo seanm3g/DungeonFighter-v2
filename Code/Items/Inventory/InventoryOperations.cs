@@ -219,8 +219,8 @@ namespace RPGGame
             }
             
             // Calculate average tier and level from the items being traded
-            int averageTier = (int)Math.Round(itemsToTrade.Average(item => item.Tier));
-            int averageLevel = (int)Math.Round(itemsToTrade.Average(item => item.Level));
+            int averageTier = itemsToTrade.Sum(item => item.Tier) / itemsToTrade.Count;
+            int averageLevel = itemsToTrade.Sum(item => item.Level) / itemsToTrade.Count;
             
             // Determine item type (use the most common type from the traded items)
             bool isWeapon = itemsToTrade.Count(item => item.Type == ItemType.Weapon) >= 3;

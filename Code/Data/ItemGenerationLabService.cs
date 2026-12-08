@@ -86,7 +86,7 @@ namespace RPGGame
             if (spec == null) throw new ArgumentNullException(nameof(spec));
             count = Math.Clamp(count, 1, 1_000_000);
 
-            var rnd = new Random(spec.Seed);
+            var rnd = new RPGGame.DfRng(spec.Seed);
             bool rollRarityEachItem = string.IsNullOrWhiteSpace(spec.Rarity) ||
                                       spec.Rarity.Equals("Any", StringComparison.OrdinalIgnoreCase);
             bool? weapon = spec.ItemType switch

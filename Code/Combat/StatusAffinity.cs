@@ -128,7 +128,7 @@ namespace RPGGame.Combat
             var r = Resolve(target, status);
             if (r.Multiplier == 1.0)
                 return damage;
-            return (int)Math.Round(damage * r.Multiplier, MidpointRounding.AwayFromZero);
+            return RPGGame.Combat.FixedMath.Times(damage, r.Multiplier);
         }
 
         /// <summary>All non-neutral affinities for an enemy, grouped for HUD / tooltip display.</summary>

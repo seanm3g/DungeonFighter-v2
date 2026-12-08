@@ -199,6 +199,12 @@ namespace RPGGame
                     Console.WriteLine($"{entries.Count} entries, {problems.Count} problems");
                     return;
                 }
+                if (args.Length > 0 && args[0].Equals("ONCHAINTABLES", StringComparison.OrdinalIgnoreCase))
+                {
+                    executionMode = "ONCHAINTABLES";
+                    Console.WriteLine("Wrote " + RPGGame.Combat.OnChainTables.Write(args.Length > 1 ? args[1] : null));
+                    return;
+                }
                 if (args.Length > 0 && args[0].Equals("RULEREF", StringComparison.OrdinalIgnoreCase))
                 {
                     executionMode = "RULEREF";
@@ -528,7 +534,7 @@ namespace RPGGame
             {
                 "MCP" or "MCPSMOKE" or "PLAYTODEATH" or "PLAYTODEATHBATCH" or "RUNLOG" or "PLAYTHROUGHTUNING"
                     or "TUNESIM" or "FUNDMATRIX" or "FIGHTLOG" or "SEQLAB" or "ITEMSTATS" or "WRSOLVE" or "STATVALUE" or "ACTIONVALUE" or "SKILLVALUE" or "BUILDLAB" or "DUNGEONSIM" or "TUNEANALYZE" or "TUNEAPPLY" or "TUNETUNING" or "TUNEPROFILES"
-                    or "LEVELSIM" or "LEVELANALYZE" or "LEVELAPPLY" or "LEVELTUNING" or "TEST" or "RULELINT" or "RULEREF" or "RULEPARSE" or "RULECHECK" => true,
+                    or "LEVELSIM" or "LEVELANALYZE" or "LEVELAPPLY" or "LEVELTUNING" or "TEST" or "RULELINT" or "RULEREF" or "ONCHAINTABLES" or "RULEPARSE" or "RULECHECK" => true,
                 _ => false
             };
         }

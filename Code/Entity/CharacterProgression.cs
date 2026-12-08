@@ -293,7 +293,7 @@ namespace RPGGame
             if (double.IsNaN(raw) || double.IsInfinity(raw) || raw > int.MaxValue)
                 return Math.Max(1, int.MaxValue / 4);
 
-            int result = (int)Math.Round(raw);
+            int result = (int)RPGGame.Combat.FixedMath.TableFloor(raw);
             return Math.Max(1, result);
         }
 

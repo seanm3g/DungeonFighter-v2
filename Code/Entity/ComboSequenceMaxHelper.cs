@@ -45,7 +45,7 @@ namespace RPGGame
 
             // Passive STRIPSLOT n rules (2026-11-29): extra strip slots from skills and gear lines.
             if (character != null)
-                gearSlots += Math.Max(0, (int)Math.Round(CrossWires.Passive(character, "STRIPSLOT")));
+                gearSlots += Math.Max(0, RPGGame.Combat.FixedMath.Units(CrossWires.Passive(character, "STRIPSLOT")));
             int weaponSlots = WeaponTierSlots(character?.Equipment?.Weapon);
             return baseMax + weaponSlots + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
         }

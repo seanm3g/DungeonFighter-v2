@@ -179,8 +179,8 @@ namespace RPGGame.Tests.Unit.Combat
                 action.DamageMultiplier = 1.0;
                 int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
                 int dmg = DamageCalculator.CalculateDamage(attacker, foe, action, 1.0, 1.0, 0, 10);
-                double dr = ClassDefenseCalculator.ComputeDr(100, 100, pierce: false);
-                int expected = (int)Math.Round(raw * (1.0 - dr), MidpointRounding.AwayFromZero);
+                // Integer DR: floor(raw × (10,000 − floor(100 × 10,000 / (100 + K))) / 10,000).
+                int expected = RPGGame.Combat.FixedMath.ApplyBp(raw, RPGGame.Combat.FixedMath.One - ClassDefenseCalculator.ComputeDrBp(100, 100));
                 int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
                 if (expected > 0)
                     expected = Math.Max(min, expected);
@@ -213,7 +213,7 @@ namespace RPGGame.Tests.Unit.Combat
 
                 hero.StandingBlockPercent = 1.0;
                 var mid = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(50, mid.Remaining, "100% → 50% DR", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(49, mid.Remaining, "100% → 50% DR (floor)", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 1.80;
                 var high = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
@@ -225,7 +225,7 @@ namespace RPGGame.Tests.Unit.Combat
 
                 hero.StandingBlockPercent = 5.0;
                 var cap = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(17, cap.Remaining, "500% → remaining 17", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(16, cap.Remaining, "500% → remaining 16 (floor)", ref _run, ref _pass, ref _fail);
             }
             finally
             {
@@ -280,13 +280,13 @@ namespace RPGGame.Tests.Unit.Combat
                 var tick0 = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, mitigationHitIndex: 0);
                 var tick1 = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, mitigationHitIndex: 1);
                 TestBase.AssertEqual(100, tick0.Remaining, "tick 0 glass", ref _run, ref _pass, ref _fail);
-                TestBase.AssertEqual(50, tick1.Remaining, "tick 1 base 100%", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(49, tick1.Remaining, "tick 1 base 100% (floor)", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 1.80;
                 var first = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, 0);
                 var later = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, 1);
                 TestBase.AssertEqual(35, first.Remaining, "tick 0 at 180% of gear 100 + level 1", ref _run, ref _pass, ref _fail);
-                TestBase.AssertEqual(50, later.Remaining, "tick 1 at 100%", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(49, later.Remaining, "tick 1 at 100% (floor)", ref _run, ref _pass, ref _fail);
             }
             finally
             {

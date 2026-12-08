@@ -312,8 +312,10 @@ namespace RPGGame.Tests.Unit
             Check(Near(g, 20), $"CODA slot 2: 4 Burn +{g:0.#}% (want +20% AMP)");
             g = Gain("CLARITY", S("CLARITY"), 1, x => Stores.Add(x.Hero, "focus", 5));
             double fPlain = Gain("GUARDED SWING", S("GUARDED SWING"), 1, x => Stores.Add(x.Hero, "focus", 5));
-            double cl = ((100 + g) / (100 + fPlain) - 1) * 100;
-            Check(Near(cl, 40, 6), $"CLARITY: 5 Focus +{cl:0.#}% beyond Focus itself (+{fPlain:0.#}% on a plain card) (want +40%)");
+            // CLARITY's +40% and Focus's own bonus add in the INCREASED bucket (integer math, 2026-12-08), so CLARITY's
+            // total over a plain card is Focus + 40 points.
+            double cl = g - fPlain;
+            Check(Near(cl, 40, 6), $"CLARITY: 5 Focus +{cl:0.#} points beyond Focus itself (+{fPlain:0.#}% on a plain card) (want +40)");
             g = Gain("BATTERING RAM", S("BATTERING RAM"), 1, x => Stores.Add(x.Hero, "harden", 4));
             Check(Near(g, 20), $"BATTERING RAM: 4 Guard +{g:0.#}% (want +20%)");
             g = Gain("CARVE", S("CARVE"), 1, x => x.Foe.CurrentHealth = x.Foe.MaxHealth / 4);

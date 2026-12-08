@@ -114,7 +114,7 @@ namespace RPGGame.ActionInteractionLab
                         options,
                         async (i, cancellationToken) =>
                         {
-                            var encRng = new Random(DeriveEncounterRandomSeed(batchSeed, i));
+                            var encRng = new RPGGame.DfRng(DeriveEncounterRandomSeed(batchSeed, i));
                             await EncounterExecutionMutex.WaitAsync(cancellationToken).ConfigureAwait(false);
                             try
                             {

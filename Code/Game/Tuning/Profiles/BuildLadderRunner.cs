@@ -380,7 +380,7 @@ namespace RPGGame.Tuning.Profiles
             // Material pieces: weapon first, then body, legs, head, feet.
             // The Material prefix modification is what survives serialization, so stamp it the way loot does.
             // Pieces outside the build get Cloth (no set), so typical gear never forms an accidental set.
-            var applier = new LootBonusApplier(LootDataCache.Load(), new Random(seed));
+            var applier = new LootBonusApplier(LootDataCache.Load(), new RPGGame.DfRng(seed));
             var slots = new[] { hero.Weapon, hero.Body, hero.Legs, hero.Head, hero.Feet };
             int slot = 0;
             foreach (var kv in state.Materials)
@@ -449,14 +449,14 @@ namespace RPGGame.Tuning.Profiles
                         throw new InvalidOperationException(invalid);
                     bool trace = _traceStep == _currentStep && enemy == enemies[0];
                     ActionLabEncounterSimulator.CaptureEventLog = trace;
-                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snap, trace ? 1 : encounters, new Random(seed), maxDegreeOfParallelism: 1)
+                    var report = await ActionLabEncounterSimulator.RunBatchAsync(snap, trace ? 1 : encounters, new RPGGame.DfRng(seed), maxDegreeOfParallelism: 1)
                         .ConfigureAwait(false);
                     ActionLabEncounterSimulator.CaptureEventLog = false;
                     if (trace)
                     {
                         foreach (string line in report.Encounters.FirstOrDefault()?.EventLog ?? new List<string>())
                             Console.WriteLine("    | " + line);
-                        report = await ActionLabEncounterSimulator.RunBatchAsync(snap, encounters, new Random(seed), maxDegreeOfParallelism: 1)
+                        report = await ActionLabEncounterSimulator.RunBatchAsync(snap, encounters, new RPGGame.DfRng(seed), maxDegreeOfParallelism: 1)
                             .ConfigureAwait(false);
                     }
                     var enemyTurns = new List<int>();

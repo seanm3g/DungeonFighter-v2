@@ -29,7 +29,7 @@ namespace RPGGame
                 return materialName;
             foreach (var kv in context.ClassMaterialChance)
             {
-                if (kv.Value <= 0 || _random.NextDouble() >= kv.Value)
+                if (kv.Value <= 0 || !_random.Chance(kv.Value))
                     continue;
                 if (ClassTags.WeaponOf(kv.Key) is WeaponType wt)
                 {
@@ -235,7 +235,7 @@ namespace RPGGame
         {
             if (Math.Abs(minValue - maxValue) < 0.001)
                 return minValue;
-            return minValue + (_random.NextDouble() * (maxValue - minValue));
+            return _random.RollCenti(Math.Min(minValue, maxValue), Math.Max(minValue, maxValue));
         }
     }
 }

@@ -62,7 +62,7 @@ namespace RPGGame
                 return 1; // Default to tier 1 if no distribution found
             }
 
-            double roll = _random.NextDouble() * 100;
+            double roll = _random.PercentRoll();
             
             if (roll < distribution.Tier1)
             {
@@ -104,7 +104,7 @@ namespace RPGGame
             int playerLevel,
             int dungeonLevel)
         {
-            var calc = new LootTierCalculator(cache, new Random(0));
+            var calc = new LootTierCalculator(cache, new RPGGame.DfRng(0));
             playerLevel = Math.Clamp(playerLevel, 1, 99);
             dungeonLevel = Math.Max(1, dungeonLevel);
             int lootLevel = calc.CalculateLootLevel(playerLevel, dungeonLevel);

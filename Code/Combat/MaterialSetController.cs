@@ -273,7 +273,7 @@ namespace RPGGame
                 if (worn >= MaterialBuildData.StackUnlockCount)
                     points += worn * per;
             }
-            return (int)Math.Round(points);
+            return RPGGame.Combat.FixedMath.Units(points);
         }
 
         /// <summary>A class's primary stat as the attribute bonus code: BARBARIAN STR, WARRIOR AGI, ROGUE TEC, WIZARD INT.</summary>
@@ -437,7 +437,7 @@ namespace RPGGame
             // (ONMISS -> COUNTAS ONTAKEHIT) whose source event matches this event.
             // CHANCE on an alias (item cross-wires, 2026-11-30: tiers scale the chance) rolls once per combat event.
             var aliases = CrossWires.Aliases(hero)
-                .Where(a => !(a.Chance > 0 && a.Chance < 1) || RandomUtility.NextDouble() < a.Chance).ToList();
+                .Where(a => !(a.Chance > 0 && a.Chance < 1) || RandomUtility.Current.Chance(a.Chance)).ToList();
             var aliasTarget = takeHitOnly ? combatEvent.Source : combatEvent.Target;
             bool Direct(string token) => takeHitOnly == IsTakeHitToken(token)
                 && WhenMatches(token, subject, combatEvent, hero, gainedFocus, appliedSlow);
@@ -460,7 +460,7 @@ namespace RPGGame
             int amount = MaterialBuildData.ComputeMintAmount(CountEquipped(hero, build.Material), CountEquipped(hero, build.FeedMaterial));
             if (amount <= 0)
                 return 0;
-            amount = Math.Max(1, (int)Math.Round(amount * CharmBonusController.GetMintMultiplier(hero)));
+            amount = Math.Max(1, RPGGame.Combat.FixedMath.Times(amount, CharmBonusController.GetMintMultiplier(hero)));
             return includeMintBonus ? amount + CrossWires.MintBonus(hero, build.Keyword) : amount;
         }
 
@@ -542,10 +542,10 @@ namespace RPGGame
                     : perUnit * combat.MaterialConvertPercentPerUnit;
                 double pct = units * perUnitPct / 100.0;
                 double basis = hitDamage > 0 ? hitDamage : 100;
-                return Math.Max(0, (int)Math.Round(basis * pct * CharmBonusController.GetConvertMultiplier(hero)));
+                return Math.Max(0, RPGGame.Combat.FixedMath.Times(RPGGame.Combat.FixedMath.Units(basis, pct), CharmBonusController.GetConvertMultiplier(hero)));
             }
             int flat = units * perUnit;
-            return Math.Max(0, (int)Math.Round(flat * CharmBonusController.GetConvertMultiplier(hero)));
+            return Math.Max(0, RPGGame.Combat.FixedMath.Units(flat, CharmBonusController.GetConvertMultiplier(hero)));
         }
 
         /// <summary>

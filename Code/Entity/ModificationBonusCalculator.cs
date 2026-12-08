@@ -178,7 +178,7 @@ namespace RPGGame
             foreach (var modification in weapon.Modifications)
             {
                 if (modification.Effect == "weaponBleed")
-                    sum += (int)Math.Round(modification.RolledValue);
+                    sum += RPGGame.Combat.FixedMath.Units(modification.RolledValue);
             }
             return sum;
         }
@@ -206,7 +206,7 @@ namespace RPGGame
             foreach (var modification in weapon.Modifications)
             {
                 if (modification.Effect == "weaponBurn")
-                    sum += (int)Math.Round(modification.RolledValue);
+                    sum += RPGGame.Combat.FixedMath.Units(modification.RolledValue);
             }
             return sum;
         }
@@ -220,7 +220,7 @@ namespace RPGGame
             foreach (var modification in weapon.Modifications)
             {
                 if (modification.Effect == "weaponAcid")
-                    sum += (int)Math.Round(modification.RolledValue);
+                    sum += RPGGame.Combat.FixedMath.Units(modification.RolledValue);
             }
             return sum;
         }
@@ -340,7 +340,7 @@ namespace RPGGame
                     {
                         if (EffectKey(modification.Effect) == effectKey)
                         {
-                            totalBonus += (int)Math.Round(modification.RolledValue);
+                            totalBonus += RPGGame.Combat.FixedMath.Units(modification.RolledValue);
                         }
                     }
                 }

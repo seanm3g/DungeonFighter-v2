@@ -134,7 +134,7 @@ namespace RPGGame.World.DungeonMap
             var pool = preferred.Count > 0 ? preferred : neighbors;
 
             // Bias slightly toward target so Random still eventually arrives (70% random, 30% smarter)
-            if (_rng.NextDouble() < 0.30)
+            if (_rng.Chance(0.30))
             {
                 var distances = SmartPathStepper.BfsDistances(state, targetX, targetY);
                 int bestDist = int.MaxValue;

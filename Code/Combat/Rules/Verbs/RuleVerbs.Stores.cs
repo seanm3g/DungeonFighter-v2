@@ -21,16 +21,16 @@ namespace RPGGame.Combat.Rules
             {
                 if (rule.Store.Equals("salvage", StringComparison.OrdinalIgnoreCase))
                 {
-                    int charges = Math.Max(1, (int)Math.Round(rule.Amount));
+                    int charges = Math.Max(1, RPGGame.Combat.FixedMath.Units(rule.Amount));
                     CombatTriggerContext.AddMissSalvageCharges(v.Holder, charges);
                     v.Messages?.Add($"{v.Holder.Name} gains miss salvage ({charges}).");
                     return true;
                 }
-                return Stores.Add(v.Holder, rule.Store, (int)Math.Round(rule.Amount * v.Per)) > 0;
+                return Stores.Add(v.Holder, rule.Store, RPGGame.Combat.FixedMath.Units(rule.Amount, v.Per)) > 0;
             }
             int units = v.Units;
             if (rule.Store.Equals("temphp", StringComparison.OrdinalIgnoreCase))
-                units = Math.Max(1, (int)Math.Round(v.Hero!.GetEffectiveMaxHealth() * units / 100.0)); // temp HP is % max HP
+                units = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(v.Hero!.GetEffectiveMaxHealth(), units)); // temp HP is % max HP
             return Stores.Add(v.Holder, rule.Store, units) > 0;
         }
 
@@ -52,7 +52,7 @@ namespace RPGGame.Combat.Rules
                 var targets = source is Character applier ? RuleTargets.Resolve(applier, target, rule.TargetMode) : new List<Actor> { target };
                 foreach (var t in targets)
                 {
-                    int added = Stores.Add(t, rule.Store, (int)Math.Round(rule.Amount * v.Per));
+                    int added = Stores.Add(t, rule.Store, RPGGame.Combat.FixedMath.Units(rule.Amount, v.Per));
                     HeroEventHub.OnRuleApplied(source, t, rule.Store.ToLowerInvariant(), added);
                     landed |= added > 0;
                 }
@@ -76,7 +76,7 @@ namespace RPGGame.Combat.Rules
             if (v.IsCard)
                 return false;
             var hero = v.Hero!;
-            int max = v.Written >= CrossWireRule.SpendAllAmount ? int.MaxValue : (int)Math.Round(v.Written);
+            int max = v.Written >= CrossWireRule.SpendAllAmount ? int.MaxValue : RPGGame.Combat.FixedMath.Units(v.Written);
             int spent = Stores.Spend(hero, v.Rule.Store, max);
             if (spent > 0)
                 HeroEventHub.OnCash(hero, v.Rule.Store, spent);
@@ -161,7 +161,7 @@ namespace RPGGame.Combat.Rules
                     if (holder is not Character payer || payer.CurrentHealth <= 1)
                         return false;
                     double written = rule.Scale > 0 ? rule.Amount / rule.Scale : rule.Amount;
-                    int hp = rule.Percent ? (int)Math.Round(payer.GetEffectiveMaxHealth() * written / 100.0) : (int)Math.Round(written);
+                    int hp = rule.Percent ? RPGGame.Combat.FixedMath.PctOf(payer.GetEffectiveMaxHealth(), written) : RPGGame.Combat.FixedMath.Units(written);
                     int paid = Math.Min(hp, payer.CurrentHealth - 1);
                     if (paid <= 0)
                         return false;
@@ -250,9 +250,9 @@ namespace RPGGame.Combat.Rules
                 if (effectType == "poison")
                     effectAction.PoisonPercentToAdd = magnitude.Value;
                 else if (effectType == "burn")
-                    effectAction.BurnAmountToAdd = Math.Max(1, (int)Math.Round(magnitude.Value));
+                    effectAction.BurnAmountToAdd = Math.Max(1, RPGGame.Combat.FixedMath.Units(magnitude.Value));
                 else
-                    effectAction.BleedAmountToAdd = Math.Max(1, (int)Math.Round(magnitude.Value));
+                    effectAction.BleedAmountToAdd = Math.Max(1, RPGGame.Combat.FixedMath.Units(magnitude.Value));
             }
             return EffectRegistry.ApplyEffect(effectType, recipient, effectAction, messages);
         }

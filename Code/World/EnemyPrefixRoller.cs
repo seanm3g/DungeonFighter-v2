@@ -33,27 +33,15 @@ namespace RPGGame
                 return null;
             var file = EnemyPrefixLoader.Get();
             double chance = Math.Min(1.0, file.RoomRoll.ChanceAt(enemy.Level) * Math.Max(0.0, chanceMultiplier));
-            if (file.Prefixes.Count == 0 || random.NextDouble() >= chance)
+            if (file.Prefixes.Count == 0 || !random.Chance(chance))
                 return null;
             var eligible = Eligible(enemy, file.Prefixes);
-            double total = eligible.Sum(p => p.Weight);
-            if (total <= 0)
+            if (eligible.Sum(p => Math.Max(0, p.Weight)) <= 0)
                 return null;
-            double roll = random.NextDouble() * total;
-            foreach (var p in eligible)
-            {
-                roll -= p.Weight;
-                if (roll < 0)
-                {
-                    enemy.ApplyPrefix(p.Name, p.Tags);
-                    EnemyAffixRuntime.ApplyPrefixEffects(enemy, p);
-                    return p;
-                }
-            }
-            var last = eligible[^1];
-            enemy.ApplyPrefix(last.Name, last.Tags);
-            EnemyAffixRuntime.ApplyPrefixEffects(enemy, last);
-            return last;
+            var p = random.Pick(eligible, x => x.Weight);
+            enemy.ApplyPrefix(p.Name, p.Tags);
+            EnemyAffixRuntime.ApplyPrefixEffects(enemy, p);
+            return p;
         }
 
         /// <summary>The final boss always carries the boss prefix; it replaces any room prefix it rolled.</summary>

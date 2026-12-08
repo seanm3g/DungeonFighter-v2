@@ -111,7 +111,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
                 TestBase.AssertTrue(false, "BLOOD OATH loads", ref run, ref passed, ref failed);
                 return;
             }
-            int expected = Math.Max(1, (int)Math.Round(hero.GetEffectiveMaxHealth() * 1 / 100.0));
+            int expected = Math.Max(1, hero.GetEffectiveMaxHealth() / 100);
             Console.WriteLine($"  BLOOD OATH swing paid {paid} HP (expected {expected})");
             TestBase.AssertEqual(expected, paid, "BLOOD OATH swing pays 1% max HP", ref run, ref passed, ref failed);
             var plain = SlamAfter("PRELUDE", true, out _, out int preludePaid);

@@ -174,7 +174,7 @@ namespace RPGGame
             if (spec == null)
                 return 0;
             double pct = GetDamagePercent(hero, target, spec);
-            return pct <= 0 ? 0 : (int)Math.Round(hitDamage * pct / 100.0);
+            return pct <= 0 ? 0 : RPGGame.Combat.FixedMath.PctOf(hitDamage, pct);
         }
 
         /// <summary>Damage percent the verb would add right now (also used by card previews).</summary>

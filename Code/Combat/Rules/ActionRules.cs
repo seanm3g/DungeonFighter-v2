@@ -211,7 +211,7 @@ namespace RPGGame.Combat.Rules
                 {
                     int charges = int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int a) && a > 0
                         ? a
-                        : bundle.Value is > 0 ? Math.Max(1, (int)Math.Round(bundle.Value.Value)) : count;
+                        : bundle.Value is > 0 ? Math.Max(1, RPGGame.Combat.FixedMath.Units(bundle.Value.Value)) : count;
                     yield return Make("ADD", "salvage", charges, $"ADD salvage {charges}");
                 }
                 else if (id == "heal")
@@ -239,7 +239,7 @@ namespace RPGGame.Combat.Rules
             var spec = string.IsNullOrWhiteSpace(action.Verb) ? null : VerbSpec.Parse(action.Verb);
             if (spec is not { Kind: VerbKind.Apply } || !Stores.TryGet(spec.Store, out var def))
                 return null;
-            int n = Math.Max(1, (int)Math.Round(spec.Rate));
+            int n = Math.Max(1, RPGGame.Combat.FixedMath.Units(spec.Rate));
             string verb = def.Kind == StoreKind.Status ? "APPLY" : "ADD";
             return new CrossWireRule
             {
@@ -544,7 +544,7 @@ namespace RPGGame.Combat.Rules
             if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int a) && a >= min && a <= max)
                 return a;
             if (value is { } v && v >= min && v <= max)
-                return (int)Math.Round(v);
+                return RPGGame.Combat.FixedMath.Units(v);
             return null;
         }
 

@@ -81,7 +81,7 @@ namespace RPGGame
             if (multiplier <= 0 || Math.Abs(multiplier - 1.0) < 1e-9 || MaxHealth <= 0)
                 return;
             int bodies = PackSize;
-            MaxHealth = Math.Max(1, (int)Math.Round(MaxHealth * multiplier));
+            MaxHealth = Math.Max(1, RPGGame.Combat.FixedMath.Times(MaxHealth, multiplier));
             CurrentHealth = MaxHealth;
             InitializePack(bodies);
         }
@@ -294,7 +294,7 @@ namespace RPGGame
                     _bodyCurrent[i] = nextMax[i];
                 else
                 {
-                    int scaled = (int)Math.Round(oldCurrent[i] * (double)nextMax[i] / oldMax[i]);
+                    int scaled = (int)RPGGame.Combat.FixedMath.FloorDiv((long)oldCurrent[i] * nextMax[i], oldMax[i]);
                     _bodyCurrent[i] = Math.Clamp(scaled, 1, nextMax[i]);
                 }
                 _bodyMax[i] = nextMax[i];
@@ -442,8 +442,8 @@ namespace RPGGame
             Rarity = string.IsNullOrWhiteSpace(rarityName) ? "Common" : rarityName.Trim();
             if (rewardMultiplier <= 0)
                 rewardMultiplier = 1.0;
-            GoldReward = Math.Max(0, (int)Math.Round(GoldReward * rewardMultiplier));
-            XPReward = Math.Max(1, (int)Math.Round(XPReward * rewardMultiplier));
+            GoldReward = Math.Max(0, RPGGame.Combat.FixedMath.Times(GoldReward, rewardMultiplier));
+            XPReward = Math.Max(1, RPGGame.Combat.FixedMath.Times(XPReward, rewardMultiplier));
         }
 
         // New constructor for direct stat system
@@ -569,7 +569,7 @@ namespace RPGGame
                 XPReward += other.XPReward;
             }
             if (healthMultiplier > 0 && Math.Abs(healthMultiplier - 1.0) > 1e-9)
-                health = Math.Max(1, (int)Math.Round(health * healthMultiplier));
+                health = Math.Max(1, RPGGame.Combat.FixedMath.Times(health, healthMultiplier));
             MaxHealth = health;
             CurrentHealth = health;
             InitializePack(1);

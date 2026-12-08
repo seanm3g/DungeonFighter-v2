@@ -56,7 +56,7 @@ namespace RPGGame.Data.ItemGeneration
                 double hi = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
                 if (hi < lo)
                     (lo, hi) = (hi, lo);
-                int v = (int)Math.Round(lo + rng.NextDouble() * (hi - lo), MidpointRounding.AwayFromZero);
+                int v = rng.RollInt(lo, hi);
                 if (!seen)
                 {
                     first = v;
@@ -193,8 +193,8 @@ namespace RPGGame.Data.ItemGeneration
             for (int attempt = 0; attempt < 6 && options.Count > 0; attempt++)
             {
                 var entry = PickWeighted(rng, options, e => e.Weight);
-                double raw = entry.Min + rng.NextDouble() * Math.Max(0, entry.Max - entry.Min);
-                int value = Math.Max(1, (int)Math.Round(raw * scale, MidpointRounding.AwayFromZero));
+                double raw = rng.RollCenti(entry.Min, Math.Max(entry.Min, entry.Max));
+                int value = Math.Max(1, RPGGame.Combat.FixedMath.Units(raw, scale));
                 var built = Build(entry, cls, value, rng, file);
                 if (built != null)
                     return built;
@@ -266,15 +266,7 @@ namespace RPGGame.Data.ItemGeneration
 
         private static T PickWeighted<T>(Random rng, IReadOnlyList<T> options, Func<T, double> weight)
         {
-            double total = options.Sum(o => Math.Max(0, weight(o)));
-            double roll = rng.NextDouble() * total;
-            foreach (var o in options)
-            {
-                roll -= Math.Max(0, weight(o));
-                if (roll <= 0)
-                    return o;
-            }
-            return options[options.Count - 1];
+            return rng.Pick(options, weight);
         }
     }
 }

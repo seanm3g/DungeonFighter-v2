@@ -59,7 +59,7 @@ namespace RPGGame.Combat.Turn
                 || GameConfiguration.Instance.Combat?.EnemyDotFollowsDamageCurve != true)
                 return damage;
             double m = GameConfiguration.Instance.EnemySystem?.DamageCurve?.MultiplierAt(hero.Level) ?? 1.0;
-            return Math.Max(1, (int)Math.Round(damage * m));
+            return Math.Max(1, RPGGame.Combat.FixedMath.Times(damage, m));
         }
 
         /// <summary>A foe's tick of <paramref name="status"/> scaled by the hero's POTENCY on it (base item modifiers).</summary>
@@ -68,7 +68,7 @@ namespace RPGGame.Combat.Turn
             if (damage <= 0 || entity is not Enemy)
                 return damage;
             double m = entity.DotPotencyMultiplier(status);
-            return m == 1.0 ? damage : Math.Max(1, (int)Math.Round(damage * m));
+            return m == 1.0 ? damage : Math.Max(1, RPGGame.Combat.FixedMath.Times(damage, m));
         }
 
         /// <summary>Bleed resolves when the afflicted actor finishes their combat turn (including stun).</summary>
@@ -163,7 +163,7 @@ namespace RPGGame.Combat.Turn
                     double share = (double)actual / requested;
                     int burnAcid = breakdown.BurnDamage + breakdown.AcidDamage;
                     int scaledBurnAcid = requested - breakdown.PoisonDamage;
-                    void tick(string status, double raw) => Events.TickEvents.Ticked(entity, status, (int)Math.Round(raw * share));
+                    void tick(string status, double raw) => Events.TickEvents.Ticked(entity, status, (int)(((long)raw * actual) / requested));
                     tick("poison", breakdown.PoisonDamage);
                     if (burnAcid > 0)
                     {

@@ -61,8 +61,8 @@ namespace RPGGame.Combat.Narrative
             string b = imagery.Count > 1 ? imagery[1] : imagery[0];
 
             // Stable-ish rotation: pick from templates using a name-seeded index, then random nudge.
-            int seed = Math.Abs((heroName ?? string.Empty).GetHashCode());
-            string template = ImageryTemplates[(seed + RandomUtility.Next(ImageryTemplates.Length)) % ImageryTemplates.Length];
+            int seed = (int)(RPGGame.DfRng.Fnv1a64(heroName ?? string.Empty) & 0x7FFFFFFF); // stable across runs
+            string template = ImageryTemplates[(seed + RandomUtility.Cosmetic.Next(ImageryTemplates.Length)) % ImageryTemplates.Length];
             string epithet = template
                 .Replace("{a}", a, StringComparison.Ordinal)
                 .Replace("{b}", b, StringComparison.Ordinal);
@@ -233,7 +233,7 @@ namespace RPGGame.Combat.Narrative
 
         private static string PickFallback(string? heroName)
         {
-            int seed = Math.Abs((heroName ?? "hero").GetHashCode());
+            int seed = (int)(RPGGame.DfRng.Fnv1a64(heroName ?? "hero") & 0x7FFFFFFF); // stable across runs
             return FallbackTemplates[seed % FallbackTemplates.Length];
         }
 

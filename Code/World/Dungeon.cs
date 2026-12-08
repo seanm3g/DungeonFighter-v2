@@ -22,7 +22,7 @@ namespace RPGGame
         public Dungeon(string name, int minLevel, int maxLevel, string theme, List<string>? possibleEnemies = null, ColorOverride? colorOverride = null, string? spawnRegionId = null, int? generationSeed = null)
         {
             GenerationSeed = generationSeed;
-            random = generationSeed.HasValue ? new Random(generationSeed.Value) : RandomUtility.Ambient;
+            random = generationSeed.HasValue ? new RPGGame.DfRng(generationSeed.Value) : RandomUtility.Ambient;
             Name = name;
             MinLevel = minLevel;
             MaxLevel = maxLevel;
@@ -36,6 +36,8 @@ namespace RPGGame
 
         public void Generate()
         {
+            // Unseeded dungeons build from their own sub-stream of the run (one parent draw per build).
+            using var buildStream = GenerationSeed.HasValue ? null : RandomUtility.BeginSubStream("dungeon");
             Rooms.Clear();
             TraversalState = null;
 
@@ -93,7 +95,7 @@ namespace RPGGame
                     }
                     else
                     {
-                        isHostile = random.NextDouble() < dungeonConfig.hostileRoomChance;
+                        isHostile = random.Chance(dungeonConfig.hostileRoomChance);
                     }
                     
                     if (isHostile)

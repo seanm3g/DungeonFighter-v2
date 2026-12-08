@@ -120,15 +120,18 @@ namespace RPGGame.Tuning
             if (runtime <= 0)
                 runtime = 1.0;
 
-            double scaled = levelScaledHealth * runtime * prog.CombatTempoScale;
+            // Integer: HP × runtime bp × tempo bp × curve bp (the curve is a per-level table), one floor at the end.
+            var acc = RPGGame.Combat.FixedMath.Acc.Of(levelScaledHealth)
+                .Mul(RPGGame.Combat.FixedMath.ToBp(runtime))
+                .Mul(RPGGame.Combat.FixedMath.ToBp(prog.CombatTempoScale));
             if (level.HasValue && enemySystem.HealthCurve != null)
             {
                 double curve = enemySystem.HealthCurve.MultiplierAt(level.Value);
                 if (level.Value <= 1 && enemySystem.LevelOneHealthMultiplierFloor > 0)
                     curve = Math.Max(curve, enemySystem.LevelOneHealthMultiplierFloor);
-                scaled *= curve;
+                acc.Mul(RPGGame.Combat.FixedMath.ToBp(curve));
             }
-            return Math.Max(1, FloorToInt(scaled));
+            return (int)Math.Max(1, acc.Whole);
         }
 
         public static int EstimatePlayerMaxHealth(int level)

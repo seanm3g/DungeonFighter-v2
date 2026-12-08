@@ -35,6 +35,7 @@ flowchart LR
 |---|---|
 | [determinism-contract.md](determinism-contract.md) | the run as a pure function, what must match bit for bit, where today's build breaks determinism, conformance vectors |
 | [randomness.md](randomness.md) | where randomness comes from today, every gameplay draw and its order, item sub-streams, cosmetic draws, a VRF seed plan |
+| [integer-math.md](integer-math.md) | **the engine's integer model since 2026-12-08**: basis points, ticks, the damage buckets, reductions, Defense, swing time, turn order, HP and amount shapes, exported tables, worked example |
 | [numbers-and-rounding.md](numbers-and-rounding.md) | number types, every rounding mode the formulas use, non-integer math, the clock, a fixed-point plan |
 | [state-and-accounts.md](state-and-accounts.md) | hero, item, run and fight state with lifetimes, the player's inputs, static data size, an account and transaction layout |
 
@@ -45,6 +46,8 @@ flowchart LR
 | 2026-12-07 | The on-chain build is developed by a collaborator outside this repository. This section is the hand-off spec. |
 | 2026-12-07 | Target: Solana programs with accounts delegated to MagicBlock Ephemeral Rollups for fights; state commits back to Solana at room or run boundaries. |
 | (standing) | Nothing inside a fight takes input ([dungeon run](../01-game-flow/dungeon-run.md)). Because of this, a fight is a pure function of build, enemy, room, data and seed. |
+| 2026-12-08 | The engine itself moves to integer math ([integer-math.md](integer-math.md)): basis points, ticks (1 s = 100), floor everywhere, bonuses add inside buckets and buckets multiply, each reduction is its own floored step. Damage, Defense, swing time and the turn clock are converted; the rest is listed there. |
+| 2026-12-08 | Second pass: every heal, DoT, rule amount, HP curve and item roll is integer; one portable generator (`DfRng`, counter SplitMix64) with fight / dungeon sub-streams and a separate cosmetic stream; `DF.exe ONCHAINTABLES` exports the curve tables. |
 | (open) | Whether combat runs on chain swing by swing, or runs off chain and is replayed or verified on chain. The contract on these pages holds either way. |
 
 ## Data sets owned

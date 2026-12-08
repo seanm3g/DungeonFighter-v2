@@ -57,7 +57,7 @@ namespace RPGGame
         public int RollRoomCount(int level, Random random)
         {
             var (low, high, chance) = GetRoomCountRange(level);
-            return chance > 0 && random.NextDouble() < chance ? high : low;
+            return chance > 0 && random.Chance(chance) ? high : low;
         }
 
         public void EnsureSensibleDefaults()

@@ -48,7 +48,7 @@ namespace RPGGame
                 }
 
                 double pos = GetPositionFactor(e.PositionBasis, attacker, action, comboActions, comboStep);
-                total += (int)Math.Round(e.Value * pos);
+                total += RPGGame.Combat.FixedMath.Units(e.Value, pos);
             }
 
             return total;
@@ -118,7 +118,7 @@ namespace RPGGame
                 if (!string.Equals((e.ModifiesParam ?? "").Trim(), "MultiHit", StringComparison.OrdinalIgnoreCase))
                     continue;
                 double pos = GetPositionFactor(e.PositionBasis, source, action, comboActions, comboStep);
-                total += (int)Math.Round(e.Value * pos);
+                total += RPGGame.Combat.FixedMath.Units(e.Value, pos);
             }
 
             return Math.Max(0, total);

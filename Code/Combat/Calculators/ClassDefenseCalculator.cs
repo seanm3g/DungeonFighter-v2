@@ -76,27 +76,43 @@ namespace RPGGame.Combat.Calculators
         /// </summary>
         public static HeroMitigationResult ApplyIncoming(Character hero, int incoming, bool pierce, int mitigationHitIndex = 0)
         {
+            // Integer DR (Codex 11-onchain/integer-math.md):
+            //   effective = floor(rating × block bp / 10,000) + status points   (pierce: only a negative status counts)
+            //   DR bp     = max(−5,000, floor(effective × 10,000 / (|effective| + K)))
+            //   remaining = floor(incoming × (10,000 − DR bp) / 10,000)
             int start = Math.Max(0, incoming);
             int rating = GetBaseDefenseRating(hero);
-            double k = GetK();
+            long kPoints = GetKPoints();
             double actionMult = pierce ? 0.0 : ResolveActionMult(hero, mitigationHitIndex);
-            double statusDefense = StatusCombatModifiers.DefenseBonus(hero, k);
-            // Pierce ignores Defense the holder has, not the weakness Expose gives.
-            double effective = pierce ? Math.Min(0.0, statusDefense) : rating * actionMult + statusDefense;
-            double dr = ComputeDr(effective, k, pierce: false);
-            int remaining = RoundMul(start, 1.0 - dr);
+            long statusPoints = StatusCombatModifiers.DefenseBonusPoints(hero, kPoints);
+            long effective = pierce
+                ? Math.Min(0, statusPoints)
+                : FixedMath.ApplyBp((long)rating, FixedMath.ToBp(actionMult)) + statusPoints;
+            long drBp = ComputeDrBp(effective, kPoints);
+            int remaining = (int)Math.Max(0, FixedMath.ApplyBp((long)start, FixedMath.One - drBp));
 
             return new HeroMitigationResult
             {
                 BlockPercent = pierce ? 0.0 : GetBlockPercent(hero),
                 ActionMult = actionMult,
                 EffectiveDefense = effective,
-                K = k,
-                DrPercent = dr,
+                K = kPoints,
+                DrPercent = FixedMath.FromBp(drBp),
                 Rating = rating,
                 Remaining = remaining,
                 ReducedAmount = start - remaining
             };
+        }
+
+        /// <summary>K as whole Defense points (combat.armorReductionFactor, default 100).</summary>
+        public static long GetKPoints() => Math.Max(1, (long)Math.Round(GetK(), MidpointRounding.AwayFromZero));
+
+        /// <summary>DR in basis points: floor(effective × 10,000 / (|effective| + K)), at least −5,000 (Expose caps at +50% taken).</summary>
+        public static long ComputeDrBp(long effective, long kPoints)
+        {
+            if (effective == 0 || kPoints <= 0)
+                return 0;
+            return Math.Max(-FixedMath.One / 2, FixedMath.FloorDiv(effective * FixedMath.One, Math.Abs(effective) + kPoints));
         }
 
         /// <summary>Sequence HUD DEFENSE: damage reduction percent only (e.g. <c>12%</c>).</summary>

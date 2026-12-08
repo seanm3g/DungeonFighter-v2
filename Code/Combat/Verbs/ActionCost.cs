@@ -29,7 +29,7 @@ namespace RPGGame
         {
             if (hero is Enemy || !TryParse(action?.Cost, out string kind, out double pct))
                 return 0;
-            int hp = (int)Math.Round(hero.GetEffectiveMaxHealth() * pct / 100.0);
+            int hp = RPGGame.Combat.FixedMath.PctOf(hero.GetEffectiveMaxHealth(), pct);
             hp = Math.Min(hp, Math.Max(0, hero.CurrentHealth - 1));
             if (hp <= 0)
                 return 0;

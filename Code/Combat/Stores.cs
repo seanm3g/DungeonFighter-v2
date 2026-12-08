@@ -187,7 +187,7 @@ namespace RPGGame
                 });
 
             yield return new StoreDef("poison", "Poison", StoreKind.Status, StoreScope.Fight,
-                read: a => (int)Math.Round(a.PoisonPercentOfMaxHealth / PoisonPercentPerUnit, MidpointRounding.AwayFromZero),
+                read: a => RPGGame.Combat.FixedMath.Units(a.PoisonPercentOfMaxHealth / PoisonPercentPerUnit),
                 add: (a, n) =>
                 {
                     a.ApplyPoisonPercent(n * PoisonPercentPerUnit);
@@ -195,7 +195,7 @@ namespace RPGGame
                 },
                 spend: (a, max) =>
                 {
-                    int have = (int)Math.Round(a.PoisonPercentOfMaxHealth / PoisonPercentPerUnit, MidpointRounding.AwayFromZero);
+                    int have = RPGGame.Combat.FixedMath.Units(a.PoisonPercentOfMaxHealth / PoisonPercentPerUnit);
                     int n = Math.Min(max, have);
                     if (n <= 0) return 0;
                     a.PoisonPercentOfMaxHealth = n >= have ? 0 : Math.Max(0, a.PoisonPercentOfMaxHealth - n * PoisonPercentPerUnit);

@@ -167,7 +167,7 @@ namespace RPGGame.Combat.Rules
             foreach (var entry in RuleEngine.InOrder(matched))
             {
                 var rule = entry.Rule;
-                if (rule.Chance > 0 && !(random.NextDouble() < rule.Chance))
+                if (rule.Chance > 0 && !random.Chance(rule.Chance))
                     continue;
                 if (!CombatEffectsSimplified.ApplyNamedStatus(target, rule.Store, messages, rule.Amount))
                     continue;
@@ -190,7 +190,7 @@ namespace RPGGame.Combat.Rules
             foreach (var entry in RuleEngine.InOrder(matched))
             {
                 bool landed = false;
-                for (int k = 0; k < (int)Math.Round(entry.Rule.Amount); k++)
+                for (int k = 0; k < RPGGame.Combat.FixedMath.Units(entry.Rule.Amount); k++)
                     landed |= CombatEffectsSimplified.ApplyNamedStatus(enemy, entry.Rule.Store, messages);
                 if (landed)
                     RuleEngine.Record(enemy, entry, FightStart);

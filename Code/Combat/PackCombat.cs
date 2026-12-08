@@ -19,7 +19,7 @@ namespace RPGGame.Combat
         {
             if (authoredSize <= 2 || curve == null || !curve.Enabled)
                 return Math.Max(1, authoredSize);
-            int bodies = (int)Math.Round(authoredSize * curve.MultiplierAt(level), MidpointRounding.AwayFromZero);
+            int bodies = RPGGame.Combat.FixedMath.Times(authoredSize, curve.MultiplierAt(level));
             return Math.Clamp(bodies, 2, authoredSize);
         }
 

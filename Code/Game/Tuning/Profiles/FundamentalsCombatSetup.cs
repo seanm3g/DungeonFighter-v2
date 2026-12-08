@@ -197,7 +197,7 @@ namespace RPGGame.Tuning.Profiles
             long profPool = RPGGame.Diagnostics.ToolProfiler.Start();
             var pool = new TypicalGearPool();
             LootGenerator.ReseedForTools(1000 * level);
-            using var gearScope = RandomUtility.BeginSeededScope(new Random(7919 * level));
+            using var gearScope = RandomUtility.BeginSeededScope(new RPGGame.DfRng(7919 * level));
             var armorSlots = new[] { ItemType.Head, ItemType.Chest, ItemType.Legs, ItemType.Feet };
             bool Full() =>
                 Enum.GetValues<WeaponType>().All(t => pool.Weapons.TryGetValue(t, out var l) && l.Count >= TypicalGearSamples)

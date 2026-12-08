@@ -5,7 +5,9 @@ using System.Linq;
 namespace RPGGame
 {
     /// <summary>
-    /// Tracks action speed and turn order for combat entities
+    /// Turn order for combat entities, on the integer clock (Codex 11-onchain/integer-math.md): every next-action time
+    /// and duration is whole ticks (100 per second). The next actor is the one with the lowest next-action tick; a tie
+    /// goes to the one added first (hero, then enemy, then room), never to a name.
     /// </summary>
     public class ActionSpeedSystem
     {
@@ -13,12 +15,11 @@ namespace RPGGame
 
         public void AddEntity(Actor entity, double baseSpeed)
         {
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
             entities.Add(new CombatEntity
             {
                 Entity = entity,
                 BaseSpeed = baseSpeed,
-                NextActionTime = currentTime // Start ready to act immediately
+                NextActionTicks = GameTicker.Instance.CurrentTicks // Start ready to act immediately
             });
         }
 
@@ -36,33 +37,21 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity != null)
             {
-                combatEntity.NextActionTime = actionTime;
+                combatEntity.NextActionTicks = RPGGame.Combat.FixedMath.ToTicks(actionTime);
             }
         }
 
         public Actor? GetNextEntityToAct()
         {
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
-            
-            // Find the entity with the lowest NextActionTime that is actually ready to act
-            // Optimized: Single pass instead of LINQ chain
+            long now = GameTicker.Instance.CurrentTicks;
+
+            // Lowest next-action tick among the ready; strict < keeps the earlier-added entity on a tie.
             CombatEntity? bestEntity = null;
-            double bestTime = double.MaxValue;
-            string bestName = string.Empty;
-            
             foreach (var entity in entities)
             {
-                if (IsEntityAlive(entity.Entity) && entity.NextActionTime <= currentTime)
-                {
-                    // Compare by NextActionTime first, then by name for consistent ordering
-                    if (entity.NextActionTime < bestTime || 
-                        (entity.NextActionTime == bestTime && entity.Entity.Name.CompareTo(bestName) < 0))
-                    {
-                        bestEntity = entity;
-                        bestTime = entity.NextActionTime;
-                        bestName = entity.Entity.Name;
-                    }
-                }
+                if (IsEntityAlive(entity.Entity) && entity.NextActionTicks <= now
+                    && (bestEntity == null || entity.NextActionTicks < bestEntity.NextActionTicks))
+                    bestEntity = entity;
             }
 
             return bestEntity?.Entity;
@@ -75,16 +64,11 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return;
 
-            // Update the entity's NextActionTime to ensure proper turn alternation
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
-            currentTime = Math.Max(currentTime, combatEntity.NextActionTime);
-            
-            // Add a small buffer to prevent entities with identical speeds from acting simultaneously
-            double buffer = 0.01; // 10ms buffer
-            combatEntity.NextActionTime = currentTime + turnDuration + buffer;
-
-            if (turnDuration > 0)
-                GameTicker.Instance.AdvanceGameTime(turnDuration);
+            long now = Math.Max(GameTicker.Instance.CurrentTicks, combatEntity.NextActionTicks);
+            long ticks = RPGGame.Combat.FixedMath.ToTicks(turnDuration);
+            // One extra tick so entities with identical speeds don't act on the same tick.
+            combatEntity.NextActionTicks = now + ticks + 1;
+            GameTicker.Instance.AdvanceTicks(ticks);
         }
 
         /// <summary>
@@ -97,11 +81,9 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return;
 
-            double readyWhen = combatEntity.NextActionTime;
-            combatEntity.NextActionTime = readyWhen + duration;
-
-            if (duration > 0)
-                GameTicker.Instance.AdvanceGameTime(duration);
+            long ticks = RPGGame.Combat.FixedMath.ToTicks(duration);
+            combatEntity.NextActionTicks += ticks;
+            GameTicker.Instance.AdvanceTicks(ticks);
         }
 
         /// <summary>
@@ -112,11 +94,11 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return 0.0;
 
-            double actionDuration = ComputeDuration(combatEntity, action, isCriticalMiss);
-            combatEntity.ChainCharged = combatEntity.ChainSum = actionDuration;
+            long ticks = ComputeDurationTicks(combatEntity, action, isCriticalMiss);
+            combatEntity.ChainCharged = combatEntity.ChainSum = ticks;
             combatEntity.ChainCount = 1;
-            Spend(combatEntity, actionDuration);
-            return actionDuration;
+            Spend(combatEntity, ticks);
+            return RPGGame.Combat.FixedMath.TicksToSeconds(ticks);
         }
 
         /// <summary>
@@ -130,14 +112,14 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return 0.0;
 
-            double swing = ComputeDuration(combatEntity, action, isCriticalMiss);
+            long swing = ComputeDurationTicks(combatEntity, action, isCriticalMiss);
             combatEntity.ChainSum += swing;
             combatEntity.ChainCount++;
-            double chainCost = ChainCost(combatEntity.ChainSum, combatEntity.ChainCount, growth);
-            double extra = Math.Max(0.0, chainCost - combatEntity.ChainCharged);
+            long chainCost = ChainCostTicks(combatEntity.ChainSum, combatEntity.ChainCount, growth);
+            long extra = Math.Max(0, chainCost - combatEntity.ChainCharged);
             combatEntity.ChainCharged += extra;
             Spend(combatEntity, extra);
-            return extra;
+            return RPGGame.Combat.FixedMath.TicksToSeconds(extra);
         }
 
         /// <summary>
@@ -150,103 +132,92 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null || combatEntity.ChainCount <= 0)
                 return swing;
-            double chainCost = ChainCost(combatEntity.ChainSum + swing, combatEntity.ChainCount + 1, growth);
-            return Math.Max(0.0, chainCost - combatEntity.ChainCharged);
+            long chainCost = ChainCostTicks(combatEntity.ChainSum + RPGGame.Combat.FixedMath.ToTicks(swing), combatEntity.ChainCount + 1, growth);
+            return RPGGame.Combat.FixedMath.TicksToSeconds(Math.Max(0, chainCost - combatEntity.ChainCharged));
         }
 
-        /// <summary>Chain cost = avg swing × (1 + growth × (n − 1)); growth clamped to [0, 1].</summary>
-        public static double ChainCost(double sumOfSwings, int swings, double growth)
+        /// <summary>Chain cost in seconds (display); see <see cref="ChainCostTicks"/>.</summary>
+        public static double ChainCost(double sumOfSwings, int swings, double growth) =>
+            RPGGame.Combat.FixedMath.TicksToSeconds(ChainCostTicks(RPGGame.Combat.FixedMath.ToTicks(sumOfSwings), swings, growth));
+
+        /// <summary>
+        /// Chain cost in ticks = floor(sum × (10,000 + growth bp × (n − 1)) ÷ (n × 10,000)), growth clamped to [0, 1]:
+        /// avg swing × (1 + growth × (n − 1)) with one floor.
+        /// </summary>
+        public static long ChainCostTicks(long sumOfSwings, int swings, double growth)
         {
-            if (swings <= 0) return 0.0;
-            double g = Math.Clamp(growth, 0.0, 1.0);
-            return sumOfSwings / swings * (1.0 + g * (swings - 1));
+            if (swings <= 0) return 0;
+            long g = RPGGame.Combat.FixedMath.ToBp(Math.Clamp(growth, 0.0, 1.0));
+            return RPGGame.Combat.FixedMath.FloorDiv(sumOfSwings * (RPGGame.Combat.FixedMath.One + g * (swings - 1)),
+                swings * RPGGame.Combat.FixedMath.One);
         }
 
-        private static void Spend(CombatEntity combatEntity, double duration)
+        private static void Spend(CombatEntity combatEntity, long duration)
         {
             // Schedule the next action from this entity's own readiness time, not max(global, self).
             // Using global game time here snapped fast fighters to the slow actor's timeline after
             // AdvanceGameTime(longSlow), so a quick foe only got one swing during a long hero recovery.
-            combatEntity.NextActionTime += duration;
+            combatEntity.NextActionTicks += duration;
 
             // Advance combat time by this action's duration so poison/burn global ticks can use the same clock
             // as action speeds. The background ticker is always started from GameCoordinator, so we cannot
             // gate on IsRunning: stepped combat (Action Lab) often calls GetCurrentGameTime rarely enough that
             // wall-clock deltas never reach TickInterval between DoT checks.
-            if (duration > 0)
-                GameTicker.Instance.AdvanceGameTime(duration);
+            GameTicker.Instance.AdvanceTicks(duration);
         }
 
-        /// <summary>One swing's speed time; consumes that swing's per-swing speed mods and any critical-miss penalty.</summary>
-        private static double ComputeDuration(CombatEntity combatEntity, Action action, bool isCriticalMiss)
+        /// <summary>
+        /// One swing in ticks; consumes that swing's per-swing speed mods and any critical-miss penalty:
+        /// floor(attack ticks × card length bp × (2 on a critical miss) ÷ (10,000 + SPEED_MOD bp)), then Stagger / Haste.
+        /// </summary>
+        private static long ComputeDurationTicks(CombatEntity combatEntity, Action action, bool isCriticalMiss)
         {
             var entity = combatEntity.Entity;
-            double actionDuration;
+            long attackTicks;
+            double lengthMultiplier = action.Length;
+            double speedModPct = 0;
             
-            // Enemy before Character: Enemy subclasses Character. Use Enemy.GetTotalAttackSpeed() (direct-stat lab
-            // dummies) and agility modifier; the old Character branch called Character.GetTotalAttackSpeed() and
-            // never reached this block, so enemy turns ignored lab Spd and matched the wrong combat-log speed.
+            // Enemy before Character: Enemy subclasses Character (Enemy.GetTotalAttackSpeed honours lab direct stats).
             if (entity is Enemy enemy)
             {
-                // Same formula as the hero Character branch: GetTotalAttackSpeed() already includes enemy agility
-                // (SpeedCalculator). Do not apply a second agility multiplier (the old unreachable Enemy branch did).
-                double attackSpeed = enemy.GetTotalAttackSpeed();
-                double actionLength = action.Length;
-                if (isCriticalMiss || entity.HasCriticalMissPenalty)
-                {
-                    actionLength *= 2.0;
-                }
-                
-                actionDuration = attackSpeed * actionLength;
+                attackTicks = RPGGame.Combat.FixedMath.ToTicks(enemy.GetTotalAttackSpeed());
             }
             else if (entity is Character character)
             {
-                // For heroes (non-enemy characters): use the new attack speed system.
                 // The swing's WEAPON_SPEED points were cleared with the other consumed mods; put them back while timing it.
-                double lastWeaponSpeed = character is not Enemy ? character.Effects.TakeLastSwingWeaponSpeedFlat() : 0;
+                double lastWeaponSpeed = character.Effects.TakeLastSwingWeaponSpeedFlat();
                 if (lastWeaponSpeed != 0)
                     character.Effects.ConsumedWeaponSpeedFlat += lastWeaponSpeed;
-                double attackSpeed = character.GetTotalAttackSpeed();
+                attackTicks = RPGGame.Combat.FixedMath.ToTicks(character.GetTotalAttackSpeed());
                 if (lastWeaponSpeed != 0)
                     character.Effects.ConsumedWeaponSpeedFlat -= lastWeaponSpeed;
-                
-                // Use action length for all actions
-                double lengthMultiplier = action.Length;
-                
-                // Apply critical miss penalty (doubles action length/recovery time for THIS action)
-                if (isCriticalMiss || entity.HasCriticalMissPenalty)
-                {
-                    lengthMultiplier *= 2.0;
-                }
 
-                // Consumed SPEED_MOD: faster = shorter duration
-                double speedModPct = 0;
-                if (character is not Enemy)
-                {
-                    speedModPct += character.Effects.ConsumedSpeedModPercent;
-                    speedModPct += character.Effects.TakeLastSwingSpeedModPercent();
-                    // Base item modifiers scoped to this swing ("+10% speed with fire actions").
-                    speedModPct += CrossWires.ActionSpeedPercent(character, action);
-                }
-                if (speedModPct != 0)
-                    lengthMultiplier = lengthMultiplier / (1.0 + speedModPct / 100.0);
-                
-                actionDuration = attackSpeed * lengthMultiplier;
+                // Consumed SPEED_MOD and per-swing item speed: faster = shorter.
+                speedModPct += character.Effects.ConsumedSpeedModPercent;
+                speedModPct += character.Effects.TakeLastSwingSpeedModPercent();
+                speedModPct += CrossWires.ActionSpeedPercent(character, action);
             }
-            else if (entity is Environment environment)
+            else if (entity is Environment)
             {
-                // For environment: use base speed (environment should have slow, long cooldowns)
-                actionDuration = combatEntity.BaseSpeed * action.Length;
+                // Rooms act on their own slow base speed.
+                attackTicks = RPGGame.Combat.FixedMath.ToTicks(combatEntity.BaseSpeed);
             }
             else
             {
-                // For any other entities: use a reasonable default
-                actionDuration = 1.0 * action.Length;
+                attackTicks = RPGGame.Combat.FixedMath.TicksPerSecond;
             }
-            
+
+            var acc = RPGGame.Combat.FixedMath.Acc.Of(attackTicks).Mul(RPGGame.Combat.FixedMath.ToBp(lengthMultiplier));
+            // Critical miss: the swing takes twice as long.
+            if (entity is not Environment && (isCriticalMiss || entity.HasCriticalMissPenalty))
+                acc.Mul(2 * RPGGame.Combat.FixedMath.One);
+            if (speedModPct != 0)
+                acc.Div(Math.Max(RPGGame.Combat.FixedMath.One / 10, RPGGame.Combat.FixedMath.One + RPGGame.Combat.FixedMath.PctToBp(speedModPct)));
+            long actionTicks = acc.Whole;
+
             // Stagger (spent) and Haste (TempoStatuses).
             if (entity is not Environment)
-                actionDuration = TempoStatuses.AdjustDuration(entity, actionDuration);
+                actionTicks = TempoStatuses.AdjustTicks(entity, actionTicks);
 
             // Clear critical miss penalty after action is executed
             if (entity.HasCriticalMissPenalty)
@@ -255,7 +226,7 @@ namespace RPGGame
                 entity.CriticalMissPenaltyTurns = 0;
             }
             
-            return actionDuration;
+            return actionTicks;
         }
 
         public bool IsEntityReady(Actor entity)
@@ -263,8 +234,7 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return false;
 
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
-            return combatEntity.NextActionTime <= currentTime;
+            return combatEntity.NextActionTicks <= GameTicker.Instance.CurrentTicks;
         }
 
         public double GetTimeUntilReady(Actor entity)
@@ -272,13 +242,13 @@ namespace RPGGame
             var combatEntity = entities.FirstOrDefault(e => e.Entity == entity);
             if (combatEntity == null) return 0.0;
 
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
-            return Math.Max(0.0, combatEntity.NextActionTime - currentTime);
+            return RPGGame.Combat.FixedMath.TicksToSeconds(Math.Max(0, combatEntity.NextActionTicks - GameTicker.Instance.CurrentTicks));
         }
 
+        /// <summary>Advances the clock; at least one tick, so a wait loop always moves.</summary>
         public void AdvanceTime(double timeAmount)
         {
-            GameTicker.Instance.AdvanceGameTime(timeAmount);
+            GameTicker.Instance.AdvanceTicks(Math.Max(1, RPGGame.Combat.FixedMath.ToTicks(timeAmount)));
         }
 
         public void Reset()
@@ -294,30 +264,23 @@ namespace RPGGame
         
         public double GetNextReadyTime()
         {
-            // Optimized: Single pass instead of LINQ chain
             CombatEntity? nextEntity = null;
-            double bestTime = double.MaxValue;
-            
             foreach (var entity in entities)
             {
-                if (IsEntityAlive(entity.Entity) && entity.NextActionTime < bestTime)
-                {
+                if (IsEntityAlive(entity.Entity) && (nextEntity == null || entity.NextActionTicks < nextEntity.NextActionTicks))
                     nextEntity = entity;
-                    bestTime = entity.NextActionTime;
-                }
             }
-                
+
             if (nextEntity == null)
                 return -1.0; // Return -1 to indicate no entities exist
-                
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
-            
+
+            long now = GameTicker.Instance.CurrentTicks;
             // If the next entity is already ready, return a time slightly in the future
             // to prevent infinite loops in the combat system
-            if (nextEntity.NextActionTime <= currentTime)
-                return currentTime + 0.1;
-                
-            return nextEntity.NextActionTime;
+            if (nextEntity.NextActionTicks <= now)
+                return RPGGame.Combat.FixedMath.TicksToSeconds(now + 10);
+
+            return RPGGame.Combat.FixedMath.TicksToSeconds(nextEntity.NextActionTicks);
         }
 
         /// <summary>Copy of every entity's readiness (alive or not) for turn-order previews; safe to call from the UI thread.</summary>
@@ -327,7 +290,7 @@ namespace RPGGame
             foreach (var e in entities.ToArray())
             {
                 if (IsEntityAlive(e.Entity))
-                    copy.Add(new CombatEntity { Entity = e.Entity, BaseSpeed = e.BaseSpeed, NextActionTime = e.NextActionTime });
+                    copy.Add(new CombatEntity { Entity = e.Entity, BaseSpeed = e.BaseSpeed, NextActionTicks = e.NextActionTicks });
             }
             return copy;
         }
@@ -349,7 +312,7 @@ namespace RPGGame
             {
                 var key = aliveEntities[i];
                 int j = i - 1;
-                while (j >= 0 && aliveEntities[j].NextActionTime > key.NextActionTime)
+                while (j >= 0 && aliveEntities[j].NextActionTicks > key.NextActionTicks)
                 {
                     aliveEntities[j + 1] = aliveEntities[j];
                     j--;
@@ -358,10 +321,10 @@ namespace RPGGame
             }
 
             var info = new List<string>();
-            double currentTime = GameTicker.Instance.GetCurrentGameTime();
+            long now = GameTicker.Instance.CurrentTicks;
             foreach (var entity in aliveEntities)
             {
-                double timeUntilReady = Math.Max(0.0, entity.NextActionTime - currentTime);
+                double timeUntilReady = RPGGame.Combat.FixedMath.TicksToSeconds(Math.Max(0, entity.NextActionTicks - now));
                 string status = timeUntilReady <= 0.0 ? "READY" : $"Ready in {timeUntilReady:F1}s";
                 info.Add($"{entity.Entity.Name}: {status}");
             }
@@ -384,10 +347,17 @@ namespace RPGGame
     {
         public Actor Entity { get; set; } = null!;
         public double BaseSpeed { get; set; }
-        public double NextActionTime { get; set; }
+        /// <summary>When this entity next acts, in whole ticks (the scheduler's truth).</summary>
+        public long NextActionTicks { get; set; }
+        /// <summary>Seconds view of <see cref="NextActionTicks"/> (setting floors to a tick).</summary>
+        public double NextActionTime
+        {
+            get => RPGGame.Combat.FixedMath.TicksToSeconds(NextActionTicks);
+            set => NextActionTicks = RPGGame.Combat.FixedMath.ToTicks(value);
+        }
 
-        /// <summary>Current combo chain: time already spent, every swing's time summed, and swing count.</summary>
-        internal double ChainCharged, ChainSum;
+        /// <summary>Current combo chain in ticks: time already spent, every swing's time summed, and swing count.</summary>
+        internal long ChainCharged, ChainSum;
         internal int ChainCount;
     }
 }

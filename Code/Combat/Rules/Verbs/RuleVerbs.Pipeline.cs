@@ -45,7 +45,7 @@ namespace RPGGame.Combat.Rules
                     return false;
                 if (rule.Limit > 0 && counters.GetValueOrDefault("lim|" + gk) >= rule.Limit)
                     return false;
-                if (rule.Chance > 0 && rule.Chance < 1 && RandomUtility.NextDouble() >= rule.Chance)
+                if (rule.Chance > 0 && rule.Chance < 1 && !RandomUtility.Current.Chance(rule.Chance))
                     return false;
                 if (spanOnce)
                     (dungeon ?? counters)["once" + rule.OncePer + "|" + gk] = spanMark;
@@ -63,7 +63,7 @@ namespace RPGGame.Combat.Rules
                     return false;
                 counters[key] = 1;
             }
-            return !(rule.Chance > 0 && rule.Chance < 1 && RandomUtility.NextDouble() >= rule.Chance);
+            return !(rule.Chance > 0 && rule.Chance < 1 && !RandomUtility.Current.Chance(rule.Chance));
         }
 
         // ------------------------------------------------------------------ owned rules
@@ -138,19 +138,22 @@ namespace RPGGame.Combat.Rules
             double perFactor = rule.Per == null ? 1.0 : CrossWires.PerValue(c, rule.Per);
             if (perFactor <= 0)
                 return false;
-            double amount = rule.Amount * perFactor;
+            // The amount in basis points: authored amount × PER, × the crit amplifier, × AMPLIFY, each floored
+            // (integer math, Codex 11-onchain/integer-math.md).
+            long amountBp = RPGGame.Combat.FixedMath.ApplyBp(RPGGame.Combat.FixedMath.ToBp(rule.Amount), RPGGame.Combat.FixedMath.ToBp(perFactor));
             // Q7 (D2.5): inside the hero's crit, rule amounts are amplified, except those already read off the crit's
             // damage (HEAL n% of the hit, REFLECT).
             if (!((rule.Verb is "REFLECT" or "DAMAGE" && rule.Percent) || (rule.Verb == "HEAL" && rule.Percent)))
-                amount *= CritAmplifier.For(hero);
+                amountBp = RPGGame.Combat.FixedMath.ApplyBp(amountBp, RPGGame.Combat.FixedMath.ToBp(CritAmplifier.For(hero)));
             // AMPLIFY lines on this rule's owner (2026-11-28).
-            amount *= CrossWires.AmplifyFor(c, c.Owner);
+            amountBp = RPGGame.Combat.FixedMath.ApplyBp(amountBp, RPGGame.Combat.FixedMath.ToBp(CrossWires.AmplifyFor(c, c.Owner)));
+            double amount = RPGGame.Combat.FixedMath.FromBp(amountBp);
             call.Amount = amount;
             if (verb?.Stage == VerbStage.Amount)
                 return verb.Handle(call);
 
             int units = rule.Percent
-                ? (int)Math.Floor(Math.Max(0, eventAmount) * amount / 100.0 + 1e-9)
+                ? (int)RPGGame.Combat.FixedMath.ApplyBp((long)Math.Max(0, eventAmount), amountBp / 100)
                 : RoundUnits(amount);
             if (units <= 0)
                 return false;
@@ -158,14 +161,18 @@ namespace RPGGame.Combat.Rules
             return verb?.Stage == VerbStage.Units && verb.Handle(call);
         }
 
-        /// <summary>Whole units from a scaled amount: the fraction is a chance for one more (0.5 = half the time).</summary>
+        /// <summary>
+        /// Whole units from a scaled amount: the amount in basis points, its whole part, and the fraction as a chance for
+        /// one more (one draw in [0, 10,000) below the fraction's basis points; 0.5 = half the time).
+        /// </summary>
         internal static int RoundUnits(double amount)
         {
-            if (amount <= 0)
+            long bp = RPGGame.Combat.FixedMath.ToBp(amount);
+            if (bp <= 0)
                 return 0;
-            int whole = (int)Math.Floor(amount + 1e-9);
-            double frac = amount - whole;
-            if (frac > 1e-6 && RandomUtility.NextDouble() < frac)
+            int whole = (int)(bp / RPGGame.Combat.FixedMath.One);
+            long frac = bp % RPGGame.Combat.FixedMath.One;
+            if (frac > 0 && RandomUtility.ChanceBp(frac))
                 whole++;
             return whole;
         }

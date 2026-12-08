@@ -207,6 +207,8 @@ In `Code/Game/` and `Scripts/`:
 
 ## Key Patterns
 
+**Integer math (2026-12-08):** gameplay numbers go through `Code/Combat/FixedMath.cs` (basis points, ticks = 1/100 s, floor) and every draw through `DfRng` / `RandomExtensions` (`RandomUtility.Cosmetic` for flavor text). Spec for the Solana port: `Documentation/Codex/11-onchain/integer-math.md`; tables via `DF.exe ONCHAINTABLES`.
+
 **Config access:** `GameConfiguration.Instance.Character.PlayerBaseHealth` etc. — always use the singleton.
 
 **Facade pattern:** `Character` delegates everything through `CharacterFacade`; never bypass it to reach sub-components directly.

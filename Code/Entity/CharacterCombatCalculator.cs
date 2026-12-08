@@ -133,7 +133,7 @@ namespace RPGGame
             int equipmentDamageBonus = character.Equipment.GetEquipmentDamageBonus(character);
             int modificationDamageBonus = character.Equipment.GetModificationDamageBonus();
             int flat = character.GetAttributeDamageBonus() + weaponDamage + equipmentDamageBonus + modificationDamageBonus;
-            return (int)Math.Round(flat * character.GetStrengthDamageMultiplier());
+            return RPGGame.Combat.FixedMath.Times(flat, character.GetStrengthDamageMultiplier());
         }
 
         /// <summary>

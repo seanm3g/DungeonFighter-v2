@@ -56,7 +56,7 @@ namespace RPGGame
             {
                 int slotsLost = mechanics
                     .Where(m => string.Equals(m.Effect, "EXTRASLOTS", StringComparison.OrdinalIgnoreCase))
-                    .Sum(m => Math.Max(0, (int)Math.Round(m.RolledValue)));
+                    .Sum(m => Math.Max(0, RPGGame.Combat.FixedMath.Units(m.RolledValue)));
                 item.Modifications.RemoveAll(IsMechanic);
                 item.ExtraActionSlots = Math.Max(0, item.ExtraActionSlots - slotsLost);
                 foreach (var m in mechanics)

@@ -356,7 +356,7 @@ namespace RPGGame.Tuning.Profiles
                 progress?.Report((inner.completed, inner.total, inner.status)));
 
             int? seed = overrides?.Seed;
-            var rng = seed.HasValue ? new Random(seed.Value) : new Random();
+            var rng = seed.HasValue ? new RPGGame.DfRng(seed.Value) : RPGGame.DfRng.FromEntropy();
             bool continuePastZeroHp = overrides?.ContinuePastZeroHp ?? sim.ContinuePastZeroHp;
             int? negativeHpFloor = continuePastZeroHp ? overrides?.NegativeHpFloor : null;
 

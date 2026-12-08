@@ -73,12 +73,12 @@ namespace RPGGame
             {
                 int seed = Seed(item);
                 var template = RPGGame.Data.ItemGeneration.BaseModifierRoller.CatalogModifierFor(item.BaseName);
-                if (RPGGame.Data.ItemGeneration.BaseModifierRoller.FromCatalog(template, new Random(seed)) is { } fromCatalog)
+                if (RPGGame.Data.ItemGeneration.BaseModifierRoller.FromCatalog(template, new RPGGame.DfRng(seed)) is { } fromCatalog)
                     item.ImplicitRule = fromCatalog.Rule;
                 else
                 {
                     double perLevel = GameConfiguration.Instance?.LootSystem?.ItemGeneration?.ImplicitPercentPerItemLevel ?? 0.01;
-                    if (RPGGame.Data.ItemGeneration.BaseModifierRoller.Roll(item.ItemClass, item.Level, new Random(seed), perLevel) is { } rolled)
+                    if (RPGGame.Data.ItemGeneration.BaseModifierRoller.Roll(item.ItemClass, item.Level, new RPGGame.DfRng(seed), perLevel) is { } rolled)
                         item.ImplicitRule = rolled.Rule;
                 }
             }
@@ -99,7 +99,7 @@ namespace RPGGame
             if (string.IsNullOrWhiteSpace(template)
                 || (!string.IsNullOrWhiteSpace(item.ImplicitRule) && RuleShape(template) == RuleShape(item.ImplicitRule)))
                 return;
-            if (RPGGame.Data.ItemGeneration.BaseModifierRoller.FromCatalog(template, new Random(Seed(item))) is { } fromCatalog)
+            if (RPGGame.Data.ItemGeneration.BaseModifierRoller.FromCatalog(template, new RPGGame.DfRng(Seed(item))) is { } fromCatalog)
                 item.ImplicitRule = fromCatalog.Rule;
         }
 

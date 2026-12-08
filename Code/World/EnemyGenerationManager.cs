@@ -106,7 +106,7 @@ namespace RPGGame
                     Agility = enemyType.BaseAgility + (enemyLevel - 1) * tuning.Attributes.EnemyAttributesPerLevel,
                     Technique = enemyType.BaseTechnique + (enemyLevel - 1) * tuning.Attributes.EnemyAttributesPerLevel,
                     Intelligence = enemyType.BaseIntelligence + (enemyLevel - 1) * tuning.Attributes.EnemyAttributesPerLevel,
-                    Armor = (int)(0 + (enemyLevel - 1) * tuning.EnemySystem.ScalingPerLevel.Armor)
+                    Armor = RPGGame.Combat.FixedMath.Units(enemyLevel - 1, tuning.EnemySystem.ScalingPerLevel.Armor)
                 };
 
                 var enemy = new Enemy(
@@ -182,7 +182,7 @@ namespace RPGGame
             for (int i = 0; i < enemyCount; i++)
             {
                 int enemyLevel = CalculateEnemyLevel(roomLevel, tuning.EnemySystem.LevelVariance, minLevel, maxLevel);
-                bool wander = random.NextDouble() < AffixDataLoader.Enemy.Wander.EnemyChance && AffixFeatures.Wander;
+                bool wander = random.Chance(AffixDataLoader.Enemy.Wander.EnemyChance) && AffixFeatures.Wander;
                 var enemyTemplate = wander
                     ? PickWanderer(enemyData, availableEnemies)
                     : EnemySpawnFilter.PickByTieredSpawnRoll(availableEnemies, spawnCtx, resolvedRegion, random);
@@ -231,17 +231,7 @@ namespace RPGGame
         /// <summary>Home pick by the room's authored spawn weights (equal weights when none are set).</summary>
         private EnemyData PickWeighted(List<(EnemyData data, double weight)> weighted)
         {
-            double total = weighted.Sum(w => Math.Max(0, w.weight));
-            if (total <= 0)
-                return weighted[random.Next(weighted.Count)].data;
-            double roll = random.NextDouble() * total;
-            foreach (var (data, weight) in weighted)
-            {
-                roll -= Math.Max(0, weight);
-                if (roll < 0)
-                    return data;
-            }
-            return weighted[^1].data;
+            return random.Pick(weighted, w => w.weight).data;
         }
 
         /// <summary>Home affixes (region family, dungeon affix when Rare or in a Lair) then the prefix roll (Haunted doubles it).</summary>
@@ -309,7 +299,7 @@ namespace RPGGame
             {
                 int enemyLevel = CalculateEnemyLevel(roomLevel, tuning.EnemySystem.LevelVariance, minLevel, maxLevel);
                 // 90% home: the room's own list by its authored weights. 10% wander: any enemy, at this level.
-                bool wander = random.NextDouble() < AffixDataLoader.Enemy.Wander.EnemyChance && AffixFeatures.Wander;
+                bool wander = random.Chance(AffixDataLoader.Enemy.Wander.EnemyChance) && AffixFeatures.Wander;
                 var enemyTemplate = wander
                     ? PickWanderer(enemyData, roomCandidates)
                     : PickWeighted(weighted);
