@@ -70,7 +70,9 @@ namespace RPGGame
         public int? DungeonDifficultyAnchorLevel { get; set; }
 
         /// <summary>Standing Defense multiplier (0–5) from the last named action; 1.0 = 100% of Defense. A hit resets to 1.0.</summary>
-        public double StandingBlockPercent { get; set; } = 1.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="StandingBlockPercent"/> is the decimal view).</summary>
+        public long StandingBlockPercentBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
+        public double StandingBlockPercent { get => RPGGame.Combat.FixedMath.FromBp(StandingBlockPercentBp); set => StandingBlockPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
 
         /// <summary>Action Interaction Lab only: added to <see cref="GetTotalArmor"/> for sandbox tuning (default 0).</summary>
         public int ActionLabArmorBonus { get; set; }
@@ -519,7 +521,9 @@ namespace RPGGame
         public int GetModificationMultiHitBonus() => Facade.GetModificationMultiHitBonus();
         public double GetModificationMultiHitTotal() => Equipment.GetModificationMultiHitTotal();
         /// <summary>Fractional gear MULTI-HIT meter (0..1); pays one extra hit when it fills.</summary>
-        public double GearMultiHitCharge { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="GearMultiHitCharge"/> is the decimal view).</summary>
+        public long GearMultiHitChargeBp { get; set; }
+        public double GearMultiHitCharge { get => RPGGame.Combat.FixedMath.FromBp(GearMultiHitChargeBp); set => GearMultiHitChargeBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Extra hit the meter paid for the swing being resolved (0 or 1).</summary>
         public int GearMultiHitSwingExtra { get; set; }
         public double GetModificationSpeedMultiplier() => Facade.GetModificationSpeedMultiplier();

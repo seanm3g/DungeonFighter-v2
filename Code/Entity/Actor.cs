@@ -14,7 +14,9 @@ namespace RPGGame
         // Weaken debuff system
         public bool IsWeakened { get; set; } = false; // Whether entity is weakened
         public int WeakenTurns { get; set; } = 0; // Number of turns weakened
-        public double WeakenMultiplier { get; set; } = 0.5; // Damage reduction when weakened (50% outgoing damage)
+        /// <summary>Stored × 10,000 (integer state; <see cref="WeakenMultiplier"/> is the decimal view).</summary>
+        public long WeakenMultiplierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(0.5);
+        public double WeakenMultiplier { get => RPGGame.Combat.FixedMath.FromBp(WeakenMultiplierBp); set => WeakenMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); } // Damage reduction when weakened (50% outgoing damage)
         
         // Stun debuff system
         public bool IsStunned { get; set; } = false; // Whether entity is stunned
@@ -40,18 +42,26 @@ namespace RPGGame
         public int RollPenaltyTurns { get; set; } = 0; // Attack/spell rolls remaining while penalty applies
         
         /// <summary>Cumulative max-HP poison (%); only increases when poison is applied; global DoT tick reads it without reducing.</summary>
-        public double PoisonPercentOfMaxHealth { get; set; }
-        public double LastPoisonTickTime { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="PoisonPercentOfMaxHealth"/> is the decimal view).</summary>
+        public long PoisonPercentOfMaxHealthBp { get; set; }
+        public double PoisonPercentOfMaxHealth { get => RPGGame.Combat.FixedMath.FromBp(PoisonPercentOfMaxHealthBp); set => PoisonPercentOfMaxHealthBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>Whole ticks (integer state; <see cref="LastPoisonTickTime"/> is the seconds view).</summary>
+        public long LastPoisonTickTimeTicks { get; set; }
+        public double LastPoisonTickTime { get => RPGGame.Combat.FixedMath.TicksToSeconds(LastPoisonTickTimeTicks); set => LastPoisonTickTimeTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
 
         /// <summary>Burn intensity: global tick deals this much damage, then decays by 1 and merges <see cref="PendingBurnFromHits"/>.</summary>
         public int BurnIntensity { get; set; }
         public int PendingBurnFromHits { get; set; }
-        public double LastBurnTickTime { get; set; }
+        /// <summary>Whole ticks (integer state; <see cref="LastBurnTickTime"/> is the seconds view).</summary>
+        public long LastBurnTickTimeTicks { get; set; }
+        public double LastBurnTickTime { get => RPGGame.Combat.FixedMath.TicksToSeconds(LastBurnTickTimeTicks); set => LastBurnTickTimeTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
 
         /// <summary>Acid intensity: global tick deals this much damage and shreds armor by the same amount, then decays like burn.</summary>
         public int AcidIntensity { get; set; }
         public int PendingAcidFromHits { get; set; }
-        public double LastAcidTickTime { get; set; }
+        /// <summary>Whole ticks (integer state; <see cref="LastAcidTickTime"/> is the seconds view).</summary>
+        public long LastAcidTickTimeTicks { get; set; }
+        public double LastAcidTickTime { get => RPGGame.Combat.FixedMath.TicksToSeconds(LastAcidTickTimeTicks); set => LastAcidTickTimeTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
         /// <summary>Cumulative flat armor shredded by acid ticks this encounter (cleared with temp effects).</summary>
         public int AcidArmorReduction { get; set; }
 
@@ -72,7 +82,9 @@ namespace RPGGame
         public bool IsBleeding => BleedIntensity > 0 || PendingBleedFromHits > 0;
         
         // Damage reduction system
-        public double DamageReduction { get; set; } = 0.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="DamageReduction"/> is the decimal view).</summary>
+        public long DamageReductionBp { get; set; }
+        public double DamageReduction { get => RPGGame.Combat.FixedMath.FromBp(DamageReductionBp); set => DamageReductionBp = RPGGame.Combat.FixedMath.ToBp(value); }
         
         // Critical miss system - doubles action speed for next turn
         public bool HasCriticalMissPenalty { get; set; } = false;
@@ -89,7 +101,9 @@ namespace RPGGame
         public int? ExposeStacks { get; set; } = null;
         public int ExposeTurns { get; set; } = 0;
         /// <summary>Expose tier 2: fraction of armor stripped while Exposed (see <see cref="ExposeStatus"/>).</summary>
-        public double ExposeArmorStrip { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ExposeArmorStrip"/> is the decimal view).</summary>
+        public long ExposeArmorStripBp { get; set; }
+        public double ExposeArmorStrip { get => RPGGame.Combat.FixedMath.FromBp(ExposeArmorStripBp); set => ExposeArmorStripBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int? HPRegenStacks { get; set; } = null;
         public int HPRegenTurns { get; set; } = 0;
         public int? HPRegenAmount { get; set; } = null;
@@ -111,7 +125,9 @@ namespace RPGGame
         public int TemporaryHPTurns { get; set; } = 0;
         public bool IsConfused { get; set; } = false;
         public int ConfusionTurns { get; set; } = 0;
-        public double ConfusionChance { get; set; } = 0.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConfusionChance"/> is the decimal view).</summary>
+        public long ConfusionChanceBp { get; set; }
+        public double ConfusionChance { get => RPGGame.Combat.FixedMath.FromBp(ConfusionChanceBp); set => ConfusionChanceBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public bool IsMarked { get; set; } = false;
         public int MarkTurns { get; set; } = 0;
         /// <summary>Brittle (TempoStatuses): the next crit against this actor deals more, then it is spent.</summary>
@@ -302,7 +318,7 @@ namespace RPGGame
             // Update damage reduction decay (per turn, not per action)
             if (DamageReduction > 0)
             {
-                DamageReduction = Math.Max(0.0, DamageReduction - (0.1 * Math.Ceiling(turnsPassed)));
+                DamageReductionBp = Math.Max(0, DamageReductionBp - 1000L * (long)Math.Ceiling(turnsPassed)); // −10% (1,000 bp) per turn
             }
             
             // Update critical miss penalty

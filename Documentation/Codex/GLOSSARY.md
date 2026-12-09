@@ -133,7 +133,12 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Term | Meaning | Owner |
 |---|---|---|
 | Ephemeral Rollup | MagicBlock's fast, fee-free execution layer for Solana accounts; a run is delegated to it and commits back at the end. | [state and accounts](11-onchain/state-and-accounts.md) |
-| Run seed | The one verifiable random value a run's every draw is derived from. | [randomness](11-onchain/randomness.md) |
+| Run seed | The one value a dungeon run's every draw is derived from: fixed when the dungeon is chosen (2026-12-08), on chain the VRF output. | [randomness](11-onchain/randomness.md) |
+| Basis points (bp) | The engine's unit for multipliers and percents: 10,000 bp = ×1.0, 100 bp = 1%. | [integer math](11-onchain/integer-math.md) |
+| Tick | The combat clock's unit: 100 ticks = 1 second; swing times and next-action times are whole ticks. | [integer math](11-onchain/integer-math.md) |
+| Floor rounding | The one rounding rule of gameplay math: every conversion to a whole number rounds down. | [integer math](11-onchain/integer-math.md) |
+| DfRng | The game's one gameplay random generator: counter-based SplitMix64, split into named streams. | [randomness](11-onchain/randomness.md) |
+| Cosmetic stream | A separate random stream for flavor text and names, so a text change never moves a gameplay draw. | [randomness](11-onchain/randomness.md) |
 | Draw scope | A fixed label (`fight:n:k`, `item:<stage>`, `cosmetic`, ...) with its own counter, so draws in one system never shift another. | [randomness](11-onchain/randomness.md) |
 | Conformance vector | A recorded seeded fight (inputs, swing list, final state) a port must reproduce field by field. | [determinism contract](11-onchain/determinism-contract.md) |
 | Data hash | Hash of the game data and patch in force; a run replays against the hash it started with. | [determinism contract](11-onchain/determinism-contract.md) |

@@ -45,7 +45,8 @@ vary: not wall time, not process, not machine, not locale.
 ### What must match bit for bit
 
 - Every random draw, in order, with its range and its mapping to a result (d20 face, weighted pick, chance check).
-- Every integer conversion, with the rounding mode it uses today ([numbers-and-rounding.md](numbers-and-rounding.md)).
+- Every integer conversion: floor, at the points listed in [integer-math.md](integer-math.md) (2026-12-08; the older
+  four-mode list is kept in [numbers-and-rounding.md](numbers-and-rounding.md)).
 - The turn order: next-action times, and the tie-break when two are equal.
 - The order of operations in a fight, turn and swing ([turn and swing](../02-combat/turn-and-swing.md#how-it-works)).
 - The order of rule resolution: owner order, chains, and stop on a repeat fire
@@ -68,6 +69,9 @@ before its output can serve as conformance vectors.
 | Test overrides | Developer roll overrides can force die faces. They are off in play. | No override path on chain. |
 | Locale | Rule and modifier parsing ignores locale, but one spreadsheet import parses decimals with the machine's locale. | Data is parsed off chain into fixed-point values ([numbers-and-rounding.md](numbers-and-rounding.md)). |
 | Number types | **Fixed 2026-12-08.** Every gameplay result is an integer with floor rounding; curves are exported tables ([integer-math.md](integer-math.md)). | Integers everywhere. |
+| Fight state | **Fixed 2026-12-08.** Fractional fight state (Weaken multiplier, poison %, damage-reduction store, Expose strip, stance, slow, consumed per-swing mods, enemy HP and damage multipliers) is stored as basis points, DoT tick stamps as ticks ([integer-math.md](integer-math.md#how-it-works)). | Integer state only. |
+| Run seed | **Fixed 2026-12-08.** A run seed is fixed when the dungeon is chosen and the build, rooms, fights and loot draw from its named streams; the VRF output can be passed in ([randomness.md](randomness.md#how-it-works)). | One seed per run, from the VRF. |
+| Generator | **Fixed 2026-12-08.** One portable counter-based generator (SplitMix64) for every gameplay draw, item stages included; chances and weighted picks are integer draws. | A specified generator and mapping. |
 
 ### Conformance vectors
 

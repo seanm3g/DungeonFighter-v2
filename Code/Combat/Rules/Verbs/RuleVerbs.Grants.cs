@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using RPGGame.Combat.Events;
 using RPGGame.Data;
@@ -67,7 +67,7 @@ namespace RPGGame.Combat.Rules
         {
             if (v.Hero is not { } granter || granter is Enemy)
                 return false;
-            var c = CardContext(granter, null, v.Card!, v.Event, v.Info);
+            var c = CardContext(granter, null, v.Card!, v.Event, v.Info) with { RuleId = v.Ctx.RuleId };
             // Resolve, not Fire: the card pipeline (FireCard) lands this line's THEN itself. Through Fire a card line
             // starting with GRANT fired its THEN twice (once owned, once as a card line); fixed 2026-12-03.
             return Resolve(c with { EventAmount = c.Event?.Damage ?? 0 }, v.Rule, takeHit: false);

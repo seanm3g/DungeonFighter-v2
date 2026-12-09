@@ -43,6 +43,11 @@ buy that path's skill tree, open class tiers (a title word), and pull loot towar
 Examples: INT 10 gives AMP about 1.12, INT 50 about 1.70, INT 110 gives 2.5. A hero with 40 STR and STR primary deals
 ×3.0 damage; with 40 STR and 60 TEC primary, ×3.5.
 
+Each formula is turned into integers (2026-12-08): the STR multiplier is its own damage bucket in basis points (0.025
+per point = 250 bp), so card and gear "+X% damage" bonuses add beside each other and are not diluted by STR; the AGI
+factor and the INT curve are tables per attribute value in basis points, and every product rounds down
+([damage and defense](../02-combat/damage-and-defense.md#how-it-works), [integer math](../11-onchain/integer-math.md)).
+
 **Primary attribute** = the highest effective attribute (ties: STR > AGI > TEC > INT), or a hybrid's secondary
 attribute once its attribute node is learned. Item requirements and rules can name `primary`, `secondary`,
 `neglected` (third) and `weakness` (lowest), resolved per hero the same way.

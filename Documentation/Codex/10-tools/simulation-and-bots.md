@@ -54,6 +54,7 @@ them.
 | `RULEPARSE <file>` | rule lines | parses each line | parsed fields, so two spellings of a rule can be compared |
 | `RULECHECK <file>` | draft entries (owner + lines) | each line parses and its owner may use it | problems list |
 | `RULEREF` | optional output path | regenerates the rules reference, the rule grid and the effect corpus report from the rule capabilities | written files |
+| `ONCHAINTABLES` | optional output path | exports the integer tables of the active data, patch and card set for the on-chain port (2026-12-08): AGI speed per AGI, enemy damage and health curves and hero health curve per level in basis points, XP to the next level, integer knobs ([integer math](../11-onchain/integer-math.md)) | one JSON file |
 | `MCP` | — | the game as an MCP server ([mcp-server.md](mcp-server.md)) | protocol on stdout |
 | `MCPSMOKE`, `PLAY`, `CLAUDE` | — | in-process players over the same session as MCP | trace |
 | `PARSE`, `UPDATE_ACTIONS`, `PUSH_ACTIONS`, `PUSH_ACTION_MODEL`, `PUSH_SHEETS`, `PULL_SHEETS`, `AUDIT_ACTIONS_HEADERS` | sheet URLs / files | content exchange with the design spreadsheet ([content-pipeline.md](../09-data-and-config/content-pipeline.md)) | data sets |
@@ -107,6 +108,12 @@ flowchart TD
 - A batch seed derives one seed per run: `seed × 1,000,003 + menuSlot × 10,007 + runIndex`.
 - Each run plays inside its own seeded random scope with its own game clock. A run therefore replays exactly, whatever
   else is in the batch and whatever order runs finish in.
+- Every gameplay draw uses the game's own counter-based generator, the same one the on-chain port reproduces
+  (2026-12-08; before, the host runtime's generator). Each dungeon takes one draw from the run's scope as its run seed
+  and plays from named streams of it (`dungeon` for the build, `run` for rooms, fights and loot); each fight splits off
+  its own stream ([randomness](../11-onchain/randomness.md)). Flavor text draws from a separate cosmetic stream.
+- Seeds from before 2026-12-08 replay differently: the generator, the integer math (floor everywhere) and the stream
+  layout all changed, so results recorded on older builds are not comparable seed for seed.
 - Sharded sims give each shard its own seed derived from the base seed, level and shard index.
 - Inside a run, every item roll splits its item seed into one stream per roll stage (the item seed hashed with the
   stage name). Adding a roll to one stage never shifts another stage's results.

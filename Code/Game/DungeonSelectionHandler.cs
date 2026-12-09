@@ -407,6 +407,8 @@ namespace RPGGame
 
             // The next visit to dungeon selection rolls a fresh set of dungeons and levels.
             dungeonManager?.InvalidateDungeonOffer();
+            // The run seed is fixed here, at the choice; build, rooms, fights and loot all draw from it.
+            stateManager.CurrentDungeon.BeginRun();
             stateManager.CurrentDungeon.Generate();
             if (StartDungeonEvent != null)
             {

@@ -45,7 +45,7 @@ be loaded again.
 run XP(L)  = rooms(L) × ⌊0.5·base⌋ + hostileRooms(L) × enemiesPerRoom(L) × base + 10·base + ⌊0.3·base⌋
 runs(L)    = 1 + (L−1)/4        for L ≤ 5
            = 2 + (L−5)/15       above
-bar(L)     = round(run XP(L) × runs(L) × anchor × scale),  at least 1
+bar(L)     = floor(run XP(L) × runs(L) × anchor × scale),  at least 1
 ```
 
 - `rooms(L)`: the average of the room-count roll ([../07-world/dungeons-regions-rooms.md](../07-world/dungeons-regions-rooms.md)).
@@ -59,12 +59,13 @@ With bal-v99b:
 | Level | base XP | one run | runs | bar |
 |---|---|---|---|---|
 | 1 | 30 | 388 | 1.0 | 388 |
-| 5 | 50 | 780 | 2.0 | 1560 |
+| 5 | 50 | 780 | 2.0 | 1559 |
 | 10 | 75 | 1400 | 2.33 | 3267 |
-| 15 | 100 | 1870 | 2.67 | 4988 |
+| 15 | 100 | 1870 | 2.67 | 4987 |
 | 20 | 125 | 2335 | 3.0 | 7006 |
 
-Gaining XP: add it, then while XP ≥ bar(level), subtract the bar and gain a level. Each level gained runs one level-up
+The bar and the HP step are curve values published per level as integer tables and rounded down (2026-12-08; before,
+they rounded to nearest). Gaining XP: add it, then while XP ≥ bar(level), subtract the bar and gain a level. Each level gained runs one level-up
 step, in order.
 
 **Level-up step:**
@@ -84,7 +85,7 @@ flowchart LR
 |---|---|---|
 | Attributes, weapon worn | the weapon type's attribute +3, the other three +1 (Mace STR, Sword AGI, Dagger TEC, Wand INT) | `attributes.playerPrimaryStatPerLevel` 3, `playerSecondaryStatPerLevel` 1 |
 | Attributes, no weapon | the Mace gains, then +2 to all four; no class point | — |
-| Max HP | step = round(total(L)) − round(total(L−1)), at least 1; total(L) = (base + perLevel × (L−1)) × curve multiplier at L | `character.playerBaseHealth` 100, `healthPerLevel` 42, `character.healthCurve` |
+| Max HP | step = floor(total(L)) − floor(total(L−1)), at least 1; total(L) = (base + perLevel × (L−1)) × curve multiplier at L | `character.playerBaseHealth` 100, `healthPerLevel` 42, `character.healthCurve` |
 | Heal | current HP = effective max HP (gear included) | — |
 | Class point | +1 to the weapon's class: Mace Barbarian, Sword Warrior, Dagger Rogue, Wand Wizard; the class's tree root is granted once it has points | — |
 | Skill points | per class: its class points − points spent in its tree | [../05-heroes/skill-trees.md](../05-heroes/skill-trees.md) |

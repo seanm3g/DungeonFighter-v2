@@ -74,7 +74,8 @@ keeping cards the weapon requires.
 INT 99, straight to 2.5 at INT 110 (`comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110,
 `comboAmplifierCurveExponent` 1.1), then +0.004 per INT (`comboAmplifierOverflowPerPoint`). Examples: INT 10 ≈ 1.12,
 INT 50 ≈ 1.70. Gear AMP lines multiply it: × (1 + gear AMP). The card in slot k deals AMP^(k − 1): slot 1 × 1, slot 2 ×
-AMP, slot 3 × AMP². The slot is the first strip slot that holds that card, so a card placed twice uses its first
+AMP, slot 3 × AMP². In integers (2026-12-08) AMP is basis points and AMP^(k − 1) is k − 1 repeated multiplies from
+10,000, each rounded down (AMP 1.12 = 11,200 bp: slot 3 = 12,544 bp). The slot is the first strip slot that holds that card, so a card placed twice uses its first
 position. AMP grants and skill AMP add percents on top ([damage-and-defense.md](damage-and-defense.md)). The unnamed
 normal attack gets no AMP. Enemies use the same curve on their INT.
 

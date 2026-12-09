@@ -102,12 +102,30 @@ Enemies take steps 6 and 9 through their own book. After each action both sides 
   one deeper.
 - Raised events queue first-in, first-out and resolve after every line on the current event; the queue drains before the
   swing moves on.
-- A line (owner + position + text) that already fired in the chain is skipped and reported. 32 generations is the
+- A line (its rule identity, below) that already fired in the chain is skipped and reported. 32 generations is the
   backstop; events past it are dropped and reported.
 - The card's own rules and the hero's book resolve as separate chains for the same combat event.
 - Isolated events (each hit, each tick, ONLETHAL) resolve at once as their own chain, even inside another, and the outer
   chain resumes after.
 - The last 64 fires are kept with owner, event and generation for the combat log and sims.
+
+### Rule identity
+
+Since 2026-12-08 a rule instance is its **owner key** plus its **line index** on that owner, and every per-rule record
+keys on that pair: fire-once per chain, the gate counters (EVERY, ONCE, ONCE PER turn / swing / dungeon, COOLDOWN,
+LIMIT), and the line a SHUFFLE deals to. A THEN line is its parent's identity plus `>then`. Owner names and line text
+are never part of the key. The same line on two pieces, or twice on one, counts on its own; a rewritten line keeps its
+identity.
+
+| Owner | Owner key |
+|---|---|
+| Worn item | `ITEM:slot` (0 Weapon … 4 Feet) |
+| Skill node | `NODE:id` |
+| Card | `CARD:name`: a card is its definition, so two copies on the strip share state |
+| Enemy affix / prefix, room, dungeon | kind and the owner's order on its holder (`Enemy:100000`, `Room:200000`, ...) |
+
+Coded skill rules take line indexes 100, 101, ... after the node's written lines. CHARGE and AMPLIFY SELF key on the
+owner key.
 
 ### Special cases
 
@@ -123,8 +141,8 @@ Enemies take steps 6 and 9 through their own book. After each action both sides 
 | AFTER n | conditions and gates are read when the line fires; the effect lands at the start of the holder's nth turn later as its own chain; a THEN rides along; a new fight drops it |
 | FOR turns n | GRANT, MUTE and IMMUNE from an event are taken back at the start of the holder's nth turn |
 | Cheat death | ONLETHAL holds the actor at 1 HP while its lines resolve; if any fires the actor stays up (plus what was healed), else HP returns to 0; packs are left out; ONDEATH lines resolve after and never save |
-| Rewrites | REWRITE / SHUFFLE change copies of the target owner's lines from the next read; gate counters carry because the text is kept |
-| Gate counters | per hero, keyed by owner and line text; reset each fight (ONCE PER DUNGEON per dungeon) |
+| Rewrites | REWRITE / SHUFFLE change copies of the target owner's lines from the next read; gate counters carry because a rewritten line keeps its rule identity |
+| Gate counters | per hero, keyed by rule identity (owner key + line index, below); reset each fight (ONCE PER DUNGEON per dungeon) |
 | COUNTAS | an event also matches lines on its alias when the alias line's conditions hold; one hop |
 | CASH timing | card: pays into this hit; item / skill: spends now, its damage lands on your next hit |
 
@@ -165,6 +183,8 @@ flowchart LR
 Events are part of the engine, not data. Fixed values: chain backstop 32 generations, trace 64 fires, replay queue 3,
 default ONHPBELOW line 50%, default ONBEAT period 4. Material events come from MaterialBuilds `synthesis`. Crit
 amplification of rule amounts follows the crit damage rules on [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
+Since 2026-12-08 every `CHANCE` gate and every fractional unit is one integer draw in basis points from the fight's
+random stream, and amounts run in basis points through PER, crit and AMPLIFY ([rule-anatomy.md](rule-anatomy.md#how-it-works)).
 
 ## Connections
 

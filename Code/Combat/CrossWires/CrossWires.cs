@@ -134,15 +134,28 @@ namespace RPGGame
         // RuleState. This is a pure re-entrancy guard (AMPLIFY conditions reading values that read AMPLIFY), not semantics.
         [ThreadStatic] private static int _ampDepth;
 
-        /// <summary>Stable key of a rule owner: ITEM#n (the worn piece), NODE:id, SET:name, CARD:name.</summary>
+        /// <summary>
+        /// Stable key of a rule owner (rule identity, 2026-12-08): ITEM:slot (the worn slot), NODE:id, CARD:name (a card is
+        /// its definition: two copies on a strip share state), SET:name, and Enemy / Room / Dungeon by owner order (the
+        /// affix's place on its holder). Names and rule text are never part of a rule's identity.
+        /// </summary>
         public static string? OwnerKey(RuleOwner? owner) => owner == null ? null : owner.Kind switch
         {
-            RuleOwnerKind.Item => owner.Item != null ? "ITEM#" + RuntimeHelpers.GetHashCode(owner.Item) : "ITEM:" + owner.Name,
+            RuleOwnerKind.Item => "ITEM:" + (owner.Order - Combat.Rules.RuleBook.ItemOrder),
             RuleOwnerKind.Skill => "NODE:" + (owner.Node?.Id ?? owner.Name),
             RuleOwnerKind.Set => "SET:" + owner.Name,
             RuleOwnerKind.Action => "CARD:" + owner.Name,
-            _ => owner.Kind + ":" + owner.Name
+            _ => owner.Kind + ":" + owner.Order
         };
+
+        /// <summary>
+        /// A rule instance's identity (2026-12-08): its owner key and its line index on that owner. Every per-rule record
+        /// keys on it: gate counters (EVERY, ONCE, COOLDOWN, LIMIT), fire-once per chain, and REWRITE / SHUFFLE targets.
+        /// </summary>
+        public static string RuleId(RuleOwner owner, int index) => OwnerKey(owner) + "#" + index;
+
+        /// <inheritdoc cref="RuleId(RuleOwner, int)"/>
+        public static string RuleId(RuleEntry entry) => RuleId(entry.Owner, entry.Index);
 
         /// <summary>What an AMPLIFY can name to reach this owner.</summary>
         internal static HashSet<string> TargetsOf(Character hero, RuleOwner owner)

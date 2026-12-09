@@ -19,6 +19,29 @@ namespace RPGGame
         public DungeonTraversalState? TraversalState { get; private set; }
         private Random random;
 
+        /// <summary>
+        /// The run seed: every draw of one run of this dungeon (build, rooms, fights, loot) comes from named streams of
+        /// it (Codex 11-onchain/randomness.md). Fixed by <see cref="BeginRun"/> when the dungeon is chosen; on chain it
+        /// is the VRF output. Null until a run begins.
+        /// </summary>
+        public ulong? RunSeed { get; private set; }
+
+        /// <summary>
+        /// Starts a run: fixes <see cref="RunSeed"/> to <paramref name="seed"/> (the on-chain VRF output), or to one draw
+        /// of the current stream (seeded sims replay; interactive play draws from entropy).
+        /// </summary>
+        public void BeginRun(ulong? seed = null)
+        {
+            RunSeed = seed ?? (RandomUtility.Current is DfRng d ? d.NextU64() : unchecked((ulong)RandomUtility.Current.NextInt64()));
+        }
+
+        /// <summary>
+        /// Routes every draw to the run's <paramref name="scope"/> stream (seed' = mix(run seed XOR FNV-1a-64(scope)))
+        /// until disposed. Null when no run has begun.
+        /// </summary>
+        public IDisposable? BeginRunStream(string scope) =>
+            RunSeed is ulong seed ? RandomUtility.BeginSeededScope(DfRng.Stream(seed, scope)) : null;
+
         public Dungeon(string name, int minLevel, int maxLevel, string theme, List<string>? possibleEnemies = null, ColorOverride? colorOverride = null, string? spawnRegionId = null, int? generationSeed = null)
         {
             GenerationSeed = generationSeed;
@@ -36,8 +59,9 @@ namespace RPGGame
 
         public void Generate()
         {
-            // Unseeded dungeons build from their own sub-stream of the run (one parent draw per build).
-            using var buildStream = GenerationSeed.HasValue ? null : RandomUtility.BeginSubStream("dungeon");
+            // A dungeon builds from its run's "dungeon" stream; without a run, from a sub-stream of the current one.
+            using var buildStream = GenerationSeed.HasValue ? null
+                : BeginRunStream("dungeon") ?? RandomUtility.BeginSubStream("dungeon");
             Rooms.Clear();
             TraversalState = null;
 

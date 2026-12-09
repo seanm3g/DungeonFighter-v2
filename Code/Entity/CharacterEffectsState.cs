@@ -16,7 +16,9 @@ namespace RPGGame
 
         #region Combo
         public int ComboStep { get; set; }
-        public double ComboAmplifier { get; set; } = 1.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="ComboAmplifier"/> is the decimal view).</summary>
+        public long ComboAmplifierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
+        public double ComboAmplifier { get => RPGGame.Combat.FixedMath.FromBp(ComboAmplifierBp); set => ComboAmplifierBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int ComboBonus { get; set; }
         public int TempComboBonus { get; set; }
         public int TempComboBonusTurns { get; set; }
@@ -107,14 +109,20 @@ namespace RPGGame
         public int EnemyRollPenalty { get; set; }
         public int EnemyRollPenaltyTurns { get; set; }
         /// <summary>Speed factor while slowed (0.5 = half speed, attack time doubled); 1.0 = not slowed.</summary>
-        public double SlowMultiplier { get; set; } = 1.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="SlowMultiplier"/> is the decimal view).</summary>
+        public long SlowMultiplierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
+        public double SlowMultiplier { get => RPGGame.Combat.FixedMath.FromBp(SlowMultiplierBp); set => SlowMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int SlowTurns { get; set; }
         public bool HasShield { get; set; }
         public int LastShieldReduction { get; set; }
         public int LastArmorAbsorbed { get; set; }
-        public double LengthReduction { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="LengthReduction"/> is the decimal view).</summary>
+        public long LengthReductionBp { get; set; }
+        public double LengthReduction { get => RPGGame.Combat.FixedMath.FromBp(LengthReductionBp); set => LengthReductionBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int LengthReductionTurns { get; set; }
-        public double ComboAmplifierMultiplier { get; set; } = 1.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="ComboAmplifierMultiplier"/> is the decimal view).</summary>
+        public long ComboAmplifierMultiplierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
+        public double ComboAmplifierMultiplier { get => RPGGame.Combat.FixedMath.FromBp(ComboAmplifierMultiplierBp); set => ComboAmplifierMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int ComboAmplifierTurns { get; set; }
 
         public void SetTempRollBonus(int bonus, int turns) { TempRollBonus = bonus; TempRollBonusTurns = turns; }
@@ -145,7 +153,9 @@ namespace RPGGame
         #endregion
 
         #region Next turn (legacy one-shot modifiers)
-        public double NextTurnDamageMultiplier { get; set; } = 1.0;
+        /// <summary>Stored × 10,000 (integer state; <see cref="NextTurnDamageMultiplier"/> is the decimal view).</summary>
+        public long NextTurnDamageMultiplierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
+        public double NextTurnDamageMultiplier { get => RPGGame.Combat.FixedMath.FromBp(NextTurnDamageMultiplierBp); set => NextTurnDamageMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); }
         public int NextTurnStatBonus { get; set; }
         public string NextTurnStatBonusType { get; set; } = "";
         public int NextTurnStatBonusDuration { get; set; }
@@ -198,23 +208,41 @@ namespace RPGGame
         /// <see cref="ComboStep"/> after a failed attempt. <c>-1</c> when the bank is empty (or unset).
         /// </summary>
         public int PendingActionCadencePreviewSlot { get; set; } = -1;
-        public double ConsumedDamageModPercent { get; set; }
-        public double ConsumedSpeedModPercent { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedDamageModPercent"/> is the decimal view).</summary>
+        public long ConsumedDamageModPercentBp { get; set; }
+        public double ConsumedDamageModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedDamageModPercentBp); set => ConsumedDamageModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedSpeedModPercent"/> is the decimal view).</summary>
+        public long ConsumedSpeedModPercentBp { get; set; }
+        public double ConsumedSpeedModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedSpeedModPercentBp); set => ConsumedSpeedModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>
         /// SPEED_MOD the last swing used, kept past <see cref="ClearConsumedModifierBonuses"/>: the action flow clears
         /// consumed mods when the swing resolves, and the swing's duration is computed after that.
         /// </summary>
-        public double LastSwingSpeedModPercent { get; set; }
-        public double ConsumedMultiHitMod { get; set; }
-        public double ConsumedAmpModPercent { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="LastSwingSpeedModPercent"/> is the decimal view).</summary>
+        public long LastSwingSpeedModPercentBp { get; set; }
+        public double LastSwingSpeedModPercent { get => RPGGame.Combat.FixedMath.FromBp(LastSwingSpeedModPercentBp); set => LastSwingSpeedModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedMultiHitMod"/> is the decimal view).</summary>
+        public long ConsumedMultiHitModBp { get; set; }
+        public double ConsumedMultiHitMod { get => RPGGame.Combat.FixedMath.FromBp(ConsumedMultiHitModBp); set => ConsumedMultiHitModBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedAmpModPercent"/> is the decimal view).</summary>
+        public long ConsumedAmpModPercentBp { get; set; }
+        public double ConsumedAmpModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedAmpModPercentBp); set => ConsumedAmpModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Skill-tree AMP % this swing: multiplies the combo multiplier as-is (does not lift openers to the TEC amp).</summary>
-        public double ConsumedSkillAmpPercent { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedSkillAmpPercent"/> is the decimal view).</summary>
+        public long ConsumedSkillAmpPercentBp { get; set; }
+        public double ConsumedSkillAmpPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedSkillAmpPercentBp); set => ConsumedSkillAmpPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Flat weapon damage from consumed WEAPON_DAMAGE cadence bonuses this swing.</summary>
-        public double ConsumedWeaponDamageFlat { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedWeaponDamageFlat"/> is the decimal view).</summary>
+        public long ConsumedWeaponDamageFlatBp { get; set; }
+        public double ConsumedWeaponDamageFlat { get => RPGGame.Combat.FixedMath.FromBp(ConsumedWeaponDamageFlatBp); set => ConsumedWeaponDamageFlatBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Flat weapon speed points from consumed WEAPON_SPEED (each point ≈ −0.1 weapon time mult).</summary>
-        public double ConsumedWeaponSpeedFlat { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedWeaponSpeedFlat"/> is the decimal view).</summary>
+        public long ConsumedWeaponSpeedFlatBp { get; set; }
+        public double ConsumedWeaponSpeedFlat { get => RPGGame.Combat.FixedMath.FromBp(ConsumedWeaponSpeedFlatBp); set => ConsumedWeaponSpeedFlatBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>WEAPON_SPEED the last swing used, kept past <see cref="ClearConsumedModifierBonuses"/> for the same reason as <see cref="LastSwingSpeedModPercent"/>.</summary>
-        public double LastSwingWeaponSpeedFlat { get; set; }
+        /// <summary>Stored × 10,000 (integer state; <see cref="LastSwingWeaponSpeedFlat"/> is the decimal view).</summary>
+        public long LastSwingWeaponSpeedFlatBp { get; set; }
+        public double LastSwingWeaponSpeedFlat { get => RPGGame.Combat.FixedMath.FromBp(LastSwingWeaponSpeedFlatBp); set => LastSwingWeaponSpeedFlatBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>TURN bonuses consumed this roll; apply stat bonuses on hit, then clear.</summary>
         public List<ActionAttackBonusItem> ConsumedTurnBonusesThisRoll { get; set; } = new List<ActionAttackBonusItem>();
 

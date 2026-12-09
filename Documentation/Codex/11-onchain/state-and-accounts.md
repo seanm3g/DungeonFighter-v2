@@ -67,7 +67,7 @@ Because each item stores its seed, anyone can re-roll it and check it against th
 | hero HP | carries room to room; full heal on clear, on leave and on a level-up |
 | dungeon-scope rule state: once-per-dungeon, ranks, AMP, charges, tallies, mutes, rewrites, max-HP bonus | at run start |
 | dungeon search buffs, material keyword banks | at run start |
-| run seed, scope counters | per run |
+| run seed (fixed when the dungeon is chosen; today held with the dungeon, not saved), scope counters | per run |
 
 ### Fight state (one fight)
 
@@ -76,9 +76,17 @@ Because each item stores its seed, anyone can re-roll it and check it against th
 | clock, each actor's next-action time, turn counter | fight start |
 | combo step, standing block (stance), thresholds | fight start and end |
 | statuses and stores on both actors | fight start; the hero's are wiped at fight end |
-| fight-scope rule state: gates, ranks, AMP, charges, last roll; fight counters | fight start |
-| DoT tick stamps | fight start |
+| fight-scope rule state: gates, ranks, AMP, charges, last roll; fight counters, each keyed by rule identity (owner slot + line index, [events and resolution](../03-rules/events-and-resolution.md#rule-identity)) | fight start |
+| DoT tick stamps (ticks) | fight start |
 | carried stores: capstone skill nodes snapshot some hero stores (harden, fortify, focus, Temp HP, streak) and target stores (expose, mark, poison, bleed, burn) at fight end and restore them at the next fight's start | per run |
+
+Every value in the fight state is an integer (2026-12-08): the clock, next-action times and DoT stamps are ticks
+(100 per second); stacks, intensities, HP and store amounts are whole numbers; fractional values (the Weaken
+multiplier, poison % of max HP, the damage-reduction store, Expose's armor strip, confusion chance, standing block,
+the slow multiplier, the gear multi-hit meter, the combo amplifier, the consumed per-swing DAMAGE / SPEED / AMP /
+MULTIHIT mods and weapon damage and speed points, an enemy's affix HP and encounter damage multipliers) are basis
+points (10,000 = 1.0). An account layout can store them as fixed-width integers as they are
+([integer-math.md](integer-math.md#how-it-works)).
 
 None of the fight state is saved today. On chain it lives only on the rollup.
 

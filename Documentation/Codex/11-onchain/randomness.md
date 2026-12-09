@@ -2,8 +2,8 @@
 
 # Randomness
 
-Every chance in the game comes from one seeded stream per run, plus one split-off stream per item roll stage. This page
-covers:
+Every chance in the game comes from one run seed per dungeon run, expanded into named streams, plus one split-off
+stream per item roll stage. This page covers:
 - where randomness comes from today,
 - every gameplay draw and the order it happens in,
 - which draws are cosmetic,
@@ -26,7 +26,7 @@ covers:
 
 ### Today
 
-- **One generator, `DfRng`** (2026-12-08, `Code/Utils/DfRng.cs`): counter-based SplitMix64. Draw n of a stream
+- **One generator, `DfRng`** (2026-12-08): counter-based SplitMix64. Draw n of a stream
   with seed s is `mix(s + n × 0x9E3779B97F4A7C15)`, wrapping u64; mix is the SplitMix64 finalizer
   (`z ^= z >> 30; z *= 0xBF58476D1CE4E5B9; z ^= z >> 27; z *= 0x94D049BB133111EB; z ^= z >> 31`). Every
   gameplay draw, seeded or not, uses it; interactive play seeds it from entropy.
@@ -37,15 +37,23 @@ covers:
   - weighted pick: weights to bp, one integer in [0, total), walk the list in order;
   - value roll: a uniform integer between the bounds (inclusive), or between the bounds × 100 for two-decimal values;
   - shuffle: Fisher-Yates from the last index down, j = integer in [0, i + 1).
+- **Run seed** (2026-12-08). Choosing a dungeon fixes its run seed, a u64, at the start of the run: on chain the
+  seed is the VRF output passed in; in the game today it is one draw of the current stream (fresh entropy in play, the
+  sim run's seeded scope in headless runs). The named stream `scope` of the run seed is seeded with
+  `mix(runSeed XOR FNV-1a-64(scope))`:
+  - `dungeon`: the dungeon build (rooms, room affixes, enemies, map);
+  - `run`: everything from run start to run end, in order: rooms, exploration and scouting rolls, fights, loot.
+  A dungeon built outside a run (no run seed yet) takes a `dungeon` sub-stream of the current stream instead; a dungeon
+  with a fixed generation seed uses that seed.
 - **Sub-streams.** Opening a scope takes one draw d from the current stream and seeds the scope with
-  `mix(d XOR FNV-1a-64(scope))`. Every fight is a `fight` scope and every unseeded dungeon build a `dungeon` scope,
-  so however many draws a fight makes, the run stream moves by one.
+  `mix(d XOR FNV-1a-64(scope))`. Every fight is a `fight` scope of the `run` stream, so however many draws a fight
+  makes, the run stream moves by one.
 - **Cosmetic stream.** Flavor text, names, exploration and surprise messages, discovery text, verse attribution and
   victory epithets draw from a separate entropy stream that never touches gameplay. The epithet hash is FNV-1a 64.
-- One ambient generator per run. Seeded headless runs install a seeded generator for the whole run.
+- Seeded headless runs install a seeded scope for the whole hero run; each dungeon's run seed is one draw from it.
 - Batch seeds derive one seed per run: `seed × 1,000,003 + menuSlot × 10,007 + runIndex`
   ([simulation and bots](../10-tools/simulation-and-bots.md)).
-- **Item roll seed.** Each item roll takes one 31-bit draw from the run stream as its item seed. Each roll stage then
+- **Item roll seed.** Each item roll takes one 31-bit draw from the `run` stream as its item seed. Each roll stage then
   gets its own generator, seeded with:
   - FNV-1a 32-bit over the stage name, then XOR the item seed, then × 16777619,
   - then h XOR (h >> 15), masked to 31 bits.
@@ -65,8 +73,8 @@ covers:
 | 4 | Second d20 for advantage or disadvantage (including the surprise opener) | 1–20 |
 | 5 | A card's extra dice: N × d20 for multiple dice; up to 10 chained d20 for exploding dice; one chance draw then one d20 for a reroll | 1–20 |
 | 6 | Confusion: re-pick the target | 1–n |
-| 7 | On hit: freeze and stun chances from modifications, then one chance draw per enemy on-hit affix | 1–100, [0, 1) |
-| 8 | Rule engine, in resolution order: `CHANCE` gates, fractional-amount rounding, `random` targets, `SHUFFLE`, conversion power chance, alias chance | [0, 1), 1–n |
+| 7 | On hit: freeze and stun chances from modifications, then one chance draw per enemy on-hit affix | 1–100, [0, 10,000) |
+| 8 | Rule engine, in resolution order: `CHANCE` gates, fractional-amount rounding, `random` targets, `SHUFFLE`, conversion power chance, alias chance | [0, 10,000), 1–n |
 
 Hit, combo, crit and crit miss come from comparing faces to thresholds. There is no separate crit draw.
 
@@ -100,7 +108,7 @@ surprise, hazard damage d5) ([dungeon run](../01-game-flow/dungeon-run.md)).
 5. enemy weapon.
 
 **Loot** ([item generation](../06-items/item-generation.md)):
-- the 5% charm drop is drawn on the run stream;
+- the 5% charm drop is drawn on the `run` stream;
 - every other step uses the item seed and its stage streams.
 
 **Progression**: XP and level-ups draw nothing.
@@ -138,11 +146,13 @@ sequenceDiagram
 ```
 
 - **Run seed**: one VRF output, requested when the dungeon is chosen. The hero's build is locked from that request
-  until the run ends.
+  until the run ends. The game already takes the run seed at that point (2026-12-08): passing the VRF output to the
+  run start reproduces the run's `dungeon` and `run` streams exactly.
 - **Draw function**: a counter-based hash, `draw(run seed, scope, index)`, where scope is a fixed label:
   `dungeon`, `room:n`, `spawn:n:k`, `fight:n:k`, `scout:n`, `loot`, `item:<stage>`, `cosmetic`. Each scope keeps its
-  own counter. A counter-based hash needs no stored generator state. It replaces the single ambient stream, so a draw
-  added to one scope cannot shift another.
+  own counter. A counter-based hash needs no stored generator state. Today the game splits the run seed into
+  `dungeon` and `run` streams, with one `fight` sub-stream per fight; the finer scopes above (per room, per spawn,
+  per scout) are the remaining step, so a draw added to one scope cannot shift another.
 - **Ranges**:
   - an integer in [1, n] comes from rejection sampling on the 64-bit output, never from a modulo bias or a float;
   - a chance check compares against a basis-point threshold (0–10,000);
@@ -155,7 +165,7 @@ sequenceDiagram
 
 | Owns | Lifetime |
 |---|---|
-| Run seed | per run (stored on the run record, kept for replay) |
+| Run seed | per dungeon run, fixed at the dungeon choice (on chain stored on the run record, kept for replay; not saved today) |
 | Per-scope draw counters | per scope; the fight counters live with the fight |
 | Item seed | per item roll (stored on the item) |
 
@@ -167,7 +177,7 @@ sequenceDiagram
 
 | Knob / field | Purpose |
 |---|---|
-| run seed | 32 bytes from the VRF; the only source of gameplay randomness |
+| run seed | 32 bytes from the VRF, read by the game as a u64; the only source of gameplay randomness |
 | item seed | stored on each item, so its roll can be re-checked |
 | stage names | the fixed item stage list above; renaming a stage changes every roll |
 | chance values in data | converted to basis points when data is published on chain |

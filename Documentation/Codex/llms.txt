@@ -2,7 +2,7 @@
 
 > Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
 
-- Whole codex in one file (large, ~583k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Whole codex in one file (large, ~616k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
 - Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
 
 
@@ -20,7 +20,7 @@
 - [Turn and swing](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/turn-and-swing.md): A fight is a loop over a shared clock: the actor whose next action time comes first takes a turn, and a turn is one swing plus any free combo swings it earns.
 - [Dice and rolls](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/dice-and-rolls.md): Every swing is one d20 read against a ladder of bands: crit miss, miss, hit, combo, crit.
 - [Combo strip](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/combo-strip.md): The strip is the actor's ordered row of cards (enemies have one too, from their kit).
-- [Damage and defense](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/damage-and-defense.md): Every hit, hero or enemy, single or multi-hit, goes through one formula: raw damage from the attacker (base × card × AMP × attributes × roll band), then the swing's status, tag and rule factors,...
+- [Damage and defense](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/damage-and-defense.md): Every hit, hero or enemy, single or multi-hit, goes through one formula: raw damage from the attacker (base × a fixed list of multiplier buckets, floored once), then the swing's status, tag and...
 - [Statuses and stores](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/statuses-and-stores.md): Statuses are what a swing leaves behind: damage over time, a weakness to exploit, a guard, a slower next swing.
 - [Combat log and narrative](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/02-combat/combat-log-and-narrative.md): Every swing produces three records: a log beat (who swung, the roll, what it became, Defense, effects, damage), a mechanical log block that stays in the scrollback, and a battle event for the...
 
@@ -80,7 +80,8 @@
 ## On-chain
 - [On-chain](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/README.md): This section is the port contract for an on-chain build of the game on Solana with MagicBlock Ephemeral Rollups.
 - [Determinism contract](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/determinism-contract.md): An on-chain fight has to come out the same for every validator, every client preview and every later replay.
-- [Randomness](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/randomness.md): Every chance in the game comes from one seeded stream per run, plus one split-off stream per item roll stage.
+- [Randomness](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/randomness.md): Every chance in the game comes from one run seed per dungeon run, expanded into named streams, plus one split-off stream per item roll stage.
+- [Integer math](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/integer-math.md): How the engine computes damage, defense, swing time and turn order with integers only.
 - [Numbers and rounding](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/numbers-and-rounding.md): Combat math today runs in double-precision floats and turns into whole numbers at fixed points, using four different rounding rules.
 - [State and accounts](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/state-and-accounts.md): What the game remembers, how long each piece lives, and what the player can change.
 - [Glossary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/GLOSSARY.md): The game's own words, one line each, with the page that owns the idea.

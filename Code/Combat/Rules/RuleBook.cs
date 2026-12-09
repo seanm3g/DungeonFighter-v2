@@ -258,10 +258,14 @@ namespace RPGGame.Combat.Rules
                     list.Add(new RuleEntry(MaterialTrigger.Bind(rule0, node.Branch), owner, i++));
             }
             // Coded skill rules (conversion rows, hybrid trees, per-rank pack mods) after the node's written rules.
+            var codedIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var (node, rule) in SkillRules.Coded(hero))
             {
                 var owner = new RuleOwner(RuleOwnerKind.Skill, node.Name ?? node.Id, SkillOrder + TreePosition(node), node: node);
-                list.Add(new RuleEntry(rule, owner, 100));
+                // Line index 100 + n: after the node's written lines, one index per coded rule.
+                int n = codedIndex.GetValueOrDefault(node.Id);
+                codedIndex[node.Id] = n + 1;
+                list.Add(new RuleEntry(rule, owner, 100 + n));
             }
             // The room's and the dungeon's hero lines while the hero is there (2026-11-29).
             if (DungeonContext.RoomOf(hero)?.RoomAffix is { } roomAffix && !string.IsNullOrWhiteSpace(roomAffix.HeroRules))

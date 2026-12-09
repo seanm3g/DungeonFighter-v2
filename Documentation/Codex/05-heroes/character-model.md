@@ -75,7 +75,7 @@ The XP bar is paced in dungeon runs: about 1 at-level run at L1, 2 at L5, then o
 
 ```
 T(L)          = (playerBaseHealth + healthPerLevel × (L − 1)) × healthCurve(L)
-HP gained at L = max(1, round(T(L)) − round(T(L − 1)))
+HP gained at L = max(1, floor(T(L)) − floor(T(L − 1)))
 ```
 
 With base 100, +42 per level and the active curve (per-level bands to L10, then 5-level bands: L11–15 ×1.85, L16–20
@@ -86,7 +86,7 @@ With base 100, +42 per level and the active curve (per-level bands to L10, then 
 | Max HP (no gear) | 100 | 142 | 268 | 453 | 464 | 963 | 1275 | 1611 |
 
 The curve keeps hero HP on the same growth as enemy HP. Gear that raises max HP adds the gained amount to current HP;
-gear that lowers it keeps the same percentage.
+gear that lowers it keeps the same share: floor(current × new max ÷ old max).
 
 ### What an enemy shares and adds
 

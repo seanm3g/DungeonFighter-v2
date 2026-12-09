@@ -180,6 +180,17 @@ namespace RPGGame
                     System.Environment.ExitCode = issues.Any(i => i.Severity == RPGGame.Combat.Rules.RuleLint.Error) ? 1 : 0;
                     return;
                 }
+                if (args.Length > 0 && args[0].Equals("RULEAUDIT", StringComparison.OrdinalIgnoreCase))
+                {
+                    // RULEAUDIT [out.md]: rule features sorted by what a fixed-record (on-chain) rule format needs.
+                    executionMode = "RULEAUDIT";
+                    var hits = RPGGame.Combat.Rules.RuleAudit.Run(out int auditLines);
+                    string report = RPGGame.Combat.Rules.RuleAudit.Report(hits, auditLines);
+                    if (args.Length > 1)
+                        System.IO.File.WriteAllText(args[1], report);
+                    Console.WriteLine(report);
+                    return;
+                }
                 if (args.Length > 1 && args[0].Equals("RULEPARSE", StringComparison.OrdinalIgnoreCase))
                 {
                     // RULEPARSE <file of rule lines>: each line's parsed fields (compare two spellings of a rule).
@@ -534,7 +545,7 @@ namespace RPGGame
             {
                 "MCP" or "MCPSMOKE" or "PLAYTODEATH" or "PLAYTODEATHBATCH" or "RUNLOG" or "PLAYTHROUGHTUNING"
                     or "TUNESIM" or "FUNDMATRIX" or "FIGHTLOG" or "SEQLAB" or "ITEMSTATS" or "WRSOLVE" or "STATVALUE" or "ACTIONVALUE" or "SKILLVALUE" or "BUILDLAB" or "DUNGEONSIM" or "TUNEANALYZE" or "TUNEAPPLY" or "TUNETUNING" or "TUNEPROFILES"
-                    or "LEVELSIM" or "LEVELANALYZE" or "LEVELAPPLY" or "LEVELTUNING" or "TEST" or "RULELINT" or "RULEREF" or "ONCHAINTABLES" or "RULEPARSE" or "RULECHECK" => true,
+                    or "LEVELSIM" or "LEVELANALYZE" or "LEVELAPPLY" or "LEVELTUNING" or "TEST" or "RULELINT" or "RULEREF" or "ONCHAINTABLES" or "RULEAUDIT" or "RULEPARSE" or "RULECHECK" => true,
                 _ => false
             };
         }

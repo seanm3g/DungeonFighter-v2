@@ -148,7 +148,7 @@ namespace RPGGame
             // Apply shield damage reduction (50% reduction) if shield is active
             if (character.Effects.HasShield)
             {
-                int reducedAmount = (int)(amount * 0.5); // Reduce damage by half
+                int reducedAmount = amount / 2; // Reduce damage by half (floor)
                 int shieldReduction = amount - reducedAmount;
                 amount = reducedAmount;
                 character.Effects.HasShield = false; // Consume the shield
@@ -168,7 +168,7 @@ namespace RPGGame
             // Apply damage reduction if active
             if (character.DamageReduction > 0)
             {
-                amount = (int)(amount * (1.0 - character.DamageReduction));
+                amount = (int)RPGGame.Combat.FixedMath.ApplyBp(amount, Math.Max(0, RPGGame.Combat.FixedMath.One - character.DamageReductionBp));
             }
 
             // Temporary HP soaks damage before real HP (2026-12-06: it was granted by cards, skills, CASH and gear
@@ -223,7 +223,7 @@ namespace RPGGame
             // Apply shield damage reduction (50% reduction) if shield is active
             if (character.Effects.HasShield)
             {
-                int reducedAmount = (int)(amount * 0.5); // Reduce damage by half
+                int reducedAmount = amount / 2; // Reduce damage by half (floor)
                 shieldReduction = amount - reducedAmount;
                 amount = reducedAmount;
                 shieldUsed = true;
@@ -232,7 +232,7 @@ namespace RPGGame
             // Apply damage reduction if active
             if (character.DamageReduction > 0)
             {
-                amount = (int)(amount * (1.0 - character.DamageReduction));
+                amount = (int)RPGGame.Combat.FixedMath.ApplyBp(amount, Math.Max(0, RPGGame.Combat.FixedMath.One - character.DamageReductionBp));
             }
 
             int armor = GetEffectiveArmor();

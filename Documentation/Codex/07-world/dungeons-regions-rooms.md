@@ -65,7 +65,11 @@ The offer is kept per hero and region until a run starts or the hero travels. He
 row per linked theme, at a pinned fixed level or at hero level ±1 clamped to the band. A region without a level range
 offers three dungeons at the difficulty anchor −1, 0 and +1, plus Custom difficulty and Reset rows.
 
-**Generation** (seeded when a seed is given):
+**Generation** (2026-12-08: from the run seed's `dungeon` stream, fixed when the dungeon is picked
+([dungeon run](../01-game-flow/dungeon-run.md)); a dungeon built outside a run uses a sub-stream of the current random
+stream, or its own fixed seed when one is given). Chances are integer draws in basis points, weighted picks walk the
+list in data order, and shuffles are Fisher-Yates ([randomness](../11-onchain/randomness.md)). Generated room names
+and descriptions use the cosmetic stream, so they never move a gameplay draw.
 
 1. **Room count**: `exact = level × dungeonScaling.roomCountPerLevel (0.5)`; low = floor, the fraction is the chance of
    one more room; clamped to at least `roomCountBase` (2) and at most `maxRoomCount` (4). L1-4: 2 rooms; L5: 2 or 3;

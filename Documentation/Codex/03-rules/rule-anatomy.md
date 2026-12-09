@@ -80,7 +80,11 @@ A card line that starts with `->`, `IF`, `ONCE`, `CHANCE` or `EVERY` has no even
 | PER | × the PER count (÷ div, floored); 0 skips the line |
 | Crit | inside a crit, × the crit amplifier, except HEAL n% and REFLECT / DAMAGE n% that read off the hit |
 | AMPLIFY | × (1 + the sum of AMPLIFY percents on the line's owner) |
-| Whole units | stacks and HP round down; the fraction is a chance for one more (0.5 = half the time) |
+| Whole units | stacks and HP round down; the fraction is a chance for one more (0.5 = half the time). A `%` amount of the event amount is floor(event amount × n%) |
+
+The amount is held in basis points (10,000 = 1) from the written number to the verb: PER, the crit amplifier and
+AMPLIFY are each a multiply rounded down to the basis point, and the fraction left at the end is rolled as a chance in
+basis points (2026-12-08; [integer math](../11-onchain/integer-math.md)).
 
 CASH, DETONATE and RELEASE lines take one store word and one number (plus `INTO payout`) and no PER; a line with more
 words does not parse.
@@ -97,7 +101,7 @@ words does not parse.
 | Target word, span, count | ALL / RANDOM / LOWEST; fight, dungeon, turns, rolls, slots, swing; k |
 | Timing | grant timing options (shape, slot, delay, every, per-slot, slot-if, until-miss, if-tag, per-tag) |
 | THEN | the follow-up line |
-| Scale, source, text | skill scaling factor, owner name, the original text (gate counters key on source + text) |
+| Scale, source, text | skill scaling factor, owner name, the original text (display and trace only; per-rule state keys on rule identity, see [events and resolution](events-and-resolution.md#rule-identity)) |
 | Passive flag | WHILE lines |
 
 ## System flow

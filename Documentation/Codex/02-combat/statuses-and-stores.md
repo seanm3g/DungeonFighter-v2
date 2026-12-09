@@ -28,19 +28,19 @@ reach any of them by name.
 | Id (card text) | Holder | Effect | Ends |
 |---|---|---|---|
 | `poison` | foe | each tick: floor(max HP × poison %); the % only grows during a fight (card default 1%, store unit 0.25%, gear DoT line default 0.5%) | fight end |
-| `burn` | foe | each tick deals its intensity, then intensity − 1 + new stacks; × (1 + (target level − 1) × 0.1) | decays to 0 |
+| `burn` | foe | each tick deals its intensity, then intensity − 1 + new stacks; × (1 + (target level − 1) × 0.1), rounded down | decays to 0 |
 | `acid` | foe | as burn, without the level factor; each tick also lowers the holder's Defense rating by the tick's damage for the rest of the fight | decays to 0 |
 | `bleed` | foe | as burn (level factor included), but ticks when the holder finishes its own turn | decays to 0 |
 | `expose` | foe | −0.15 × K Defense per stack (cap 3); each application at the cap strips 10% armor, up to 30% | 3 of the holder's turns |
 | `harden` (**Guard**) | self | +0.15 × K Defense per stack (cap 3) | 3 of the holder's turns |
 | `fortify` | self | +0.15 × K Defense per stack (cap 3), + flat armor per stack | the whole fight |
-| `focus` | self | +15% outgoing damage per stack (cap 3) | after 3 own actions |
-| `weaken` | foe | outgoing damage × 0.5 | after the holder's next action |
+| `focus` | self | +15% outgoing damage per stack (cap 3), added to the hit's other "+X% damage" bonuses (2026-12-08; it used to multiply on its own) | after 3 own actions |
+| `weaken` | foe | outgoing damage × 0.5, its own step after the raw hit, rounded down | after the holder's next action |
 | `stun` | foe | the holder skips its next turn (one swing time passes) | 1 turn |
 | `slow` | foe | swing time ÷ 0.8 | 2 of the holder's turns |
 | `brittle` | foe | the next crit against it deals +25% per stack (cap 5), then it is spent | that crit, or 3 holder turns |
 | `stagger` | foe | the holder's next action takes +15% per stack (cap 5) longer, then it is spent | holder's next action |
-| `haste` | self | own actions take ÷ (1 + 0.10 × stacks) (cap 5); one stack falls per action | stacks run out |
+| `haste` | self | own actions take ÷ (1 + 0.10 × stacks) (cap 5), in ticks, rounded down; one stack falls per action | stacks run out |
 | `rattle` | foe | −1 per stack (cap 5) to the holder's next attack roll, and to its crit-eval roll | its next attack roll |
 | `mark` | foe | the next landed hit on it is a crit | that hit (no time limit) |
 | pierce | foe | incoming hits ignore its Defense rating | 3 holder turns |
@@ -53,7 +53,7 @@ Silence, stat drain, HP regen and absorb mark the holder for 3 turns (absorb 5);
 ([damage-and-defense.md](damage-and-defense.md)).
 
 **Ticks.** Poison, burn and acid tick together, on both sides, in the after-turn step of each enemy turn, and only when
-5 s of combat clock passed since that type last ticked. Bleed ticks after the holder's own turn (stun skips count). On
+500 ticks (5 s) of combat clock passed since that type last ticked; the last tick time per type is kept in ticks. Bleed ticks after the holder's own turn (stun skips count). On
 the hero, burn, acid and bleed ticks are × the enemy damage curve at the hero's level
 (`combat.enemyDotFollowsDamageCurve`); poison is not (it is already a percent). The hero's POTENCY base-modifier lines
 multiply that hero's DoT ticks on a foe. Enemy tags scale or block statuses (StatusAffinities: 0 = immune, never
@@ -96,6 +96,11 @@ hit added.
 | Fight counter | `loaded`, `ward` (each blocks one incoming hit), `resist` (each cancels one incoming status) | cleared at fight start |
 | Retired material names | one per material keyword (RAGE, GRAZE, ...) | still parse in rule text; always read 0 and take no adds (currencies removed 2026-12-03) |
 
+**Numbers** (2026-12-08). Every amount a status or store holds is an integer: stacks, intensities and store units
+are whole numbers; fractional state (poison % of max HP, the Weaken multiplier, Expose's armor strip, confusion chance,
+the slow multiplier) is held in basis points (10,000 = 1.0), and tick times in ticks. Every amount computed from them
+rounds down ([integer math](../11-onchain/integer-math.md)).
+
 Every store has a read, an add and a spend. Spending reports how much was spent (CASH pays per unit). A store running
 out raises `ONLOSE` (holder) / `ONWEAROFF` (holder's foe). Guard, Focus and Fortify applied by a card reset to 3 turns;
 added through a rule they keep the longer of the current turns and 3.
@@ -105,7 +110,7 @@ added through a rule they keep the longer of the current turns and 3.
 | Owns | Lifetime |
 |---|---|
 | Every status's stacks / intensity and turns on each actor | per fight (hero's wiped at fight end; carried stores per `persist` skill nodes) |
-| Last tick time per DoT type per actor | per fight |
+| Last tick time per DoT type per actor (ticks) | per fight |
 | Fight counters | per fight |
 | Prevention state (resist, immune, convert, mutes) | per fight |
 
@@ -143,7 +148,7 @@ flowchart LR
 | `combat.statusWeakenDamageMultiplier` | 0.5 |
 | `combat.statusBrittleCritDamagePerStack` / `statusStaggerLengthPerStack` / `statusHasteSpeedPerStack` / `statusExtraMaxStacks` | 0.25 / 0.15 / 0.10 / 5 |
 | `combat.dotDamagePerLevel` / `enemyDotFollowsDamageCurve` | 0.1 / true |
-| `poison.tickInterval` | 5 s |
+| `poison.tickInterval` | 5 s (500 ticks) |
 | `statusEffects.effects.Freeze.speedReduction` / `duration` (Slow) | 0.2 / 2 |
 | `statusEffects.effects.Stun.skipTurns` | 1 |
 | `combat.critAmplifiesEffects`, `combat.criticalHitMultiplier` | true, 2 |

@@ -21,19 +21,22 @@ and enemies use the same swing; a hostile room acts on its own slow clock.
 
 ## How it works
 
-**The clock.** Each actor has a next-action time on the fight's combat clock (seconds). Each step picks the living
-actor with the lowest next-action time at or before now (ties go to the alphabetically first name); if none is ready,
-the clock jumps to the next ready time. Everyone starts ready at 0; a surprise or first strike from exploration puts
-the opener at 0 and the other side at 1. The room joins only when hostile, with a fixed 15 s base time. A turn search
-gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard against a stuck clock.
+**The clock.** Each actor has a next-action time on the fight's combat clock, a whole number of ticks (100 ticks = 1
+s; 2026-12-08). The clock moves only when combat moves it (swing durations and the jumps below), never with real
+time, so a fight plays the same on screen and in a headless sim. Each step picks the living actor with the lowest
+next-action tick at or before now; a tie goes to the actor added to the fight first: hero, then enemy, then the room
+(names never matter; the turn-order preview uses the same rule). If none is ready, the clock jumps to the next ready
+tick. Everyone starts ready at 0; a surprise or first strike from exploration puts the opener at 0 and the other side
+at tick 100. The room joins only when hostile, with a fixed 15 s (1,500 tick) base time. A turn search gives up after
+1000 steps (or 100 empty picks), which ends the fight as a guard against a stuck clock.
 
-**Swing time** (seconds):
+**Swing time** (ticks; each factor is basis points, 10,000 = ×1, and the product floors once at the end):
 
 | Actor | Formula | bal-v99b |
 |---|---|---|
-| Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed %) ÷ (1 + rule SPEED %)) | base 8 (`combat.baseAttackTime`), floor 2 (`combat.minimumAttackTime`) |
-| Enemy | base × AGI factor (its identity's reference AGI) × weapon factor × archetype attack time × region speed affix × slow factor × enemy tempo ÷ (1 + rule SPEED %) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
-| Room | 15 × action length | fixed |
+| Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed % + rule SPEED %)) | base 8 s = 800 ticks (`combat.baseAttackTime`), floor 2 s = 200 ticks (`combat.minimumAttackTime`) |
+| Enemy | max(floor, base × AGI factor (its identity's reference AGI) × (weapon factor × archetype attack time × region speed affix × enemy tempo) × slow factor ÷ (1 + rule SPEED %)) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
+| Room | 1,500 ticks × action length | fixed |
 
 - AGI factor: AGI clamped to [10, 300] (`combat.agilityMin` / `agilityMax`), progress p = (AGI − 10) / 290, factor =
   1.0 − 0.7 × p^0.8 (`agilityMinSpeedMultiplier` 1.0, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent`
@@ -42,13 +45,15 @@ gives up after 1000 steps (or 100 empty picks), which ends the fight as a guard 
   (`agilityOverflowSpeedPerPoint` 0.01).
 - Weapon factor: the weapon's `attackSpeed` pulled toward 1 by `weaponSpeedSpread` (0.7), clamped to [0.5, 1.5], ÷ (1 +
   10% × weapon speed points) (`weaponSpeedPercentPerPoint`). Unarmed = 1.0.
-- Slow factor: 1 ÷ 0.8 while slowed. Rule SPEED is floored at −50%.
+- Slow factor: 1 ÷ 0.8 while slowed. Set speed % and rule SPEED % add into one speed bonus (2026-12-08; before, they
+  divided separately), floored at −50%. The AGI factor is a per-AGI table in basis points.
 - A hero whose raw swing is below the floor turns the excess into damage: × (1 + 0.75 × (floor ÷ raw − 1))
   (`speedOverflowDamageEfficiency`).
 
-**One swing's duration** = swing time × the card's length (the unnamed normal attack is 1.0) × 2 on a crit miss ÷
-(1 + this swing's speed bonus %), then × (1 + 0.15 × Stagger stacks) (Stagger spent) and ÷ (1 + 0.10 × Haste stacks)
-(one Haste stack falls). The actor's next-action time moves forward by that much and the clock advances with it.
+**One swing's duration** (ticks) = floor(swing time × the card's length (the unnamed normal attack is 1.0) × 2 on a
+crit miss ÷ (1 + this swing's speed bonus %, at least 0.1)), then × (1 + 0.15 × Stagger stacks), floored (Stagger
+spent), and ÷ (1 + 0.10 × Haste stacks), floored (one Haste stack falls). The actor's next-action tick moves forward by
+that much and the clock advances with it.
 
 ### Order of operations
 
@@ -68,8 +73,8 @@ Each list below runs in exactly this order; a step that names a lower loop runs 
 
 Repeat while both the hero and the enemy live:
 
-1. **Pick who acts**: the living actor with the lowest next-action time at or before now (ties: alphabetically first
-   name). If nobody is ready, jump the clock to the next ready time and pick again.
+1. **Pick who acts**: the living actor with the lowest next-action tick at or before now (ties: the actor added first,
+   hero → enemy → room). If nobody is ready, jump the clock to the next ready tick and pick again.
 2. **Announce** the actor's turn.
 3. **Run that actor's turn** (§3 for a hero or enemy, §4 for a hostile room).
 4. **Pause** for display pacing (skipped in sims).
@@ -86,14 +91,14 @@ Guards: a single pick that takes more than 1000 passes, or 100 picks in a row wi
 3. **Free combo swings**: while the last swing's combo roll moved the strip forward without wrapping to slot 1, swing
    again at the next slot (§5). Stop on a failed roll, a wrap, a stun, either side falling, or after strip length − 1
    (at most 20) free swings. Each free swing charges only what it adds to the chain's cost:
-   avg(swing durations) × (1 + 0.25 × (n − 1)) after n swings (`comboChainGrowth`).
+   floor(sum of swing ticks × (1 + 0.25 × (n − 1)) ÷ n) after n swings (`comboChainGrowth`).
 4. **The actor's Bleed ticks.**
 5. **After-turn upkeep**, which differs by side:
 
    | Hero turn | Enemy turn |
    |---|---|
    | a. State events for both sides (`ONHPBELOW`, `ONWEAROFF`, …) | a. If the hero is dead, stop here |
-   | b. Gear HP regen | b. Poison, burn and acid tick on **both** sides, each type only if 5 s of clock passed since it last ticked |
+   | b. Gear HP regen | b. Poison, burn and acid tick on **both** sides, each type only if 500 ticks (5 s) of clock passed since it last ticked |
    | | c. State events for both sides |
 
    So DoTs other than Bleed only tick after an enemy turn: a long hero chain delays them to the enemy's next turn.
@@ -102,8 +107,8 @@ Every hero swing (free swings included) counts as one turn for rules that read `
 
 #### 4. A hostile room's turn
 
-The room has its own clock entry (15 s base). On its turn it acts if it chooses to (a hazard action on its targets);
-otherwise it shows a quiet beat and waits 1 s.
+The room has its own clock entry (1,500 ticks base). On its turn it acts if it chooses to (a hazard action on its
+targets); otherwise it shows a quiet beat and waits 100 ticks (plus 1 tick, so equal speeds never share a tick).
 
 #### 5. One swing
 
@@ -217,7 +222,7 @@ flowchart LR
 | `combat.weaponSpeedSpread` / `weaponAttackTimeClampMin` / `Max` / `weaponSpeedPercentPerPoint` | 0.7 / 0.5 / 1.5 / 10 |
 | `combat.speedOverflowDamageEfficiency` | 0.75 |
 | `comboSystem.freeActionOnComboHit` / `comboChainGrowth` | true / 0.25 |
-| `poison.tickInterval` | 5 s (0 in the patch means 5) |
+| `poison.tickInterval` | 5 s = 500 ticks (0 in the patch means 5) |
 | `statusEffects.effects.Stun.skipTurns` | 1 (0 in the patch means 1) |
 
 ## Connections
@@ -227,5 +232,6 @@ flowchart LR
   [environment-and-travel.md](../07-world/environment-and-travel.md), [attributes-and-classes.md](../05-heroes/attributes-and-classes.md).
 - Calls into: [events-and-resolution.md](../03-rules/events-and-resolution.md), [damage-and-defense.md](damage-and-defense.md),
   [statuses-and-stores.md](statuses-and-stores.md), [combat-log-and-narrative.md](combat-log-and-narrative.md).
+- Number model (ticks, floor, tie-break): [integer-math.md](../11-onchain/integer-math.md).
 - Read by: [dungeon-run.md](../01-game-flow/dungeon-run.md), [simulation-and-bots.md](../10-tools/simulation-and-bots.md),
   [combat-display.md](../08-ui/combat-display.md).

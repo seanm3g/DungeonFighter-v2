@@ -59,6 +59,10 @@ HP     = levelScaled × identity HP shape × enemyHealthMultiplier (GeneralSetti
 then at spawn: × (1 + affix HP) × dungeonScale[home dungeon].health
 ```
 
+Every multiplier step is integer (2026-12-08): the health curve is a per-level table in basis points, and each
+multiplier (identity HP shape, the settings multiplier, affix HP, the dungeon scale, the boss share) is its own
+multiply rounded down, at least 1. A rescale that keeps current HP in proportion uses floor(current × new max ÷ old max).
+
 **Attributes.** Row `baseAttributes` plus `growthPerLevel`, with growth normalised so STR + AGI + TEC + INT growth sums
 to `attributeGrowthBudgetPerLevel` (6) per level (missing columns share the remainder), × `attributeGrowthScale`
 (1.25). STR, TEC and INT are then × `attributeScale` (0.8). The highest becomes the primary attribute. In identity mode
@@ -78,7 +82,8 @@ attribute damage is replaced by a reference enemy's: `floor(2 × refAttr × comb
 
 **Damage per swing.** Base = reference attribute damage + the enemy's weapon damage. Scale =
 `damageCurve(level)` × hit damage × calibration × encounter multiplier (the boss's 0.8) × (1 + affix damage) ×
-`dungeonScale[home].damage`. The action's own damage % (template) applies on top. Hero mitigation is
+`dungeonScale[home].damage`, each factor in basis points and each product rounded down, so the scale is one number
+per enemy. The action's own damage % (template) applies on top. Hero mitigation is
 [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
 
 **Action slots**, in order per slot: the slot's signature template under the flavor name (when `enemySystem.actionKits`
@@ -108,7 +113,7 @@ skipped.
 
 `aliases` (232) map flavor names to templates; a name with no alias match becomes a plain attack (every enemy action name resolves today).
 
-**Packs.** Rats (7), Giant Ants (5) and Bats (3) are packs. Bodies = `round(authored × packSizeCurve(level))`, at least
+**Packs.** Rats (7), Giant Ants (5) and Bats (3) are packs. Bodies = `floor(authored × packSizeCurve(level))`, at least
 2, at most authored (`packSizeCurve` 0.2 at L1, 0.27 L2, 0.36 L3, 0.48 L4, 0.65 L5, rising to 1 from L11). A pack swings
 once per living body; damage goes to the front body.
 
@@ -118,7 +123,7 @@ burn ×1.5; `elemental` immune to poison and bleed; `plant` burn ×2, poison and
 `water` burn ×0.5. Every enemy gets `living` or `undead` from its `isLiving` field.
 
 **Rewards.** Gold `progression.enemyGoldBase + level × enemyGoldPerLevel`; XP by level; both × the rarity's
-`enemySystem.rarityRewardMultipliers` entry (empty: ×1).
+`enemySystem.rarityRewardMultipliers` entry (empty: ×1), rounded down (XP at least 1).
 
 **The final room's boss** (`dungeonScaling.bossMergesRoom` true, more than one room): the highest-level enemy absorbs
 the others. Their actions join its sequence in room order (names it already has are skipped), HP = room sum ×
@@ -149,6 +154,10 @@ ONDEATH. Hears the same set through its own rule book ([../03-rules/owners-and-r
 
 **Order.** Stats → tags, pack, rarity reward → weapon → action slots → home affixes (HP and lifesteal applied) → prefix
 (effects applied) → room list → (final room) boss merge → boss prefix → Demon build.
+
+**Draws.** Spawn draws (level variance, wander chance, template pick, prefix chance and pick, weapon) come from the
+run's random stream ([randomness](../11-onchain/randomness.md)). A chance is one integer draw in basis points; a
+weighted pick turns weights into basis points and walks the list in data order (2026-12-08).
 
 ```mermaid
 flowchart LR

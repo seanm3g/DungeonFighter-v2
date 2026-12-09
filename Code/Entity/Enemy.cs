@@ -73,7 +73,8 @@ namespace RPGGame
         public bool InSecondPhase { get; set; }
 
         /// <summary>HP multiplier the affixes have applied so far (rebuilding affixes rescales by the ratio).</summary>
-        public double AppliedAffixHealthMultiplier { get; set; } = 1.0;
+        public long AppliedAffixHealthMultiplierBp { get; set; } = RPGGame.Combat.FixedMath.One;
+        public double AppliedAffixHealthMultiplier { get => RPGGame.Combat.FixedMath.FromBp(AppliedAffixHealthMultiplierBp); set => AppliedAffixHealthMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); }
 
         /// <summary>Scales max HP by <paramref name="multiplier"/> (pack bodies re-split) and refills to full.</summary>
         public void ScaleMaxHealth(double multiplier)
@@ -544,7 +545,8 @@ namespace RPGGame
         public void MarkAsFinalBoss() => IsBoss = true;
 
         /// <summary>Damage scale on this enemy's swings (dungeonScaling.bossDamageMultiplier for a boss; 1 otherwise).</summary>
-        public double EncounterDamageMultiplier { get; private set; } = 1.0;
+        public long EncounterDamageMultiplierBp { get; private set; } = RPGGame.Combat.FixedMath.One;
+        public double EncounterDamageMultiplier { get => RPGGame.Combat.FixedMath.FromBp(EncounterDamageMultiplierBp); private set => EncounterDamageMultiplierBp = RPGGame.Combat.FixedMath.ToBp(value); }
 
         /// <summary>
         /// Turns this enemy into the room's boss (dungeonScaling.bossMergesRoom): the other enemies' actions join its

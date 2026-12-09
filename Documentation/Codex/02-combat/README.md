@@ -52,6 +52,10 @@ flowchart LR
 - 2026-11-30: no hidden class damage or HP multipliers; class parity comes from visible content.
 - bal-v93 (2026-11-30): TEC stops lowering the combo threshold after TEC 60; bal-v94 (2026-12-03): after TEC 45.
 - 2026-12-06: Temporary HP soaks incoming damage before HP (it was granted but never spent by damage before).
+- 2026-12-08: integer combat math. Multipliers are basis points, time is ticks (1 s = 100), every rounding is floor;
+  damage is a product of buckets in which "+X% damage" bonuses (Focus and passive `DAMAGE` included) add, and each
+  reduction is its own step. The clock never reads real time; turn ties go to the actor added first (hero, enemy,
+  room). See [integer math](../11-onchain/integer-math.md).
 
 ## Data the section owns
 

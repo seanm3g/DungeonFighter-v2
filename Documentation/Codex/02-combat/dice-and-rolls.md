@@ -93,8 +93,13 @@ Effective TEC includes temporary and gear bonuses.
 
 **Dice.** Advantage rolls a second d20 and keeps the higher, disadvantage the lower; both at once cancel. Sources:
 `ADVANTAGE` / `DISADVANTAGE` grants, the Leather set, and the first roll of a fight after a surprise or scouting
-opener. A card's dice fields then apply in order: multiple dice (sum, highest, lowest, average), exploding dice at a
-face, a reroll chance, a multiplier, an additive, a clamp.
+opener. A card's dice fields then apply in order: multiple dice (sum, highest, lowest, average rounded down),
+exploding dice at a face, a reroll chance, a multiplier (rounded down), an additive, a clamp.
+
+Every die is one unbiased integer draw from the fight's random stream, and a chance (the reroll chance included) is
+one draw in [0, 10,000) compared with the chance in basis points (2026-12-08). The fight stream is split off the run's
+stream when the fight starts, so the draws of one fight never shift the next
+([randomness](../11-onchain/randomness.md)).
 
 **Card threshold changes.** A card's absolute threshold overrides apply on this roll when its cadence is ATTACK, else
 on the next roll. Its threshold adjustments (hero and enemy columns) always apply to the next roll (the next-action

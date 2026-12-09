@@ -305,7 +305,7 @@ namespace RPGGame.Combat.Rules
             var gained = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!RuleVerbs.FireCard(entry.Rule, action, evt, source, target, messages))
+                if (!RuleVerbs.FireCard(entry.Rule, CrossWires.RuleId(entry), action, evt, source, target, messages))
                     continue;
                 any = true;
                 if (IsOwnGain(entry.Rule, "focus"))
@@ -319,7 +319,7 @@ namespace RPGGame.Combat.Rules
             // CausesSlow columns only cover old effect columns), so its reaction lines answer.
             foreach (var entry in reactive)
             {
-                if (!gained.Contains(ReactsToOwnGain(entry.Rule.When)!) || !RuleVerbs.FireCard(entry.Rule, action, evt, source, target, messages))
+                if (!gained.Contains(ReactsToOwnGain(entry.Rule.When)!) || !RuleVerbs.FireCard(entry.Rule, CrossWires.RuleId(entry), action, evt, source, target, messages))
                     continue;
                 any = true;
                 if (hero != null)
@@ -396,7 +396,7 @@ namespace RPGGame.Combat.Rules
             var hero = source as Character;
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!RuleVerbs.FireCard(entry.Rule, upCard, evt, source, target, messages))
+                if (!RuleVerbs.FireCard(entry.Rule, CrossWires.RuleId(entry), upCard, evt, source, target, messages))
                     continue;
                 any = true;
                 if (hero != null)
@@ -496,7 +496,7 @@ namespace RPGGame.Combat.Rules
             var messages = new List<string>();
             foreach (var entry in RuleEngine.InOrder(matched))
             {
-                if (!RuleVerbs.FireCard(entry.Rule, card, evt, hero, target, messages, info))
+                if (!RuleVerbs.FireCard(entry.Rule, CrossWires.RuleId(entry), card, evt, hero, target, messages, info))
                     continue;
                 any = true;
                 RuleEngine.Record(hero, entry, name);

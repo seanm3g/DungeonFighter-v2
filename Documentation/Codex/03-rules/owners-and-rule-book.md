@@ -86,7 +86,7 @@ line to its branch's material event. A material's event is the event named in it
 | Equip or unequip, rank change, skill trees or set data reloaded, entering a room or dungeon | the book is rebuilt on its next read |
 | RANK / AMPLIFY / CHARGE from events | held per hero for the fight (or dungeon); a rank change rebuilds the book |
 | MUTE (passive while its conditions hold, or from an event) | the muted owners' lines are left out of the book that is read; muted cards skip their rules |
-| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines are never rewritten; rewritten lines keep their text, so gate counters carry |
+| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines are never rewritten; rewritten lines keep their rule identity, so gate counters carry |
 | New fight / dungeon end | counters, charges, temporary ranks and amplifies, mutes, rewrites, delayed effects and tallies of that span are cleared |
 
 ### Card set overrides

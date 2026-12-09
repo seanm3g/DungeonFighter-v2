@@ -1,4 +1,4 @@
-using RPGGame.Combat.Events;
+﻿using RPGGame.Combat.Events;
 
 namespace RPGGame.Combat.Rules
 {
@@ -27,6 +27,9 @@ namespace RPGGame.Combat.Rules
         public RuleOwner? Owner { get; init; }
         /// <summary><c>CARD:name</c> while a card's own rules fire.</summary>
         public string? CardKey { get; init; }
+        /// <summary>The firing rule's identity (<see cref="CrossWires.RuleId(RuleOwner, int)"/>; its THEN line adds
+        /// <c>&gt;then</c>): the key its gate counters use.</summary>
+        public string? RuleId { get; init; }
         public CombatEvent? Event { get; init; }
         /// <summary>The event amount the fire was raised with (SPENT; AMOUNT when there is no <see cref="Info"/>).</summary>
         public int EventAmount { get; init; }

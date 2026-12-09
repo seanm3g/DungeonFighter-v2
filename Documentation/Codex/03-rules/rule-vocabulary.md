@@ -106,7 +106,7 @@ Triggered lines only, every owner. They combine.
 | `ONCE PER TURN \| SWING \| FIGHT \| DUNGEON` | once per span |
 | `COOLDOWN n` | after firing, wait n of the holder's turns |
 | `LIMIT n` | at most n fires a fight |
-| `CHANCE n%` | an n% roll |
+| `CHANCE n%` | an n% roll: one draw in [0, 10,000) below n% in basis points (2026-12-08) |
 | `AFTER n` | the effect lands n of the holder's turns later, at that turn's start, as its own chain; a new fight drops it |
 
 Enemies count their own turns.
@@ -233,7 +233,7 @@ A PER of 0 skips the line.
 | `AMPLIFY who n% [FOR dungeon]` | that owner's rule amounts n% stronger; SELF = this line's owner |
 | `CHARGE n [FOR dungeon]` | ±n charges on this line's owner (read as CHARGES) |
 | `REWRITE [FOE] who PART [FROM x] INTO y [FOR dungeon]` | one part of every matching line of that owner changes: EVENT, STORE, VERB (ADD / APPLY / SPEND / PURGE / STEAL / PASS), TARGET (ALL / RANDOM / LOWEST / NONE), SPAN, AMOUNT (`INTO 150%`), IF and GATE (`INTO NONE`) |
-| `SHUFFLE [FOE] who EVENT\|STORE\|AMOUNT` | deals that part out again at random among the owner's lines |
+| `SHUFFLE [FOE] who EVENT\|STORE\|AMOUNT` | deals that part out again at random among the owner's lines (one Fisher-Yates shuffle on the fight's stream) |
 | `NEXTROOM AFFIX name` / `NEXTROOM ENEMIES -n` | the next room takes that affix / loses up to n enemies (one stays) |
 | `SKIPROOM [n]` | pass the next n rooms (never the last): no fight, no loot |
 | `A THEN B` | B lands only if A took effect; B has no gates or conditions of its own |

@@ -2,10 +2,9 @@
 
 # Integer math
 
-How the engine computes damage, defense, swing time and turn order with integers only. Since 2026-12-08 (branch
-`v51-equation-cleanup`) the C# engine itself follows this model, so it is the reference an on-chain port matches. It
-replaces the float chain and the four rounding rules described in [numbers-and-rounding.md](numbers-and-rounding.md)
-for these paths. The code lives in `Code/Combat/FixedMath.cs`.
+How the engine computes damage, defense, swing time and turn order with integers only. Since 2026-12-08 the game's
+own engine follows this model, so it is the reference an on-chain port matches. It replaces the float chain and the
+four rounding rules described in [numbers-and-rounding.md](numbers-and-rounding.md).
 
 **Zoom out:** [On-chain](README.md) · **Related:** [numbers-and-rounding.md](numbers-and-rounding.md), [determinism-contract.md](determinism-contract.md), [damage-and-defense.md](../02-combat/damage-and-defense.md), [turn-and-swing.md](../02-combat/turn-and-swing.md)
 
@@ -61,11 +60,11 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 |---|---|---|---|
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
 | 2 | CALLER | the swing's own multiplier (multi-hit share, a verb rescaling the hit); usually 10,000 | nothing |
-| 3 | STAT | 10,000 + STR × per-point bp (heroes) | nothing; one attribute |
+| 3 | STAT | 10,000 + (STR + primary attribute) × per-point bp (heroes; a STR-primary hero counts STR twice) | nothing; one attribute |
 | 4 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
 | 5 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
 | 6 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
-| 7 | INT | 10,000 + INT × per-point bp (heroes) | nothing; one attribute |
+| 7 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
 | 8 | ROLL | crit, combo band or normal band | nothing; one band |
 | 9 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or the hero's retrigger trim; otherwise 10,000 | nothing |
 
@@ -158,7 +157,7 @@ extra charged      = max(0, chain_cost(sum, n) − already charged)
 
 A few inputs come from smooth curves (powers, logs). None of them depends on a swing: each is a function of an
 attribute, a level or data. The engine converts each one to basis points once, rounding to the nearest bp. A port
-stores the result as a table and never evaluates the curve. **`DF.exe ONCHAINTABLES [out.json]`** writes every
+stores the result as a table and never evaluates the curve. The **`ONCHAINTABLES [out.json]`** headless mode writes every
 table and the integer knobs for the active data, patch and card set:
 
 | Table (JSON key) | Index | Source |
@@ -197,9 +196,24 @@ is a `chance_bp` draw.
 
 **DoT timing:** a poison, burn or acid tick is due when (now ticks − last tick ticks) ≥ the interval in ticks (500).
 
+### State
+
+Fight state is stored as integers too (2026-12-08), so nothing a swing reads back is a float. The engine keeps a
+decimal view of each value for display and older callers; the stored value is the integer.
+
+| Stored as | Values |
+|---|---|
+| ticks | the clock, each actor's next-action time, the last poison / burn / acid tick time |
+| basis points (value × 10,000) | Weaken multiplier (5,000), poison % of max HP (1% = 100), the damage-reduction store, Expose armor strip, confusion chance, standing block (stance; 10,000 = neutral), slow multiplier, gear multi-hit meter, combo amplifier and its multiplier, length reduction, next-attack multiplier, the consumed per-swing mods (DAMAGE_MOD, SPEED_MOD, AMP_MOD, skill AMP, MULTI-HIT, WEAPON_DAMAGE, WEAPON_SPEED) and the last swing's speed mods, an enemy's applied affix HP multiplier and encounter damage multiplier |
+| whole numbers | HP, max HP, armor, stacks, intensities, store amounts, attributes |
+
+**The damage-reduction store** is one unit everywhere: a fraction in basis points, 5,000 = 50% less damage taken. It
+is a floored step (`apply_bp(d, 10_000 − dr_bp)`) and falls by 1,000 bp per turn. (Before 2026-12-08 one step read it
+as a percent and the others as a fraction.)
+
 ## Worked example
 
-Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30, INT 10, slot 1, combo band roll. The target has
+Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30 (its primary attribute), INT 10, slot 1, combo band roll. The target has
 Defense 50. bal-v99b numbers.
 
 | Step | Value |
@@ -207,19 +221,19 @@ Defense 50. bal-v99b numbers.
 | acc = 20 × 10,000 | 200,000 |
 | × CARD 17,000 | 340,000 |
 | × CALLER 10,000 | 340,000 |
-| × STAT 17,500 (STR 30 × 250 bp = +7,500) | 595,000 |
-| × INCREASED 10,000 (no bonuses) | 595,000 |
-| × SLOT AMP 10,000 | 595,000 |
-| × AMP MODS 10,000 | 595,000 |
-| × INT 10,500 (INT 10 × 50 bp = +500) | 624,750 |
-| × ROLL 15,000 (combo band ×1.5) | 937,125 |
-| × SIDE 10,000 | 937,125 |
-| raw = floor(937,125 ÷ 10,000) | **93** |
+| × STAT 25,000 ((STR 30 + primary 30) × 250 bp = +15,000) | 850,000 |
+| × INCREASED 10,000 (no bonuses) | 850,000 |
+| × SLOT AMP 10,000 | 850,000 |
+| × AMP MODS 10,000 | 850,000 |
+| × INT 10,000 (`singleAmpFormula` on; with it off, INT 10 × 50 bp would give 10,500) | 850,000 |
+| × ROLL 15,000 (combo band ×1.5) | 1,275,000 |
+| × SIDE 10,000 | 1,275,000 |
+| raw = floor(1,275,000 ÷ 10,000) | **127** |
 | DR bp = floor(50 × 10,000 ÷ (50 + 275)) | 1,538 |
-| d = floor(93 × 8,462 ÷ 10,000) | **78** |
+| d = floor(127 × 8,462 ÷ 10,000) | **107** |
 
-Swing time, same hero: AGI 30 gives an AGI factor of 9,175 bp. With a mace at 12,000 bp:
-800 × 10,000 → × 9,175 → × 12,000 → 8,808,000, so the attack time is 880 ticks. BRUTE SWING: 880 × 1.50 = **1,320
+Swing time, same hero: AGI 30 gives an AGI factor of 9,176 bp. With a mace at 12,000 bp:
+800 × 10,000 → × 9,176 → × 12,000 → 8,808,960, so the attack time is 880 ticks. BRUTE SWING: 880 × 1.50 = **1,320
 ticks** (13.2 s).
 
 ## What is still float in the engine
@@ -232,7 +246,6 @@ are data a port receives as a table:
 |---|---|
 | Curve evaluation (powers, logs) | data only; exported by `ONCHAINTABLES` |
 | Config and catalog values (1.5, 0.15) | converted to bp once, nearest; a port receives the bp |
-| The damage-reduction store (`DamageReduction`, decays 0.1 per turn) | read as bp at the point of use; not used by the minimal set |
 | Display, pacing, UI timing, travel animation | never feeds gameplay |
 | Tools (sims, balance scripts) | outside the game |
 
@@ -256,6 +269,7 @@ are data a port receives as a table:
 | `combat.statusFocusDamagePerStack` | INCREASED bp per stack (1,500) |
 | `combat.statusWeakenDamageMultiplier` | reduction bp (5,000) |
 | `combat.strengthDamagePerPoint`, `combat.intelligenceAmpPerPoint` | bp per point (250, 50) |
+| `comboSystem.singleAmpFormula` | true: the INT bucket stays 10,000 |
 | `combat.statusHardenDefensePerStack` | bp of K per stack (1,500) |
 | `comboSystem.comboChainGrowth` | bp (2,500) |
 

@@ -79,12 +79,19 @@ flowchart LR
 the stage's stream = hash(seed, stage name); the bare-Common roll has its own `bare` stream. Steps 2, 3 and 5 share `base`; step 9's suffix lines, 10 and 11 share
 `lines`.
 
+**Draws** (2026-12-08). Every stage stream is the game's own counter-based generator, so a seed replays the same item
+on any machine. Each draw is an integer: a chance (`Explode`, `bareCommonChance`, a share, a roll-up) is one draw in
+[0, 10,000) below the chance in basis points; a weighted pick turns each weight (× affinity) into basis points, draws
+once in [0, total) and walks the options in list order; a value is a uniform integer between min and max, both
+included, or a uniform value on the hundredths grid for two-decimal values. Item seeds from before 2026-12-08 roll
+different items ([randomness](../11-onchain/randomness.md)).
+
 **Roll-ups.** After a ranked roll: a `chance` to step up one rank; each success rolls again at `chance × decay`, at
 most `max` steps. Every chance is × (1 + magic find / 100 × `magicFindRollUpScale`).
 
 ```mermaid
 flowchart LR
-    S["steps = 0<br/>p = chance × magic-find scale"] --> Q{"steps < max<br/>and d100 < p?"}
+    S["steps = 0<br/>p = chance × magic-find scale"] --> Q{"steps < max<br/>and a chance draw (bp) < p?"}
     Q -->|yes| U["steps + 1<br/>p = p × decay"] --> Q
     Q -->|no| R["return steps"]
 ```
@@ -303,7 +310,7 @@ flowchart TD
     F2 --> F3["tier by tier weight"]
     F3 --> F4{"tier roll-up?<br/>8%, decay 0.5, max 2"}
     F4 -->|hit| F5["up the family's ladder,<br/>ignoring item level"] --> F6
-    F4 -->|miss| F6["value uniform in min..max<br/>whole if integer, else 2 decimals"]
+    F4 -->|miss| F6["value uniform in min..max (inclusive)<br/>whole if integer, else 2 decimals"]
     F6 --> K{"kind"}
     K -->|stat| K1["stat line of statType"]
     K -->|suffix| K2["StatBonuses template copy"]

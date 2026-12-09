@@ -508,38 +508,49 @@ namespace RPGGame.Tests.Unit
             HeroEventHub.ResetFight(hero);
             var perTurn = CrossWireRule.Parse("ONKILL ONCE PER TURN -> ADD harden 1", "t")!;
             Ok(perTurn.Once && perTurn.OncePer == "turn" && perTurn.Text.Contains("PER TURN"), "ONCE PER TURN parses (text kept whole)");
-            Ok(RuleVerbs.PassesGates(hero, perTurn) && !RuleVerbs.PassesGates(hero, perTurn), "ONCE PER TURN: the second match in a turn is held");
+            Ok(RuleVerbs.PassesGates(hero, perTurn, "t#perTurn") && !RuleVerbs.PassesGates(hero, perTurn, "t#perTurn"), "ONCE PER TURN: the second match in a turn is held");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(RuleVerbs.PassesGates(hero, perTurn), "ONCE PER TURN: a new turn frees it");
+            Ok(RuleVerbs.PassesGates(hero, perTurn, "t#perTurn"), "ONCE PER TURN: a new turn frees it");
 
             var cd = CrossWireRule.Parse("ONKILL COOLDOWN 2 -> ADD harden 1", "t")!;
-            Ok(RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 fires the first time");
+            Ok(RuleVerbs.PassesGates(hero, cd, "t#cd"), "COOLDOWN 2 fires the first time");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(!RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 waits a turn later");
+            Ok(!RuleVerbs.PassesGates(hero, cd, "t#cd"), "COOLDOWN 2 waits a turn later");
             HeroEventHub.OnHeroTurnStart(hero);
-            Ok(RuleVerbs.PassesGates(hero, cd), "COOLDOWN 2 fires again two turns later");
+            Ok(RuleVerbs.PassesGates(hero, cd, "t#cd"), "COOLDOWN 2 fires again two turns later");
 
             var lim = CrossWireRule.Parse("ONKILL LIMIT 2 -> ADD harden 1", "t")!;
-            Ok(RuleVerbs.PassesGates(hero, lim) && RuleVerbs.PassesGates(hero, lim) && !RuleVerbs.PassesGates(hero, lim),
+            Ok(RuleVerbs.PassesGates(hero, lim, "t#lim") && RuleVerbs.PassesGates(hero, lim, "t#lim") && !RuleVerbs.PassesGates(hero, lim, "t#lim"),
                 "LIMIT 2 fires twice a fight");
             CrossWires.ResetFight(hero);
-            Ok(RuleVerbs.PassesGates(hero, lim), "LIMIT resets with the fight");
+            Ok(RuleVerbs.PassesGates(hero, lim, "t#lim"), "LIMIT resets with the fight");
 
             var swing = CrossWireRule.Parse("ONKILL ONCE PER SWING -> ADD harden 1", "t")!;
             var card = Card("JAB");
             using (ActionRules.BeginSwing(hero, card))
-                Ok(RuleVerbs.PassesGates(hero, swing) && !RuleVerbs.PassesGates(hero, swing), "ONCE PER SWING holds within a swing");
+                Ok(RuleVerbs.PassesGates(hero, swing, "t#swing") && !RuleVerbs.PassesGates(hero, swing, "t#swing"), "ONCE PER SWING holds within a swing");
             using (ActionRules.BeginSwing(hero, card))
-                Ok(RuleVerbs.PassesGates(hero, swing), "ONCE PER SWING frees on the next swing");
+                Ok(RuleVerbs.PassesGates(hero, swing, "t#swing"), "ONCE PER SWING frees on the next swing");
 
             var dungeon = CrossWireRule.Parse("ONKILL ONCE PER DUNGEON -> ADD harden 1", "t")!;
-            Ok(RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON fires once");
+            Ok(RuleVerbs.PassesGates(hero, dungeon, "t#dungeon"), "ONCE PER DUNGEON fires once");
             CrossWires.ResetFight(hero);
-            Ok(!RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON survives a new fight");
+            Ok(!RuleVerbs.PassesGates(hero, dungeon, "t#dungeon"), "ONCE PER DUNGEON survives a new fight");
             CrossWires.ClearDungeonRuleState(hero);
-            Ok(RuleVerbs.PassesGates(hero, dungeon), "ONCE PER DUNGEON frees at dungeon end");
+            Ok(RuleVerbs.PassesGates(hero, dungeon, "t#dungeon"), "ONCE PER DUNGEON frees at dungeon end");
             Ok(CrossWireRule.Parse("WHILE COOLDOWN 2 -> DAMAGE 5") == null && CrossWireRule.Parse("ONKILL LIMIT 0 -> ADD harden 1") == null,
                 "gates on a passive line, or LIMIT 0, do not parse");
+
+            // Rule identity (2026-12-08): counters key on owner slot + line index, never on text, so the same line on
+            // two pieces (or twice on one) counts on its own.
+            CrossWires.ResetFight(hero);
+            var every = CrossWireRule.Parse("ONCONNECT EVERY 2 -> ADD harden 1", "t")!;
+            var head = new RuleOwner(RuleOwnerKind.Item, "Helm", RuleBook.ItemOrder + 1);
+            var feet = new RuleOwner(RuleOwnerKind.Item, "Helm", RuleBook.ItemOrder + 4);
+            string h0 = CrossWires.RuleId(head, 0), h1 = CrossWires.RuleId(head, 1), f0 = CrossWires.RuleId(feet, 0);
+            Ok(h0 == "ITEM:1#0" && h1 != h0 && f0 != h0, "rule ids are owner slot + line index");
+            Ok(!RuleVerbs.PassesGates(hero, every, h0) && !RuleVerbs.PassesGates(hero, every, f0) && !RuleVerbs.PassesGates(hero, every, h1)
+               && RuleVerbs.PassesGates(hero, every, h0), "EVERY counts per rule instance, not per line text");
             CrossWires.ResetFight(hero);
         }
 

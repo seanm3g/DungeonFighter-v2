@@ -208,7 +208,7 @@ namespace RPGGame.Combat.Rules
                 .ThenBy(e => e.Index);
         }
 
-        private static string ChainKey(RuleEntry e) => $"{e.Owner.Kind}|{e.Owner.Name}|{e.Index}|{e.Rule.Text}";
+        private static string ChainKey(RuleEntry e) => CrossWires.RuleId(e);
 
         /// <summary>False for a rule that already fired in the chain resolving now (the chain stops there, logged).</summary>
         private static bool NotYetInChain(RuleEntry e, Character? hero)
@@ -325,7 +325,7 @@ namespace RPGGame.Combat.Rules
             foreach (var entry in InOrder(matched, card, hero))
             {
                 var rule = entry.Rule;
-                if (!CrossWires.ConditionsHold(hero, target, rule, 0, evt, card) || !RuleVerbs.PassesGates(hero, rule))
+                if (!CrossWires.ConditionsHold(hero, target, rule, 0, evt, card) || !RuleVerbs.PassesGates(hero, rule, CrossWires.RuleId(entry)))
                     continue;
                 if (!RuleVerbs.SwingThisHit(hero, target, rule, evt, messages))
                     continue;

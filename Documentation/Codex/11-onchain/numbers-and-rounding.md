@@ -11,7 +11,9 @@ page lists:
 - a fixed-point plan.
 
 > **Superseded (2026-12-08).** The engine now follows [integer-math.md](integer-math.md) everywhere: basis points,
-> ticks, floor only, additive buckets, exported curve tables. This page records the float model it replaced.
+> ticks, floor only, additive buckets, exported curve tables, integer fight state. The values the port had to settle
+> below are settled there (the damage-reduction store is one basis-point unit; the clock is ticks with a fixed
+> tie-break). This page records the float model it replaced.
 
 **Zoom out:** [On-chain](README.md) · **Related:** [determinism-contract.md](determinism-contract.md), [damage-and-defense.md](../02-combat/damage-and-defense.md), [turn-and-swing.md](../02-combat/turn-and-swing.md), [enemies.md](../07-world/enemies.md), [progression-and-saves.md](../01-game-flow/progression-and-saves.md)
 

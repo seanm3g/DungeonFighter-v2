@@ -65,6 +65,7 @@ namespace RPGGame.Combat.Rules
                         tags.Add(rule.Store);
                 }
             var nodes = GameConfiguration.Instance.SkillTrees?.NodesById;
+            LastParsed = parsed;
             LastScanned = parsed.GroupBy(p => p.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count());
 
             // Material sets: each set's earn rule is built from MaterialBuilds.json (WHEN token -> ADD keyword).
@@ -133,6 +134,9 @@ namespace RPGGame.Combat.Rules
             }
             return issues;
         }
+
+        /// <summary>Every written line the last <see cref="Run"/> parsed (RULEAUDIT reads it).</summary>
+        public static List<(RuleOwnerKind Kind, string Owner, string Line, CrossWireRule? Rule)> LastParsed { get; private set; } = new();
 
         /// <summary>Lines scanned per owner kind by the last <see cref="Run"/>.</summary>
         public static Dictionary<string, int> LastScanned { get; private set; } = new();

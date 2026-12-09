@@ -489,9 +489,9 @@ namespace RPGGame.Combat.Calculators
                 remaining = damage - armorReduction;
             }
 
-            // Damage-reduction store, in percent: its own floored step.
-            if (target.DamageReduction > 0)
-                remaining = FixedMath.ApplyBp(remaining, Math.Max(0, FixedMath.One - FixedMath.PctToBp(target.DamageReduction)));
+            // Damage-reduction store (bp; 5,000 = 50% less): its own floored step.
+            if (target.DamageReductionBp > 0)
+                remaining = FixedMath.ApplyBp(remaining, Math.Max(0, FixedMath.One - target.DamageReductionBp));
 
             int finalDamage = Math.Max(GameConfiguration.Instance.Combat.MinimumDamage, remaining);
             if (target is Character remainingHero && remaining <= 0)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using RPGGame.Combat.Events;
 
@@ -17,13 +17,20 @@ namespace RPGGame.Combat.Rules
         /// A triggered rule's gates: EVERY n (counts this rule's matches this fight), ONCE (first each fight), CHANCE n%.
         /// Shared by item / skill rules and card rules (2026-11-27). Counting happens here, so call it once per match.
         /// </summary>
-        internal static bool PassesGates(Character hero, CrossWireRule rule)
+        /// <summary>Fallback id for a fire that carried none (a wiring bug: asserts in debug builds).</summary>
+        private static string MissingId(CrossWireRule rule)
+        {
+            System.Diagnostics.Debug.Fail("rule fired without a rule id: " + rule.Text);
+            return "?|" + rule.Source + "|" + rule.Text;
+        }
+
+        internal static bool PassesGates(Character hero, CrossWireRule rule, string ruleId)
         {
             if (rule.Every > 1)
             {
                 var counters = RuleState.For(hero).Fight.Gates;
-                int seen = counters.GetValueOrDefault(rule.Source + "|" + rule.Text) + 1;
-                counters[rule.Source + "|" + rule.Text] = seen;
+                int seen = counters.GetValueOrDefault(ruleId) + 1;
+                counters[ruleId] = seen;
                 if (seen % rule.Every != 0)
                     return false;
             }
@@ -33,7 +40,7 @@ namespace RPGGame.Combat.Rules
             if (spanOnce || rule.Cooldown > 0 || rule.Limit > 0)
             {
                 var counters = RuleState.For(hero).Fight.Gates;
-                string gk = rule.Source + "|" + rule.Text;
+                string gk = ruleId;
                 int turn = HeroEventHub.FightTurns(hero);
                 int swing = ActionRules.SwingNumber(hero);
                 var dungeon = spanOnce && rule.OncePer == "dungeon" ? RuleState.For(hero).Dungeon.Once : null;
@@ -58,7 +65,7 @@ namespace RPGGame.Combat.Rules
             if (rule.Once)
             {
                 var counters = RuleState.For(hero).Fight.Gates;
-                string key = "once|" + rule.Source + "|" + rule.Text;
+                string key = "once|" + ruleId;
                 if (counters.GetValueOrDefault(key) > 0)
                     return false;
                 counters[key] = 1;
@@ -70,7 +77,7 @@ namespace RPGGame.Combat.Rules
 
         /// <summary>Fires <paramref name="entry"/>'s rule with its owner on the context.</summary>
         internal static bool FireOwned(in RuleContext c, RuleEntry entry, bool takeHit = false) =>
-            Fire(c with { Owner = entry.Owner }, entry.Rule, takeHit);
+            Fire(c with { Owner = entry.Owner, RuleId = CrossWires.RuleId(entry) }, entry.Rule, takeHit);
 
         /// <summary>Fires <paramref name="rule"/> with <paramref name="c"/> (holder, owner, card, event, event amount, event
         /// info; the target is worked out from the event).</summary>
@@ -84,7 +91,7 @@ namespace RPGGame.Combat.Rules
             DelayedRules.JustQueued = saved;
             // THEN (2026-11-29): the second effect lands when the first took effect (a delayed first one carries it along).
             if (ok && !queued && rule.Then != null)
-                Fire(c, rule.Then, takeHit);
+                Fire(c with { RuleId = c.RuleId + ">then" }, rule.Then, takeHit);
             return ok;
         }
 
@@ -111,7 +118,7 @@ namespace RPGGame.Combat.Rules
             {
                 if (!CrossWires.ConditionsHold(c, rule))
                     return false;
-                if (!PassesGates(hero, rule))
+                if (!PassesGates(hero, rule, c.RuleId ?? MissingId(rule)))
                     return false;
                 // AFTER n (2026-11-29): the effect lands n of the holder's turns from now, with the same owner, the
                 // event's amount as its info and no card (it lands outside any card's fire).
@@ -185,7 +192,7 @@ namespace RPGGame.Combat.Rules
 
         /// <summary>Fires a card's own line on its swing (<see cref="ActionRules"/> matched and ordered it).</summary>
         /// <param name="info">The hub event's info when the card hears a hub event (null on its own swing's events).</param>
-        internal static bool FireCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
+        internal static bool FireCard(CrossWireRule rule, string ruleId, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
             RuleEventInfo? info = null)
         {
             // Card lines read conditions, gates and PER like item rules (2026-11-27: Lead / Close faces, ONCE, PER SELF SLOT).
@@ -193,12 +200,12 @@ namespace RPGGame.Combat.Rules
             // The card's key rides on the rule context (CHARGE, AMPLIFY SELF, CHARGES read it).
             bool saved = DelayedRules.JustQueued;
             DelayedRules.JustQueued = false;
-            bool ok = ResolveCard(rule, action, evt, source, target, messages, info);
+            bool ok = ResolveCard(rule, ruleId, action, evt, source, target, messages, info);
             bool queued = DelayedRules.JustQueued;
             DelayedRules.JustQueued = saved;
             // THEN (2026-11-29): the second effect lands when the first took effect.
             if (ok && !queued && rule.Then != null)
-                ResolveCard(rule.Then, action, evt, source, target, messages, info);
+                ResolveCard(rule.Then, ruleId + ">then", action, evt, source, target, messages, info);
             return ok;
         }
 
@@ -207,7 +214,7 @@ namespace RPGGame.Combat.Rules
         /// (GRANT skips them: the owned pipeline reads them), AMPLIFY on the card; then the verb's handler with
         /// <see cref="VerbCall.IsCard"/> set.
         /// </summary>
-        private static bool ResolveCard(CrossWireRule rule, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
+        private static bool ResolveCard(CrossWireRule rule, string ruleId, Action action, CombatEvent? evt, Actor source, Actor target, List<string> messages,
             RuleEventInfo? info)
         {
             double per = 1.0;
@@ -219,12 +226,12 @@ namespace RPGGame.Combat.Rules
                 var c = CardContext(self, condTarget, action, evt, info);
                 if (!landing && !CrossWires.ConditionsHold(c, rule))
                     return false;
-                if (!landing && !PassesGates(self, rule))
+                if (!landing && !PassesGates(self, rule, ruleId))
                     return false;
                 if (!landing && rule.After > 0)
                 {
                     // Lands at the holder's turn start, outside any hub event (no info).
-                    DelayedRules.Queue(self, rule, () => FireCard(rule, action, evt, source, target, new List<string>()));
+                    DelayedRules.Queue(self, rule, () => FireCard(rule, ruleId, action, evt, source, target, new List<string>()));
                     return true;
                 }
                 // SWING applies its own PER.
@@ -244,7 +251,7 @@ namespace RPGGame.Combat.Rules
             var hero = source as Character;
             return verb.Handle(new VerbCall
             {
-                Holder = source, Hero = hero, Ctx = hero != null ? CardContext(hero, target, action, evt, info) : default,
+                Holder = source, Hero = hero, Ctx = hero != null ? CardContext(hero, target, action, evt, info) with { RuleId = ruleId } : default,
                 Rule = rule, Target = target, Event = evt, Swing = action, Card = action, EventAmount = evt?.Damage ?? 0,
                 Written = rule.Amount, Per = per, Messages = messages, Info = info
             });

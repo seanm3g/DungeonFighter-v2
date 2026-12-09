@@ -62,6 +62,11 @@ namespace RPGGame
                 DungeonErrorHandler.HandleMissingComponents(stateManager, customUIManager);
                 return;
             }
+
+            // Every draw from here to the run's end (rooms, fights, scouting, loot) comes from the run's "run" stream.
+            if (stateManager.CurrentDungeon.RunSeed == null)
+                stateManager.CurrentDungeon.BeginRun();
+            using var runStream = stateManager.CurrentDungeon.BeginRunStream("run");
             
             // Validate dungeon has been generated and has rooms
             if (stateManager.CurrentDungeon.Rooms == null || stateManager.CurrentDungeon.Rooms.Count == 0)

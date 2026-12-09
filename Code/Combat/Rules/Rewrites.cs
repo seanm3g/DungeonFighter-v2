@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -19,7 +19,7 @@ namespace RPGGame.Combat.Rules
     /// (PART: EVENT, STORE, AMOUNT).</item>
     /// </list>
     /// <c>who</c> is a MUTE target (ITEMS, SKILLS, SETS, CARDS, a slot, ENEMY, ROOM, DUNGEON, ALL, TAG:x). Without FOE the
-    /// rewrite is on your own lines; with FOE, on the other side's. Rewritten lines keep their text, so gate counters carry.
+    /// rewrite is on your own lines; with FOE, on the other side's. Rewritten lines keep their rule identity (owner key + line index), so gate counters carry.
     /// Coded rules and set earn rules are never rewritten. Applied where rule books and card rules are read
     /// (<see cref="RuleBook.For"/>, <see cref="ActionRules"/>).
     /// </summary>
@@ -29,7 +29,7 @@ namespace RPGGame.Combat.Rules
         public static readonly string[] ShuffleParts = { "EVENT", "STORE", "AMOUNT" };
         public static readonly string[] StoreVerbs = { "ADD", "APPLY", "SPEND", "PURGE", "STEAL", "PASS" };
 
-        public sealed record Op(string Who, string Part, string? From, string To, string? RuleKey);
+        public sealed record Op(string Who, string Part, string? From, string To, string? RuleId);
 
         private sealed class Table
         {
@@ -77,7 +77,9 @@ namespace RPGGame.Combat.Rules
             }
         }
 
-        private static string RuleKey(CrossWireRule r) => r.Source + "|" + r.Text;
+        /// <summary>A card line's identity: the card's owner key and the line's index (as <see cref="ActionRules"/> builds it).</summary>
+        private static string CardRuleId(Action card, int index) =>
+            CrossWires.RuleId(new RuleOwner(RuleOwnerKind.Action, card.Name ?? "action", RuleBook.ActionOrder), index);
 
         /// <summary>The book with every active rewrite applied (cached per input list and rewrite version).</summary>
         public static IReadOnlyList<RuleEntry> Apply(Character c, IReadOnlyList<RuleEntry> entries)
@@ -94,7 +96,7 @@ namespace RPGGame.Combat.Rules
                 var targets = CrossWires.TargetsOf(c, e.Owner);
                 var rule = e.Rule;
                 foreach (var op in ops)
-                    if (targets.Contains(op.Who) && Transform(rule, op) is { } changed)
+                    if (targets.Contains(op.Who) && Transform(rule, op, CrossWires.RuleId(e)) is { } changed)
                         rule = changed;
                 output.Add(ReferenceEquals(rule, e.Rule) ? e : new RuleEntry(rule, e.Owner, e.Index));
             }
@@ -114,11 +116,12 @@ namespace RPGGame.Combat.Rules
             if (ops.Count == 0)
                 return rules;
             var output = new List<CrossWireRule>(rules.Count);
-            foreach (var r in rules)
+            for (int i = 0; i < rules.Count; i++)
             {
-                var rule = r;
+                var rule = rules[i];
+                string id = CardRuleId(card, i);
                 foreach (var op in ops)
-                    if (Transform(rule, op) is { } changed)
+                    if (Transform(rule, op, id) is { } changed)
                         rule = changed;
                 output.Add(rule);
             }
@@ -129,10 +132,11 @@ namespace RPGGame.Combat.Rules
         /// <paramref name="victim"/> that have one. Returns true when anything moved.</summary>
         public static bool Shuffle(Character victim, string who, string part, string? scope)
         {
+            // Each line with its identity (a SHUFFLE op targets one rule instance).
             var lines = RuleBook.For(victim)
                 .Where(e => e.Rule.Coded == null && !e.Rule.IsPassive
                             && CrossWires.TargetsOf(victim, e.Owner).Contains(who) && ValueOf(e.Rule, part) != null)
-                .Select(e => e.Rule).ToList();
+                .Select(e => (Rule: e.Rule, Id: CrossWires.RuleId(e))).ToList();
             // Cards are not in the rule book: the strip's cards (and the one swinging) deal in too.
             var cards = new List<Action>(ActionUtilities.GetComboActions(victim));
             if (ActionRules.Swinging(victim) is { } swinging && !cards.Contains(swinging))
@@ -140,19 +144,27 @@ namespace RPGGame.Combat.Rules
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var card in cards)
                 if (CrossWires.TargetsOfCard(card).Contains(who))
-                    foreach (var r in ActionRules.For(card))
-                        if (!r.IsPassive && ValueOf(r, part) != null && seen.Add(RuleKey(r)))
-                            lines.Add(r);
+                {
+                    var cardRules = ActionRules.For(card);
+                    for (int k = 0; k < cardRules.Count; k++)
+                    {
+                        var r = cardRules[k];
+                        string id = CardRuleId(card, k);
+                        // A card is its definition: two copies on the strip are one line.
+                        if (!r.IsPassive && ValueOf(r, part) != null && seen.Add(id))
+                            lines.Add((r, id));
+                    }
+                }
             if (lines.Count < 2)
                 return false;
-            var values = lines.Select(r => ValueOf(r, part)!).ToList();
+            var values = lines.Select(l => ValueOf(l.Rule, part)!).ToList();
             var dealt = RandomUtility.Shuffled(values); // SHUFFLE: Fisher-Yates on the gameplay stream
             bool moved = false;
             for (int i = 0; i < lines.Count; i++)
             {
                 if (string.Equals(values[i], dealt[i], StringComparison.OrdinalIgnoreCase))
                     continue;
-                Add(victim, new Op(who, part, null, dealt[i], RuleKey(lines[i])), scope);
+                Add(victim, new Op(who, part, null, dealt[i], lines[i].Id), scope);
                 moved = true;
             }
             return moved;
@@ -169,11 +181,11 @@ namespace RPGGame.Combat.Rules
         };
 
         /// <summary>The line with <paramref name="op"/>'s part changed, or null when it does not apply.</summary>
-        public static CrossWireRule? Transform(CrossWireRule r, Op op)
+        public static CrossWireRule? Transform(CrossWireRule r, Op op, string? ruleId)
         {
             if (r.Coded != null)
                 return null;
-            if (op.RuleKey != null && op.RuleKey != RuleKey(r))
+            if (op.RuleId != null && op.RuleId != ruleId)
                 return null;
             bool from(string? value) => op.From == null || string.Equals(op.From, value, StringComparison.OrdinalIgnoreCase);
             switch (op.Part)

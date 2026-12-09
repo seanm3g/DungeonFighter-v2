@@ -82,7 +82,13 @@ holds until a run starts or the hero travels ([../07-world/dungeons-regions-room
 Harder levels need travel to a higher region. Only a region without a level band (none is reachable in play) adds the
 **Custom difficulty** and **Reset to default level** rows. Picking a dungeon plays a
 short walk on the region map (a d6 per distance step sets hours on the road; any key skips; windowed play only), clears
-the offer, generates the dungeon (rooms, enemies, map path) and starts the run.
+the offer, fixes the run seed, generates the dungeon (rooms, enemies, map path) and starts the run.
+
+**The run seed** (2026-12-08). Choosing a dungeon fixes one 64-bit run seed for that run (today drawn from the game's
+random stream; on chain it is the VRF output). Every draw of the run comes from named streams of that seed: the
+dungeon build from its `dungeon` stream, and everything after (rooms, exploration and scouting rolls, fights, loot)
+from its `run` stream, with each fight splitting its own `fight` stream off it. The same seed, build and data replay
+the same run ([randomness](../11-onchain/randomness.md)).
 
 **3. Run start.** The dungeon becomes the hero's current dungeon; the state goes to Dungeon. Run-scoped effects are
 cleared (dungeon-long timed bonuses, dungeon rule state and counters, search buffs, banked material keywords). Cards
@@ -162,6 +168,7 @@ and the run context ends ([progression-and-saves.md](progression-and-saves.md#ho
 | Owns | Lifetime |
 |---|---|
 | Current dungeon, room list, map path, next room index | per dungeon (on the hero's run context) |
+| Run seed and its streams | per dungeon run (fixed at the dungeon pick, not saved) |
 | Rule run context: room number, rooms, rooms cleared, pending room skips, next-room changes | per dungeon |
 | Approach (Smart / Random) | per room |
 | Exploration result, first-strike flags | per room |

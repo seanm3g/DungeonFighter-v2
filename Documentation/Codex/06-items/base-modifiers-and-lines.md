@@ -27,7 +27,8 @@ book in slot order.
 
 ### Base modifiers
 
-Each Weapons / Armor row has a `modifier` template. Each `{lo-hi}` rolls a whole number; the text is fixed. All 409
+Each Weapons / Armor row has a `modifier` template. Each `{lo-hi}` rolls a whole number, uniform from lo to hi with
+both ends included (one integer draw, 2026-12-08); the text is fixed. All 409
 catalog rows are `ONMATERIAL` lines; values do not scale with item level.
 
 | Tier | Shape | Example (Mace bases) |
@@ -86,6 +87,9 @@ a poetic phrase; Legendary an animal and a phrase; Mythic all three.
 
 **Hybrid lines** roll each part at the same tier at 60% of its range (`hybridPartShare`), shown under one keyword; a
 hybrid and its own single stat never share an item.
+
+**Line values** are uniform between the tier's min and max, both included: a whole number for an integer family, else
+a value on the hundredths grid. A value scaled for the wearer (suffix stat lines, implicit values) is rounded down.
 
 **Suffix stat lines** are a percent of a reference total for the wearer (e.g. +24% STR), not flat points.
 
