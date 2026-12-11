@@ -89,8 +89,8 @@ namespace RPGGame.Tests.Unit.Entity
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
-            int mitigated = DamageCalculator.CalculateDamage(attacker, defender, action, 1.0, 1.0, 0, 10);
+            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
+            int mitigated = DamageCalculator.CalculateDamage(attacker, defender, action, 1.0, 0, 10);
             int expected = RPGGame.Combat.FixedMath.ApplyBp(raw, RPGGame.Combat.FixedMath.One - ClassDefenseCalculator.ComputeDrBp(defender.GetMaxArmor(), ClassDefenseCalculator.GetKPoints()));
             int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
             if (expected > 0)

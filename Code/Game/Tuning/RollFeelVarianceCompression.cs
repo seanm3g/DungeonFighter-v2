@@ -16,8 +16,6 @@ namespace RPGGame.Tuning
         public static readonly string[] DrivenParameterIds =
         {
             "criticalHitDamageMult",
-            "comboRollDamageMult",
-            "basicRollDamageMult",
             "playerArmorBaseline",
             "enemyArmorScale",
             "minimumDamage",
@@ -27,10 +25,6 @@ namespace RPGGame.Tuning
         // Chaotic (0) endpoints
         private const double ChaoticCritMult = 2.5;
         private const double RegularCritMult = 1.2;
-        // Combo-band raw multiplier stays 1.0 at both ends; combo power is AMP/actions/crit.
-        private const double ChaoticComboMult = 1.0;
-        private const double RegularComboMult = 1.0;
-        private const double BasicRollMult = 1.0;
         private const int ChaoticPlayerArmor = 0;
         private const int RegularPlayerArmor = 12;
         private const double ChaoticEnemyArmorMult = 0.5;
@@ -55,11 +49,6 @@ namespace RPGGame.Tuning
 
             config.CombatBalance.CriticalHitDamageMultiplier =
                 Lerp(ChaoticCritMult, RegularCritMult, compression);
-
-            config.CombatBalance.RollDamageMultipliers ??= new RollDamageMultipliersConfig();
-            config.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier =
-                Lerp(ChaoticComboMult, RegularComboMult, compression);
-            config.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier = BasicRollMult;
 
             config.Combat.PlayerBaseArmor = (int)Math.Round(Lerp(ChaoticPlayerArmor, RegularPlayerArmor, compression));
 

@@ -130,7 +130,13 @@ namespace RPGGame.Combat.UI
             {
                 double running = trace.BaseDamage;
                 rows.Add(new Row("Base damage", trace.BaseDamage.ToString(), RowTone.Neutral, running));
-                AddMultiplier(rows, "Action", trace.ActionMultiplierWithoutNextActionMod, ref running);
+                // Card %: always shown, even at 100%, so the card's own damage is never hidden.
+                double card = trace.CardMultiplier > 0 ? trace.CardMultiplier : 1.0;
+                running *= card;
+                rows.Add(new Row("Card", $"{card * 100:0.#}%",
+                    card > 1.001 ? RowTone.Up : card < 0.999 ? RowTone.Down : RowTone.Neutral, running));
+                // Every other "+X% damage" bonus (items, skills, Focus, ...), without the card and the queued bonus.
+                AddMultiplier(rows, "Damage bonus", trace.ActionMultiplierWithoutNextActionMod / card, ref running);
                 if (Math.Abs(trace.NextActionDamageModPercent) > 0.0001)
                 {
                     running *= 1.0 + trace.NextActionDamageModPercent / 100.0;

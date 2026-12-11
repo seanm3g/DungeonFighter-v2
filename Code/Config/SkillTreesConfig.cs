@@ -90,6 +90,17 @@ namespace RPGGame
         [JsonPropertyName("crossWire")]
         public string CrossWire { get; set; } = "";
 
+        /// <summary>
+        /// false = <see cref="CrossWire"/> amounts stay as written at every rank (2026-12-11, TEST_Barbarian_v1): the
+        /// node writes one line per rank gated by <c>IF RANK:id...</c>, for ranks that do not scale evenly (5 / 4 / 3).
+        /// </summary>
+        [JsonPropertyName("scaleByRank")]
+        public bool ScaleByRank { get; set; } = true;
+
+        /// <summary>A coded effect's amount at rank 1, 2, 3, ... (deeper ranks use the last value); read by <see cref="SkillRanks.RankValue"/>.</summary>
+        [JsonPropertyName("rankValues")]
+        public List<double> RankValues { get; set; } = new();
+
         /// <summary>Persistence capstone: stores carried into the next fight (<c>hero:streak,focus</c>; see <see cref="Persistence"/>).</summary>
         [JsonPropertyName("persist")]
         public string Persist { get; set; } = "";

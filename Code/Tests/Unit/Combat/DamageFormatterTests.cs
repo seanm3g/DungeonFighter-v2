@@ -520,7 +520,7 @@ namespace RPGGame.Tests.Unit.Combat
                 var action = TestDataBuilders.CreateMockAction("JAB");
 
                 var (damageText, rollInfo) = DamageFormatter.FormatDamageDisplayColored(
-                    attacker, target, 20, 15, action, 1.0, 1.0, 0, 10, 1);
+                    attacker, target, 20, 15, action, 1.0, 0, 10, 1);
 
                 TestBase.AssertTrue(damageText != null && damageText.Count > 0,
                     "FormatDamageDisplayColored should return damage text",
@@ -544,7 +544,7 @@ namespace RPGGame.Tests.Unit.Combat
 
                 // Test with combo amplifier
                 var (damageText2, rollInfo2) = DamageFormatter.FormatDamageDisplayColored(
-                    attacker, target, 20, 15, action, 2.0, 1.0, 0, 10, 1);
+                    attacker, target, 20, 15, action, 2.0, 0, 10, 1);
 
                 TestBase.AssertTrue(damageText2 != null && damageText2.Count > 0,
                     "FormatDamageDisplayColored with combo should return damage text",
@@ -552,7 +552,7 @@ namespace RPGGame.Tests.Unit.Combat
 
                 // Test with multi-hit
                 var (damageText3, rollInfo3) = DamageFormatter.FormatDamageDisplayColored(
-                    attacker, target, 20, 15, action, 1.0, 1.0, 0, 10, 3);
+                    attacker, target, 20, 15, action, 1.0, 0, 10, 3);
 
                 TestBase.AssertTrue(damageText3 != null && damageText3.Count > 0,
                     "FormatDamageDisplayColored with multi-hit should return damage text",
@@ -573,7 +573,7 @@ namespace RPGGame.Tests.Unit.Combat
                     .WithStats(10, 10, 10, 10)
                     .Build();
                 var (enemyDamageText, _) = DamageFormatter.FormatDamageDisplayColored(
-                    enemyAttacker, heroTarget, 5, 3, action, 1.0, 1.0, 0, 10, 1);
+                    enemyAttacker, heroTarget, 5, 3, action, 1.0, 0, 10, 1);
                 var jabSegment = enemyDamageText!.FirstOrDefault(s => s.Text == "JAB");
                 TestBase.AssertTrue(jabSegment != null && ColorValidator.AreColorsEqual(jabSegment.Color, ColorPalette.Purple.GetColor()),
                     "enemy attack action name should use purple",
@@ -597,8 +597,8 @@ namespace RPGGame.Tests.Unit.Combat
             named.IsComboAction = true;
             var unnamed = new RPGGame.Action { Name = "", Type = ActionType.Attack, DamageMultiplier = 1.0, Length = 1.0, IsComboAction = false };
 
-            var (namedHit, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, named, 1.0, 1.0, 0, 15, 1);
-            var (unnamedHit, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, unnamed, 1.0, 1.0, 0, 10, 1);
+            var (namedHit, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, named, 1.0, 0, 15, 1);
+            var (unnamedHit, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, unnamed, 1.0, 0, 10, 1);
             var (miss, _) = CombatResultsColoredText.FormatMissMessageColored(attacker, target, named, 3, 0, 3);
 
             string namedPlain = ColoredTextRenderer.RenderAsPlainText(namedHit);
@@ -638,7 +638,7 @@ namespace RPGGame.Tests.Unit.Combat
             var attacker = TestDataBuilders.Character().WithName("Angus").WithStats(10, 10, 10, 10).Build();
             var target = TestDataBuilders.Enemy().WithName("Goblin").WithHealth(100).Build();
             var action = TestDataBuilders.CreateMockAction("STRIKE");
-            var (headline, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, action, 1.0, 1.0, 0, 15, 1);
+            var (headline, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 20, 12, action, 1.0, 0, 15, 1);
 
             bool split = ActionHeadlineFormatter.TrySplit(headline, out var setup, out var punchline);
             TestBase.AssertTrue(split, "Completed headline should split at ellipsis",
@@ -662,7 +662,7 @@ namespace RPGGame.Tests.Unit.Combat
             var attacker = TestDataBuilders.Character().WithName("Angus").WithStats(10, 10, 10, 10).Build();
             var target = TestDataBuilders.Enemy().WithName("Goblin").WithHealth(100).Build();
             var unnamed = new RPGGame.Action { Name = "", DamageMultiplier = 1.0, Length = 1.0, IsComboAction = false };
-            var (damageText, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 10, 8, unnamed, 1.0, 1.0, 0, 8, 1);
+            var (damageText, _) = DamageFormatter.FormatDamageDisplayColored(attacker, target, 10, 8, unnamed, 1.0, 0, 8, 1);
             string plain = ColoredTextRenderer.RenderAsPlainText(damageText);
             TestBase.AssertTrue(!plain.Contains("with ", StringComparison.Ordinal),
                 "Unnamed hit punchline should not include with ACTION",

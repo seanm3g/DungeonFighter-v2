@@ -34,8 +34,6 @@ KNOBS = {
     'armorReduction':  ('combat.armorReductionFactor', 0.6, 1.6),
     'gearArmor':       ('equipmentScaling.armorMultiplier', 0.6, 1.6),
     'critDamage':      ('combatBalance.criticalHitDamageMultiplier', 0.8, 1.3),
-    'comboRollDamage': ('combatBalance.rollDamageMultipliers.comboRollDamageMultiplier', 0.8, 1.3),
-    'basicRollDamage': ('combatBalance.rollDamageMultipliers.basicRollDamageMultiplier', 0.8, 1.3),
     'comboAmpMax':     ('comboSystem.comboAmplifierMax', 0.7, 1.4),
     'intAmp':          ('combat.intelligenceAmpPerPoint', 0.5, 2.0),
     'strDamage':       ('combat.strengthDamagePerPoint', 0.6, 1.6),

@@ -46,7 +46,7 @@ and every conversion to a whole number rounds down. For one hit, in this order:
    | 5 | Slot AMP | AMP^(slot − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
    | 6 | AMP mods | 1 + AMP grant % + skill AMP % + passive `AMP` rules %; never below 0 |
    | 7 | INT (hero) | 1 + INT × `combat.intelligenceAmpPerPoint` (0.005); 1.0 while `comboSystem.singleAmpFormula` is on (bal-v99b: on), so INT works only through AMP |
-   | 8 | Roll band | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 1.59 (`combatBalance.criticalHitDamageMultiplier`); else if total ≥ 14: × 1.5 (`combatBalance.rollDamageMultipliers.comboRollDamageMultiplier`); else if total ≥ 6: × 1.214 (`basicRollDamageMultiplier`). The 14 and 6 are the fixed ladder (`rollSystem`), not the actor's moved thresholds |
+   | 8 | Crit | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 2.0 (`combatBalance.criticalHitDamageMultiplier`); every other roll × 1.0 (the action-roll and normal-hit bands were removed 2026-12-11) |
    | 9 | Side | enemy: damage curve band for its level × identity hit damage × identity calibration (or archetype damage) × encounter multiplier (bosses 0.8, `dungeonScaling.bossDamageMultiplier`) × (1 + damage affixes, HP-gated ones only below their HP line, doubled by the Demon's phase), each product floored in basis points; hero: × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`); else 1.0 |
 
    Focus and passive `DAMAGE` % add into Increased with every other "+X% damage" bonus; they no longer multiply on
@@ -94,7 +94,7 @@ Example: rating 100, neutral stance: DR = floor(1,000,000 ÷ 375) = 2,666 bp (26
 floor(275 × −0.45) = −124, effective = −24, DR = −803 bp (8.03% extra damage).
 
 **Multi-hit.** Hit count = the card's hits + MULTIHIT grants + chain-position extra hits + gear and `MULTIHIT` rules.
-Each tick runs the full formula (tick n uses the attack total minus Rattle × n for the roll band), lands separately,
+Each tick runs the full formula (tick n uses the attack total minus Rattle × n for the crit check), lands separately,
 can be warded and raises `ONEACHHIT` / `ONEACHHITTAKEN`. Pack enemies cap and spread the ticks across bodies.
 
 **Self-targeting cards** deal the damage to the attacker, or to both sides for a self-and-target card.
@@ -131,7 +131,7 @@ enemy), it is taken from the `temphp` store first and only the rest is lost from
 flowchart LR
     ATK["Attacker: weapon, gear,<br/>STR + primary, level band"] --> RAW["Raw damage"]
     AMP["Strip slot AMP, grants,<br/>Focus, DAMAGE rules"] --> RAW
-    ROLL["Roll band, crit"] --> RAW
+    ROLL["Crit"] --> RAW
     RAW --> SWING["Swing factors"]
     STO["Weaken, tags,<br/>verb payouts, TAKEN"] --> SWING
     SWING --> DEF["Defense DR"]
@@ -155,8 +155,7 @@ flowchart LR
 | `combat.maximumDamageCap` / `enemyMaximumDamageCap` | 999999 / 999999 |
 | `combat.speedOverflowDamageEfficiency` | 0.75 |
 | `combat.retriggerDamageMultiplier` | 0.5 |
-| `combatBalance.criticalHitDamageMultiplier` | 1.59 |
-| `combatBalance.rollDamageMultipliers.comboRollDamageMultiplier` / `basicRollDamageMultiplier` | 1.5 / 1.214 |
+| `combatBalance.criticalHitDamageMultiplier` | 2.0 |
 | `combat.stanceAggressiveBlock` / `stanceDefensiveBlock` | 0.5 / 1.5 |
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
 | `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
@@ -164,7 +163,7 @@ flowchart LR
 | `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11 / L12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.765 / 1.870 / 3.130 / 3.575 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
-Every decimal knob is read as basis points, nearest, once (0.025 = 250 bp, 1.59 = 15,900 bp).
+Every decimal knob is read as basis points, nearest, once (0.025 = 250 bp, 2.0 = 20,000 bp).
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block
 (stance: 0 aggressive, 180+ defensive), lifesteal, heal amount, tags (element, class, rarity).

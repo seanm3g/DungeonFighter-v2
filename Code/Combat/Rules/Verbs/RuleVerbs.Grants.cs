@@ -44,10 +44,16 @@ namespace RPGGame.Combat.Rules
                 && stat is "STR" or "AGI" or "TECH" or "INT")
                 StatusBuffPointsGranted += (int)n;
             var bonus = new[] { new ActionAttackBonusItem { Type = stat, Value = n } };
+            bool attributeUp = stat is "STR" or "AGI" or "TECH" or "INT" && n > 0;
+            int maxBefore = attributeUp ? hero.GetEffectiveMaxHealth() : 0;
             if (rule.Scope == "dungeon")
                 hero.DungeonCadenceBuffs.MergeAdditively(bonus);
             else
                 hero.FightCadenceBuffs.MergeAdditively(bonus);
+            // Max HP that reads the attribute (MAXHP ... PER STR n) rises with it, and current HP rises by the same
+            // amount (2026-12-11, TEST_Barbarian_v1 Thick Blood), as GRANT MAXHP heals what it adds.
+            if (attributeUp && hero.CurrentHealth > 0 && hero.GetEffectiveMaxHealth() - maxBefore is int gained && gained > 0)
+                hero.Heal(gained);
             // GRANT ... FOR turns n (2026-11-29): taken back after n of your turns.
             if (rule.Scope == "turns")
                 DelayedRules.QueueAction(hero, rule.Turns,

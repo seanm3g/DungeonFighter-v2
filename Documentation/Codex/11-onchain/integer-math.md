@@ -59,18 +59,17 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 | # | Bucket | Value in bp | What adds inside it |
 |---|---|---|---|
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
-| 2 | CALLER | the swing's own multiplier (multi-hit share, a verb rescaling the hit); usually 10,000 | nothing |
-| 3 | STAT | 10,000 + (STR + primary attribute) × per-point bp (heroes; a STR-primary hero counts STR twice) | nothing; one attribute |
-| 4 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
-| 5 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
-| 6 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
-| 7 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
-| 8 | ROLL | crit, combo band or normal band | nothing; one band |
-| 9 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or for the hero the hero damage curve (`heroDamageCurveBp`, 10,000 when off) × the retrigger trim on a retrigger | nothing |
+| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp (heroes; a STR-primary hero counts STR twice) | nothing; one attribute |
+| 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
+| 4 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
+| 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
+| 6 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
+| 7 | ROLL | crit: `criticalHitDamageMultiplier` (20,000); any other roll: 10,000 | nothing |
+| 8 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or for the hero the retrigger trim on a retrigger (10,000 otherwise) | nothing |
 
 ```
 acc = base × 10_000
-for bucket in [CARD, CALLER, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, SIDE]:
+for bucket in [CARD, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, SIDE]:
     acc.mul(bucket)
 if multi-hit swing: acc += carry; carry = acc.fraction
 raw = acc.whole
@@ -166,7 +165,6 @@ table and the integer knobs for the active data, patch and card set:
 | `enemyDamageCurveBp` | enemy level 1–30 | the enemy damage curve (log-space interpolation between anchors) |
 | `enemyHealthCurveBp` | enemy level 1–30 | the enemy health curve |
 | `heroHealthCurveBp` | hero level 1–30 | the hero health curve |
-| `heroDamageCurveBp` | hero level 1–30 | the hero damage curve (`character.damageCurve`, 10,000 when off) |
 | `xpToNextLevel` | hero level 1–30 | XP needed to advance from that level |
 | `knobs` | | K, base / minimum attack ticks, crit and band bp, per-stack bp, chain growth, DoT interval ticks, damage cap |
 
@@ -214,24 +212,23 @@ as a percent and the others as a fraction.)
 
 ## Worked example
 
-Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30 (its primary attribute), INT 10, slot 1, combo band roll. The target has
+Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30 (its primary attribute), INT 10, slot 1, a crit roll. The target has
 Defense 50. bal-v99b numbers.
 
 | Step | Value |
 |---|---|
 | acc = 20 × 10,000 | 200,000 |
 | × CARD 17,000 | 340,000 |
-| × CALLER 10,000 | 340,000 |
 | × STAT 25,000 ((STR 30 + primary 30) × 250 bp = +15,000) | 850,000 |
 | × INCREASED 10,000 (no bonuses) | 850,000 |
 | × SLOT AMP 10,000 | 850,000 |
 | × AMP MODS 10,000 | 850,000 |
 | × INT 10,000 (`singleAmpFormula` on; with it off, INT 10 × 50 bp would give 10,500) | 850,000 |
-| × ROLL 15,000 (combo band ×1.5) | 1,275,000 |
-| × SIDE 10,000 | 1,275,000 |
-| raw = floor(1,275,000 ÷ 10,000) | **127** |
+| × ROLL 20,000 (crit ×2.0) | 1,700,000 |
+| × SIDE 10,000 | 1,700,000 |
+| raw = floor(1,700,000 ÷ 10,000) | **170** |
 | DR bp = floor(50 × 10,000 ÷ (50 + 275)) | 1,538 |
-| d = floor(127 × 8,462 ÷ 10,000) | **107** |
+| d = floor(170 × 8,462 ÷ 10,000) | **143** |
 
 Swing time, same hero: AGI 30 gives an AGI factor of 9,176 bp. With a mace at 12,000 bp:
 800 × 10,000 → × 9,176 → × 12,000 → 8,808,960, so the attack time is 880 ticks. BRUTE SWING: 880 × 1.50 = **1,320
@@ -265,8 +262,7 @@ are data a port receives as a table:
 |---|---|
 | `combat.armorReductionFactor` | K, whole points (275) |
 | `combat.baseAttackTime`, `combat.minimumAttackTime` | ticks (800, 200) |
-| `combatBalance.criticalHitDamageMultiplier` | ROLL bp (15,900) |
-| `combatBalance.rollDamageMultipliers.combo` / `.basic` | ROLL bp (15,000 / 12,143) |
+| `combatBalance.criticalHitDamageMultiplier` | ROLL bp on a crit (20,000) |
 | `combat.statusFocusDamagePerStack` | INCREASED bp per stack (1,500) |
 | `combat.statusWeakenDamageMultiplier` | reduction bp (5,000) |
 | `combat.strengthDamagePerPoint`, `combat.intelligenceAmpPerPoint` | bp per point (250, 50) |

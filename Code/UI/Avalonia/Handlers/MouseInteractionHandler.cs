@@ -280,6 +280,14 @@ namespace RPGGame.UI.Avalonia.Handlers
             if (LayoutConstants.ContainsLeftPanel(grid.X, grid.Y))
             {
                 var stats = GetActiveStatsPanelState();
+                if (stats != null && stats.IsOverScrollableStatusEffects(grid.Y))
+                {
+                    // STATUS EFFECTS list scrolls on its own, one effect per notch.
+                    if (stats.TryScrollStatusEffects(delta > 0 ? 1 : -1))
+                        RefreshChromeAfterStatsToggle();
+                    e.Handled = true;
+                    return;
+                }
                 if (stats != null && stats.TryScrollLeftPanel(delta > 0 ? lines : -lines))
                     RefreshChromeAfterStatsToggle();
                 e.Handled = true;

@@ -74,7 +74,7 @@ namespace RPGGame.Tests.Unit.Combat
                 var action = TestDataBuilders.CreateMockAction("JAB");
 
                 var (damageText, rollInfo) = CombatResultsColoredText.FormatDamageDisplayColored(
-                    attacker, target, 20, 15, action, 1.0, 1.0, 0, 10, 1);
+                    attacker, target, 20, 15, action, 1.0, 0, 10, 1);
 
                 TestBase.AssertTrue(damageText != null && damageText.Count > 0,
                     "FormatDamageDisplayColored should return damage text",
@@ -86,7 +86,7 @@ namespace RPGGame.Tests.Unit.Combat
 
                 // Test with null action
                 var (damageText2, rollInfo2) = CombatResultsColoredText.FormatDamageDisplayColored(
-                    attacker, target, 20, 15, null, 1.0, 1.0, 0, 10, 1);
+                    attacker, target, 20, 15, null, 1.0, 0, 10, 1);
 
                 TestBase.AssertTrue(damageText2 != null && damageText2.Count > 0,
                     "FormatDamageDisplayColored with null action should return damage text",

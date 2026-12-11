@@ -63,10 +63,6 @@ namespace RPGGame.Tests.Unit.Tuning
                     "Stores compression value", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(2.5, cfg.CombatBalance.CriticalHitDamageMultiplier,
                     "Chaotic crit multiplier", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(1.0, cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier,
-                    "Chaotic combo multiplier stays 1.0 (no raw band amplify)", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(1.0, cfg.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier,
-                    "Basic roll multiplier stays 1.0", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(0, cfg.Combat.PlayerBaseArmor,
                     "Chaotic player armor baseline", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(0.5, cfg.EnemySystem.ArmorScale,
@@ -93,8 +89,6 @@ namespace RPGGame.Tests.Unit.Tuning
                 RollFeelVarianceCompression.Apply(1, cfg);
                 TestBase.AssertEqual(1.2, cfg.CombatBalance.CriticalHitDamageMultiplier,
                     "Regular crit multiplier", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(1.0, cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier,
-                    "Regular combo multiplier stays 1.0 (no raw band amplify)", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(12, cfg.Combat.PlayerBaseArmor,
                     "Regular player armor baseline", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(1.5, cfg.EnemySystem.ArmorScale,
@@ -120,8 +114,6 @@ namespace RPGGame.Tests.Unit.Tuning
                 RollFeelVarianceCompression.Apply(0.5, cfg);
                 TestBase.AssertEqual(1.85, cfg.CombatBalance.CriticalHitDamageMultiplier,
                     "Midpoint crit multiplier", ref _testsRun, ref _testsPassed, ref _testsFailed);
-                TestBase.AssertEqual(1.0, cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier,
-                    "Midpoint combo multiplier stays 1.0 (no raw band amplify)", ref _testsRun, ref _testsPassed, ref _testsFailed);
                 TestBase.AssertEqual(6, cfg.Combat.PlayerBaseArmor,
                     "Midpoint player armor", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
@@ -159,8 +151,6 @@ namespace RPGGame.Tests.Unit.Tuning
         {
             public double Compression { get; init; }
             public double CritMult { get; init; }
-            public double ComboMult { get; init; }
-            public double BasicMult { get; init; }
             public int PlayerArmor { get; init; }
             public double EnemyArmorMult { get; init; }
             public int DamageCap { get; init; }
@@ -174,8 +164,6 @@ namespace RPGGame.Tests.Unit.Tuning
             {
                 Compression = cfg.CombatBalance.RollFeelVarianceCompression,
                 CritMult = cfg.CombatBalance.CriticalHitDamageMultiplier,
-                ComboMult = cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier,
-                BasicMult = cfg.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier,
                 PlayerArmor = cfg.Combat.PlayerBaseArmor,
                 EnemyArmorMult = cfg.EnemySystem.ArmorScale,
                 DamageCap = cfg.Combat.MaximumDamageCap,
@@ -188,8 +176,6 @@ namespace RPGGame.Tests.Unit.Tuning
         {
             cfg.CombatBalance.RollFeelVarianceCompression = snap.Compression;
             cfg.CombatBalance.CriticalHitDamageMultiplier = snap.CritMult;
-            cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier = snap.ComboMult;
-            cfg.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier = snap.BasicMult;
             cfg.Combat.PlayerBaseArmor = snap.PlayerArmor;
             cfg.EnemySystem.ArmorScale = snap.EnemyArmorMult;
             cfg.Combat.MaximumDamageCap = snap.DamageCap;

@@ -78,7 +78,7 @@ namespace RPGGame.Tests.Unit.Combat
             attacker.EquipItem(weapon, "weapon");
             
             // Test basic raw damage calculation
-            var damage = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
+            var damage = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
             
             // CRITICAL: Raw damage should ALWAYS be positive, not just non-negative
             TestBase.AssertTrue(damage > 0,
@@ -86,15 +86,9 @@ namespace RPGGame.Tests.Unit.Combat
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with combo amplifier
-            var comboDamage = DamageCalculator.CalculateRawDamage(attacker, action, 2.0, 1.0, 10);
+            var comboDamage = DamageCalculator.CalculateRawDamage(attacker, action, 2.0, 10);
             TestBase.AssertTrue(comboDamage >= damage,
                 "Combo amplifier should increase damage",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            // Test with damage multiplier
-            var multiplierDamage = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 2.0, 10);
-            TestBase.AssertTrue(multiplierDamage >= damage,
-                "Damage multiplier should increase damage",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -118,7 +112,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(labDummy, action, 1.0, 1.0, roll: 0);
+            int raw = DamageCalculator.CalculateRawDamage(labDummy, action, 1.0, roll: 0);
             TestBase.AssertTrue(
                 raw >= 40 && raw < 80,
                 $"Direct-stat enemy raw damage should use Damage field once (>= 40 and < 80), got {raw}",
@@ -150,13 +144,13 @@ namespace RPGGame.Tests.Unit.Combat
                 var action = TestDataBuilders.CreateMockAction("JAB");
                 action.DamageMultiplier = 1.0;
 
-                int agiPrimaryRaw = DamageCalculator.CalculateRawDamage(agilityPrimary, action, 1.0, 1.0, roll: 0);
+                int agiPrimaryRaw = DamageCalculator.CalculateRawDamage(agilityPrimary, action, 1.0, roll: 0);
                 TestBase.AssertTrue(
                     agiPrimaryRaw >= 25,
                     $"AGI-primary attacker should get STR (5) + primary AGI (20) = 25 base at scale 1.0, got {agiPrimaryRaw}",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-                int equalRaw = DamageCalculator.CalculateRawDamage(equalStats, action, 1.0, 1.0, roll: 0);
+                int equalRaw = DamageCalculator.CalculateRawDamage(equalStats, action, 1.0, roll: 0);
                 TestBase.AssertTrue(
                     equalRaw >= 20,
                     $"Equal stats tie-break to STR: STR (10) + primary STR (10) = 20 base at scale 1.0, got {equalRaw}",
@@ -221,7 +215,7 @@ namespace RPGGame.Tests.Unit.Combat
             action.DamageMultiplier = 1.0;
 
             // Test basic damage calculation
-            var damage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 10);
+            var damage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 10);
             
             // CRITICAL: Damage should ALWAYS be positive, not just non-negative
             TestBase.AssertTrue(damage > 0,
@@ -229,7 +223,7 @@ namespace RPGGame.Tests.Unit.Combat
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Damage should be less than or equal to raw damage (due to armor)
-            var rawDamage = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
+            var rawDamage = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
             TestBase.AssertTrue(damage <= rawDamage,
                 "Final damage should be less than or equal to raw damage",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -257,9 +251,9 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int before = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 10);
+            int before = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 10);
             attacker.Stats.Strength = 30;
-            int after = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 10);
+            int after = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 10);
 
             TestBase.AssertTrue(after > before,
                 $"Damage after raising STR should exceed prior ({after} vs {before})",
@@ -283,7 +277,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            var damageLowArmor = DamageCalculator.CalculateDamage(attacker, lowArmorTarget, action, 1.0, 1.0, 0, 10);
+            var damageLowArmor = DamageCalculator.CalculateDamage(attacker, lowArmorTarget, action, 1.0, 0, 10);
             
             TestBase.AssertTrue(damageLowArmor >= 0,
                 "Damage against low armor target should be calculated",
@@ -299,8 +293,8 @@ namespace RPGGame.Tests.Unit.Combat
             attacker.EquipItem(weapon, "weapon");
 
             heroTarget.StandingBlockPercent = 0;
-            int rawVsHero = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
-            int dmgVsHero = DamageCalculator.CalculateDamage(attacker, heroTarget, action, 1.0, 1.0, 0, 10);
+            int rawVsHero = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
+            int dmgVsHero = DamageCalculator.CalculateDamage(attacker, heroTarget, action, 1.0, 0, 10);
             TestBase.AssertEqual(ExpectedWowRemaining(rawVsHero, heroTarget, 0), dmgVsHero,
                 "Hero standing 0: 0 DR (glass)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -323,14 +317,14 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
+            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
 
             hero.StandingBlockPercent = 0;
-            int open = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10);
+            int open = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
             TestBase.AssertEqual(ExpectedWowRemaining(raw, hero, 0), open, "standing 0 = full hit", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             hero.StandingBlockPercent = 1.80;
-            int blocked = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10);
+            int blocked = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
             TestBase.AssertEqual(ExpectedWowRemaining(raw, hero, 1.80), blocked, "standing 180% = WoW DR", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(blocked < open,
                 "standing 180% should reduce more than standing 0",
@@ -402,8 +396,8 @@ namespace RPGGame.Tests.Unit.Combat
             var normalAction = TestDataBuilders.CreateMockAction("JAB");
             normalAction.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(attacker, normalAction, 1.0, 1.0, 10);
-            int withArmor = DamageCalculator.CalculateDamage(attacker, armoredEnemy, normalAction, 1.0, 1.0, 0, 10);
+            int raw = DamageCalculator.CalculateRawDamage(attacker, normalAction, 1.0, 10);
+            int withArmor = DamageCalculator.CalculateDamage(attacker, armoredEnemy, normalAction, 1.0, 0, 10);
             int expectedArmored = ExpectedWowRemaining(raw, armoredEnemy, 1.0);
             TestBase.AssertEqual(expectedArmored, withArmor,
                 "non-pierce swing should apply enemy WoW Defense DR",
@@ -412,8 +406,8 @@ namespace RPGGame.Tests.Unit.Combat
             var pierceAction = TestDataBuilders.CreateMockAction("PIERCE");
             pierceAction.DamageMultiplier = 1.0;
             pierceAction.CausesPierce = true;
-            int rawPierce = DamageCalculator.CalculateRawDamage(attacker, pierceAction, 1.0, 1.0, 10);
-            int pierceDmg = DamageCalculator.CalculateDamage(attacker, armoredEnemy, pierceAction, 1.0, 1.0, 0, 10);
+            int rawPierce = DamageCalculator.CalculateRawDamage(attacker, pierceAction, 1.0, 10);
+            int pierceDmg = DamageCalculator.CalculateDamage(attacker, armoredEnemy, pierceAction, 1.0, 0, 10);
             TestBase.AssertEqual(rawPierce, pierceDmg,
                 "CausesPierce swing should ignore armor",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -426,7 +420,7 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertEqual(0, DamageCalculator.ResolveTargetArmor(armoredEnemy),
                 "pierced target ResolveTargetArmor is 0",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            int vsPierced = DamageCalculator.CalculateDamage(attacker, armoredEnemy, normalAction, 1.0, 1.0, 0, 10);
+            int vsPierced = DamageCalculator.CalculateDamage(attacker, armoredEnemy, normalAction, 1.0, 0, 10);
             TestBase.AssertEqual(raw, vsPierced,
                 "subsequent swings vs pierced target ignore armor",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -456,40 +450,25 @@ namespace RPGGame.Tests.Unit.Combat
         }
 
         /// <summary>
-        /// Combo-tier rolls (default 14+) unlock named combo actions / AMP; they must not multiply raw damage.
+        /// Only a crit scales damage by roll: a normal roll and an action roll (14+) deal the same raw damage.
         /// </summary>
         private static void TestComboBandRollDoesNotAmplifyRawDamage()
         {
-            Console.WriteLine("\n--- Testing combo-band roll does not amplify raw damage ---");
+            Console.WriteLine("\n--- Testing only crit scales raw damage by roll ---");
 
-            var balance = GameConfiguration.Instance.CombatBalance;
-                balance.RollDamageMultipliers ??= new RollDamageMultipliersConfig();
-            double previousCombo = balance.RollDamageMultipliers.ComboRollDamageMultiplier;
-            double previousBasic = balance.RollDamageMultipliers.BasicRollDamageMultiplier;
-            try
-            {
-                balance.RollDamageMultipliers.ComboRollDamageMultiplier = 1.0;
-                balance.RollDamageMultipliers.BasicRollDamageMultiplier = 1.0;
+            var attacker = TestDataBuilders.Character()
+                .WithName("RollBand")
+                .WithStats(10, 10, 10, 10)
+                .Build();
+            attacker.EquipItem(new WeaponItem("TestSword", 1, 20), "weapon");
+            var action = TestDataBuilders.CreateMockAction("PIERCE");
+            action.DamageMultiplier = 1.0;
 
-                var attacker = TestDataBuilders.Character()
-                    .WithName("RollBand")
-                    .WithStats(10, 10, 10, 10)
-                    .Build();
-                attacker.EquipItem(new WeaponItem("TestSword", 1, 20), "weapon");
-                var action = TestDataBuilders.CreateMockAction("PIERCE");
-                action.DamageMultiplier = 1.0;
-
-                int basicBand = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
-                int comboBand = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 16);
-                TestBase.AssertEqual(basicBand, comboBand,
-                    "roll 16 (combo band) raw damage equals roll 10 (basic band) at 1.0× multipliers",
-                    ref _testsRun, ref _testsPassed, ref _testsFailed);
-            }
-            finally
-            {
-                balance.RollDamageMultipliers.ComboRollDamageMultiplier = previousCombo;
-                balance.RollDamageMultipliers.BasicRollDamageMultiplier = previousBasic;
-            }
+            int normalRoll = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
+            int actionRoll = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 16);
+            TestBase.AssertEqual(normalRoll, actionRoll,
+                "roll 16 (action roll) raw damage equals roll 10 (normal hit)",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestDamageWithMultipliers()
@@ -510,16 +489,11 @@ namespace RPGGame.Tests.Unit.Combat
             action.DamageMultiplier = 1.0;
 
             // Test with different multipliers
-            var baseDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 10);
-            var doubleDamage = DamageCalculator.CalculateDamage(attacker, target, action, 2.0, 1.0, 0, 10);
-            var tripleDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 3.0, 0, 10);
+            var baseDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 10);
+            var doubleDamage = DamageCalculator.CalculateDamage(attacker, target, action, 2.0, 0, 10);
 
             TestBase.AssertTrue(doubleDamage >= baseDamage,
                 "Double combo amplifier should increase damage",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            TestBase.AssertTrue(tripleDamage >= baseDamage,
-                "Triple damage multiplier should increase damage",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -539,7 +513,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
 
             // Calculate damage to populate cache
-            DamageCalculator.CalculateRawDamage(actor, action, 1.0, 1.0, 10);
+            DamageCalculator.CalculateRawDamage(actor, action, 1.0, 10);
 
             // Invalidate cache
             DamageCalculator.InvalidateCache(actor);
@@ -562,7 +536,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
 
             // Calculate damage to populate cache
-            DamageCalculator.CalculateRawDamage(actor, action, 1.0, 1.0, 10);
+            DamageCalculator.CalculateRawDamage(actor, action, 1.0, 10);
 
             // Clear all caches
             DamageCalculator.ClearAllCaches();
@@ -627,25 +601,25 @@ namespace RPGGame.Tests.Unit.Combat
             action.DamageMultiplier = 0.1;
 
             // Test with very low stats
-            var lowDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 1);
+            var lowDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 1);
             TestBase.AssertTrue(lowDamage >= 0,
                 "Damage with low stats should be non-negative",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with zero multiplier
-            var zeroDamage = DamageCalculator.CalculateDamage(attacker, target, action, 0.0, 1.0, 0, 10);
+            var zeroDamage = DamageCalculator.CalculateDamage(attacker, target, action, 0.0, 0, 10);
             TestBase.AssertTrue(zeroDamage >= 0,
                 "Damage with zero multiplier should be non-negative",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with null action
-            var nullActionDamage = DamageCalculator.CalculateRawDamage(attacker, null, 1.0, 1.0, 10);
+            var nullActionDamage = DamageCalculator.CalculateRawDamage(attacker, null, 1.0, 10);
             TestBase.AssertTrue(nullActionDamage >= 0,
                 "Damage with null action should be non-negative",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test with very high roll
-            var highRollDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 1.0, 0, 20);
+            var highRollDamage = DamageCalculator.CalculateDamage(attacker, target, action, 1.0, 0, 20);
             TestBase.AssertTrue(highRollDamage >= 0,
                 "Damage with high roll should be non-negative",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);

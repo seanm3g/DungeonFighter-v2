@@ -140,20 +140,20 @@ namespace RPGGame.Combat.Calculators
             return pct;
         }
 
-        public static int CalculateRawDamage(Actor attacker, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int roll = 0, int rollBonusForCritEval = 0)
-            => CalculateRawDamage(attacker, null, action, comboAmplifier, damageMultiplier, roll, rollBonusForCritEval);
+        public static int CalculateRawDamage(Actor attacker, Action? action = null, double comboAmplifier = 1.0, int roll = 0, int rollBonusForCritEval = 0)
+            => CalculateRawDamage(attacker, null, action, comboAmplifier, roll, rollBonusForCritEval);
 
         /// <summary>
         /// Raw damage before the target's reductions, in the integer bucket model (Codex 11-onchain/integer-math.md):
         /// <code>
-        /// raw = floor( base × CARD × CALLER × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × SIDE )
+        /// raw = floor( base × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × SIDE )
         /// </code>
         /// Each bucket is basis points. Bonuses inside a bucket add; buckets multiply, in this order, on a
         /// <see cref="FixedMath.Acc"/> that truncates at 1/10,000 of a point. One floor at the end. Then the convert bonus,
         /// the damage cap and the minimum. <paramref name="target"/> lets passive DAMAGE % lines read the target; previews
         /// pass null and leave those lines out.
         /// </summary>
-        private static int CalculateRawDamage(Actor attacker, Actor? target, Action? action, double comboAmplifier, double damageMultiplier, int roll, int rollBonusForCritEval)
+        private static int CalculateRawDamage(Actor attacker, Actor? target, Action? action, double comboAmplifier, int roll, int rollBonusForCritEval)
         {
             // Get base damage from attacker
             int baseDamage = 0;
@@ -181,6 +181,9 @@ namespace RPGGame.Combat.Calculators
 
                 // Add modification damage bonus
                 baseDamage += character.GetModificationDamageBonus();
+
+                // Cull (ArmedSwings): +STR base damage against a foe below 50% HP; previews (no target) leave it out.
+                baseDamage += ArmedSwings.CullFlatDamage(character, target);
             }
 
             // Ensure base damage is at least 1 to prevent zero damage issues
@@ -192,8 +195,6 @@ namespace RPGGame.Combat.Calculators
 
             // CARD: the card's damage % (the early-game ramp on starter cards is an INCREASED bonus below).
             long cardBp = FixedMath.ToBp(action?.DamageMultiplier ?? 1.0);
-            // CALLER: the swing's own multiplier (multi-hit share, verb presets that rescale a hit).
-            long callerBp = Math.Max(0, FixedMath.ToBp(damageMultiplier));
 
             // INCREASED: every "+X% damage" bonus, summed.
             long increasedBp = 0;
@@ -251,29 +252,24 @@ namespace RPGGame.Combat.Calculators
             long sideBp = FixedMath.One;
             if (attacker is Enemy curvedEnemy)
                 sideBp = GetEnemyDamageScalingBp(curvedEnemy);
-            else if (attacker is Character sideHero)
+            else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
             {
-                // Hero level damage curve (character.damageCurve; ×1 when off).
-                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Character?.DamageCurve?.MultiplierAt(sideHero.Level) ?? 1.0);
-                if (RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
-                    sideBp = FixedMath.ApplyBp(sideBp, FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier()));
+                // No hero level damage curve (removed 2026-12-11); only the retrigger trim.
+                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
             }
 
             // Get combat configuration
             var combatConfig = GameConfiguration.Instance.Combat;
             var combatBalance = GameConfiguration.Instance.CombatBalance;
 
-            // ROLL: crit, combo band or normal band.
+            // ROLL: crit is the only roll that scales damage; every other roll is x1.0.
             double rollBandMultiplier = 1.0;
             bool appliedCritDamage = false;
             if (roll > 0)
             {
-                // Get threshold from threshold manager if available, otherwise use config
-                int criticalThreshold = combatConfig.CriticalHitThreshold;
-                if (attacker != null)
-                {
-                    criticalThreshold = RollModificationManager.GetThresholdManager().GetCriticalHitThreshold(attacker);
-                }
+                int criticalThreshold = attacker != null
+                    ? RollModificationManager.GetThresholdManager().GetCriticalHitThreshold(attacker)
+                    : combatConfig.CriticalHitThreshold;
 
                 // Match ActionExecutionFlow / MultiHitProcessor: crit uses crit-eval roll (excludes full roll bonus), not attack total.
                 int critEvalRoll = attacker != null
@@ -284,60 +280,11 @@ namespace RPGGame.Combat.Calculators
                 if (critEvalRoll >= criticalThreshold || roll >= 20)
                 {
                     appliedCritDamage = true;
-                    if (GameConfiguration.IsDebugEnabled)
-                    {
-                        if (!ActionExecutor.DisableCombatDebugOutput)
-                        {
-                        }
-                    }
                     rollBandMultiplier = combatBalance.CriticalHitDamageMultiplier;
                     if (_sequenceTrace != null)
                     {
                         _sequenceTrace.RollBand = "crit";
                         _sequenceTrace.RollBandMultiplier = combatBalance.CriticalHitDamageMultiplier;
-                    }
-                    if (GameConfiguration.IsDebugEnabled)
-                    {
-                        if (!ActionExecutor.DisableCombatDebugOutput)
-                        {
-                        }
-                    }
-                }
-                else
-                {
-                    // Enhanced damage scaling based on roll using RollSystem configuration
-                    // Only apply when not a critical hit (crit-eval below threshold and total roll below 20)
-                    var rollSystem = GameConfiguration.Instance.RollSystem;
-                    var rollMultipliers = combatBalance.RollDamageMultipliers;
-                    if (roll >= rollSystem.ComboThreshold.Min)
-                    {
-                        // Safeguard: if multiplier is 0 or invalid, default to 1.0 to prevent zeroing damage
-                        double comboMultiplier = rollMultipliers.ComboRollDamageMultiplier;
-                        if (comboMultiplier <= 0)
-                        {
-                            comboMultiplier = 1.0;
-                        }
-                        rollBandMultiplier = comboMultiplier;
-                        if (_sequenceTrace != null)
-                        {
-                            _sequenceTrace.RollBand = "action roll";
-                            _sequenceTrace.RollBandMultiplier = comboMultiplier;
-                        }
-                    }
-                    else if (roll >= rollSystem.BasicAttackThreshold.Min) // Normal attack range (6-13)
-                    {
-                        // Safeguard: if multiplier is 0 or invalid, default to 1.0 to prevent zeroing damage
-                        double basicMultiplier = rollMultipliers.BasicRollDamageMultiplier;
-                        if (basicMultiplier <= 0)
-                        {
-                            basicMultiplier = 1.0;
-                        }
-                        rollBandMultiplier = basicMultiplier;
-                        if (_sequenceTrace != null)
-                        {
-                            _sequenceTrace.RollBand = "normal hit";
-                            _sequenceTrace.RollBandMultiplier = basicMultiplier;
-                        }
                     }
                 }
             }
@@ -346,7 +293,6 @@ namespace RPGGame.Combat.Calculators
 
             var acc = FixedMath.Acc.Of(baseDamage)
                 .Mul(cardBp)
-                .Mul(callerBp)
                 .Mul(statBp)
                 .Mul(increasedBucket)
                 .Mul(slotAmpBp)
@@ -389,6 +335,7 @@ namespace RPGGame.Combat.Calculators
             if (_sequenceTrace != null)
             {
                 _sequenceTrace.BaseDamage = baseDamage;
+                _sequenceTrace.CardMultiplier = FixedMath.FromBp(cardBp);
                 _sequenceTrace.ActionMultiplier = FixedMath.FromBp(cardBp) * FixedMath.FromBp(increasedBucket);
                 _sequenceTrace.NextActionDamageModPercent = nextActionDamageModPercent;
                 _sequenceTrace.Amp = FixedMath.FromBp(slotAmpBp) * FixedMath.FromBp(ampModsBucket) * FixedMath.FromBp(intBp);
@@ -403,12 +350,12 @@ namespace RPGGame.Combat.Calculators
         /// <summary>
         /// Calculates damage dealt by an attacker to a target
         /// </summary>
-        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
+        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
         {
             var sw = CombatHotPathMetrics.IsEnabled ? Stopwatch.StartNew() : null;
 
             // Raw damage: the bucket product, one floor (see the private CalculateRawDamage).
-            int totalDamage = CalculateRawDamage(attacker, target, action, comboAmplifier, damageMultiplier, roll, rollBonus);
+            int totalDamage = CalculateRawDamage(attacker, target, action, comboAmplifier, roll, rollBonus);
 
             // From here on every % change is its own step, floored to a whole number, in this order. Reductions never sum
             // with each other, so stacking them can't reach 100%.

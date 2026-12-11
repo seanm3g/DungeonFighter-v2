@@ -188,6 +188,7 @@ namespace RPGGame.Tests.Runners
             RunSuiteSafely("CardGrantThenTests", () => RPGGame.Tests.Unit.Combat.CardGrantThenTests.RunAllTests());
             RunSuiteSafely("GroundUpCardTests", () => GroundUpCardTests.RunAllTests());
             RunSuiteSafely("GroundUpCardLiveTests", () => GroundUpCardLiveTests.RunAllTests());
+            RunSuiteSafely("TestBarbarianV1Tests", () => TestBarbarianV1Tests.RunAllTests());
             RunSuiteSafely("ReactionLinesTests", () => ReactionLinesTests.RunAllTests());
             RunSuiteSafely("RuleWiringTests", () => RuleWiringTests.RunAllTests());
             RunSuiteSafely("AffixTemplatesTests", () => AffixTemplatesTests.RunAllTests());

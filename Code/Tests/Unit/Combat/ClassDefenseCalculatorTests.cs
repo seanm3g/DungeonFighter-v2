@@ -144,7 +144,7 @@ namespace RPGGame.Tests.Unit.Combat
             hero.StandingBlockPercent = 1.80;
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
-            DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10);
+            DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
             TestBase.AssertEqual(1.80, hero.StandingBlockPercent, "calc does not consume (HUD still reads stance)", ref _run, ref _pass, ref _fail);
             StandingBlock.ConsumeAfterHit(hero);
             TestBase.AssertEqual(1.0, hero.StandingBlockPercent, "after hit standing is base 100%", ref _run, ref _pass, ref _fail);
@@ -177,8 +177,8 @@ namespace RPGGame.Tests.Unit.Combat
                 foe.StandingBlockPercent = 1.0;
                 var action = TestDataBuilders.CreateMockAction("JAB");
                 action.DamageMultiplier = 1.0;
-                int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
-                int dmg = DamageCalculator.CalculateDamage(attacker, foe, action, 1.0, 1.0, 0, 10);
+                int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
+                int dmg = DamageCalculator.CalculateDamage(attacker, foe, action, 1.0, 0, 10);
                 // Integer DR: floor(raw × (10,000 − floor(100 × 10,000 / (100 + K))) / 10,000).
                 int expected = RPGGame.Combat.FixedMath.ApplyBp(raw, RPGGame.Combat.FixedMath.One - ClassDefenseCalculator.ComputeDrBp(100, 100));
                 int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);

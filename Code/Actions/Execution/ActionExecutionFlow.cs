@@ -219,12 +219,26 @@ namespace RPGGame.Actions.Execution
             // The swinger's target, so its card's hub-event lines (APPLY) land on the foe; enemies included (the mirror).
             if (source is Character swinger && combatTarget != null)
                 RPGGame.Combat.Events.HeroEventHub.SetTarget(swinger, combatTarget);
+            // "Your next n actions" charges (ArmedSwings): the outer swing spends one of each and is armed for it.
+            Character? armedHero = source is Character ah && ah is not Enemy ? ah : null;
+            if (armedHero != null && RetriggerDepth == 0)
+                ArmedSwings.BeginSwing(armedHero);
+            bool targetWasAlive = combatTarget is not Character aliveBefore || aliveBefore.IsAlive;
             using (RPGGame.Combat.Rules.ActionRules.BeginSwing(source, result.SelectedAction))
             {
                 if (result.Hit)
                     { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyHitOutcome(source, combatTarget!, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.HitOutcome", pf); }
                 else
                     { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyMissOutcome(source, combatTarget!, result, battleNarrative); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.MissOutcome", pf); }
+            }
+            if (armedHero != null)
+            {
+                ArmedSwings.AfterOutcome(armedHero, combatTarget, targetWasAlive, result.StatusEffectMessages);
+                // Frenzy: an armed swing that hits plays its own card again (a replay, below).
+                if (RetriggerDepth == 0 && result.Hit && ArmedSwings.IsArmed(armedHero, ArmedSwings.Frenzy)
+                    && (combatTarget is not Character frenzyFoe || frenzyFoe.IsAlive))
+                    RetriggerScheduler.TrySchedule("retrigger_play", result.SelectedAction.Name, null, result.SelectedAction,
+                        source, result.StatusEffectMessages);
             }
 
             // Nested strip retrigger (max depth 1) — distinct from Multihit damage ticks.
@@ -308,6 +322,8 @@ namespace RPGGame.Actions.Execution
             if (RetriggerDepth == 0)
             {
                 source.ConsumeOwnActionStatuses();
+                if (armedHero != null)
+                    ArmedSwings.EndSwing(armedHero);
                 RPGGame.Combat.Events.StateEvents.CheckBoth(source, target); // ONLOSE / ONWEAROFF (2026-11-28)
                 if (source is Enemy swungEnemy)
                     RPGGame.Combat.Rules.EnemyBonuses.EndSwing(swungEnemy);

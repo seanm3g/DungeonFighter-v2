@@ -116,7 +116,7 @@ namespace RPGGame.Tests.Unit
             double damageMultiplier = ActionUtilities.CalculateDamageMultiplier(character, action);
             int rollBonus = 0;
             int totalRoll = 10; // Use a fixed roll for testing
-            int singleHitDamage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll);
+            int singleHitDamage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, rollBonus, totalRoll);
 
             // Process multi-hit
             int totalDamage = MultiHitProcessor.ProcessMultiHit(
@@ -175,7 +175,7 @@ namespace RPGGame.Tests.Unit
             int totalRoll = 15;
 
             int singleHitDamage = CombatCalculator.CalculateDamage(
-                character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll);
+                character, enemy, action, damageMultiplier, rollBonus, totalRoll);
 
             // Health just above one tick: the second tick kills, ticks 3-4 land on a dead target.
             // Sized from the computed per-hit damage so balance changes don't make the kill miss.
@@ -307,7 +307,7 @@ namespace RPGGame.Tests.Unit
             int totalRoll = 12;
 
             // Calculate single hit damage
-            int singleHitDamage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll);
+            int singleHitDamage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, rollBonus, totalRoll);
 
             // Process multi-hit
             int totalDamage = MultiHitProcessor.ProcessMultiHit(
@@ -421,8 +421,8 @@ namespace RPGGame.Tests.Unit
             int hit0Damage, hit1Damage;
             using (RPGGame.Combat.Calculators.DamageCalculator.BeginMultiHitSwing())
             {
-                hit0Damage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll, true, null, null, 0);
-                hit1Damage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, 1.0, rollBonus, totalRoll - 1, true, null, null, 1);
+                hit0Damage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, rollBonus, totalRoll, true, null, null, 0);
+                hit1Damage = CombatCalculator.CalculateDamage(character, enemy, action, damageMultiplier, rollBonus, totalRoll - 1, true, null, null, 1);
             }
             if (hit0Damage + hit1Damage > 0 && hit0Damage + hit1Damage < RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage)
                 hit1Damage = RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage - hit0Damage;
@@ -519,7 +519,7 @@ namespace RPGGame.Tests.Unit
                 using (RPGGame.Combat.Calculators.DamageCalculator.BeginMultiHitSwing())
                 {
                     for (int tick = 0; tick < 2; tick++)
-                        expected += CombatCalculator.CalculateDamage(hero, enemy, strike, dmgMult, 1.0, 0, 18, true, null, null, tick);
+                        expected += CombatCalculator.CalculateDamage(hero, enemy, strike, dmgMult, 0, 18, true, null, null, tick);
                 }
                 if (expected > 0)
                     expected = Math.Max(expected, RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage);
@@ -605,7 +605,7 @@ namespace RPGGame.Tests.Unit
                 using (RPGGame.Combat.Calculators.DamageCalculator.BeginMultiHitSwing())
                 {
                     for (int tick = 0; tick < 3; tick++)
-                        expected += CombatCalculator.CalculateDamage(hero, enemy, follow, dmgMult, 1.0, rollBonus, totalRoll, true, null, null, tick);
+                        expected += CombatCalculator.CalculateDamage(hero, enemy, follow, dmgMult, rollBonus, totalRoll, true, null, null, tick);
                 }
                 if (expected > 0)
                     expected = Math.Max(expected, RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage);
@@ -738,8 +738,8 @@ namespace RPGGame.Tests.Unit
                 int twoHits;
                 using (RPGGame.Combat.Calculators.DamageCalculator.BeginMultiHitSwing())
                 {
-                    twoHits = CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 1.0, 0, Math.Max(comboMin + 1, 15), true, null, null, 0)
-                        + CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 1.0, 0, Math.Max(comboMin + 1, 15), true, null, null, 1);
+                    twoHits = CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 0, Math.Max(comboMin + 1, 15), true, null, null, 0)
+                        + CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 0, Math.Max(comboMin + 1, 15), true, null, null, 1);
                 }
                 if (twoHits > 0)
                     twoHits = Math.Max(twoHits, RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage);
@@ -875,8 +875,8 @@ namespace RPGGame.Tests.Unit
                 int twoHits;
                 using (RPGGame.Combat.Calculators.DamageCalculator.BeginMultiHitSwing())
                 {
-                    twoHits = CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 1.0, 0, Math.Max(comboMin + 1, 15), true, null, null, 0)
-                        + CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 1.0, 0, Math.Max(comboMin + 1, 15), true, null, null, 1);
+                    twoHits = CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 0, Math.Max(comboMin + 1, 15), true, null, null, 0)
+                        + CombatCalculator.CalculateDamage(hero, enemy, slam, dmgMult, 0, Math.Max(comboMin + 1, 15), true, null, null, 1);
                 }
                 if (twoHits > 0)
                     twoHits = Math.Max(twoHits, RPGGame.Combat.Calculators.DamageCalculator.SwingMinimumDamage);
@@ -993,7 +993,7 @@ namespace RPGGame.Tests.Unit
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 double dmgMult = ActionUtilities.CalculateDamageMultiplier(hero, rapid);
-                int oneHit = CombatCalculator.CalculateDamage(hero, enemy, rapid, dmgMult, 1.0, 0, roll);
+                int oneHit = CombatCalculator.CalculateDamage(hero, enemy, rapid, dmgMult, 0, roll);
                 int actual = enemyHealthBefore - enemy.CurrentHealth;
                 TestBase.AssertEqual(oneHit, actual,
                     "RAPID STRIKE deals single-hit damage (Multihit is for the next sequential action only)",
@@ -1047,8 +1047,8 @@ namespace RPGGame.Tests.Unit
                     Advanced = new AdvancedMechanicsProperties { MultiHitCount = 2 }
                 };
                 int totalRoll = 10;
-                int tick0 = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, totalRoll, true, null, totalRoll, 0);
-                int tick1 = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, totalRoll, true, null, totalRoll, 1);
+                int tick0 = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, totalRoll, true, null, totalRoll, 0);
+                int tick1 = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, totalRoll, true, null, totalRoll, 1);
                 int total = MultiHitProcessor.ProcessMultiHit(
                     attacker, hero, action, 1.0, totalRoll, totalRoll, 0, 10, null, 0, null, totalRoll);
                 // Stance vs later ticks on a fixed incoming amount (enemy swing damage alone can round both ticks to 0).

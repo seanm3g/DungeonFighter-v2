@@ -390,6 +390,8 @@ namespace RPGGame
 
             foreach (var (id, label) in FightCounterIds)
                 yield return FightCounter(id, label);
+            foreach (var (id, label) in ArmedSwings.Kinds)
+                yield return FightCounter(id, label, topUp: true);
         }
 
         // ------------------------------------------------------------------ fight counters
@@ -405,14 +407,17 @@ namespace RPGGame
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor, Dictionary<string, int>> _counters = new();
 
-        private static StoreDef FightCounter(string id, string label) =>
+        /// <param name="topUp">ADD n raises the counter to n instead of adding (charges for "your next n actions":
+        /// using the card again refreshes them, it does not stack).</param>
+        private static StoreDef FightCounter(string id, string label, bool topUp = false) =>
             new(id, label, StoreKind.Resource, StoreScope.Fight,
                 read: a => _counters.TryGetValue(a, out var map) ? map.GetValueOrDefault(id) : 0,
                 add: (a, n) =>
                 {
                     var map = _counters.GetOrCreateValue(a);
-                    map[id] = map.GetValueOrDefault(id) + n;
-                    return n;
+                    int before = map.GetValueOrDefault(id);
+                    map[id] = topUp ? Math.Max(before, n) : before + n;
+                    return map[id] - before;
                 },
                 spend: (a, max) =>
                 {

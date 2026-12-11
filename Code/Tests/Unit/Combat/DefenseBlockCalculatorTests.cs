@@ -156,11 +156,11 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
+            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
             hero.StandingBlockPercent = 0;
-            int open = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10, true, 2, 20);
+            int open = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10, true, 2, 20);
             hero.StandingBlockPercent = 0;
-            int openOtherFace = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10, true, 20, 2);
+            int openOtherFace = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10, true, 20, 2);
             int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
             int expected = raw <= 0 ? 0 : Math.Max(min, raw);
             TestBase.AssertEqual(expected, open, "defense faces do not change standing-0", ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -177,10 +177,10 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.DamageMultiplier = 1.0;
 
-            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 1.0, 10);
+            int raw = DamageCalculator.CalculateRawDamage(attacker, action, 1.0, 10);
             hero.StandingBlockPercent = 0;
             int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
-            int dmg = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10);
+            int dmg = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
             int expected = raw <= 0 ? 0 : Math.Max(min, raw);
             TestBase.AssertEqual(expected, dmg, "standing 0 = full hit", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -296,7 +296,7 @@ namespace RPGGame.Tests.Unit.Combat
 
             int rollBonus = 0;
             int totalRoll = 10;
-            int oneHit = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, rollBonus, totalRoll, true, 20, 2);
+            int oneHit = CombatCalculator.CalculateDamage(attacker, hero, action, 1.0, rollBonus, totalRoll, true, 20, 2);
 
             Dice.ClearUnforcedTestRolls();
             Dice.QueueUnforcedTestRolls(3);
@@ -322,11 +322,11 @@ namespace RPGGame.Tests.Unit.Combat
             action.DamageMultiplier = 1.0;
             action.IsComboAction = false;
 
-            int dmg = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 1.0, 0, 10);
+            int dmg = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
             TestBase.AssertTrue(dmg > 0, "hero still takes some damage", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var (_, rollInfo) = CombatResults.FormatDamageDisplayColored(
-                attacker, hero, dmg, dmg, action, 1.0, 1.0, 0, 10, 1, false, null, default, 8);
+                attacker, hero, dmg, dmg, action, 1.0, 0, 10, 1, false, null, default, 8);
             string footer = ColoredTextRenderer.RenderAsPlainText(rollInfo);
             int expectedReduction = (int)Math.Round(
                 ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false).DrPercent * 100.0,
@@ -344,7 +344,7 @@ namespace RPGGame.Tests.Unit.Combat
 
             var enemy = TestDataBuilders.Enemy().WithName("FmtFoe").WithHealth(100).Build();
             var (_, enemyInfo) = CombatResults.FormatDamageDisplayColored(
-                attacker, enemy, 10, 10, action, 1.0, 1.0, 0, 10);
+                attacker, enemy, 10, 10, action, 1.0, 0, 10);
             string enemyFooter = ColoredTextRenderer.RenderAsPlainText(enemyInfo);
             TestBase.AssertTrue(enemyFooter.Contains("reduction:", StringComparison.Ordinal)
                 && !enemyFooter.Contains("BLOCK", StringComparison.Ordinal),

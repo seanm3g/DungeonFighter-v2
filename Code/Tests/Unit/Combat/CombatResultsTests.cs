@@ -72,7 +72,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
 
             var (damageText, rollInfo) = CombatResults.FormatDamageDisplaySeparated(
-                attacker, target, 50, 45, action, 1.0, 1.0, 0, 10);
+                attacker, target, 50, 45, action, 1.0, 0, 10);
 
             TestBase.AssertNotNull(damageText,
                 "Damage text should not be null",
@@ -99,7 +99,7 @@ namespace RPGGame.Tests.Unit.Combat
             var action = TestDataBuilders.CreateMockAction("JAB");
 
             var (damageText, rollInfo) = CombatResults.FormatDamageDisplayColored(
-                attacker, target, 50, 45, action, 1.0, 1.0, 0, 10);
+                attacker, target, 50, 45, action, 1.0, 0, 10);
 
             TestBase.AssertNotNull(damageText,
                 "Colored damage text should not be null",
@@ -123,7 +123,7 @@ namespace RPGGame.Tests.Unit.Combat
             action.IsComboAction = true;
 
             var (_, rollInfo) = CombatResults.FormatDamageDisplayColored(
-                attacker, target, 12, 10, action, 1.0, 1.0, 0, 12);
+                attacker, target, 12, 10, action, 1.0, 0, 12);
 
             string rendered = ColoredTextRenderer.RenderAsMarkup(rollInfo);
             TestBase.AssertTrue(
@@ -132,7 +132,7 @@ namespace RPGGame.Tests.Unit.Combat
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var (_, rollInfoPlain) = CombatResults.FormatDamageDisplaySeparated(
-                attacker, target, 12, 10, action, 1.0, 1.0, 0, 12);
+                attacker, target, 12, 10, action, 1.0, 0, 12);
             TestBase.AssertTrue(
                 rollInfoPlain.Contains("1.10x", StringComparison.Ordinal),
                 "Separated roll info should show effective amp (1.10x) when ConsumedAmpModPercent is 10% and INT amp is 1.0",
@@ -154,7 +154,7 @@ namespace RPGGame.Tests.Unit.Combat
             string expectedLabel = $"{expectedAmp:F2}x";
 
             var (_, rollInfo) = CombatResults.FormatDamageDisplayColored(
-                attacker, target, 12, 10, action, 1.0, 1.0, 0, 12);
+                attacker, target, 12, 10, action, 1.0, 0, 12);
             string rendered = ColoredTextRenderer.RenderAsMarkup(rollInfo);
             TestBase.AssertTrue(
                 rendered.Contains(expectedLabel, StringComparison.Ordinal),

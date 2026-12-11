@@ -349,12 +349,21 @@ namespace RPGGame.UI.Avalonia.Layout
                 int statusHeaderY = y;
                 PanelText(x, y, FormatLeftPanelSectionHeader(UIConstants.Headers.StatusEffects), AsciiArtAssets.Colors.Gold);
                 y += 2;
-                const int maxHeroEffectLines = 5;
+                const int maxHeroEffectLines = 10;
                 const int maxHeroLineLen = 27; // after the 2-column icon gutter
                 var heroEffects = StatusEffectDisplayLines.Build(character, character);
+                int listTopY = y;
+                int firstEffect = 0;
+                if (stateManager != null)
+                {
+                    // Clamp against this frame's count before reading the offset.
+                    stateManager.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, 0);
+                    firstEffect = stateManager.StatusEffectsScrollOffset;
+                }
                 if (heroEffects.Count > 0)
                 {
-                    for (int i = 0; i < Math.Min(heroEffects.Count, maxHeroEffectLines); i++)
+                    int lastEffect = Math.Min(heroEffects.Count, firstEffect + maxHeroEffectLines);
+                    for (int i = firstEffect; i < lastEffect; i++)
                     {
                         int effectRowY = y;
                         string line = heroEffects[i];
@@ -376,17 +385,26 @@ namespace RPGGame.UI.Avalonia.Layout
                     if (heroEffects.Count > maxHeroEffectLines)
                     {
                         int overflowY = y;
-                        PanelText(x, y, $"+{heroEffects.Count - maxHeroEffectLines} more", AsciiArtAssets.Colors.Gray);
+                        int above = firstEffect;
+                        int below = heroEffects.Count - lastEffect;
+                        string hint = (above > 0 ? $"{AsciiArtAssets.UIElements.ArrowUp}{above} " : "")
+                            + (below > 0 ? $"{AsciiArtAssets.UIElements.ArrowDown}{below} " : "")
+                            + "more (scroll)";
+                        PanelText(x, y, hint, AsciiArtAssets.Colors.Gray);
                         if (interactionManager != null && stateManager != null)
                             RegisterLeftPanelHoverRow(x, overflowY, headerClickWidth, 1, "status:overflow");
                         y++;
                     }
                 }
+                stateManager?.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, y - listTopY);
                 TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, (x - 1, statusHeaderY - 1, headerClickWidth + 2, y - statusHeaderY + 2));
                 y += 1;
             }
             else
+            {
+                stateManager?.ClearStatusEffectsList();
                 TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, null);
+            }
 
             // --- THRESHOLDS / CHANCES --- (ladder numbers or exclusive d20 %; bar is under health)
             if (!heroBand)

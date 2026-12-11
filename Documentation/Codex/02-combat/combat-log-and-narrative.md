@@ -29,7 +29,7 @@ This page says what each record carries and in what order; how the board draws i
 | 3 | Outcome | the band: crit miss, miss, chain ends, hit, combo, crit; on a combo, the strip slot flashes |
 | 4 | Action | the card's name for a strip card; blank for a plain hit; "miss" for a missed plain swing |
 | 5 | Defense | on a landed attack against an actor: the defender's damage reduction % (or "pierce") |
-| 6 | Damage (or Heal) | the damage formula's pieces in order (base → × card → × AMP → × attributes → × roll band → − Defense → final) and the HP bar moving |
+| 6 | Damage (or Heal) | the damage formula's pieces in order (base → × card → × AMP → × attributes → × crit → − Defense → final) and the HP bar moving |
 
 Between Defense and Damage, each status line of the swing adds a **target + effect** pair ("Goblin / weakened").
 Effects land before the damage number. A room's quiet roll is a short beat: hazard, "quiet", roll, outcome.

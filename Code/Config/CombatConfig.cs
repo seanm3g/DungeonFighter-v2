@@ -319,20 +319,13 @@ namespace RPGGame
     /// </summary>
     public class RollDamageMultipliersConfig
     {
-        public double ComboRollDamageMultiplier { get; set; }
-        public double BasicRollDamageMultiplier { get; set; }
         public double ComboAmplificationScalingMultiplier { get; set; }
         public double TierScalingFallbackMultiplier { get; set; }
 
         public void EnsurePositiveMultipliers()
         {
-            // Combo-band rolls (default 14+) are 1.0× raw damage; combo power comes from
-            // named combo actions / strip AMP / crit — not from a roll-band raw multiplier.
+            // Only crit scales damage by roll (CombatBalance.CriticalHitDamageMultiplier); no other roll band exists.
             // Treat 0 in tuning JSON as "unset" and repair to these defaults.
-            if (ComboRollDamageMultiplier <= 0)
-                ComboRollDamageMultiplier = 1.0;
-            if (BasicRollDamageMultiplier <= 0)
-                BasicRollDamageMultiplier = 1.0;
             if (ComboAmplificationScalingMultiplier <= 0)
                 ComboAmplificationScalingMultiplier = 1.0;
             if (TierScalingFallbackMultiplier <= 0)

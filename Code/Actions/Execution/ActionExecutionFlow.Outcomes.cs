@@ -109,7 +109,7 @@ namespace RPGGame.Actions.Execution
                     DamageCalculator.BeginSequenceTrace();
                     long pfDmg = RPGGame.Diagnostics.ToolProfiler.Start();
                     result.Damage = selected.DamageMultiplier > 0
-                        ? CombatCalculator.CalculateDamage(source, target, selected, damageMultiplier, 1.0, result.RollBonus, totalRoll, true, null, result.ModifiedBaseRoll)
+                        ? CombatCalculator.CalculateDamage(source, target, selected, damageMultiplier, result.RollBonus, totalRoll, true, null, result.ModifiedBaseRoll)
                         : 0;
                     RPGGame.Diagnostics.ToolProfiler.Stop("Hit.CalculateDamage", pfDmg);
                     result.DamageTrace = DamageCalculator.TakeSequenceTrace();

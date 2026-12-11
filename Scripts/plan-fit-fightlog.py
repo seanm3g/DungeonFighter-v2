@@ -1,15 +1,17 @@
-"""Stage 1 of the plan-v1 fit (Combat Rebalance Plan, 2026-12-11): fits character.damageCurve / healthCurve and the
-enemy health / damage curves to the plan's per-level targets with FIGHTLOG --gear typical, and writes
+"""Stage 1 of the plan-v1 fit (Combat Rebalance Plan, 2026-12-11): fits character.healthCurve and the
+enemy health / damage curves (the hero damage curve was removed 2026-12-11; hero hits are not scaled by level) to the plan's per-level targets with FIGHTLOG --gear typical, and writes
 GameData/Patches/Balance/plan-v1.json. Stage 2 is Scripts/plan-fit-dungeonsim.py.
 
 usage: plan-fit-fightlog.py <DF.dll> <checkout> <state.json> <iterations> [fights]
 env: CLAMP (largest step per iteration, default 2), ENEMIES (comma list).
-A missing state.json starts from bal-v99b."""
+A missing state.json starts from bal-v99b.
+env PLAN: patch name to write (default plan-v1); ENEMY_TEMPO: combat.enemyAttackTimeMultiplier to set (default: inherit)."""
 import subprocess,re,sys,json,math,os,statistics as st
 from concurrent.futures import ThreadPoolExecutor
 DLL,WT,STATE,ITERS=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4])
 FIGHTS=int(sys.argv[5]) if len(sys.argv)>5 else 40
-PATCH=os.path.join(WT,'GameData/Patches/Balance/plan-v1.json')
+PLAN=os.environ.get('PLAN','plan-v1')
+PATCH=os.path.join(WT,f'GameData/Patches/Balance/{PLAN}.json')
 ENEMIES=os.environ.get("ENEMIES","Goblin,Rats,Wolf,Bear,Zombie,Wraith").split(",")
 # bands: per level 1-20, then 5-level 21-25 .. 96-100 (measured at the middle)
 BANDS=[(l,l,l) for l in range(1,21)]+[(a,a+4,a+2) for a in range(21,100,5)]
@@ -29,9 +31,9 @@ def write_patch(c):
     for a,b in [(1,20)]+[(x,x+4) for x in range(21,100,5)]:
         f=st.mean(target(L)['fights'] for L in range(a,b+1)); rooms.append({"from":a,"to":b,"multiplier":round(f/0.8*c.get('roomScale',1),3)})
     p={"base":"bal-v99b",
-       "description":"plan-v1 (2026-12-11): Combat Rebalance Plan. L1 hero 50 HP / 5 hit, monster 30 HP; fights 8 swings at L1 rising to 15 at L100; HP cost per fight 30% -> 50% and fights per dungeon 2 -> 10 on an S-curve (midpoint L40, k 0.1). Curves fit with FIGHTLOG typical gear. Needs the branch code (character.damageCurve, dungeonScaling.roomCountBands).",
-       "character":{"playerBaseHealth":50,"healthPerLevel":15,"healthCurve":curve('heroHp'),"damageCurve":curve('heroDmg')},
-       "combat":{"minimumDamage":1},
+       "description":PLAN+" (2026-12-11): Combat Rebalance Plan. L1 hero 50 HP / 5 hit, monster 30 HP; fights 8 swings at L1 rising to 15 at L100; HP cost per fight 30% -> 50% and fights per dungeon 2 -> 10 on an S-curve (midpoint L40, k 0.1). Curves fit with FIGHTLOG typical gear. Needs the branch code (dungeonScaling.roomCountBands).",
+       "character":{"playerBaseHealth":50,"healthPerLevel":15,"healthCurve":curve('heroHp')},
+       "combat":dict({"minimumDamage":1},**({"enemyAttackTimeMultiplier":float(os.environ["ENEMY_TEMPO"])} if os.environ.get("ENEMY_TEMPO") else {})),
        "enemySystem":{"healthCurve":curve('monHp'),"damageCurve":curve('monDmg')},
        "dungeonScaling":{"roomCountBase":1,"maxRoomCount":13,"enemyCountPerRoom":1,"roomCountBands":rooms}}
     json.dump(p,open(PATCH,'w'),indent=1)
@@ -40,7 +42,7 @@ hit=re.compile(r'^\s*(\S.*?)\s+->\s+(\S+).*?roll\s+\d+/\s*\d+(.*?)dmg\s+(\d+)')
 res=re.compile(r'=> (\w+) \| hero turns (\d+), enemy turns (\d+) \| hero dealt (\d+), took (\d+)')
 def run(a):
     lv,en=a
-    o=subprocess.run(['dotnet',DLL,'FIGHTLOG','--patch','plan-v1','--level',str(lv),'--enemy',en,'--gear','typical','--fights',str(FIGHTS),'--seed',str(11+lv)],capture_output=True,text=True,errors='replace',cwd=WT).stdout
+    o=subprocess.run(['dotnet',DLL,'FIGHTLOG','--patch',PLAN,'--level',str(lv),'--enemy',en,'--gear','typical','--fights',str(FIGHTS),'--seed',str(11+lv)],capture_output=True,text=True,errors='replace',cwd=WT).stdout
     fights=[];cur=None
     for line in o.splitlines():
         m=hdr.search(line)
@@ -71,9 +73,9 @@ if state is None:
         for b in curve['bands']:
             if b['from']<=L<=b['to']: return b['multiplier']
         return curve['bands'][-1]['multiplier']
-    c={'heroHp':{},'heroDmg':{},'monHp':{},'monDmg':{}}
+    c={'heroHp':{},'monHp':{},'monDmg':{}}
     for _,_,m in BANDS:
-        c['heroHp'][str(m)]=1.0; c['heroDmg'][str(m)]=min(1.0,(5+1.1*(m-1))/ (19.5+6.6*(m-1)))
+        c['heroHp'][str(m)]=1.0
         c['monHp'][str(m)]=at(base['enemySystem']['healthCurve'],m)*0.3; c['monDmg'][str(m)]=at(base['enemySystem']['damageCurve'],m)*0.4
     state={'curves':c,'history':[]}
 CL=float(os.environ.get("CLAMP","2"))
@@ -86,8 +88,9 @@ for it in range(ITERS):
         t=target(m); x=M[m]; k=str(m)
         fh=clamp(t['hit']/x['hit']); fhp=clamp(t['hp']/x['hp'])
         fsw=clamp(t['sw']/x['sw']); fc=clamp(t['cost']/max(x['cost'],0.01))
-        c['heroDmg'][k]*=fh; c['heroHp'][k]*=fhp
-        c['monHp'][k]*=(min(fsw,1.0) if x['win']<0.9 else fsw)*fh; c['monDmg'][k]*=fc**0.85*fhp
+        c['heroHp'][k]*=fhp
+        # Hero hits are not curve-scaled, so monster HP alone sets the swing count.
+        c['monHp'][k]*=(min(fsw,1.0) if x['win']<0.9 else fsw); c['monDmg'][k]*=fc**0.85*fhp
         rows.append(dict(L=m,**{a:round(v,3) for a,v in x.items()},t=t))
     state['history'].append(rows); json.dump(state,open(STATE,'w'))
     err=[abs(r['sw']/r['t']['sw']-1) for r in rows]; errc=[abs(r['cost']/r['t']['cost']-1) for r in rows]; errh=[abs(r['hit']/r['t']['hit']-1) for r in rows]; errhp=[abs(r['hp']/r['t']['hp']-1) for r in rows]

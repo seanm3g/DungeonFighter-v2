@@ -438,7 +438,6 @@ namespace RPGGame.Combat.Formatting
             int actualDamage, 
             Action? action = null, 
             double comboAmplifier = 1.0, 
-            double damageMultiplier = 1.0, 
             int rollBonus = 0, 
             int roll = 0,
             int multiHitCount = 1,
@@ -505,7 +504,7 @@ namespace RPGGame.Combat.Formatting
             var damageText = ActionHeadlineFormatter.Combine(setup, punchBuilder.Build());
             
             int rollForDamageScaling = roll + rollBonus;
-            int actualRawDamage = CombatCalculator.CalculateRawDamage(attacker, action, comboAmplifier, damageMultiplier, rollForDamageScaling, rollBonus);
+            int actualRawDamage = CombatCalculator.CalculateRawDamage(attacker, action, comboAmplifier, rollForDamageScaling, rollBonus);
             double rollInfoCombo = DamageCalculator.GetDisplayedComboMultiplier(attacker, comboAmplifier, action);
 
             string? leftoverFooter = null;

@@ -222,7 +222,7 @@ namespace RPGGame
                     break;
                 case "status:overflow":
                     AddWrapped("More status effects");
-                    AddWrapped("Additional effects are active; the list is truncated in the panel.");
+                    AddWrapped("The panel shows 10 effects at a time. Scroll the mouse wheel over the list to see the rest.");
                     break;
                 case string st when st.StartsWith("status:", StringComparison.Ordinal):
                     AppendStatusLine(character, st, AddWrapped);
@@ -403,8 +403,7 @@ namespace RPGGame
             addWrapped("Named combo-strip swings require meeting this on the modified die (panel ACC shifts hit and post-roll combo outcomes, not which strip action is chosen).");
             addWrapped($"Equation: stored {snapshot.Combo} − shifts {parts.ComboRowShift} = {snapshot.Combo - parts.ComboRowShift}{FloorSuffix(snapshot.EffectiveCombo, snapshot.Combo - parts.ComboRowShift)}.");
             ThresholdModificationTooltipBuilder.AppendLines(c, ThresholdModificationTooltipBuilder.Kind.Combo, addWrapped);
-            double comboMult = GameConfiguration.Instance.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier;
-            addWrapped($"Action roll damage: ×{(comboMult > 0 ? comboMult : 1.0):0.##} (CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier).");
+            addWrapped("Action roll damage: ×1 (only a crit scales damage by roll).");
             AppendLadderExplainer(snapshot, addWrapped);
             AppendThresholdOutcomePercent(c, "Action", addWrapped);
             addWrapped("Default from the balance patch: RollSystem.ComboThreshold.Min.");
@@ -418,8 +417,7 @@ namespace RPGGame
             addWrapped($"Panel: min roll to hit {snapshot.EffectiveHit}{ThresholdDisplayFormatting.FormatSignedDeltaSuffix(snapshot.EffectiveHit - snapshot.DefaultMinRollToHit)} (miss-band max {snapshot.Hit}, default {snapshot.DefaultHit}).");
             addWrapped($"Equation: (miss-band max {snapshot.Hit} + 1) − shifts {parts.HitRowShift} = {snapshot.Hit + 1 - parts.HitRowShift}{FloorSuffix(snapshot.EffectiveHit, snapshot.Hit + 1 - parts.HitRowShift)}.");
             ThresholdModificationTooltipBuilder.AppendLines(c, ThresholdModificationTooltipBuilder.Kind.Hit, addWrapped);
-            double basicMult = GameConfiguration.Instance.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier;
-            addWrapped($"Normal hit damage: ×{(basicMult > 0 ? basicMult : 1.0):0.##} (CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier).");
+            addWrapped("Normal hit damage: ×1 (only a crit scales damage by roll).");
             AppendLadderExplainer(snapshot, addWrapped);
             AppendThresholdOutcomePercent(c, "Hit", addWrapped);
             addWrapped("Default from the balance patch: RollSystem.MissThreshold.Max (the highest face that misses).");

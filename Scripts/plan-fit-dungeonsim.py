@@ -1,7 +1,8 @@
 """Stage 2 of the plan-v1 fit: refits the enemy health / damage curves on DUNGEONSIM (synergy bot, retreat 0) so
 hero actions per fight and HP lost per fight hit the plan targets; hero curves stay from stage 1.
 
-usage: plan-fit-dungeonsim.py <DF.dll> <checkout> <state.json> <iterations> <clamp> [runs] [measure-only]"""
+usage: plan-fit-dungeonsim.py <DF.dll> <checkout> <state.json> <iterations> <clamp> [runs] [measure-only]
+env PLAN / ENEMY_TEMPO as in plan-fit-fightlog.py; DMG_ONLY=1 refits enemy damage only (enemy health kept)."""
 import subprocess,sys,json,os,statistics as st
 from concurrent.futures import ThreadPoolExecutor
 DLL,WT,STATE,ITERS,CL=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4]),float(sys.argv[5])
@@ -14,7 +15,7 @@ TMP=os.path.join(os.path.dirname(os.path.abspath(STATE)),'dsrun'); os.makedirs(T
 def run(a):
     lv,seed=a; js=os.path.join(TMP,f'L{lv}-s{seed}.json')
     if os.path.exists(js): os.remove(js)
-    subprocess.run(['dotnet',DLL,'DUNGEONSIM','--patch','plan-v1','--level',str(lv),'--runs',RUNS,'--dungeons','3','--seed',str(seed),'--retreat','0','--json',js],cwd=WT,capture_output=True,text=True,errors='replace')
+    subprocess.run(['dotnet',DLL,'DUNGEONSIM','--patch',ns['PLAN'],'--level',str(lv),'--runs',RUNS,'--dungeons','3','--seed',str(seed),'--retreat','0','--json',js],cwd=WT,capture_output=True,text=True,errors='replace')
     if not os.path.exists(js): return lv,None
     return lv,json.load(open(js,encoding='utf-8-sig'))
 def measure(seedbase):
@@ -45,7 +46,7 @@ for it in range(ITERS):
         if ONLY: continue
         fsw=clamp(t['sw']/max(x['acts'],0.5)); fc=clamp(t['cost']/max(x['cost'],0.01))
         if x['win']<0.9: fsw=min(fsw,1.0)
-        c['monHp'][str(m)]*=fsw; c['monDmg'][str(m)]*=fc**0.85
+        c['monHp'][str(m)]*=(1.0 if os.environ.get('DMG_ONLY') else fsw); c['monDmg'][str(m)]*=fc**0.85
     state['ds'].append(rows); json.dump(state,open(STATE,'w'))
     print(f"iter {len(state['ds'])}: mean err acts {st.mean(abs(r['acts']/r['t']['sw']-1) for r in rows):.1%} cost {st.mean(abs(r['cost']/r['t']['cost']-1) for r in rows):.1%}",flush=True)
     if ONLY: break

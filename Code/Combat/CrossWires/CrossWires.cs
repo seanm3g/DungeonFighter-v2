@@ -78,7 +78,7 @@ namespace RPGGame
                     continue;
                 // Ranked rule nodes: amounts scale by rank x node power (rank-1 nodes at power 1 stay as written).
                 int rank = kv.Value + (bonus?.GetValueOrDefault(kv.Key) ?? 0);
-                double scale = Math.Max(1, rank) * (node.Power > 0 ? node.Power : 1.0);
+                double scale = (node.ScaleByRank ? Math.Max(1, rank) : 1) * (node.Power > 0 ? node.Power : 1.0);
                 var rules = new List<CrossWireRule>();
                 foreach (string part in node.CrossWire.Split(';'))
                 {

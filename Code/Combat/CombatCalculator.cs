@@ -14,17 +14,17 @@ namespace RPGGame
         /// <summary>
         /// Calculates raw damage before armor reduction
         /// </summary>
-        public static int CalculateRawDamage(Actor attacker, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int roll = 0, int rollBonusForCritEval = 0)
+        public static int CalculateRawDamage(Actor attacker, Action? action = null, double comboAmplifier = 1.0, int roll = 0, int rollBonusForCritEval = 0)
         {
-            return DamageCalculator.CalculateRawDamage(attacker, action, comboAmplifier, damageMultiplier, roll, rollBonusForCritEval);
+            return DamageCalculator.CalculateRawDamage(attacker, action, comboAmplifier, roll, rollBonusForCritEval);
         }
 
         /// <summary>
         /// Calculates damage dealt by an attacker to a target
         /// </summary>
-        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
+        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
         {
-            return DamageCalculator.CalculateDamage(attacker, target, action, comboAmplifier, damageMultiplier, rollBonus, roll, showWeakenedMessage, defenseFace, attackFace, mitigationHitIndex);
+            return DamageCalculator.CalculateDamage(attacker, target, action, comboAmplifier, rollBonus, roll, showWeakenedMessage, defenseFace, attackFace, mitigationHitIndex);
         }
 
         /// <summary>

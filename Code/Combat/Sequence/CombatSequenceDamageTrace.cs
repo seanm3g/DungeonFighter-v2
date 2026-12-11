@@ -11,6 +11,9 @@ namespace RPGGame.Combat.Sequence
         /// <summary>Action multiplier including <see cref="NextActionDamageModPercent"/> (the product the damage used).</summary>
         public double ActionMultiplier { get; set; } = 1.0;
 
+        /// <summary>The card's own damage % (e.g. 1.6 for a 160% card), the first factor of <see cref="ActionMultiplier"/>.</summary>
+        public double CardMultiplier { get; set; } = 1.0;
+
         /// <summary>Banked "next action" DAMAGE_MOD % (e.g. WIND UP's +25%) folded into <see cref="ActionMultiplier"/>.</summary>
         public double NextActionDamageModPercent { get; set; }
 
@@ -29,7 +32,7 @@ namespace RPGGame.Combat.Sequence
         /// <summary>Hero STR damage multiplier (1.0 for enemies / legacy flat mode).</summary>
         public double StrengthMultiplier { get; set; } = 1.0;
 
-        /// <summary>Roll band that scaled damage: crit, action roll or normal hit (empty when no roll).</summary>
+        /// <summary>Roll band that scaled damage: "crit" or empty (no other roll scales damage).</summary>
         public string RollBand { get; set; } = "";
         public double RollBandMultiplier { get; set; } = 1.0;
 

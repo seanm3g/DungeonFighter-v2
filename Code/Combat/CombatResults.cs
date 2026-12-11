@@ -22,11 +22,10 @@ namespace RPGGame
         /// <param name="actualDamage">Actual damage after armor</param>
         /// <param name="action">The action performed</param>
         /// <param name="comboAmplifier">Combo amplification multiplier</param>
-        /// <param name="damageMultiplier">Additional damage multiplier</param>
         /// <param name="rollBonus">Roll bonus applied</param>
         /// <param name="roll">The attack roll</param>
         /// <returns>Tuple of (damageText, rollInfo)</returns>
-        public static (string damageText, string rollInfo) FormatDamageDisplaySeparated(Actor attacker, Actor target, int rawDamage, int actualDamage, Action? action = null, double comboAmplifier = 1.0, double damageMultiplier = 1.0, int rollBonus = 0, int roll = 0, Actions.RollModification.MultiDiceRollDetail multiDiceDetail = default, int? defenseFace = null)
+        public static (string damageText, string rollInfo) FormatDamageDisplaySeparated(Actor attacker, Actor target, int rawDamage, int actualDamage, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, Actions.RollModification.MultiDiceRollDetail multiDiceDetail = default, int? defenseFace = null)
         {
             ArgumentNullException.ThrowIfNull(attacker);
             ArgumentNullException.ThrowIfNull(target);
@@ -63,7 +62,7 @@ namespace RPGGame
             }
             // If rollBonus is 0, don't add the = total part (totalRoll will equal roll)
             rollInfo.Add($"roll: {rollDisplay}");
-            int actualRawDamage = CombatCalculator.CalculateRawDamage(attacker, action, comboAmplifier, damageMultiplier, totalRoll, rollBonus);
+            int actualRawDamage = CombatCalculator.CalculateRawDamage(attacker, action, comboAmplifier, totalRoll, rollBonus);
             Character? defender = target as Character;
             if (defender == null)
             {
@@ -173,13 +172,13 @@ namespace RPGGame
         /// </summary>
         public static (List<ColoredText> damageText, List<ColoredText> rollInfo) FormatDamageDisplayColored(
             Actor attacker, Actor target, int rawDamage, int actualDamage, Action? action = null, 
-            double comboAmplifier = 1.0, double damageMultiplier = 1.0, int rollBonus = 0, int roll = 0, int multiHitCount = 1, bool isCriticalMiss = false, bool? resolvedCritical = null,
+            double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, int multiHitCount = 1, bool isCriticalMiss = false, bool? resolvedCritical = null,
             Actions.RollModification.MultiDiceRollDetail multiDiceDetail = default,
             int? defenseFace = null,
             int overkillWasted = 0)
         {
             return CombatResultsColoredText.FormatDamageDisplayColored(attacker, target, rawDamage, actualDamage, 
-                action, comboAmplifier, damageMultiplier, rollBonus, roll, multiHitCount, isCriticalMiss, resolvedCritical, multiDiceDetail, defenseFace, overkillWasted);
+                action, comboAmplifier, rollBonus, roll, multiHitCount, isCriticalMiss, resolvedCritical, multiDiceDetail, defenseFace, overkillWasted);
         }
         
         /// <summary>

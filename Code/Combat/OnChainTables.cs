@@ -29,7 +29,6 @@ namespace RPGGame.Combat
             var enemyDamage = new List<long>();
             var enemyHealth = new List<long>();
             var heroHealth = new List<long>();
-            var heroDamage = new List<long>();
             var xpToNext = new List<long>();
             for (int level = 1; level <= MaxLevel; level++)
             {
@@ -37,7 +36,6 @@ namespace RPGGame.Combat
                 enemyHealth.Add(FixedMath.ToBp(cfg.EnemySystem?.HealthCurve?.MultiplierAt(level) ?? 1.0));
                 var heroCurve = cfg.Character.HealthCurve;
                 heroHealth.Add(FixedMath.ToBp(heroCurve != null && heroCurve.Enabled ? heroCurve.MultiplierAt(level) : 1.0));
-                heroDamage.Add(FixedMath.ToBp(cfg.Character.DamageCurve?.MultiplierAt(level) ?? 1.0));
                 xpToNext.Add(CharacterProgression.GetXpRequiredToAdvanceFromLevel(level));
             }
 
@@ -55,8 +53,6 @@ namespace RPGGame.Combat
                     ["baseAttackTicks"] = FixedMath.ToTicks(combat.BaseAttackTime),
                     ["minimumAttackTicks"] = FixedMath.ToTicks(combat.MinimumAttackTime),
                     ["critBp"] = FixedMath.ToBp(cfg.CombatBalance.CriticalHitDamageMultiplier),
-                    ["comboBandBp"] = FixedMath.ToBp(cfg.CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier),
-                    ["basicBandBp"] = FixedMath.ToBp(cfg.CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier),
                     ["focusPerStackBp"] = FixedMath.ToBp(combat.StatusFocusDamagePerStack),
                     ["weakenBp"] = FixedMath.ToBp(combat.StatusWeakenDamageMultiplier),
                     ["hardenPerStackBp"] = FixedMath.ToBp(combat.StatusHardenDefensePerStack),
@@ -72,7 +68,6 @@ namespace RPGGame.Combat
                 ["enemyDamageCurveBp"] = enemyDamage,
                 ["enemyHealthCurveBp"] = enemyHealth,
                 ["heroHealthCurveBp"] = heroHealth,
-                ["heroDamageCurveBp"] = heroDamage,
                 ["xpToNextLevel"] = xpToNext,
             };
             File.WriteAllText(path, JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true }));

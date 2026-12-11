@@ -33,10 +33,10 @@ namespace RPGGame.Tests.Unit.Combat
 
             DamageCalculator.ClearAllCaches();
             hero.Effects.ConsumedWeaponDamageFlat = 10;
-            int withMod = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, damageMultiplier: 1.0, rollBonus: 0, roll: 10);
+            int withMod = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, rollBonus: 0, roll: 10);
             DamageCalculator.ClearAllCaches();
             hero.Effects.ConsumedWeaponDamageFlat = 0;
-            int without = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, damageMultiplier: 1.0, rollBonus: 0, roll: 10);
+            int without = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, rollBonus: 0, roll: 10);
 
             int delta = withMod - without;
             TestBase.AssertTrue(delta >= 9 && delta <= 11,
@@ -56,12 +56,12 @@ namespace RPGGame.Tests.Unit.Combat
                 "+2 WEAPON_DAMAGE on a tier-3 weapon adds 6 base damage", ref run, ref passed, ref failed);
 
             DamageCalculator.ClearAllCaches();
-            int tier3 = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, damageMultiplier: 1.0, rollBonus: 0, roll: 10);
+            int tier3 = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, rollBonus: 0, roll: 10);
 
             hero.Weapon = new WeaponItem("TierBlade", tier: 1, baseDamage: 10, baseAttackSpeed: 1.0);
             hero.Effects.ConsumedWeaponDamageFlat = 6;
             DamageCalculator.ClearAllCaches();
-            int tier1 = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, damageMultiplier: 1.0, rollBonus: 0, roll: 10);
+            int tier1 = DamageCalculator.CalculateDamage(hero, target, action: null, comboAmplifier: 1.0, rollBonus: 0, roll: 10);
             hero.Effects.ConsumedWeaponDamageFlat = 0;
 
             TestBase.AssertEqual(tier1, tier3,

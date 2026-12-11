@@ -141,6 +141,29 @@ namespace RPGGame
         }
 
         /// <summary>
+        /// The learned node's <see cref="SkillTreeNodeDefinition.RankValues"/> entry at its effective rank (gear ranks
+        /// included; past the list = its last value), or 0 when no node with this effect id is learned.
+        /// </summary>
+        public static double RankValue(Character? c, string customEffectId)
+        {
+            if (c == null || c is Enemy)
+                return 0;
+            int rank = GetRank(c, customEffectId);
+            if (rank <= 0)
+                return 0;
+            var trees = SkillTreeService.Trees;
+            if (trees?.Trees == null)
+                return 0;
+            foreach (var tree in trees.Trees)
+                foreach (var node in tree.Nodes)
+                    if (node.RankValues is { Count: > 0 } values
+                        && string.Equals(node.CustomEffectId, customEffectId, StringComparison.OrdinalIgnoreCase)
+                        && c.Progression.GetSkillRank(node.Id) > 0)
+                        return values[Math.Min(rank, values.Count) - 1];
+            return 0;
+        }
+
+        /// <summary>
         /// Worn <c>RANK node n</c> modifiers raise a learned node's effective rank (and its rank × power) for the effects the
         /// router runs; learned ranks (prerequisites, the skill screen) are unchanged.
         /// </summary>

@@ -274,6 +274,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "CardGrantThen", () => RPGGame.Tests.Unit.Combat.CardGrantThenTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "GroundUpCards", () => RPGGame.Tests.Unit.GroundUpCardTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "GroundUpLive", () => RPGGame.Tests.Unit.GroundUpCardLiveTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "TestBarbarianV1", () => RPGGame.Tests.Unit.TestBarbarianV1Tests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "ReactionLines", () => RPGGame.Tests.Unit.ReactionLinesTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "RuleWiring", () => RPGGame.Tests.Unit.RuleWiringTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "AffixTemplates", () => RPGGame.Tests.Unit.AffixTemplatesTests.RunAllTests()));

@@ -107,10 +107,10 @@ namespace RPGGame
             {
                 var (target, duration, defenseFace) = affectedTargets[0];
                 double damageMultiplier = CalculateDamageMultiplier(source, action);
-                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 1.0, 0, 0, true, defenseFace);
+                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace);
                 
                 // Use standard damage formatting for attacks
-                var (damageText, attackRollInfo) = CombatResults.FormatDamageDisplayColored(source, target, damage, damage, action, 1.0, damageMultiplier, 0, 0, 1, false, null, default, defenseFace);
+                var (damageText, attackRollInfo) = CombatResults.FormatDamageDisplayColored(source, target, damage, damage, action, damageMultiplier, 0, 0, 1, false, null, default, defenseFace);
                 StandingBlock.ConsumeAfterHit(target);
 
                 TryQueueEnvironmentalSequence(
@@ -223,7 +223,7 @@ namespace RPGGame
             {
                 // For environmental attacks, calculate damage normally
                 double damageMultiplier = CalculateDamageMultiplier(source, action);
-                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 1.0, 0, 0, true, defenseFace);
+                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace);
                 
                 // Apply damage
                 ApplyDamage(target, damage);

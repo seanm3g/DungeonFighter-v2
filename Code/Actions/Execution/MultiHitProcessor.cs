@@ -63,7 +63,7 @@ namespace RPGGame.Actions.Execution
                 // Roll-based damage: apply RollPenalty per hit (hit 0 uses the same total as the hit roll; later hits stack the debuff again)
                 int perHitTotalRoll = GetMultihitDamageTotalRoll(totalRoll, source, hit);
                 int hitDamage = action.DamageMultiplier > 0
-                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 1.0, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
+                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
                     : 0;
 
                 if (hitDamage <= 0)
@@ -186,7 +186,7 @@ namespace RPGGame.Actions.Execution
             {
                 int perHitTotalRoll = GetMultihitDamageTotalRoll(totalRoll, source, hit);
                 int hitDamage = action.DamageMultiplier > 0
-                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 1.0, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
+                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
                     : 0;
                 if (hitDamage <= 0)
                     continue;

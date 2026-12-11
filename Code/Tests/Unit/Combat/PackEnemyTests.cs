@@ -208,7 +208,7 @@ namespace RPGGame.Tests.Unit.Combat
 
             var action = new Action { Name = "Strike", Type = ActionType.Attack, DamageMultiplier = 1.0 };
             var (damageText, _) = DamageFormatter.FormatDamageDisplayColored(
-                hero, bat, 20, 20, action, 1.0, 1.0, 0, 12, 1, false, false, default, null, result.OverkillWasted);
+                hero, bat, 20, 20, action, 1.0, 0, 12, 1, false, false, default, null, result.OverkillWasted);
             string damagePlain = ColoredTextRenderer.RenderAsPlainText(damageText);
             TestBase.AssertTrue(damagePlain.Contains("for 20 damage (30 overkill)", StringComparison.Ordinal),
                 "overkill sits on the damage line", ref run, ref passed, ref failed);
@@ -216,7 +216,7 @@ namespace RPGGame.Tests.Unit.Combat
             bat.TakeDamage(20);
             int lastHits = PackCombat.ResolveOutgoingHitCount(bat, 3);
             var (lastText, _) = DamageFormatter.FormatDamageDisplayColored(
-                bat, hero, 5, 5, action, 1.0, 1.0, 0, 10, lastHits);
+                bat, hero, 5, 5, action, 1.0, 0, 10, lastHits);
             string lastPlain = ColoredTextRenderer.RenderAsPlainText(lastText);
             TestBase.AssertTrue(!lastPlain.Contains(" hits)", StringComparison.Ordinal), "last body has no hit suffix", ref run, ref passed, ref failed);
 

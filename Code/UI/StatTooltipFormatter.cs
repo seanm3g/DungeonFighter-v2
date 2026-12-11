@@ -229,20 +229,18 @@ namespace RPGGame
             var balance = GameConfiguration.Instance.CombatBalance;
             var combatCfg = GameConfiguration.Instance.Combat;
             double critMult = balance.CriticalHitDamageMultiplier > 0 ? balance.CriticalHitDamageMultiplier : 2.0;
-            double comboMult = balance.RollDamageMultipliers.ComboRollDamageMultiplier > 0 ? balance.RollDamageMultipliers.ComboRollDamageMultiplier : 1.0;
-            double basicMult = balance.RollDamageMultipliers.BasicRollDamageMultiplier > 0 ? balance.RollDamageMultipliers.BasicRollDamageMultiplier : 1.0;
             double overflowMult = SpeedCalculator.GetSpeedOverflowDamageMultiplier(c);
 
             AddBlank(lines);
             AddSection(lines, "Each swing in combat");
             AddNoteLine(lines,
-                $"floor({baseTotal} × action damage % × AMP × roll band" +
+                $"floor({baseTotal} × action damage % × AMP × crit" +
                 (Math.Abs(overflowMult - 1.0) > 0.0001 ? $" × speed overflow {overflowMult:0.00}" : "") +
                 ") − target armor, capped at " + Math.Max(1, combatCfg.MaximumDamageCap) + ".");
             AddNoteLine(lines,
-                $"Roll band: crit ×{critMult:0.##}, action roll ×{comboMult:0.##}, normal hit ×{basicMult:0.##}. " +
+                $"Crit: ×{critMult:0.##} (every other roll ×1). " +
                 "Action damage % and AMP come from the strip card (hover a card to see them).");
-            AddNoteLine(lines, "Tuning: CombatBalance.CriticalHitDamageMultiplier, CombatBalance.RollDamageMultipliers, ClassBalance (per weapon class), Combat.MaximumDamageCap.");
+            AddNoteLine(lines, "Tuning: CombatBalance.CriticalHitDamageMultiplier, ClassBalance (per weapon class), Combat.MaximumDamageCap.");
         }
 
         private static List<List<ColoredText>> BuildArmor(Character c, int maxLines)

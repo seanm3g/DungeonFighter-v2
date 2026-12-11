@@ -31,7 +31,6 @@ namespace RPGGame
             int actualDamage, 
             Action? action = null, 
             double comboAmplifier = 1.0, 
-            double damageMultiplier = 1.0, 
             int rollBonus = 0, 
             int roll = 0,
             int multiHitCount = 1,
@@ -41,7 +40,7 @@ namespace RPGGame
             int? defenseFace = null,
             int overkillWasted = 0)
         {
-            return DamageFormatter.FormatDamageDisplayColored(attacker, target, rawDamage, actualDamage, action, comboAmplifier, damageMultiplier, rollBonus, roll, multiHitCount, isCriticalMiss, resolvedCritical, multiDiceDetail, defenseFace, overkillWasted);
+            return DamageFormatter.FormatDamageDisplayColored(attacker, target, rawDamage, actualDamage, action, comboAmplifier, rollBonus, roll, multiHitCount, isCriticalMiss, resolvedCritical, multiDiceDetail, defenseFace, overkillWasted);
         }
         
         /// <summary>

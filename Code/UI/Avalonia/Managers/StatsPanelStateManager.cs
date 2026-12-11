@@ -139,6 +139,53 @@ namespace RPGGame.UI.Avalonia.Managers
             return leftPanelScrollOffset != before;
         }
 
+        private int statusEffectsScrollOffset;
+        private int statusEffectsCount;
+        private int statusEffectsVisibleRows;
+        private int statusListTopY = -1;
+        private int statusListHeight;
+
+        /// <summary>First hero STATUS EFFECTS row shown in the panel's fixed-height list.</summary>
+        public int StatusEffectsScrollOffset => statusEffectsScrollOffset;
+
+        /// <summary>
+        /// Records the hero STATUS EFFECTS list from the latest render: effect count, rows it shows at once,
+        /// and the screen rows (list + scroll hint) that take the mouse wheel. Clamps the list scroll.
+        /// </summary>
+        public void UpdateStatusEffectsList(int count, int visibleRows, int topY, int height)
+        {
+            statusEffectsCount = Math.Max(0, count);
+            statusEffectsVisibleRows = Math.Max(1, visibleRows);
+            statusListTopY = topY;
+            statusListHeight = Math.Max(0, height);
+            statusEffectsScrollOffset = Math.Clamp(statusEffectsScrollOffset, 0, Math.Max(0, statusEffectsCount - statusEffectsVisibleRows));
+        }
+
+        /// <summary>No hero STATUS EFFECTS list on screen: the wheel goes back to the whole panel.</summary>
+        public void ClearStatusEffectsList()
+        {
+            statusListTopY = -1;
+            statusListHeight = 0;
+        }
+
+        /// <summary>True when screen row <paramref name="y"/> is on a STATUS EFFECTS list that has more effects than it shows.</summary>
+        public bool IsOverScrollableStatusEffects(int y) =>
+            statusListTopY >= 0
+            && statusEffectsCount > statusEffectsVisibleRows
+            && y >= statusListTopY && y < statusListTopY + statusListHeight;
+
+        /// <summary>Scrolls the STATUS EFFECTS list. Positive <paramref name="scrollUpLines"/> shows earlier effects (wheel up).</summary>
+        /// <returns>True when the offset changed.</returns>
+        public bool TryScrollStatusEffects(int scrollUpLines)
+        {
+            int before = statusEffectsScrollOffset;
+            statusEffectsScrollOffset = Math.Clamp(
+                statusEffectsScrollOffset - scrollUpLines,
+                0,
+                Math.Max(0, statusEffectsCount - statusEffectsVisibleRows));
+            return statusEffectsScrollOffset != before;
+        }
+
         public void ToggleThresholdsDisplayMode()
         {
             thresholdsHudMode = thresholdsHudMode == ThresholdsHudMode.Ladder

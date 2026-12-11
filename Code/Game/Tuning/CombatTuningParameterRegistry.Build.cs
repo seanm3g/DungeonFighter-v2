@@ -534,19 +534,9 @@ namespace RPGGame.Tuning
                 v => RollFeelVarianceCompression.Apply(v)));
 
             list.Add(DoubleParam("criticalHitDamageMult", tab, layer, group,
-                "Critical hit damage multiplier", "Damage on natural crit rolls", 1.0, 5.0, 0.1,
+                "Critical hit damage multiplier", "Damage on crit rolls (the only roll that scales damage)", 1.0, 5.0, 0.1,
                 () => cfg().CombatBalance.CriticalHitDamageMultiplier,
                 v => cfg().CombatBalance.CriticalHitDamageMultiplier = v));
-
-            list.Add(DoubleParam("comboRollDamageMult", tab, layer, group,
-                "Combo roll damage multiplier", "Raw damage on combo-tier rolls", 0.5, 3.0, 0.05,
-                () => cfg().CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier,
-                v => cfg().CombatBalance.RollDamageMultipliers.ComboRollDamageMultiplier = v));
-
-            list.Add(DoubleParam("basicRollDamageMult", tab, layer, group,
-                "Basic roll damage multiplier", "Damage on normal hit band", 0.5, 3.0, 0.05,
-                () => cfg().CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier,
-                v => cfg().CombatBalance.RollDamageMultipliers.BasicRollDamageMultiplier = v));
         }
     }
 }

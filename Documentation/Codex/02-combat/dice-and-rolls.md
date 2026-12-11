@@ -44,7 +44,7 @@ also rises by 1 per slot from slot 2, capped at 20 ([combo-strip.md](combo-strip
 |---|---|---|
 | Natural face | the d20 rolled (or a forced face from `NEXTROLL` / replace-roll) | the first strip-card pick |
 | Modified face | the natural face after advantage / disadvantage, the card's dice modifiers and the room's structure shift (elegant +, dilapidated −, at most 2: `combat.roomStructureRollShiftCap`) | the face shown; crit; `ONNATURALROLL:n`, `ONEVEN` / `ONODD`; the room trigger face |
-| Attack total | modified face + roll bonus | hit (total > hit threshold), combo (strip card and total ≥ combo threshold), damage roll band, `ONROLLVALUE:n` |
+| Attack total | modified face + roll bonus | hit (total > hit threshold), combo (strip card and total ≥ combo threshold), crit damage, `ONROLLVALUE:n` |
 
 - **Crit**: the crit-eval roll = modified face − Rattle. Crit when it reaches the crit threshold, when the target is
   Marked (crit threshold 1 for this swing), or when a `CRITFACE n` rule set a face floor the modified face meets.

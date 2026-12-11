@@ -31,6 +31,7 @@ The active card set may bring its own trees; otherwise the default trees load ([
 |---|---|---|
 | Default | 39–42 nodes: Core trunk t0–t10 (forks at t4 and t8), Rite and three material branches t12–t18, three sink nodes at t18; 132 of the 204 nodes are rule nodes | 7 nodes each, fixed effects |
 | Ground-up (`groundup-2026-11-29`) | 33 nodes: Core t0–t10 (7 rule nodes + 4 card unlocks at t1 / t3 / t5 / t7), three material branches of 6, Rite of 4; rule lines only | 9 nodes each: attribute node + 7 rule nodes with explicit `requires` |
+| TEST_Barbarian_v1 (`test-barbarian-v1`, 2026-12-11) | The ground-up set with the Barbarian tree swapped for a 10-node test tree: Core t0 / t1 / t2 rows (each row opened by any node on the row below), 4 card unlocks (WAR CRY, REAP, CULL, FRENZY; their "next 2 actions" charges are `ArmedSwings`), passives Thick Blood / Brute Force / Scarred Hide, conditions Pain Fuels Rage / Last Stand. Built by `Scripts/build-test-barbarian-v1.py`; tests `TestBarbarianV1Tests` | as ground-up |
 
 **Ground-up branch template** (per archetype):
 
@@ -149,6 +150,7 @@ SkillTrees node fields:
 | `id`, `name`, `branch`, `tier` | identity and position (`Core`, `Rite`, a material name, or a hybrid lane) |
 | `type` | Action, Passive, Mastery, Rule (display) |
 | `cost`, `maxRank`, `power`, `free` | price per rank, ranks, rule scale, no-cost flag |
+| `scaleByRank`, `rankValues` | `false` = rule amounts stay as written at every rank (the node gates one line per rank with `IF RANK:id`); a coded effect's amount per rank (`SkillRanks.RankValue`, e.g. Brute Force `str_damage_pct`) |
 | `requires`, `excludes` | explicit prerequisites (all); either-or partners (checked both ways) |
 | `crossWire`, `unlockActionName`, `customEffectId`, `persist`, `damageModPerRank`, `healOnHitPerRank` | what the node does |
 | `effect`, `payoff` | card text; `{n}` shows as n × power |
