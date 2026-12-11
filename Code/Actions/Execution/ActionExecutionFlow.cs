@@ -283,6 +283,8 @@ namespace RPGGame.Actions.Execution
                     clearConsumedAfterSwing.Effects.LastSwingWeaponSpeedFlat = clearConsumedAfterSwing.Effects.ConsumedWeaponSpeedFlat;
                     // A replaced swing that missed (no strip advance) must not carry its slot into the next swing.
                     clearConsumedAfterSwing.ReplacedStripSlot = null;
+                    // An Anchor this swing put on (STRIP anchor) shows its slot as up next; it is spent on the next turn.
+                    RPGGame.Actions.Conditional.StripMutationApplier.ApplyAnchor(clearConsumedAfterSwing, consume: false);
                 }
                 clearConsumedAfterSwing.Effects.ClearConsumedModifierBonuses();
             }

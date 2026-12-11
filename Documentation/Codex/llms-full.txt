@@ -2566,7 +2566,7 @@ answer.
 | Skill node | `crossWire` on a learned node; coded effects (conversion rows, hybrid accumulation and unique actions, per-rank pack mods) as lines after the node's written ones | while learned (rank > 0; temporary ranks count) | every event |
 | Enemy | `rules` on its affixes and region family (EnemyAffixes) and on its spawn prefix (EnemyPrefixes); fixed affix shapes `ONCONNECT [CHANCE c%] -> APPLY status n` (on-hit) and `ONFIGHTSTART -> ADD status n` (start) | its fight | its own swing, being hit, hub and state events, its own ONTURN, the hero acting, ONFIGHTSTART, ONDEATH |
 | Room | `enemyRules` on a room affix (every enemy in the room carries them) and `heroRules` (the hero carries them) | while in that room | as an enemy / as the hero |
-| Dungeon | `heroRules` on a dungeon identity (EnemyAffixes `dungeons`) | while in that dungeon | hero events |
+| Dungeon | `heroRules` on a dungeon identity (EnemyAffixes `dungeons`), which the hero carries; `enemyRules` on the same identity, which every enemy in that dungeon carries (2026-12-07) | while in that dungeon | hero events / as an enemy |
 
 What each owner may use is the owner table on [rule-vocabulary.md](rule-vocabulary.md#how-it-works).
 
@@ -2589,7 +2589,7 @@ flowchart TD
 | Dungeon | 300000 |
 
 Within an owner, lines keep written order. An enemy's book is its affixes' lines in the order it got them, then its
-prefix's lines, then the room's `enemyRules`.
+prefix's lines, then the room's `enemyRules`, then the dungeon identity's `enemyRules` (order key 200001).
 
 ### ONMATERIAL binding
 
@@ -2632,6 +2632,9 @@ A card set may replace or add owners' data while it is active ([../04-cards/card
 | RoomAffixes | add room affixes; a same-named one appends its `enemyRules` / `heroRules` |
 | EnemyAffixes | each `dungeons` row appends its `heroRules` to the base dungeon theme (or adds the theme) |
 
+A set can also replace a base data file whole through its manifest (the minimal set replaces EnemyAffixes,
+EnemyPrefixes, RoomAffixes and the item files); a replaced file is read from the set and not added to.
+
 In the shipped data only the `groundup-2026-11-29` set carries enemy, room and dungeon lines; the base EnemyAffixes,
 EnemyPrefixes and RoomAffixes rows carry none.
 
@@ -2671,7 +2674,7 @@ flowchart LR
 | SkillTrees | node `crossWire` (132 rule nodes), `customEffectId` | Skill |
 | Conversions | conversion rows owned by a node's `customEffectId` | Skill (coded) |
 | MaterialBuilds | `material`, `synthesis` (the event before `=`); 18 materials | ONMATERIAL binding |
-| EnemyAffixes | affix / family `rules`, `dungeons[].heroRules` | Enemy, Dungeon |
+| EnemyAffixes | affix / family `rules`, `dungeons[].heroRules`, `dungeons[].enemyRules` | Enemy, Dungeon |
 | EnemyPrefixes | `rules` | Enemy |
 | RoomAffixes | `enemyRules`, `heroRules` | Room |
 
@@ -3168,6 +3171,19 @@ ground-up set, the one the game is designed and balanced on.
 | RoomAffixes | add / append by name | a same-named affix appends its `enemyRules` / `heroRules` (`a; b`) |
 | EnemyAffixes (`dungeons`) | append by theme | each row appends its `heroRules` to the base dungeon theme, or adds the theme |
 | rules-bot | replace | the sim bot's card lists (and skill order, when given) |
+| any base data file named in the manifest's `replaces` | replace whole | every loader reads the set's copy in place of the base file; it is not added to as well |
+
+### The set manifest
+
+A set may carry a manifest (`set.json`, 2026-12-07) that strips the game down further:
+
+| Field | Default | Effect |
+|---|---|---|
+| `replaces` | none | base data files the set swaps out whole (any data file except the local settings, the shipped defaults, the patch profile and the manifest itself) |
+| `featuresOff` | none | enemy and room features switched off for the set, the same keys the sim tools switch off: `region`, `dungeon`, `prefix`, `room`, `terrain`, `wander`, `demon`, `kits`, or `all` |
+| `hazards` | true | false: room environmental hazards never act |
+| `roomSearch` | true | false: no post-fight room search, so no consumables |
+| `gearActions` | true | false: gear never rolls cards; cards come only from the starting weapon and the skill trees |
 
 ```mermaid
 flowchart LR
@@ -3187,6 +3203,7 @@ flowchart LR
 | (base) | 221 cards, the base skill trees, item lines and world data |
 | `redesign-2026-11-27` | 37 redesigned cards + 5 enemy-only cards (42 rows), 198 aliases, item reaction lines, bot card lists |
 | `groundup-2026-11-29` | 84 hero cards (12 per class, 12 hybrid, 24 general) + 5 enemy-only (89 rows), 198 aliases, 10 skill trees (4 class trees of 33 nodes, 6 hybrid trees of 9; 186 nodes), gear-line families with `materials` filters, 30 enemy counters as prefixes, 3 room lines, 3 dungeon lines on 12 themes, bot card lists |
+| `minimal-2026-12-07` | minimal mode: 4 classes × 5 cards (a starter plus apply, scale, sequence and cash cards on one status each: Barbarian Rattle, Warrior Temp HP, Rogue Bleed, Wizard Focus) + 6 enemy-only cards; 4 class trees of 7 nodes (the four class cards and three attribute steps, tier gates 1 / 4 / 9 class points); 3 dungeons (Haunted Crypt, Fire Temple, The Den; L1–20) with one enemy each (Ghoul, Temple Knight, Cursed Bear); its manifest replaces Dungeons, Enemies, EnemyAffixes, EnemyPrefixes, RoomAffixes, Regions, Rooms, Weapons, Armor, Modifications, ItemMods and MaterialBuilds, switches every enemy and room feature off, and turns hazards, room search and gear cards off. Not balanced; not the shipped default |
 
 The redesign set gives each role a body: setup 70% damage / 0.70 speed, sequence 60% / 0.70, payoff 130% / 1.40. Both
 sets keep the same five enemy-only cards (swarm and jam cards).
@@ -3254,7 +3271,8 @@ flowchart LR
 
 - `DF_CARD_SET` (environment), `cardSet` (local settings), `defaultCardSet` (shipped defaults: `groundup-2026-11-29`).
 - Set files: Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyPrefixes, RoomAffixes, EnemyAffixes,
-  rules-bot (all optional except Actions and ActionAliases).
+  rules-bot (all optional except Actions and ActionAliases), plus any base file the manifest replaces.
+- Manifest `set.json`: `replaces`, `featuresOff`, `hazards`, `roomSearch`, `gearActions` (above).
 
 ## Connections
 
@@ -4067,7 +4085,9 @@ flowchart TD
     G -->|yes| OK["rank + 1"]
 ```
 
-- **Tier gates** (class points earned on the path): t0–t10 0; t11–t14 10; t15 18; t16 28; t17 40; t18 55; t19 70.
+- **Tier gates** (class points earned on the path): t0–t10 0; t11–t14 10; t15 18; t16 28; t17 40; t18 55; t19 70. A
+  tree file may set its own gates with a top-level `tierPointGates` list (index = tier; tiers past its end use the last
+  entry; 2026-12-07). The minimal card set uses `[0, 1, 4, 9]`.
 - **Predecessor**: a node that lists `requires` needs all of them. Otherwise a Core node needs any node on the nearest
   lower Core tier (two nodes on one tier are a fork that merges again); a branch node needs any node on the nearest
   lower tier of its branch; a branch's first band needs the top Core node. Hybrid nodes without `requires` unlock in
@@ -4147,8 +4167,8 @@ SkillTrees node fields:
 | `crossWire`, `unlockActionName`, `customEffectId`, `persist`, `damageModPerRank`, `healOnHitPerRank` | what the node does |
 | `effect`, `payoff` | card text; `{n}` shows as n × power |
 
-Tree fields: `classKey`, `title`, `weapon`, `stat`, `identity`, `parents` (hybrids), `nodes`. Tier gates and hybrid
-gates are fixed game rules, not patch knobs.
+Tree fields: `classKey`, `title`, `weapon`, `stat`, `identity`, `parents` (hybrids), `nodes`. File field:
+`tierPointGates` (optional, replaces the fixed tier gates above). Tier gates and hybrid gates are not patch knobs.
 
 ## Connections
 
@@ -6201,7 +6221,7 @@ flowchart LR
 |---|---|---|
 | EnemyAffixes `wander.enemyChance` / `roomChance` | 0.1 / 0.1 | wandering enemies and rooms |
 | EnemyAffixes `regionFamilies` | `theme`, `name`, `lever`, `status`, `valuePerRank` (hp 0.05, speed 0.04), `chancePerRank` (0.1), `rules`, `description` | family strength |
-| EnemyAffixes `dungeons` | `theme`, `region`, `material`, `signature`, `demon`, `affix`, `heroRules` | dungeon identities |
+| EnemyAffixes `dungeons` | `theme`, `region`, `material`, `signature`, `demon`, `affix`, `heroRules`, `enemyRules` (lines every enemy in the dungeon carries) | dungeon identities |
 | affix fields | `name`, `lever`, `status`, `chance`, `stacks`, `value`, `belowHealth`, `weapons`, `rules`, `description` | one affix |
 | EnemyAffixes `demon` | `regionRankBonus` 1, `maxActions` 5, `phaseAtHealth` 0.5, `phaseRegionMultiplier` 2 | Demon build |
 | EnemyPrefixes `roomRoll` | `chance` 0.12, `chancePerLevel` 0.002, `maxChance` 0.35 | prefix chance |
@@ -6361,7 +6381,7 @@ Status gains and damage multipliers on hazards take effect as the hazard system 
 | Conditions | `ROOM x` (room affix, theme, room type or tag), `DUNGEON x` (theme or name), `REGION x` |
 | Events | ONDUNGEONSTART, ONROOMENTER, ONROOMSCLEARED, ONDUNGEONCLEAR |
 | Verbs | `NEXTROOM AFFIX name` (next room takes that affix; its enemies are already rolled), `NEXTROOM ENEMIES -n` (next room loses up to n, at least 1 stays), `SKIPROOM n` (next n rooms passed: no fight, no loot) |
-| Owners | room affix `heroRules` (hero, owner Room), dungeon identity `heroRules` (hero, owner Dungeon), room affix `enemyRules` (every enemy in the room) |
+| Owners | room affix `heroRules` (hero, owner Room), dungeon identity `heroRules` (hero, owner Dungeon), room affix `enemyRules` (every enemy in the room), dungeon identity `enemyRules` (every enemy in the dungeon, after the room's lines; 2026-12-07) |
 
 The base data carries no room or dungeon lines. The groundup-2026-11-29 card set adds:
 
@@ -7421,7 +7441,8 @@ one machine, or runtime output. Content moves to the rewrite as these data sets;
 All sets live under one data root (the project's data folder, or `DF_GAMEDATA_DIR`). Each set loads once on first use
 and is cached; a sheet pull or a Settings save drops the cache so the next use rereads it. A card set
 (`DF_CARD_SET` / `cardSet` / the shipped default `groundup-2026-11-29`) replaces Actions and SkillTrees and adds to Modifications, ItemMods, EnemyPrefixes,
-RoomAffixes and EnemyAffixes ([card-sets.md](../04-cards/card-sets.md)).
+RoomAffixes and EnemyAffixes; its manifest may also replace any other base set whole, and every loader then reads the
+set's copy (the minimal set replaces the world, enemy and item sets; [card-sets.md](../04-cards/card-sets.md)).
 
 Source key: **authored** = hand or Settings; **sheet** = also written by a spreadsheet pull; **generated** = rebuilt by
 a content generator; **local** = per machine, not shared; **runtime** = written by the game or tools.
@@ -7648,7 +7669,9 @@ bottom up:
 
 Saving an overlay writes only its differences from the resolved base, so it stays an overlay; saving from Settings
 merges onto the existing patch first, so keys the configuration does not model (`description`, notes) are kept. The
-active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
+active patch, `bal-v99b`, is a full patch with no `base` (flattened 2026-12-07): it holds every configuration section
+written out whole, with the resolved values of the overlay chain below, so its numbers are unchanged from that chain.
+The chain it was flattened from:
 
 | Patch | Base | Changes |
 |---|---|---|
@@ -7659,7 +7682,7 @@ active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
 | `bal-v97` | `bal-v96` | `enemySystem.dungeonScale` per dungeon: health set so room fights hit the fight-length targets in every dungeon (Pyramids / Dense Brush 0.5 → about 1.1 / 0.96, Desert / Mountains about 1.4 → 1.04 / 1.02), damage re-solved to each band's clear target; the L6–10 dungeons untouched |
 | `bal-v98` | `bal-v97` | `enemySystem.damageCurve` L9 × 0.87, L10 × 0.92, L11 3.31 → 2.90 (L11 and L12 now separate cells) |
 | `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
-| `bal-v99b` | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
+| `bal-v99b` (before flattening) | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
 A long chain is flattened into a new full patch before it reaches the limit.
 
@@ -8247,6 +8270,7 @@ them.
 | `RULECHECK <file>` | draft entries (owner + lines) | each line parses and its owner may use it | problems list |
 | `RULEREF` | optional output path | regenerates the rules reference, the rule grid and the effect corpus report from the rule capabilities | written files |
 | `ONCHAINTABLES` | optional output path | exports the integer tables of the active data, patch and card set for the on-chain port (2026-12-08): AGI speed per AGI, enemy damage and health curves and hero health curve per level in basis points, XP to the next level, integer knobs ([integer math](../11-onchain/integer-math.md)) | one JSON file |
+| `RULEAUDIT` | optional output path | scans every written rule line (cards, item mods, base modifiers, skill nodes, enemy and room lines, affix templates) and sorts its features by what a fixed-record on-chain rule format needs (2026-12-08; [rule audit](../11-onchain/rule-audit.md)) | report printed, and written when a path is given |
 | `MCP` | — | the game as an MCP server ([mcp-server.md](mcp-server.md)) | protocol on stdout |
 | `MCPSMOKE`, `PLAY`, `CLAUDE` | — | in-process players over the same session as MCP | trace |
 | `PARSE`, `UPDATE_ACTIONS`, `PUSH_ACTIONS`, `PUSH_ACTION_MODEL`, `PUSH_SHEETS`, `PULL_SHEETS`, `AUDIT_ACTIONS_HEADERS` | sheet URLs / files | content exchange with the design spreadsheet ([content-pipeline.md](../09-data-and-config/content-pipeline.md)) | data sets |
@@ -8593,7 +8617,7 @@ flowchart LR
 | [randomness.md](randomness.md) | where randomness comes from today, the run seed per dungeon and its streams, every gameplay draw and its order, item sub-streams, cosmetic draws, the VRF seed plan |
 | [integer-math.md](integer-math.md) | **the engine's integer model since 2026-12-08**: basis points, ticks, the damage buckets, reductions, Defense, swing time, turn order, HP and amount shapes, integer fight state, exported tables, worked example |
 | [numbers-and-rounding.md](numbers-and-rounding.md) | the float model the integer math replaced (2026-12-08): number types, the old rounding modes, non-integer math, the old clock |
-| [rule-audit.md](rule-audit.md) | whether the rule system is contract-shaped: overlays, not mutation; bounded chains; small state; the rule-identity fix (`DF.exe RULEAUDIT`) |
+| [rule-audit.md](rule-audit.md) | whether the rule system is contract-shaped: overlays, not mutation; bounded chains; small state; the rule-identity fix (the `RULEAUDIT` headless mode) |
 | [state-and-accounts.md](state-and-accounts.md) | hero, item, run and fight state with lifetimes, the player's inputs, static data size, an account and transaction layout |
 
 ## Key design decisions
@@ -8604,7 +8628,7 @@ flowchart LR
 | 2026-12-07 | Target: Solana programs with accounts delegated to MagicBlock Ephemeral Rollups for fights; state commits back to Solana at room or run boundaries. |
 | (standing) | Nothing inside a fight takes input ([dungeon run](../01-game-flow/dungeon-run.md)). Because of this, a fight is a pure function of build, enemy, room, data and seed. |
 | 2026-12-08 | The engine itself moves to integer math ([integer-math.md](integer-math.md)): basis points, ticks (1 s = 100), floor everywhere, bonuses add inside buckets and buckets multiply, each reduction is its own floored step. Damage, Defense, swing time and the turn clock are converted; the rest is listed there. |
-| 2026-12-08 | Second pass: every heal, DoT, rule amount, HP curve and item roll is integer; one portable generator (`DfRng`, counter SplitMix64) with fight / dungeon sub-streams and a separate cosmetic stream; the `ONCHAINTABLES` headless mode exports the curve tables. |
+| 2026-12-08 | Second pass: every heal, DoT, rule amount, HP curve and item roll is integer; one portable generator (counter SplitMix64) with fight / dungeon sub-streams and a separate cosmetic stream; the `ONCHAINTABLES` headless mode exports the curve tables. |
 | 2026-12-08 | Third pass: a run seed per dungeon run, fixed at the dungeon choice (the VRF output can be passed in), with `dungeon` and `run` streams; fight state stored as integers (basis points, ticks) ([state-and-accounts.md](state-and-accounts.md)). |
 | (open) | Whether combat runs on chain swing by swing, or runs off chain and is replayed or verified on chain. The contract on these pages holds either way. |
 
@@ -8782,11 +8806,11 @@ stream per item roll stage. This page covers:
 
 ### Today
 
-- **One generator, `DfRng`** (2026-12-08): counter-based SplitMix64. Draw n of a stream
+- **One generator** (2026-12-08): counter-based SplitMix64. Draw n of a stream
   with seed s is `mix(s + n × 0x9E3779B97F4A7C15)`, wrapping u64; mix is the SplitMix64 finalizer
   (`z ^= z >> 30; z *= 0xBF58476D1CE4E5B9; z ^= z >> 27; z *= 0x94D049BB133111EB; z ^= z >> 31`). Every
   gameplay draw, seeded or not, uses it; interactive play seeds it from entropy.
-- **Mappings** (`DfRng`, `RandomExtensions`):
+- **Mappings** (from a draw to a game value):
   - integer in [0, n): rejection sampling, accept x ≤ u64::MAX − ((u64::MAX % n) + 1) % n, return x % n;
   - chance p: one integer in [0, 10,000) below p in bp;
   - percent roll: one integer in [0, 10,000), ÷ 100;
@@ -8815,7 +8839,7 @@ stream per item roll stage. This page covers:
   - then h XOR (h >> 15), masked to 31 bits.
 - **Roll stages**: ilvl, base, tier, material, forced, rarity, rarity-up, implicit, bare, explode, lines, suffixes,
   pools.
-- The stage generators are `DfRng` too (until 2026-12-08 they were the host runtime's subtractive generator).
+- The stage generators are the same counter SplitMix64 generator (until 2026-12-08 they were the host runtime's subtractive generator).
 
 ### Gameplay draws, in order
 
@@ -8871,7 +8895,7 @@ surprise, hazard damage d5) ([dungeon run](../01-game-flow/dungeon-run.md)).
 
 ### Cosmetic draws
 
-These are display only. Since 2026-12-08 every one of them draws from the cosmetic stream (`RandomUtility.Cosmetic`),
+These are display only. Since 2026-12-08 every one of them draws from the cosmetic stream,
 never the gameplay stream ([determinism contract](determinism-contract.md#how-it-works)).
 
 | Draw | Stream |
@@ -9611,8 +9635,8 @@ Source: Documentation/Codex/11-onchain/rule-audit.md
 This page checks whether the rule system is already shaped like something a contract can run: rules as fixed data,
 bounded resolution, and small per-fight state. It separates what is a **design** question (the reference has to
 settle it) from what is an **implementation** detail (the port's encoding). It reflects the shipped card set
-`groundup-2026-11-29` on 2026-12-08. Regenerate the counts with `DF.exe RULEAUDIT [out.md]`
-(`Code/Combat/Rules/RuleAudit.cs`).
+`groundup-2026-11-29` on 2026-12-08. Regenerate the counts with the `RULEAUDIT [out.md]` headless mode
+([simulation and bots](../10-tools/simulation-and-bots.md)).
 
 **Zoom out:** [On-chain](README.md) · **Related:** [events and resolution](../03-rules/events-and-resolution.md),
 [rule anatomy](../03-rules/rule-anatomy.md), [state and accounts](state-and-accounts.md),
@@ -9632,7 +9656,7 @@ affix-template rules.
 | Is per-rule state small? | Yes. 460 lines use counters or marks (EVERY 336, ONCE 82, THEN 49, AMPLIFY 41, plus a few others), and all of them are small integers. The AFTER queue (2 cards) is the only list. |
 | Do amounts fit whole basis points? | Yes, 0 lines are off. Skill rank × node power is an integer, because every node's power is 1.0. |
 | Names | 32 lines refer to something by name (RANK:node, weapon, prefix, IFTAG, PLAY card, PER WORN). These become ID tables when data is published; no design change is needed. |
-| Draws | 16 lines (CHANCE, SHUFFLE). All of them use `DfRng`. |
+| Draws | 16 lines (CHANCE, SHUFFLE). All of them draw from the gameplay generator ([randomness](randomness.md)). |
 
 ## Design finding: rule identity (fixed 2026-12-08)
 
@@ -9656,7 +9680,7 @@ None of the following changes the design. They are how a port encodes it:
 - state arrays indexed by rule slot;
 - caps on how many overlays and delayed effects can be stored.
 
-The C# engine can keep parsing text and caching objects. "Rebuilding the rule book" after a RANK or REWRITE is a cache
+The current engine can keep parsing text and caching objects. "Rebuilding the rule book" after a RANK or REWRITE is a cache
 refresh, not a change in meaning.
 
 ## Connections
@@ -9733,6 +9757,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Card / action | One Actions record: body (damage, length, hits) plus rule lines. | [card data model](04-cards/card-data-model.md) |
 | Body | A card's plain stats, priced against its rule lines. | [card data model](04-cards/card-data-model.md) |
 | Card set | An alternate card catalog (and trees, gear lines, enemy lines) loaded by `DF_CARD_SET`. | [card sets](04-cards/card-sets.md) |
+| Minimal mode | The `minimal-2026-12-07` card set: 4 classes × 5 cards, 3 dungeons × 1 enemy, with world features, hazards, room search and gear cards switched off by its manifest. | [card sets](04-cards/card-sets.md) |
 | Gear action pool | The cards that can roll on items, sorted by class / hybrid / neutral. | [card data model](04-cards/card-data-model.md) |
 | CASH / DETONATE / RELEASE | Card verbs: spend your store, spend the target's largest status, pull queued bonuses onto this swing. | [verbs and cadence](04-cards/verbs-and-cadence.md) |
 | GRANT | The one timed-bonus verb (`FOR swing / rolls k / slots k / turns k / fight / dungeon`). | [verbs and cadence](04-cards/verbs-and-cadence.md) |
@@ -9808,7 +9833,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Basis points (bp) | The engine's unit for multipliers and percents: 10,000 bp = ×1.0, 100 bp = 1%. | [integer math](11-onchain/integer-math.md) |
 | Tick | The combat clock's unit: 100 ticks = 1 second; swing times and next-action times are whole ticks. | [integer math](11-onchain/integer-math.md) |
 | Floor rounding | The one rounding rule of gameplay math: every conversion to a whole number rounds down. | [integer math](11-onchain/integer-math.md) |
-| DfRng | The game's one gameplay random generator: counter-based SplitMix64, split into named streams. | [randomness](11-onchain/randomness.md) |
+| Gameplay generator | The game's one gameplay random generator: counter-based SplitMix64, split into named streams. | [randomness](11-onchain/randomness.md) |
 | Cosmetic stream | A separate random stream for flavor text and names, so a text change never moves a gameplay draw. | [randomness](11-onchain/randomness.md) |
 | Draw scope | A fixed label (`fight:n:k`, `item:<stage>`, `cosmetic`, ...) with its own counter, so draws in one system never shift another. | [randomness](11-onchain/randomness.md) |
 | Conformance vector | A recorded seeded fight (inputs, swing list, final state) a port must reproduce field by field. | [determinism contract](11-onchain/determinism-contract.md) |

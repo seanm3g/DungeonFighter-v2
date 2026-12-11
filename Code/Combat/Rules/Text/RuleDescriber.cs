@@ -393,6 +393,9 @@ namespace RPGGame.Combat.Rules
                 "strip_shuffle" => "shuffle the strip",
                 "strip_replace_next" => $"the next strip action becomes {arg}",
                 "strip_disable" => "disable the next strip slot",
+                "strip_anchor" => arg.Length > 0
+                    ? $"anchor to strip slot {arg} (your next turn starts there)"
+                    : "anchor to this card's slot (your next turn starts there)",
                 _ => op
             };
         }

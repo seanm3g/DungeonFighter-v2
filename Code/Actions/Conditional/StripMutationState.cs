@@ -27,6 +27,12 @@ namespace RPGGame.Actions.Conditional
         public string? ReplaceNextActionName { get; set; }
 
         /// <summary>
+        /// Anchor (STRIP anchor[:n], 2026-12-11): a status on the hero holding a 0-based strip slot. The hero's next turn
+        /// starts the sequence from that slot, whatever happened before (a miss, mid-chain), then Anchor is spent.
+        /// </summary>
+        public int? AnchorSlot { get; set; }
+
+        /// <summary>
         /// Bit per strip slot the current combo run jumped over (STRIP JUMP / SKIP): those cards never fired, so the strip
         /// must not draw them lit. One long so the UI thread reads it atomically while combat writes it.
         /// </summary>
@@ -54,6 +60,7 @@ namespace RPGGame.Actions.Conditional
             ShufflePermutation = null;
             ClearPendingRouting();
             ReplaceNextActionName = null;
+            AnchorSlot = null;
         }
 
         public void ClearPendingRouting()

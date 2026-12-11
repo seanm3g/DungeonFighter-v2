@@ -170,6 +170,8 @@ namespace RPGGame.UI.Avalonia.Layout
                     lines.Add("Shield");
                 if (charHud.Effects.SkipNextTurn)
                     lines.Add("Skip turn");
+                if (RPGGame.Actions.Conditional.CombatTriggerContext.GetStripState(charHud)?.AnchorSlot is int anchorSlot)
+                    lines.Add($"Anchor (slot {anchorSlot + 1})");
                 if (charHud.Effects.GuaranteeNextSuccess)
                     lines.Add("Guarantee hit");
                 if (charHud.Effects.ExtraAttacks > 0)

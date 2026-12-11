@@ -108,6 +108,21 @@ namespace RPGGame.Actions.Conditional
                     messages.Add($"{character.Name}'s combo strip is shuffled for this fight.");
                     return true;
                 }
+                case "strip_anchor":
+                {
+                    if (stripLen == 0)
+                        return false;
+                    // STRIP anchor:n names a slot; bare STRIP anchor holds the slot of the card that fired it (the count
+                    // word is ignored: it defaults to 1 and would always read as slot 1).
+                    int slot0;
+                    if (int.TryParse((mechanicArg ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int named) && named > 0)
+                        slot0 = Math.Min(named, stripLen) - 1;
+                    else
+                        slot0 = SlotOf(character, action, combo, currentSlot);
+                    state.AnchorSlot = slot0;
+                    messages.Add($"{character.Name} anchors to combo slot {slot0 + 1}: the next turn starts there.");
+                    return true;
+                }
                 case "strip_replace_next":
                 {
                     string? name = mechanicArg;
@@ -162,6 +177,47 @@ namespace RPGGame.Actions.Conditional
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The strip slot <paramref name="action"/> stands in: the slot a strip replacement stood in for, the current step
+        /// when it holds this card, else the card's first slot (a retriggered card); the current step when it is not on the strip.
+        /// </summary>
+        private static int SlotOf(Character character, Action action, List<Action> combo, int currentSlot)
+        {
+            if (character.ReplacedStripSlot is int replaced && replaced >= 0 && replaced < combo.Count)
+                return replaced;
+            if (currentSlot < combo.Count && string.Equals(combo[currentSlot].Name, action.Name, StringComparison.Ordinal))
+                return currentSlot;
+            int found = combo.FindIndex(a => string.Equals(a.Name, action.Name, StringComparison.Ordinal));
+            return found >= 0 ? found : currentSlot;
+        }
+
+        /// <summary>
+        /// Puts the hero's strip on its anchored slot (a fresh run from there; earlier slots draw as skipped). With
+        /// <paramref name="consume"/> Anchor is spent: the swing being picked now is the anchored turn. Without it the
+        /// strip only shows the anchored slot as up next and Anchor stays until that turn.
+        /// </summary>
+        public static bool ApplyAnchor(Actor source, bool consume)
+        {
+            if (source is not Character character)
+                return false;
+            var state = CombatTriggerContext.GetStripState(character);
+            if (state?.AnchorSlot is not int anchored)
+                return false;
+            if (consume)
+                state.AnchorSlot = null;
+            int len = ActionUtilities.GetComboActions(character).Count;
+            if (len == 0)
+                return false;
+            int slot = ComboRouter.SkipDisabledSlots(state, Math.Min(anchored, len - 1), len, preferForward: true);
+            slot = ((slot % len) + len) % len;
+            int step = (character.ComboStep / len) * len + slot;
+            if (character.ComboStep == step)
+                return true;
+            state.RecordAdvance(-1, slot);
+            character.ComboStep = step;
+            return true;
         }
 
         private static int ParsePositive(string? arg, string? count, int fallback)

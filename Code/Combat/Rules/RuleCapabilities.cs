@@ -33,7 +33,7 @@ namespace RPGGame.Combat.Rules
             ("GRANT", "triggered", "a bonus on coming rolls, slots, the swing, the fight or the dungeon (`GRANT stat n[%] FOR rolls|slots|swing|fight|dungeon [k]`, timing words); ADVANTAGE / DISADVANTAGE roll 2d20. `NEXT stat n [FOR k]` (= FOR rolls k) and `BUFF stat n FOR fight|dungeon` are older spellings", "all"),
             ("NEXTROLL", "triggered", "your next natural roll is n", "all"),
             ("CRITFACE", "triggered", "crit on natural n+ this fight", "all"),
-            ("STRIP", "triggered", "changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next)", "all"),
+            ("STRIP", "triggered", "changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next); `STRIP anchor[:n]` puts Anchor on you: your next turn starts the sequence from that slot (n, or the card's own slot)", "all"),
             ("RETRIGGER", "triggered", "replays a strip card after your next hit (next, opener, finisher, slot:n, tag:x); queued in order, 3 at most", "all"),
             ("PLAY", "triggered", "swings a named card after your next hit, on the strip or not", "all"),
             ("SWING", "triggered", "this swing's damage / speed / AMP n% (lands before damage)", "all"),

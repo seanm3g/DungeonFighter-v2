@@ -106,6 +106,7 @@ namespace RPGGame.Data
             ["strip_disable"] = "Fight-scoped: disable a strip slot for the rest of the fight.",
             ["strip_shuffle"] = "Fight-scoped: shuffle strip play order for the rest of the fight.",
             ["strip_replace_next"] = "One-shot: next swing resolves a named strip/pool action (strip_replace_next:NAME).",
+            ["strip_anchor"] = "One-shot status: your next turn starts the sequence from slot N (strip_anchor:N), or from the triggering card's slot.",
             ["combo_jump"] = "Alias of strip_jump.",
             ["loop_chain"] = "Alias of strip_loop.",
             ["shuffle"] = "Alias of strip_shuffle.",

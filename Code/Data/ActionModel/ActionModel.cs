@@ -38,6 +38,8 @@ namespace RPGGame.Data.ActionModel
     public enum StripOpKind
     {
         Jump, Skip, Repeat, Loop, Stop, Random, Shuffle, ReplaceNext, Disable,
+        /// <summary>Anchor: the next turn starts the sequence from a slot (the arg, or the card's own).</summary>
+        Anchor,
         RetriggerNext, RetriggerOpener, RetriggerFinisher, RetriggerSlot,
         /// <summary>Reset the target's combo (JAB, BLUDGEON); a strip op aimed at the enemy.</summary>
         Disrupt,

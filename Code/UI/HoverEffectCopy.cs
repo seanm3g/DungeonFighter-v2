@@ -417,6 +417,11 @@ namespace RPGGame
                 lines.Add("You skip your next turn.");
                 return;
             }
+            if (Starts(line, "Anchor"))
+            {
+                lines.Add("Your next turn starts the sequence from the slot shown, then Anchor is spent.");
+                return;
+            }
             if (line == "Guarantee hit")
             {
                 lines.Add("Your next attack hits.");

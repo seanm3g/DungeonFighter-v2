@@ -84,6 +84,11 @@ namespace RPGGame.Actions.Execution
             if (CombatTriggerContext.TryConsumePendingReplaceRollFace(source, out int replacedFace))
                 replaceFace = replacedFace;
 
+            // Anchor (STRIP anchor): this turn starts the sequence from the anchored slot, then Anchor is spent. Before
+            // replace-next, so a replacement stands in for the anchored slot. Retriggers / forced swings leave it alone.
+            if (forcedAction == null && RetriggerDepth == 0)
+                StripMutationApplier.ApplyAnchor(source, consume: true);
+
             bool actionChoiceLocked = forcedAction != null;
             Action? selected = forcedAction;
             if (selected == null && StripMutationApplier.TryConsumeReplaceNext(source, out var stripReplace) && stripReplace != null)

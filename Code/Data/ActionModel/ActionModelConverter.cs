@@ -238,6 +238,7 @@ namespace RPGGame.Data.ActionModel
                 case "strip_shuffle": Strip(StripOpKind.Shuffle); break;
                 case "strip_replace_next": Strip(StripOpKind.ReplaceNext, arg); break;
                 case "strip_disable": Strip(StripOpKind.Disable); break;
+                case "strip_anchor": Strip(StripOpKind.Anchor, arg); break;
                 case "retrigger_next": Strip(StripOpKind.RetriggerNext); break;
                 case "retrigger_opener": Strip(StripOpKind.RetriggerOpener); break;
                 case "retrigger_finisher": Strip(StripOpKind.RetriggerFinisher); break;

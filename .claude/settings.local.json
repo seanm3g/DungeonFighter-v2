@@ -69,6 +69,7 @@
       "Bash(git add -A -- Documentation/Codex)",
       "Bash(python -I Scripts/codex/check_links.py:*)",
       "Bash(python -I Scripts/codex/build_site.py:*)",
+      "Bash(python -I Scripts/balancepatch.py resolve:*)",
       "Edit(/Documentation/Codex/**)",
       "Write(/Documentation/Codex/**)",
       "Read(/**)"

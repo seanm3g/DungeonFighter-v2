@@ -210,6 +210,7 @@ namespace RPGGame
                 "strip_random" => "Random strip",
                 "strip_disable" => "Disable strip slot",
                 "strip_replace_next" => "Replace next strip action",
+                "strip_anchor" => "Anchor",
                 "retrigger_next" => "Retrigger next",
                 "retrigger_opener" => "Retrigger opener",
                 "retrigger_finisher" => "Retrigger finisher",

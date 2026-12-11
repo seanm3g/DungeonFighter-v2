@@ -30,6 +30,9 @@ namespace RPGGame.Tests.Unit
             TestStripJumpSwingLandsOnSlot3();
             TestStripRandomSingleSlotDoesNotThrow();
             TestStripRandomOneEnabledSlotDoesNotThrow();
+            TestAnchorParses();
+            TestAnchorBareHoldsCardSlot();
+            TestAnchorNamedSlotStartsNextTurnAfterMiss();
 
             CombatTriggerContext.ResetForBattle();
             TestBase.PrintSummary("Strip Mutation Tests", _run, _passed, _failed);
@@ -250,6 +253,87 @@ namespace RPGGame.Tests.Unit
 
             TestBase.AssertTrue(thrown == null, "single enabled-slot random must not throw", ref _run, ref _passed, ref _failed);
             TestBase.AssertEqual(1, result?.NextSlotIndex ?? -1, "random with only slot 1 enabled → 1", ref _run, ref _passed, ref _failed);
+        }
+
+        private static void TestAnchorParses()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAnchorParses));
+            var bare = RPGGame.Combat.Rules.RuleParser.Parse("ONCONNECT -> STRIP anchor", "test");
+            var named = RPGGame.Combat.Rules.RuleParser.Parse("ONMISS -> STRIP anchor:3", "test");
+            TestBase.AssertTrue(bare != null && bare.Verb == "STRIP" && bare.Store == "strip_anchor", "STRIP anchor parses", ref _run, ref _passed, ref _failed);
+            TestBase.AssertTrue(named != null && named.Store == "strip_anchor:3", "STRIP anchor:3 parses", ref _run, ref _passed, ref _failed);
+        }
+
+        private static Character MakeAnchorHero(string anchorRule)
+        {
+            var hero = MakeHeroWithStrip();
+            foreach (var (name, order) in new[] { ("A", 1), ("B", 2), ("C", 3), ("D", 4) })
+            {
+                var card = new Action
+                {
+                    Name = name, Type = ActionType.Attack, IsComboAction = true, ComboOrder = order,
+                    DamageMultiplier = 0.1, Length = 1.0, Rules = name == "B" ? anchorRule : "",
+                    ComboRouting = new ComboRoutingProperties()
+                };
+                hero.Actions.AddToCombo(card, maxComboLength: null);
+                hero.ActionPool.Add((card, 1.0)); // an unforced turn selects from the pool
+            }
+            hero.ComboStep = 0;
+            return hero;
+        }
+
+        /// <summary>Bare STRIP anchor on B (slot 2): after B hits as a combo the strip shows slot 2 up next, not slot 3.</summary>
+        private static void TestAnchorBareHoldsCardSlot()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAnchorBareHoldsCardSlot));
+            CombatTriggerContext.ResetForBattle();
+            var hero = MakeAnchorHero("ONCONNECT -> STRIP anchor");
+            var combo = hero.GetComboActions();
+            int bSlot = combo.FindIndex(a => a.Name == "B");
+            hero.ComboStep = bSlot;
+            var foe = new Enemy("AnchorFoe", 1, 5000, 0, 0, 0, 0);
+            try
+            {
+                Dice.SetTestRoll(19);
+                ActionSelector.SetStoredActionRoll(hero, 19);
+                var r = RPGGame.Actions.Execution.ActionExecutionFlow.Execute(hero, foe, null, null, combo[bSlot], null,
+                    new Dictionary<Actor, Action>(), new Dictionary<Actor, bool>());
+                TestBase.AssertTrue(r.Hit && r.IsCombo, "B hit as a combo", ref _run, ref _passed, ref _failed);
+                var state = CombatTriggerContext.GetStripState(hero);
+                TestBase.AssertEqual(bSlot, state?.AnchorSlot ?? -1, "Anchor holds B's slot", ref _run, ref _passed, ref _failed);
+                TestBase.AssertEqual(bSlot, hero.ComboStep % combo.Count, "strip shows B's slot up next", ref _run, ref _passed, ref _failed);
+            }
+            finally
+            {
+                Dice.ClearTestRoll();
+                ActionSelector.ClearStoredRolls();
+            }
+        }
+
+        /// <summary>STRIP anchor:4, then a miss resets the chain: the next turn still swings slot 4 and spends Anchor.</summary>
+        private static void TestAnchorNamedSlotStartsNextTurnAfterMiss()
+        {
+            TestBase.SetCurrentTestName(nameof(TestAnchorNamedSlotStartsNextTurnAfterMiss));
+            CombatTriggerContext.ResetForBattle();
+            var hero = MakeAnchorHero("");
+            var combo = hero.GetComboActions();
+            bool applied = StripMutationApplier.TryApply("strip_anchor", "4", "1", combo[0], hero, new List<string>());
+            TestBase.AssertTrue(applied, "strip_anchor:4 applied", ref _run, ref _passed, ref _failed);
+            hero.ComboStep = 0; // a miss ended the chain
+            var foe = new Enemy("AnchorFoe", 1, 5000, 0, 0, 0, 0);
+            try
+            {
+                Dice.SetTestRoll(19);
+                var r = RPGGame.Actions.Execution.ActionExecutionFlow.Execute(hero, foe, null, null, null, null,
+                    new Dictionary<Actor, Action>(), new Dictionary<Actor, bool>());
+                TestBase.AssertTrue(r.SelectedAction?.Name == "D", $"anchored turn swings slot 4 (got {r.SelectedAction?.Name})", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(CombatTriggerContext.GetStripState(hero)?.AnchorSlot == null, "Anchor is spent", ref _run, ref _passed, ref _failed);
+            }
+            finally
+            {
+                Dice.ClearTestRoll();
+                ActionSelector.ClearStoredRolls();
+            }
         }
     }
 }

@@ -173,7 +173,7 @@ namespace RPGGame
         public static readonly string[] MoveVerbs = { "PURGE", "STEAL", "PASS" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>
         public static readonly string[] StripOps =
-            { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable" };
+            { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable", "strip_anchor" };
         public static readonly string[] RetriggerOps = { "retrigger_next", "retrigger_opener", "retrigger_finisher", "retrigger_slot", "retrigger_tag", "retrigger_play" };
         /// <summary>SWING: what this swing gains.</summary>
         public static readonly string[] SwingStats = { "DAMAGE", "SPEED", "AMP" };
