@@ -37,29 +37,6 @@ namespace RPGGame
             };
         }
 
-        public static double GetStartingActionDamageMultiplier(WeaponType weaponType, EarlyGameConfig? earlyGame = null)
-        {
-            earlyGame ??= GameConfiguration.Instance?.EarlyGame;
-            if (earlyGame?.StartingActionDamageMultiplier == null)
-                return 1.0;
-
-            double mult = weaponType switch
-            {
-                WeaponType.Mace => earlyGame.StartingActionDamageMultiplier.Mace,
-                WeaponType.Sword => earlyGame.StartingActionDamageMultiplier.Sword,
-                WeaponType.Dagger => earlyGame.StartingActionDamageMultiplier.Dagger,
-                WeaponType.Wand => earlyGame.StartingActionDamageMultiplier.Wand,
-                _ => 1.0
-            };
-
-            return mult > 0 ? mult : 1.0;
-        }
-
-        public static bool IsStartingWeaponAction(Action? action)
-        {
-            return action?.Tags != null && RPGGame.Data.WeaponCards.IsStarter(action.Tags);
-        }
-
         /// <summary>
         /// Applies configured bonus class points and refreshes class actions for the chosen weapon path.
         /// </summary>
@@ -73,30 +50,6 @@ namespace RPGGame
                 character.Progression.AwardClassPoint(weaponType);
 
             character.Actions.AddClassActions(character, character.Progression, weaponType);
-        }
-
-        /// <summary>
-        /// Starting-action damage boost for heroes still within the early-game level cap.
-        /// </summary>
-        public static double GetStartingActionDamageMultiplier(Character character, Action? action)
-        {
-            if (action == null || !IsStartingWeaponAction(action))
-                return 1.0;
-
-            var earlyGame = GameConfiguration.Instance?.EarlyGame;
-            if (earlyGame == null)
-                return 1.0;
-
-            int cap = earlyGame.StartingActionBonusLevelCap > 0
-                ? earlyGame.StartingActionBonusLevelCap
-                : 5;
-            if (character.Level > cap)
-                return 1.0;
-
-            if (character.Weapon is not WeaponItem weapon)
-                return 1.0;
-
-            return GetStartingActionDamageMultiplier(weapon.WeaponType, earlyGame);
         }
 
         public static string GetClassBalanceKey(WeaponType weaponType) =>

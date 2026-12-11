@@ -101,15 +101,10 @@ Every tunable value in `GameData/Patches/Balance/fastbot-v18.json`, generated 20
 
 | Knob | Value / shape | Code refs | Settings |
 |---|---|---|---|
-| `earlyGame.startingActionBonusLevelCap` | number: 5 | 4 |  |
 | `earlyGame.startingClassPointsBonus.mace` | number: 0 | 147 |  |
 | `earlyGame.startingClassPointsBonus.sword` | number: 0 | 170 |  |
 | `earlyGame.startingClassPointsBonus.dagger` | number: 0 | 136 |  |
 | `earlyGame.startingClassPointsBonus.wand` | number: 0 | 155 |  |
-| `earlyGame.startingActionDamageMultiplier.mace` | number: 1 | 147 |  |
-| `earlyGame.startingActionDamageMultiplier.sword` | number: 1 | 170 |  |
-| `earlyGame.startingActionDamageMultiplier.dagger` | number: 1 | 136 |  |
-| `earlyGame.startingActionDamageMultiplier.wand` | number: 1 | 155 |  |
 
 ## combat (96)
 

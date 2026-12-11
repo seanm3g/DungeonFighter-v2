@@ -193,21 +193,26 @@ namespace RPGGame.Combat.Calculators
                 baseDamage = 1;
             }
 
-            // CARD: the card's damage % (the early-game ramp on starter cards is an INCREASED bonus below).
+            // CARD: the card's damage %.
             long cardBp = FixedMath.ToBp(action?.DamageMultiplier ?? 1.0);
 
             // INCREASED: every "+X% damage" bonus, summed.
             long increasedBp = 0;
             double nextActionDamageModPercent = 0;
+            double cardBonusPercent = 0;
+            double bankedBonusPercent = 0;
             double strMultForTrace = 1.0;
             if (attacker is Character incHero)
             {
-                increasedBp += FixedMath.ToBp(EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(incHero, action)) - FixedMath.One;
                 // Consumed DAMAGE_MOD (next action only).
                 nextActionDamageModPercent = incHero.Effects.ConsumedDamageModPercent;
                 increasedBp += FixedMath.PctToBp(nextActionDamageModPercent);
                 // Next-attack multiplier (Follow Through and similar), consumed here.
-                increasedBp += FixedMath.ToBp(incHero.Effects.ConsumeNextTurnDamageMultiplier()) - FixedMath.One;
+                long nextTurnBp = FixedMath.ToBp(incHero.Effects.ConsumeNextTurnDamageMultiplier()) - FixedMath.One;
+                increasedBp += nextTurnBp;
+                // Display split: the card's own SWING DAMAGE vs everything banked for this swing.
+                cardBonusPercent = incHero.Effects.ConsumedCardDamageModPercent;
+                bankedBonusPercent = nextActionDamageModPercent - cardBonusPercent + FixedMath.FromBp(nextTurnBp) * 100.0;
                 // Passive DAMAGE % lines (items, skills, an enemy's or a dungeon's WHILE lines); they may read the target.
                 if (action != null && target != null)
                     increasedBp += FixedMath.PctToBp(AffixTemplates.OutgoingDamagePercent(incHero, action, target));
@@ -338,6 +343,9 @@ namespace RPGGame.Combat.Calculators
                 _sequenceTrace.CardMultiplier = FixedMath.FromBp(cardBp);
                 _sequenceTrace.ActionMultiplier = FixedMath.FromBp(cardBp) * FixedMath.FromBp(increasedBucket);
                 _sequenceTrace.NextActionDamageModPercent = nextActionDamageModPercent;
+                _sequenceTrace.CardBonusPercent = cardBonusPercent;
+                _sequenceTrace.BankedBonusPercent = bankedBonusPercent;
+                _sequenceTrace.OtherIncreasedPercent = FixedMath.FromBp(increasedBp) * 100.0 - cardBonusPercent - bankedBonusPercent;
                 _sequenceTrace.Amp = FixedMath.FromBp(slotAmpBp) * FixedMath.FromBp(ampModsBucket) * FixedMath.FromBp(intBp);
                 _sequenceTrace.ConvertFlat = convertFlat;
                 _sequenceTrace.Raw = result;

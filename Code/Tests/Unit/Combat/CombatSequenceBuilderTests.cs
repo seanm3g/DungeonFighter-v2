@@ -157,6 +157,7 @@ namespace RPGGame.Tests.Unit.Combat
             {
                 BaseDamage = 23,
                 ActionMultiplier = 1.18,
+                CardMultiplier = 1.18,
                 Amp = 1.0,
                 Block = 5,
                 Raw = 32,

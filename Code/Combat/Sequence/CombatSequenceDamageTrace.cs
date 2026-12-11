@@ -14,14 +14,17 @@ namespace RPGGame.Combat.Sequence
         /// <summary>The card's own damage % (e.g. 1.6 for a 160% card), the first factor of <see cref="ActionMultiplier"/>.</summary>
         public double CardMultiplier { get; set; } = 1.0;
 
-        /// <summary>Banked "next action" DAMAGE_MOD % (e.g. WIND UP's +25%) folded into <see cref="ActionMultiplier"/>.</summary>
+        /// <summary>Consumed DAMAGE_MOD % this swing (the card's own SWING DAMAGE plus banked bonuses), folded into <see cref="ActionMultiplier"/>.</summary>
         public double NextActionDamageModPercent { get; set; }
 
-        /// <summary><see cref="ActionMultiplier"/> without the next-action bonus.</summary>
-        public double ActionMultiplierWithoutNextActionMod =>
-            Math.Abs(NextActionDamageModPercent) > 0.0001 && 1.0 + NextActionDamageModPercent / 100.0 > 0
-                ? ActionMultiplier / (1.0 + NextActionDamageModPercent / 100.0)
-                : ActionMultiplier;
+        /// <summary>The INCREASED bucket's three parts, in % (they add: the bucket is 1 + their sum / 100).
+        /// Card bonus: the swinging card's own SWING DAMAGE lines. Banked bonus: DAMAGE_MOD earlier cards, grants,
+        /// statuses, skills and item SWING lines queued for this swing, plus a next-attack multiplier (Follow Through).
+        /// Other: every passive "+X% damage" (items, skills, Focus, speed overflow, sets, charms).</summary>
+        public double CardBonusPercent { get; set; }
+        public double BankedBonusPercent { get; set; }
+        public double OtherIncreasedPercent { get; set; }
+
         public double Amp { get; set; } = 1.0;
         public int ConvertFlat { get; set; }
         public int Raw { get; set; }

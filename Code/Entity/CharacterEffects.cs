@@ -55,6 +55,7 @@ namespace RPGGame
         // Cadence bonuses (TURN / ACTION)
         public List<ActionAttackBonusGroup> TurnBonuses => _state.TurnBonuses;
         public double ConsumedDamageModPercent { get => _state.ConsumedDamageModPercent; set => _state.ConsumedDamageModPercent = value; }
+        public double ConsumedCardDamageModPercent { get => _state.ConsumedCardDamageModPercent; set => _state.ConsumedCardDamageModPercent = value; }
         public double ConsumedSpeedModPercent { get => _state.ConsumedSpeedModPercent; set => _state.ConsumedSpeedModPercent = value; }
         public double LastSwingSpeedModPercent { get => _state.LastSwingSpeedModPercent; set => _state.LastSwingSpeedModPercent = value; }
 

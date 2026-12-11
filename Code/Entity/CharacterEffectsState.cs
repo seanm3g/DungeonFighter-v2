@@ -225,6 +225,12 @@ namespace RPGGame
         /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedDamageModPercent"/> is the decimal view).</summary>
         public long ConsumedDamageModPercentBp { get; set; }
         public double ConsumedDamageModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedDamageModPercentBp); set => ConsumedDamageModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>
+        /// The part of <see cref="ConsumedDamageModPercentBp"/> the swinging card's own SWING DAMAGE lines added (display
+        /// only: the damage HUD splits "Card bonus" from the banked rest). Cleared with it.
+        /// </summary>
+        public long ConsumedCardDamageModPercentBp { get; set; }
+        public double ConsumedCardDamageModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedCardDamageModPercentBp); set => ConsumedCardDamageModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedSpeedModPercent"/> is the decimal view).</summary>
         public long ConsumedSpeedModPercentBp { get; set; }
         public double ConsumedSpeedModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedSpeedModPercentBp); set => ConsumedSpeedModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
@@ -307,6 +313,7 @@ namespace RPGGame
         public void ClearConsumedModifierBonuses()
         {
             ConsumedDamageModPercent = 0;
+            ConsumedCardDamageModPercent = 0;
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;
@@ -528,6 +535,7 @@ namespace RPGGame
             PendingActionCadenceDepositCount = 0;
             PendingActionCadencePreviewSlot = -1;
             ConsumedDamageModPercent = 0;
+            ConsumedCardDamageModPercent = 0;
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;

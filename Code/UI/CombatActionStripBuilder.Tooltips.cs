@@ -518,9 +518,7 @@ namespace RPGGame
             else if (action.DamageMultiplier > 0)
             {
                 summary.Add($"Hit ≈ {damage}");
-                double starting = EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(character, action);
-                string extra = Math.Abs(starting - 1.0) > 0.0001 ? $" × starting {starting:0.##}" : "";
-                derivation.Add($"Hit = {baseAttack} attack × {damagePct:0.#}%{extra}");
+                derivation.Add($"Hit = {baseAttack} attack × {damagePct:0.#}%");
             }
             if (seconds > 0)
             {

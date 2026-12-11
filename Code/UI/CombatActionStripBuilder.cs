@@ -93,7 +93,7 @@ namespace RPGGame
         }
 
         /// <summary>
-        /// Hero base attack × sheet/mod/amp percent factors, plus early-game starting-action and class weapon multipliers
+        /// Hero base attack × sheet/mod/amp percent factors
         /// (same legs as <see cref="Combat.Calculators.DamageCalculator.CalculateRawDamage"/> without consuming next-attack state or applying roll bands).
         /// </summary>
         public static int ConvertDamagePercentToFlat(Character character, Action action, double damagePercentForDisplay, Character? defender = null)
@@ -106,7 +106,6 @@ namespace RPGGame
                 baseDamage = 1;
 
             double total = baseDamage * (damagePercentForDisplay / 100.0);
-            total *= EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(character, action);
 
             int result = (int)total + MaterialSetController.GetConvertDamageBonus(character, action, Math.Max(1, (int)total));
             int maxCap = Math.Max(1, GameConfiguration.Instance.Combat.MaximumDamageCap);
@@ -128,7 +127,6 @@ namespace RPGGame
         {
             int baseDamage = Math.Max(1, Combat.Calculators.DamageCalculator.GetEnemyBaseDamage(enemy));
             double total = baseDamage * (damagePercentForDisplay / 100.0);
-            total *= EarlyGameBalanceHelper.GetStartingActionDamageMultiplier(enemy, action);
             total *= enemy.GetStrengthDamageMultiplier();
             total *= Combat.Calculators.SpeedCalculator.GetSpeedOverflowDamageMultiplier(enemy);
             total *= Combat.Calculators.DamageCalculator.GetEnemyDamageScaling(enemy);

@@ -674,18 +674,11 @@
     "wandSignatureStatus": "Burn"
   },
   "earlyGame": {
-    "startingActionBonusLevelCap": 5,
     "startingClassPointsBonus": {
       "mace": 0,
       "sword": 0,
       "dagger": 0,
       "wand": 0
-    },
-    "startingActionDamageMultiplier": {
-      "mace": 1,
-      "sword": 1,
-      "dagger": 1,
-      "wand": 1
     }
   },
   "combat": {

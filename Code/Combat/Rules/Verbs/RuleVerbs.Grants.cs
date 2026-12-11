@@ -116,6 +116,9 @@ namespace RPGGame.Combat.Rules
             {
                 case "DAMAGE":
                     hero.Effects.ConsumedDamageModPercent += v;
+                    // The card's own line: shown as "Card bonus", apart from banked bonuses.
+                    if (cardKey != null)
+                        hero.Effects.ConsumedCardDamageModPercent += v;
                     messages.Add($"{source.Name} gains {v:+0;-0}% damage this swing.");
                     return true;
                 case "SPEED":

@@ -35,7 +35,7 @@ A full patch has 32 sections. What each tunes:
 | `progression`, `xpRewards`, `experienceSystem` | XP to level 2 and scaling, enemy XP and gold per level, level-difference XP multipliers, dungeon completion bonus, level cap, points per level |
 | `classBalance` | per-class multipliers (`barbarian`, `warrior`, `rogue`, `wizard`); class damage and HP multipliers retired 2026-11-30 (they load, nothing applies them) |
 | `classPresentation` | class names, colors and labels per path |
-| `earlyGame` | early-level helpers: `startingActionBonusLevelCap`, `startingClassPointsBonus`, `startingActionDamageMultiplier` |
+| `earlyGame` | early-level helpers: `startingClassPointsBonus` |
 | `combat` | turn timing, crit and damage rules, status rules (`status*`), TEC milestones (`techniqueMilestones`), cash-in rates (`cashIntoPerUnit`) |
 | `combatBalance` | roll damage multipliers, action mechanics, status scaling, environmental effects |
 | `rollSystem` | d20 threshold bands (miss, hit, combo, crit) |

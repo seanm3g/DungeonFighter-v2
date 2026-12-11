@@ -135,14 +135,12 @@ namespace RPGGame.Combat.UI
                 running *= card;
                 rows.Add(new Row("Card", $"{card * 100:0.#}%",
                     card > 1.001 ? RowTone.Up : card < 0.999 ? RowTone.Down : RowTone.Neutral, running));
-                // Every other "+X% damage" bonus (items, skills, Focus, ...), without the card and the queued bonus.
-                AddMultiplier(rows, "Damage bonus", trace.ActionMultiplierWithoutNextActionMod / card, ref running);
-                if (Math.Abs(trace.NextActionDamageModPercent) > 0.0001)
-                {
-                    running *= 1.0 + trace.NextActionDamageModPercent / 100.0;
-                    rows.Add(new Row("Queued bonus", $"{trace.NextActionDamageModPercent:+0.#;-0.#}%",
-                        trace.NextActionDamageModPercent > 0 ? RowTone.Up : RowTone.Down, running));
-                }
+                // The INCREASED bucket: its parts add (1 + sum), so each row is a +% and the running value climbs by it.
+                double cardStep = running;
+                double increasedSum = 0;
+                AddIncreased(rows, "Card bonus", trace.CardBonusPercent, cardStep, ref increasedSum, ref running);
+                AddIncreased(rows, "Banked bonus", trace.BankedBonusPercent, cardStep, ref increasedSum, ref running);
+                AddIncreased(rows, "Damage bonus", trace.OtherIncreasedPercent, cardStep, ref increasedSum, ref running);
                 AddMultiplier(rows, "AMP", trace.Amp, ref running);
                 AddMultiplier(rows, "Strength", trace.StrengthMultiplier, ref running);
                 if (!string.IsNullOrEmpty(trace.RollBand))
@@ -179,6 +177,17 @@ namespace RPGGame.Combat.UI
                 : "DAMAGE";
             return new Breakdown(source.Name ?? "", actionName, attackerIsHero, rows, damage, true,
                 result.IsCritical, word2);
+        }
+
+        /// <summary>One additive part of the INCREASED bucket: shown as +X%, running = before-bucket × (1 + parts so far).</summary>
+        private static void AddIncreased(List<Row> rows, string label, double percent, double beforeBucket,
+            ref double sum, ref double running)
+        {
+            if (Math.Abs(percent) <= 0.05)
+                return;
+            sum += percent;
+            running = beforeBucket * Math.Max(0, 1.0 + sum / 100.0);
+            rows.Add(new Row(label, $"{percent:+0.#;-0.#}%", percent > 0 ? RowTone.Up : RowTone.Down, running));
         }
 
         private static void AddMultiplier(List<Row> rows, string label, double mult, ref double running)

@@ -105,12 +105,11 @@ namespace RPGGame.Combat.Sequence
             if (trace != null && trace.BaseDamage > 0)
             {
                 beats.Add(Plain($"base {trace.BaseDamage}", Colors.White));
-                double actionMult = trace.ActionMultiplierWithoutNextActionMod;
-                if (Math.Abs(actionMult - 1.0) > 0.001)
-                    beats.Add(Plain($"×{actionMult:0.##}", ColorPalette.Success));
-                if (Math.Abs(trace.NextActionDamageModPercent) > 0.0001)
-                    beats.Add(Plain($"{trace.NextActionDamageModPercent:+0.#;-0.#}% banked",
-                        trace.NextActionDamageModPercent > 0 ? ColorPalette.Success : ColorPalette.Error));
+                if (Math.Abs(trace.CardMultiplier - 1.0) > 0.001)
+                    beats.Add(Plain($"×{trace.CardMultiplier:0.##}", ColorPalette.Success));
+                foreach (var (pct, label) in new[] { (trace.CardBonusPercent, "card"), (trace.BankedBonusPercent, "banked"), (trace.OtherIncreasedPercent, "bonus") })
+                    if (Math.Abs(pct) > 0.05)
+                        beats.Add(Plain($"{pct:+0.#;-0.#}% {label}", pct > 0 ? ColorPalette.Success : ColorPalette.Error));
                 if (Math.Abs(trace.Amp - 1.0) > 0.001)
                     beats.Add(Plain($"×{trace.Amp:0.##} amp", ColorPalette.Gold));
                 if (trace.CritDamage)
