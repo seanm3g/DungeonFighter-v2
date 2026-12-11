@@ -134,8 +134,12 @@ namespace RPGGame
                 AddSection(lines, "Strength multiplies damage");
                 AddStatRow(lines, "Strength", strEff);
                 AddDecimalStatRow(lines, "Damage multiplier", strMult, "0.00");
+                double statBoostPct = CharacterFacade.StatDamageBoostPercent(c);
+                string boost = Math.Abs(statBoostPct) > 0.0001 ? $" × stat damage boost {1 + statBoostPct / 100.0:0.##}" : "";
                 AddNoteLine(lines,
-                    $"Multiplier = 1 + damage stat × {combatCfg.StrengthDamagePerPoint:0.####} per point = {strMult:0.00} (no cap)");
+                    $"Multiplier = 1 + (STR + primary) × {combatCfg.StrengthDamagePerPoint:0.####}{boost} = {strMult:0.00} (no cap)");
+                if (Math.Abs(statBoostPct) > 0.0001)
+                    AddNoteLine(lines, $"Stat damage boost {statBoostPct:+0.#;-0.#}%: Brute Force and STATDMG lines on items, skills and cards.");
                 AddBlank(lines);
             }
             else

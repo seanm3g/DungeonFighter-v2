@@ -180,7 +180,7 @@ namespace RPGGame
             if (scale <= 0)
                 scale = 0.05;
             if (_character is not Enemy)
-                scale *= StrengthDamageBoost(_character); // flat mode: Brute Force raises STR's flat damage instead
+                scale *= StatDamageBoost(_character); // flat mode: the stat damage boost raises STR's flat damage instead
             return Math.Max(0, RPGGame.Combat.FixedMath.Times(sum, scale));
         }
 
@@ -197,18 +197,29 @@ namespace RPGGame
             if (_character is Enemy || combat.StrengthDamagePerPoint <= 0)
                 return 1.0;
             int str = Math.Max(0, GetDamageAttributeValue());
-            return 1.0 + str * combat.StrengthDamagePerPoint * StrengthDamageBoost(_character);
+            return 1.0 + str * combat.StrengthDamagePerPoint * StatDamageBoost(_character);
         }
 
         /// <summary>
-        /// The skill effect id that raises the damage STR gives (TEST_Barbarian_v1 Brute Force, 2026-12-11): its
-        /// <c>rankValues</c> are the % increase per rank.
+        /// The skill effect id that adds to the stat damage boost (TEST_Barbarian_v1 Brute Force, 2026-12-11): its
+        /// <c>rankValues</c> are the % per rank.
         /// </summary>
-        public const string StrengthDamageEffectId = "str_damage_pct";
+        public const string StatDamageEffectId = "str_damage_pct";
 
-        /// <summary>× on the damage STR gives: 1 + the learned Brute Force %, else 1.</summary>
-        public static double StrengthDamageBoost(Character hero) =>
-            1.0 + SkillRanks.RankValue(hero, StrengthDamageEffectId) / 100.0;
+        /// <summary>Passive rule stat for the stat damage boost: <c>WHILE -> STATDMG n%</c> on items, skills or cards.</summary>
+        public const string StatDamageStat = "STATDMG";
+
+        /// <summary>The stat damage boost in %: the <see cref="StatDamageEffectId"/> skill rank (Brute Force), every
+        /// passive <c>STATDMG n%</c> line, <c>GRANT STATDMG n%</c> for the fight / dungeon / turns, and this swing's
+        /// <c>GRANT STATDMG n% FOR rolls|slots</c>. Any source adds here.</summary>
+        public static double StatDamageBoostPercent(Character hero) =>
+            hero is Enemy ? 0
+                : SkillRanks.RankValue(hero, StatDamageEffectId) + CrossWires.Passive(hero, StatDamageStat)
+                  + CadenceScopedBuffApplicator.StatDamageBoostPercent(hero) + hero.Effects.ConsumedStatDamageModPercent;
+
+        /// <summary>× on the damage STR + primary gives: 1 + <see cref="StatDamageBoostPercent"/> / 100, never below 0.</summary>
+        public static double StatDamageBoost(Character hero) =>
+            Math.Max(0, 1.0 + StatDamageBoostPercent(hero) / 100.0);
 
         /// <summary>Hero AMP multiplier from INT (1.0 for enemies or when off). See <see cref="CombatConfig.IntelligenceAmpPerPoint"/>.</summary>
         public double GetIntelligenceAmpMultiplier()

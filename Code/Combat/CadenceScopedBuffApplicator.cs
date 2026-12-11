@@ -54,6 +54,18 @@ namespace RPGGame
             }
         }
 
+        /// <summary>Stat damage boost % from GRANT STATDMG n% FOR fight / dungeon / turns (peek, no consumption).</summary>
+        public static double StatDamageBoostPercent(Character? hero)
+        {
+            if (hero == null || hero is Enemy) return 0;
+            double sum = 0;
+            foreach (var b in hero.FightCadenceBuffs.Bonuses)
+                if (string.Equals(b.Type, "STATDMG_MOD", System.StringComparison.OrdinalIgnoreCase)) sum += b.Value;
+            foreach (var b in hero.DungeonCadenceBuffs.Bonuses)
+                if (string.Equals(b.Type, "STATDMG_MOD", System.StringComparison.OrdinalIgnoreCase)) sum += b.Value;
+            return sum;
+        }
+
         public static void CollectAdvantageFlags(Character? hero, ref bool advantage, ref bool disadvantage)
         {
             if (hero == null || hero is Enemy) return;

@@ -61,6 +61,7 @@ namespace RPGGame.Combat.Rules
             ("SHUFFLE", "triggered", "`SHUFFLE [FOE] who EVENT|STORE|AMOUNT [FOR dungeon]`: that part is dealt out again at random among the owner's lines", "all"),
             ("NEXTROOM", "triggered", "`NEXTROOM AFFIX name` (the next room takes that room affix) / `NEXTROOM ENEMIES -n` (it loses up to n enemies, one stays)", "all"),
             ("SKIPROOM", "triggered", "`SKIPROOM [n]`: pass by the next n rooms (never the last); no fight, no loot from them", "all"),
+            ("STATDMG", "passive", "`STATDMG n%`: the damage STR + primary gives is n% higher (adds to Brute Force and every other STATDMG line); `GRANT STATDMG n% FOR rolls|slots|turns|fight|dungeon` adds it for a span", "all"),
             ("STRIPSLOT", "passive", "`STRIPSLOT n`: n more strip slots on top of the weapon's slots, like item slots (no ceiling)", "items, skills"),
             ("FIND / LOOTLEVEL", "passive", "magic find +n / loot level of drops +n", "items, skills"),
             ("PURGE", "triggered", "`PURGE store n|all`: takes up to n of a status or resource off the target", "all"),

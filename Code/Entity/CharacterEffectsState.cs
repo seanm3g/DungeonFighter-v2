@@ -227,6 +227,9 @@ namespace RPGGame
         /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedAmpModPercent"/> is the decimal view).</summary>
         public long ConsumedAmpModPercentBp { get; set; }
         public double ConsumedAmpModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedAmpModPercentBp); set => ConsumedAmpModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>Stored × 10,000: this swing's granted stat damage boost % (GRANT STATDMG n% FOR rolls / slots).</summary>
+        public long ConsumedStatDamageModPercentBp { get; set; }
+        public double ConsumedStatDamageModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedStatDamageModPercentBp); set => ConsumedStatDamageModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Skill-tree AMP % this swing: multiplies the combo multiplier as-is (does not lift openers to the TEC amp).</summary>
         /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedSkillAmpPercent"/> is the decimal view).</summary>
         public long ConsumedSkillAmpPercentBp { get; set; }
@@ -293,6 +296,7 @@ namespace RPGGame
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;
+            ConsumedStatDamageModPercent = 0;
             ConsumedSkillAmpPercent = 0;
             ConsumedWeaponDamageFlat = 0;
             ConsumedWeaponSpeedFlat = 0;
@@ -308,6 +312,7 @@ namespace RPGGame
                     case "DAMAGE_MOD": ConsumedDamageModPercent += b.Value; break;
                     case "MULTIHIT_MOD": ConsumedMultiHitMod += b.Value; break;
                     case "AMP_MOD": ConsumedAmpModPercent += b.Value; break;
+                    case "STATDMG_MOD": ConsumedStatDamageModPercent += b.Value; break;
                     case "WEAPON_DAMAGE": ConsumedWeaponDamageFlat += b.Value; break;
                     case "WEAPON_SPEED": ConsumedWeaponSpeedFlat += b.Value; break;
                 }
@@ -512,6 +517,7 @@ namespace RPGGame
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;
+            ConsumedStatDamageModPercent = 0;
             ConsumedSkillAmpPercent = 0;
             ConsumedWeaponDamageFlat = 0;
             ConsumedWeaponSpeedFlat = 0;

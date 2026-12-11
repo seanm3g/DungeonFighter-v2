@@ -59,7 +59,7 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 | # | Bucket | Value in bp | What adds inside it |
 |---|---|---|---|
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
-| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp (heroes; a STR-primary hero counts STR twice) | nothing; one attribute |
+| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp × (1 + stat damage boost %) (heroes; a STR-primary hero counts STR twice) | stat damage boost: Brute Force rank % + passive `STATDMG n%` lines |
 | 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
 | 4 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
 | 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |

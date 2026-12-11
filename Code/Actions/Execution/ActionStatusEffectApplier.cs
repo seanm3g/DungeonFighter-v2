@@ -188,6 +188,7 @@ namespace RPGGame.Actions.Execution
                 "AMP_MOD" => $"{sign}{b.Value:0}% AMP",
                 "WEAPON_SPEED" => $"{sign}{b.Value:0} WPN SPD",
                 "WEAPON_DAMAGE" => $"{sign}{b.Value:0} WPN DMG",
+                "STATDMG_MOD" => $"{sign}{b.Value:0}% STAT DMG",
                 _ => $"{sign}{b.Value:0} {type}"
             };
         }

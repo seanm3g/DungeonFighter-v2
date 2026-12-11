@@ -150,7 +150,7 @@ SkillTrees node fields:
 | `id`, `name`, `branch`, `tier` | identity and position (`Core`, `Rite`, a material name, or a hybrid lane) |
 | `type` | Action, Passive, Mastery, Rule (display) |
 | `cost`, `maxRank`, `power`, `free` | price per rank, ranks, rule scale, no-cost flag |
-| `scaleByRank`, `rankValues` | `false` = rule amounts stay as written at every rank (the node gates one line per rank with `IF RANK:id`); a coded effect's amount per rank (`SkillRanks.RankValue`, e.g. Brute Force `str_damage_pct`) |
+| `scaleByRank`, `rankValues` | `false` = rule amounts stay as written at every rank (the node gates one line per rank with `IF RANK:id`); a coded effect's amount per rank (`SkillRanks.RankValue`, e.g. Brute Force `str_damage_pct`, which adds to the stat damage boost with `STATDMG` lines) |
 | `requires`, `excludes` | explicit prerequisites (all); either-or partners (checked both ways) |
 | `crossWire`, `unlockActionName`, `customEffectId`, `persist`, `damageModPerRank`, `healOnHitPerRank` | what the node does |
 | `effect`, `payoff` | card text; `{n}` shows as n × power |

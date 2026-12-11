@@ -4,7 +4,7 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-835 cells: 632 yes, 203 no (18 gaps, 0 undecided).
+842 cells: 637 yes, 205 no (18 gaps, 0 undecided).
 
 A rule reads one system (or hears its event) and changes another, so a system can affect every system that
 is changeable once it is readable or raises an event.
@@ -142,6 +142,7 @@ is changeable once it is readable or raises an event.
 | FIND (passive) | no | yes | yes | no | no | yes |
 | LOOTLEVEL (passive) | no | yes | yes | no | no | yes |
 | STRIPSLOT (passive) | no | yes | yes | no | no | yes |
+| STATDMG (passive) | yes | yes | yes | no | no | yes |
 
 ## Verbs by modifier
 
@@ -202,6 +203,7 @@ is changeable once it is readable or raises an event.
 | FIND (passive) | yes |  |  |  |  |
 | LOOTLEVEL (passive) | yes |  |  |  |  |
 | STRIPSLOT (passive) | yes |  |  |  |  |
+| STATDMG (passive) | yes |  |  |  |  |
 
 ## Decisions
 
@@ -304,6 +306,8 @@ is changeable once it is readable or raises an event.
 | STRIPSLOT (passive) / Card | by design: a card is only up during its own swing; standing effects belong on items and skills |
 | STRIPSLOT (passive) / Enemy | by design: an enemy's strip is its spawn kit |
 | STRIPSLOT (passive) / Room | by design: an enemy's strip is its spawn kit |
+| STATDMG (passive) / Enemy | by design: STR + primary scaling is a hero rule; enemy damage comes from its own scaling (DAMAGE lines change it) |
+| STATDMG (passive) / Room | by design: STR + primary scaling is a hero rule; enemy damage comes from its own scaling (DAMAGE lines change it) |
 | ADD (triggered) / ALL target | by design: ADD is on yourself; APPLY ... ALL puts things on others |
 | ADD (triggered) / FOR dungeon | by design: each store has its own span (fight counters, dungeon currencies) |
 | ADD (triggered) / FOR turns | by design: each store has its own span (fight counters, dungeon currencies) |

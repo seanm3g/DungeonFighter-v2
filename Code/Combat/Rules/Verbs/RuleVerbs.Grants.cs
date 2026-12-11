@@ -139,6 +139,7 @@ namespace RPGGame.Combat.Rules
             "MULTIHIT" => "MULTIHIT_MOD",
             "WEAPONDAMAGE" => "WEAPON_DAMAGE",
             "WEAPONSPEED" => "WEAPON_SPEED",
+            "STATDMG" => "STATDMG_MOD",
             "TEC" or "TECH" => "TECH",
             var s => s
         };

@@ -57,7 +57,7 @@ namespace RPGGame
             if (foe.CurrentHealth * 2 >= foe.GetEffectiveMaxHealth())
                 return 0;
             int str = Math.Max(0, hero.GetEffectiveStrength());
-            return (int)Math.Floor(str * CharacterFacade.StrengthDamageBoost(hero));
+            return (int)Math.Floor(str * CharacterFacade.StatDamageBoost(hero));
         }
 
         /// <summary>Feast: heals STR when this armed swing killed <paramref name="target"/> (alive before it).</summary>

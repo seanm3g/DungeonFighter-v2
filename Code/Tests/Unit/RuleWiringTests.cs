@@ -1049,6 +1049,26 @@ namespace RPGGame.Tests.Unit
             int slots1 = ComboSequenceMaxHelper.GetEffectiveMax(longStrip);
             Ok(slots1 == slots0 + 1,
                 $"WHILE -> STRIPSLOT 1 adds a strip slot past the level cap ({slots0} -> {slots1})");
+            var brute = Hero("Bruiser");
+            double boost0 = CharacterFacade.StatDamageBoostPercent(brute);
+            Wear(brute, "WHILE -> STATDMG 25%");
+            double boost1 = CharacterFacade.StatDamageBoostPercent(brute);
+            Ok(Math.Abs(boost1 - boost0 - 25) < 0.001,
+                $"WHILE -> STATDMG 25% adds to the stat damage boost ({boost0} -> {boost1})");
+            var granted = Hero("Roarer");
+            CrossWires.ResetFight(granted);
+            HeroEventHub.SetTarget(granted, Foe("Goblin"));
+            Wear(granted, "ONFIGHTEND -> GRANT STATDMG 30% FOR fight");
+            double g0 = CharacterFacade.StatDamageBoostPercent(granted);
+            HeroEventHub.Raise(granted, "ONFIGHTEND");
+            double g1 = CharacterFacade.StatDamageBoostPercent(granted);
+            Ok(Math.Abs(g1 - g0 - 30) < 0.001, $"GRANT STATDMG 30% FOR fight adds to the stat damage boost ({g0} -> {g1})");
+            granted.ClearEncounterTempEffects();
+            Ok(Math.Abs(CharacterFacade.StatDamageBoostPercent(granted) - g0) < 0.001, "the fight's STATDMG grant ends with the fight");
+            Ok(CrossWireRule.Parse("ONCONNECT -> GRANT STATDMG 20% FOR rolls 2") != null, "GRANT STATDMG n% FOR rolls parses");
+            granted.Effects.AccumulateConsumedModifierBonuses(new List<RPGGame.Data.ActionAttackBonusItem> { new() { Type = "STATDMG_MOD", Value = 15 } });
+            Ok(Math.Abs(CharacterFacade.StatDamageBoostPercent(granted) - g0 - 15) < 0.001, "a consumed STATDMG roll grant adds to this swing's boost");
+            granted.Effects.ClearConsumedModifierBonuses();
 
             Ok(CrossWireRule.Parse("WHILE -> LOOTLEVEL 2") != null && CrossWireRule.Parse("ONKILL -> LOOTLEVEL 2") == null,
                 "LOOTLEVEL is a passive");

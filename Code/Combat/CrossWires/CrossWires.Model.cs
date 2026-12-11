@@ -187,13 +187,17 @@ namespace RPGGame
               // 2026-11-29: loot (magic find, item level of drops).
               "FIND", "LOOTLEVEL",
               // 2026-11-29: strip slots past the level cap (longer chains).
-              "STRIPSLOT" };
+              "STRIPSLOT",
+              // 2026-12-11: stat damage boost (STATDMG n% = damage from STR + primary n% higher; Brute Force adds here too).
+              "STATDMG" };
         /// <summary>Passive attribute stats (folded into the effective attribute getters).</summary>
         public static readonly string[] AttributeStats = { "STR", "AGI", "TEC", "INT" };
         /// <summary>What NEXT can grant on your next roll(s).</summary>
         public static readonly string[] NextStats =
             { "DAMAGE", "SPEED", "AMP", "MULTIHIT", "HIT", "COMBO", "CRIT", "ACCURACY", "STR", "AGI", "TEC", "TECH", "INT",
-              "WEAPONDAMAGE", "WEAPONSPEED", "ADVANTAGE", "DISADVANTAGE" };
+              "WEAPONDAMAGE", "WEAPONSPEED", "ADVANTAGE", "DISADVANTAGE",
+              // 2026-12-11: GRANT STATDMG n% FOR rolls / slots / turns / fight / dungeon (the stat damage boost).
+              "STATDMG" };
         /// <summary>Statuses POTENCY can scale (the hero's damage-over-time on foes).</summary>
         public static readonly string[] PotencyStatuses = { "bleed", "burn", "poison", "acid" };
         public static readonly string[] BuffStats = { "STR", "AGI", "TECH", "TEC", "INT", "HIT", "COMBO", "CRIT", "ACCURACY" };

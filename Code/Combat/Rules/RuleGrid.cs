@@ -48,7 +48,7 @@ namespace RPGGame.Combat.Rules
             ("MAXHP", "MAXHP 10"), ("POTENCY", "POTENCY bleed 10%"), ("DROP", "DROP warrior 10%"), ("MINTBONUS", "MINTBONUS RAGE 1"),
             ("AMPLIFY", "AMPLIFY ITEMS 10%"), ("TAGAS", "TAGAS setup"), ("RANK", "RANK b-lvl2 1"), ("SETCOUNT", "SETCOUNT 1"),
             ("EXEMPT", "EXEMPT STREAK"), ("MUTE", "MUTE ITEMS"), ("IMMUNE", "IMMUNE stun"), ("CONVERT", "CONVERT bleed INTO burn"),
-            ("FIND", "FIND 5"), ("LOOTLEVEL", "LOOTLEVEL 1"), ("STRIPSLOT", "STRIPSLOT 1"),
+            ("FIND", "FIND 5"), ("LOOTLEVEL", "LOOTLEVEL 1"), ("STRIPSLOT", "STRIPSLOT 1"), ("STATDMG", "STATDMG 10%"),
         };
 
         /// <summary>Modifier probes: suffixes added to a sample (triggered; passive lines get the first, PER).</summary>
@@ -110,6 +110,8 @@ namespace RPGGame.Combat.Rules
             ["STRIPSLOT|Card|passive"] = "by design: a card is only up during its own swing; standing effects belong on items and skills",
             ["STRIPSLOT|Enemy|passive"] = "by design: an enemy's strip is its spawn kit",
             ["STRIPSLOT|Room|passive"] = "by design: an enemy's strip is its spawn kit",
+            ["STATDMG|Enemy|passive"] = "by design: STR + primary scaling is a hero rule; enemy damage comes from its own scaling (DAMAGE lines change it)",
+            ["STATDMG|Room|passive"] = "by design: STR + primary scaling is a hero rule; enemy damage comes from its own scaling (DAMAGE lines change it)",
             ["ONMATERIAL|Card"] = "by design: a card has no material; write the material's own event",
             ["ONMATERIAL|Enemy"] = "by design: enemies wear no material pieces",
             ["ONMATERIAL|Room"] = "by design: rooms wear no material pieces",
