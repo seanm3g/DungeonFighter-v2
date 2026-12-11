@@ -26,11 +26,11 @@ stream per item roll stage. This page covers:
 
 ### Today
 
-- **One generator, `DfRng`** (2026-12-08): counter-based SplitMix64. Draw n of a stream
+- **One generator** (2026-12-08): counter-based SplitMix64. Draw n of a stream
   with seed s is `mix(s + n × 0x9E3779B97F4A7C15)`, wrapping u64; mix is the SplitMix64 finalizer
   (`z ^= z >> 30; z *= 0xBF58476D1CE4E5B9; z ^= z >> 27; z *= 0x94D049BB133111EB; z ^= z >> 31`). Every
   gameplay draw, seeded or not, uses it; interactive play seeds it from entropy.
-- **Mappings** (`DfRng`, `RandomExtensions`):
+- **Mappings** (from a draw to a game value):
   - integer in [0, n): rejection sampling, accept x ≤ u64::MAX − ((u64::MAX % n) + 1) % n, return x % n;
   - chance p: one integer in [0, 10,000) below p in bp;
   - percent roll: one integer in [0, 10,000), ÷ 100;
@@ -59,7 +59,7 @@ stream per item roll stage. This page covers:
   - then h XOR (h >> 15), masked to 31 bits.
 - **Roll stages**: ilvl, base, tier, material, forced, rarity, rarity-up, implicit, bare, explode, lines, suffixes,
   pools.
-- The stage generators are `DfRng` too (until 2026-12-08 they were the host runtime's subtractive generator).
+- The stage generators are the same counter SplitMix64 generator (until 2026-12-08 they were the host runtime's subtractive generator).
 
 ### Gameplay draws, in order
 
@@ -115,7 +115,7 @@ surprise, hazard damage d5) ([dungeon run](../01-game-flow/dungeon-run.md)).
 
 ### Cosmetic draws
 
-These are display only. Since 2026-12-08 every one of them draws from the cosmetic stream (`RandomUtility.Cosmetic`),
+These are display only. Since 2026-12-08 every one of them draws from the cosmetic stream,
 never the gameplay stream ([determinism contract](determinism-contract.md#how-it-works)).
 
 | Draw | Stream |

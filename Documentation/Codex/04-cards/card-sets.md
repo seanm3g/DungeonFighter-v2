@@ -41,6 +41,19 @@ ground-up set, the one the game is designed and balanced on.
 | RoomAffixes | add / append by name | a same-named affix appends its `enemyRules` / `heroRules` (`a; b`) |
 | EnemyAffixes (`dungeons`) | append by theme | each row appends its `heroRules` to the base dungeon theme, or adds the theme |
 | rules-bot | replace | the sim bot's card lists (and skill order, when given) |
+| any base data file named in the manifest's `replaces` | replace whole | every loader reads the set's copy in place of the base file; it is not added to as well |
+
+### The set manifest
+
+A set may carry a manifest (`set.json`, 2026-12-07) that strips the game down further:
+
+| Field | Default | Effect |
+|---|---|---|
+| `replaces` | none | base data files the set swaps out whole (any data file except the local settings, the shipped defaults, the patch profile and the manifest itself) |
+| `featuresOff` | none | enemy and room features switched off for the set, the same keys the sim tools switch off: `region`, `dungeon`, `prefix`, `room`, `terrain`, `wander`, `demon`, `kits`, or `all` |
+| `hazards` | true | false: room environmental hazards never act |
+| `roomSearch` | true | false: no post-fight room search, so no consumables |
+| `gearActions` | true | false: gear never rolls cards; cards come only from the starting weapon and the skill trees |
 
 ```mermaid
 flowchart LR
@@ -60,6 +73,7 @@ flowchart LR
 | (base) | 221 cards, the base skill trees, item lines and world data |
 | `redesign-2026-11-27` | 37 redesigned cards + 5 enemy-only cards (42 rows), 198 aliases, item reaction lines, bot card lists |
 | `groundup-2026-11-29` | 84 hero cards (12 per class, 12 hybrid, 24 general) + 5 enemy-only (89 rows), 198 aliases, 10 skill trees (4 class trees of 33 nodes, 6 hybrid trees of 9; 186 nodes), gear-line families with `materials` filters, 30 enemy counters as prefixes, 3 room lines, 3 dungeon lines on 12 themes, bot card lists |
+| `minimal-2026-12-07` | minimal mode: 4 classes × 5 cards (a starter plus apply, scale, sequence and cash cards on one status each: Barbarian Rattle, Warrior Temp HP, Rogue Bleed, Wizard Focus) + 6 enemy-only cards; 4 class trees of 7 nodes (the four class cards and three attribute steps, tier gates 1 / 4 / 9 class points); 3 dungeons (Haunted Crypt, Fire Temple, The Den; L1–20) with one enemy each (Ghoul, Temple Knight, Cursed Bear); its manifest replaces Dungeons, Enemies, EnemyAffixes, EnemyPrefixes, RoomAffixes, Regions, Rooms, Weapons, Armor, Modifications, ItemMods and MaterialBuilds, switches every enemy and room feature off, and turns hazards, room search and gear cards off. Not balanced; not the shipped default |
 
 The redesign set gives each role a body: setup 70% damage / 0.70 speed, sequence 60% / 0.70, payoff 130% / 1.40. Both
 sets keep the same five enemy-only cards (swarm and jam cards).
@@ -127,7 +141,8 @@ flowchart LR
 
 - `DF_CARD_SET` (environment), `cardSet` (local settings), `defaultCardSet` (shipped defaults: `groundup-2026-11-29`).
 - Set files: Actions, ActionAliases, SkillTrees, Modifications, ItemMods, EnemyPrefixes, RoomAffixes, EnemyAffixes,
-  rules-bot (all optional except Actions and ActionAliases).
+  rules-bot (all optional except Actions and ActionAliases), plus any base file the manifest replaces.
+- Manifest `set.json`: `replaces`, `featuresOff`, `hazards`, `roomSearch`, `gearActions` (above).
 
 ## Connections
 

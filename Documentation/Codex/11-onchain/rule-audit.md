@@ -5,8 +5,8 @@
 This page checks whether the rule system is already shaped like something a contract can run: rules as fixed data,
 bounded resolution, and small per-fight state. It separates what is a **design** question (the reference has to
 settle it) from what is an **implementation** detail (the port's encoding). It reflects the shipped card set
-`groundup-2026-11-29` on 2026-12-08. Regenerate the counts with `DF.exe RULEAUDIT [out.md]`
-(`Code/Combat/Rules/RuleAudit.cs`).
+`groundup-2026-11-29` on 2026-12-08. Regenerate the counts with the `RULEAUDIT [out.md]` headless mode
+([simulation and bots](../10-tools/simulation-and-bots.md)).
 
 **Zoom out:** [On-chain](README.md) · **Related:** [events and resolution](../03-rules/events-and-resolution.md),
 [rule anatomy](../03-rules/rule-anatomy.md), [state and accounts](state-and-accounts.md),
@@ -26,7 +26,7 @@ affix-template rules.
 | Is per-rule state small? | Yes. 460 lines use counters or marks (EVERY 336, ONCE 82, THEN 49, AMPLIFY 41, plus a few others), and all of them are small integers. The AFTER queue (2 cards) is the only list. |
 | Do amounts fit whole basis points? | Yes, 0 lines are off. Skill rank × node power is an integer, because every node's power is 1.0. |
 | Names | 32 lines refer to something by name (RANK:node, weapon, prefix, IFTAG, PLAY card, PER WORN). These become ID tables when data is published; no design change is needed. |
-| Draws | 16 lines (CHANCE, SHUFFLE). All of them use `DfRng`. |
+| Draws | 16 lines (CHANCE, SHUFFLE). All of them draw from the gameplay generator ([randomness](randomness.md)). |
 
 ## Design finding: rule identity (fixed 2026-12-08)
 
@@ -50,7 +50,7 @@ None of the following changes the design. They are how a port encodes it:
 - state arrays indexed by rule slot;
 - caps on how many overlays and delayed effects can be stored.
 
-The C# engine can keep parsing text and caching objects. "Rebuilding the rule book" after a RANK or REWRITE is a cache
+The current engine can keep parsing text and caching objects. "Rebuilding the rule book" after a RANK or REWRITE is a cache
 refresh, not a change in meaning.
 
 ## Connections

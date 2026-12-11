@@ -89,7 +89,9 @@ bottom up:
 
 Saving an overlay writes only its differences from the resolved base, so it stays an overlay; saving from Settings
 merges onto the existing patch first, so keys the configuration does not model (`description`, notes) are kept. The
-active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
+active patch, `bal-v99b`, is a full patch with no `base` (flattened 2026-12-07): it holds every configuration section
+written out whole, with the resolved values of the overlay chain below, so its numbers are unchanged from that chain.
+The chain it was flattened from:
 
 | Patch | Base | Changes |
 |---|---|---|
@@ -100,7 +102,7 @@ active patch, `bal-v99b`, is a six-step overlay chain on `bal-v93`:
 | `bal-v97` | `bal-v96` | `enemySystem.dungeonScale` per dungeon: health set so room fights hit the fight-length targets in every dungeon (Pyramids / Dense Brush 0.5 → about 1.1 / 0.96, Desert / Mountains about 1.4 → 1.04 / 1.02), damage re-solved to each band's clear target; the L6–10 dungeons untouched |
 | `bal-v98` | `bal-v97` | `enemySystem.damageCurve` L9 × 0.87, L10 × 0.92, L11 3.31 → 2.90 (L11 and L12 now separate cells) |
 | `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
-| `bal-v99b` | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
+| `bal-v99b` (before flattening) | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
 A long chain is flattened into a new full patch before it reaches the limit.
 

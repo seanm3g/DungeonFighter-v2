@@ -2,7 +2,7 @@
 
 > Design and code reference for Demon Fighter (repo DungeonFighter-v2), a .NET 8 / Avalonia dungeon-crawler with combo-strip combat, a card/rule language, material sets and generated loot. Every page below is plain Markdown; fetch the ones that match the question.
 
-- Whole codex in one file (large, ~616k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
+- Whole codex in one file (large, ~621k characters): https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/llms-full.txt
 - Start with the overview, then the section README, then the subsystem page. GLOSSARY.md defines terms.
 
 
@@ -84,5 +84,6 @@
 - [Integer math](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/integer-math.md): How the engine computes damage, defense, swing time and turn order with integers only.
 - [Numbers and rounding](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/numbers-and-rounding.md): Combat math today runs in double-precision floats and turns into whole numbers at fixed points, using four different rounding rules.
 - [State and accounts](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/state-and-accounts.md): What the game remembers, how long each piece lives, and what the player can change.
+- [Rule audit](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/11-onchain/rule-audit.md): This page checks whether the rule system is already shaped like something a contract can run: rules as fixed data, bounded resolution, and small per-fight state.
 - [Glossary](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/GLOSSARY.md): The game's own words, one line each, with the page that owns the idea.
 - [Codex conventions](https://raw.githubusercontent.com/seanm3g/DungeonFighter-v2/main/Documentation/Codex/CONVENTIONS.md): How the codex is laid out and how every page is written.

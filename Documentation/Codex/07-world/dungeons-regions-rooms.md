@@ -132,7 +132,7 @@ Status gains and damage multipliers on hazards take effect as the hazard system 
 | Conditions | `ROOM x` (room affix, theme, room type or tag), `DUNGEON x` (theme or name), `REGION x` |
 | Events | ONDUNGEONSTART, ONROOMENTER, ONROOMSCLEARED, ONDUNGEONCLEAR |
 | Verbs | `NEXTROOM AFFIX name` (next room takes that affix; its enemies are already rolled), `NEXTROOM ENEMIES -n` (next room loses up to n, at least 1 stays), `SKIPROOM n` (next n rooms passed: no fight, no loot) |
-| Owners | room affix `heroRules` (hero, owner Room), dungeon identity `heroRules` (hero, owner Dungeon), room affix `enemyRules` (every enemy in the room) |
+| Owners | room affix `heroRules` (hero, owner Room), dungeon identity `heroRules` (hero, owner Dungeon), room affix `enemyRules` (every enemy in the room), dungeon identity `enemyRules` (every enemy in the dungeon, after the room's lines; 2026-12-07) |
 
 The base data carries no room or dungeon lines. The groundup-2026-11-29 card set adds:
 

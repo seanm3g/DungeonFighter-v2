@@ -37,7 +37,7 @@ flowchart LR
 | [randomness.md](randomness.md) | where randomness comes from today, the run seed per dungeon and its streams, every gameplay draw and its order, item sub-streams, cosmetic draws, the VRF seed plan |
 | [integer-math.md](integer-math.md) | **the engine's integer model since 2026-12-08**: basis points, ticks, the damage buckets, reductions, Defense, swing time, turn order, HP and amount shapes, integer fight state, exported tables, worked example |
 | [numbers-and-rounding.md](numbers-and-rounding.md) | the float model the integer math replaced (2026-12-08): number types, the old rounding modes, non-integer math, the old clock |
-| [rule-audit.md](rule-audit.md) | whether the rule system is contract-shaped: overlays, not mutation; bounded chains; small state; the rule-identity fix (`DF.exe RULEAUDIT`) |
+| [rule-audit.md](rule-audit.md) | whether the rule system is contract-shaped: overlays, not mutation; bounded chains; small state; the rule-identity fix (the `RULEAUDIT` headless mode) |
 | [state-and-accounts.md](state-and-accounts.md) | hero, item, run and fight state with lifetimes, the player's inputs, static data size, an account and transaction layout |
 
 ## Key design decisions
@@ -48,7 +48,7 @@ flowchart LR
 | 2026-12-07 | Target: Solana programs with accounts delegated to MagicBlock Ephemeral Rollups for fights; state commits back to Solana at room or run boundaries. |
 | (standing) | Nothing inside a fight takes input ([dungeon run](../01-game-flow/dungeon-run.md)). Because of this, a fight is a pure function of build, enemy, room, data and seed. |
 | 2026-12-08 | The engine itself moves to integer math ([integer-math.md](integer-math.md)): basis points, ticks (1 s = 100), floor everywhere, bonuses add inside buckets and buckets multiply, each reduction is its own floored step. Damage, Defense, swing time and the turn clock are converted; the rest is listed there. |
-| 2026-12-08 | Second pass: every heal, DoT, rule amount, HP curve and item roll is integer; one portable generator (`DfRng`, counter SplitMix64) with fight / dungeon sub-streams and a separate cosmetic stream; the `ONCHAINTABLES` headless mode exports the curve tables. |
+| 2026-12-08 | Second pass: every heal, DoT, rule amount, HP curve and item roll is integer; one portable generator (counter SplitMix64) with fight / dungeon sub-streams and a separate cosmetic stream; the `ONCHAINTABLES` headless mode exports the curve tables. |
 | 2026-12-08 | Third pass: a run seed per dungeon run, fixed at the dungeon choice (the VRF output can be passed in), with `dungeon` and `run` streams; fight state stored as integers (basis points, ticks) ([state-and-accounts.md](state-and-accounts.md)). |
 | (open) | Whether combat runs on chain swing by swing, or runs off chain and is replayed or verified on chain. The contract on these pages holds either way. |
 

@@ -24,7 +24,8 @@ one machine, or runtime output. Content moves to the rewrite as these data sets;
 All sets live under one data root (the project's data folder, or `DF_GAMEDATA_DIR`). Each set loads once on first use
 and is cached; a sheet pull or a Settings save drops the cache so the next use rereads it. A card set
 (`DF_CARD_SET` / `cardSet` / the shipped default `groundup-2026-11-29`) replaces Actions and SkillTrees and adds to Modifications, ItemMods, EnemyPrefixes,
-RoomAffixes and EnemyAffixes ([card-sets.md](../04-cards/card-sets.md)).
+RoomAffixes and EnemyAffixes; its manifest may also replace any other base set whole, and every loader then reads the
+set's copy (the minimal set replaces the world, enemy and item sets; [card-sets.md](../04-cards/card-sets.md)).
 
 Source key: **authored** = hand or Settings; **sheet** = also written by a spreadsheet pull; **generated** = rebuilt by
 a content generator; **local** = per machine, not shared; **runtime** = written by the game or tools.

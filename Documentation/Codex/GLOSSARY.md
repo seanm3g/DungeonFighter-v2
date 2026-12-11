@@ -62,6 +62,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Card / action | One Actions record: body (damage, length, hits) plus rule lines. | [card data model](04-cards/card-data-model.md) |
 | Body | A card's plain stats, priced against its rule lines. | [card data model](04-cards/card-data-model.md) |
 | Card set | An alternate card catalog (and trees, gear lines, enemy lines) loaded by `DF_CARD_SET`. | [card sets](04-cards/card-sets.md) |
+| Minimal mode | The `minimal-2026-12-07` card set: 4 classes × 5 cards, 3 dungeons × 1 enemy, with world features, hazards, room search and gear cards switched off by its manifest. | [card sets](04-cards/card-sets.md) |
 | Gear action pool | The cards that can roll on items, sorted by class / hybrid / neutral. | [card data model](04-cards/card-data-model.md) |
 | CASH / DETONATE / RELEASE | Card verbs: spend your store, spend the target's largest status, pull queued bonuses onto this swing. | [verbs and cadence](04-cards/verbs-and-cadence.md) |
 | GRANT | The one timed-bonus verb (`FOR swing / rolls k / slots k / turns k / fight / dungeon`). | [verbs and cadence](04-cards/verbs-and-cadence.md) |
@@ -137,7 +138,7 @@ The game's own words, one line each, with the page that owns the idea. Rule ids 
 | Basis points (bp) | The engine's unit for multipliers and percents: 10,000 bp = ×1.0, 100 bp = 1%. | [integer math](11-onchain/integer-math.md) |
 | Tick | The combat clock's unit: 100 ticks = 1 second; swing times and next-action times are whole ticks. | [integer math](11-onchain/integer-math.md) |
 | Floor rounding | The one rounding rule of gameplay math: every conversion to a whole number rounds down. | [integer math](11-onchain/integer-math.md) |
-| DfRng | The game's one gameplay random generator: counter-based SplitMix64, split into named streams. | [randomness](11-onchain/randomness.md) |
+| Gameplay generator | The game's one gameplay random generator: counter-based SplitMix64, split into named streams. | [randomness](11-onchain/randomness.md) |
 | Cosmetic stream | A separate random stream for flavor text and names, so a text change never moves a gameplay draw. | [randomness](11-onchain/randomness.md) |
 | Draw scope | A fixed label (`fight:n:k`, `item:<stage>`, `cosmetic`, ...) with its own counter, so draws in one system never shift another. | [randomness](11-onchain/randomness.md) |
 | Conformance vector | A recorded seeded fight (inputs, swing list, final state) a port must reproduce field by field. | [determinism contract](11-onchain/determinism-contract.md) |

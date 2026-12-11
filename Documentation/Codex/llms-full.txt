@@ -1,6 +1,6 @@
 # Demon Fighter Codex (full text)
 
-All 57 codex pages in reading order. Each page starts with a "Source:" line naming its file in the repo; relative links inside a page are relative to that file.
+All 58 codex pages in reading order. Each page starts with a "Source:" line naming its file in the repo; relative links inside a page are relative to that file.
 
 
 ================================================================================
@@ -2129,7 +2129,7 @@ words does not parse.
 | Target word, span, count | ALL / RANDOM / LOWEST; fight, dungeon, turns, rolls, slots, swing; k |
 | Timing | grant timing options (shape, slot, delay, every, per-slot, slot-if, until-miss, if-tag, per-tag) |
 | THEN | the follow-up line |
-| Scale, source, text | skill scaling factor, owner name, the original text (gate counters key on source + text) |
+| Scale, source, text | skill scaling factor, owner name, the original text (display and trace only; per-rule state keys on rule identity, see [events and resolution](events-and-resolution.md#rule-identity)) |
 | Passive flag | WHILE lines |
 
 ## System flow
@@ -2616,7 +2616,7 @@ line to its branch's material event. A material's event is the event named in it
 | Equip or unequip, rank change, skill trees or set data reloaded, entering a room or dungeon | the book is rebuilt on its next read |
 | RANK / AMPLIFY / CHARGE from events | held per hero for the fight (or dungeon); a rank change rebuilds the book |
 | MUTE (passive while its conditions hold, or from an event) | the muted owners' lines are left out of the book that is read; muted cards skip their rules |
-| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines are never rewritten; rewritten lines keep their text, so gate counters carry |
+| REWRITE / SHUFFLE | the book is read with the rewritten copies; card rules too; coded lines are never rewritten; rewritten lines keep their rule identity, so gate counters carry |
 | New fight / dungeon end | counters, charges, temporary ranks and amplifies, mutes, rewrites, delayed effects and tallies of that span are cleared |
 
 ### Card set overrides
@@ -2796,12 +2796,30 @@ Enemies take steps 6 and 9 through their own book. After each action both sides 
   one deeper.
 - Raised events queue first-in, first-out and resolve after every line on the current event; the queue drains before the
   swing moves on.
-- A line (owner + position + text) that already fired in the chain is skipped and reported. 32 generations is the
+- A line (its rule identity, below) that already fired in the chain is skipped and reported. 32 generations is the
   backstop; events past it are dropped and reported.
 - The card's own rules and the hero's book resolve as separate chains for the same combat event.
 - Isolated events (each hit, each tick, ONLETHAL) resolve at once as their own chain, even inside another, and the outer
   chain resumes after.
 - The last 64 fires are kept with owner, event and generation for the combat log and sims.
+
+### Rule identity
+
+Since 2026-12-08 a rule instance is its **owner key** plus its **line index** on that owner, and every per-rule record
+keys on that pair: fire-once per chain, the gate counters (EVERY, ONCE, ONCE PER turn / swing / dungeon, COOLDOWN,
+LIMIT), and the line a SHUFFLE deals to. A THEN line is its parent's identity plus `>then`. Owner names and line text
+are never part of the key. The same line on two pieces, or twice on one, counts on its own; a rewritten line keeps its
+identity.
+
+| Owner | Owner key |
+|---|---|
+| Worn item | `ITEM:slot` (0 Weapon … 4 Feet) |
+| Skill node | `NODE:id` |
+| Card | `CARD:name`: a card is its definition, so two copies on the strip share state |
+| Enemy affix / prefix, room, dungeon | kind and the owner's order on its holder (`Enemy:100000`, `Room:200000`, ...) |
+
+Coded skill rules take line indexes 100, 101, ... after the node's written lines. CHARGE and AMPLIFY SELF key on the
+owner key.
 
 ### Special cases
 
@@ -2817,8 +2835,8 @@ Enemies take steps 6 and 9 through their own book. After each action both sides 
 | AFTER n | conditions and gates are read when the line fires; the effect lands at the start of the holder's nth turn later as its own chain; a THEN rides along; a new fight drops it |
 | FOR turns n | GRANT, MUTE and IMMUNE from an event are taken back at the start of the holder's nth turn |
 | Cheat death | ONLETHAL holds the actor at 1 HP while its lines resolve; if any fires the actor stays up (plus what was healed), else HP returns to 0; packs are left out; ONDEATH lines resolve after and never save |
-| Rewrites | REWRITE / SHUFFLE change copies of the target owner's lines from the next read; gate counters carry because the text is kept |
-| Gate counters | per hero, keyed by owner and line text; reset each fight (ONCE PER DUNGEON per dungeon) |
+| Rewrites | REWRITE / SHUFFLE change copies of the target owner's lines from the next read; gate counters carry because a rewritten line keeps its rule identity |
+| Gate counters | per hero, keyed by rule identity (owner key + line index, below); reset each fight (ONCE PER DUNGEON per dungeon) |
 | COUNTAS | an event also matches lines on its alias when the alias line's conditions hold; one hop |
 | CASH timing | card: pays into this hit; item / skill: spends now, its damage lands on your next hit |
 
@@ -8575,6 +8593,7 @@ flowchart LR
 | [randomness.md](randomness.md) | where randomness comes from today, the run seed per dungeon and its streams, every gameplay draw and its order, item sub-streams, cosmetic draws, the VRF seed plan |
 | [integer-math.md](integer-math.md) | **the engine's integer model since 2026-12-08**: basis points, ticks, the damage buckets, reductions, Defense, swing time, turn order, HP and amount shapes, integer fight state, exported tables, worked example |
 | [numbers-and-rounding.md](numbers-and-rounding.md) | the float model the integer math replaced (2026-12-08): number types, the old rounding modes, non-integer math, the old clock |
+| [rule-audit.md](rule-audit.md) | whether the rule system is contract-shaped: overlays, not mutation; bounded chains; small state; the rule-identity fix (`DF.exe RULEAUDIT`) |
 | [state-and-accounts.md](state-and-accounts.md) | hero, item, run and fight state with lifetimes, the player's inputs, static data size, an account and transaction layout |
 
 ## Key design decisions
@@ -9477,7 +9496,7 @@ Because each item stores its seed, anyone can re-roll it and check it against th
 | clock, each actor's next-action time, turn counter | fight start |
 | combo step, standing block (stance), thresholds | fight start and end |
 | statuses and stores on both actors | fight start; the hero's are wiped at fight end |
-| fight-scope rule state: gates, ranks, AMP, charges, last roll; fight counters | fight start |
+| fight-scope rule state: gates, ranks, AMP, charges, last roll; fight counters, each keyed by rule identity (owner slot + line index, [events and resolution](../03-rules/events-and-resolution.md#rule-identity)) | fight start |
 | DoT tick stamps (ticks) | fight start |
 | carried stores: capstone skill nodes snapshot some hero stores (harden, fortify, focus, Temp HP, streak) and target stores (expose, mark, poison, bleed, burn) at fight end and restore them at the next fight's start | per run |
 
@@ -9579,6 +9598,71 @@ flowchart TB
   [equipment-and-inventory.md](../06-items/equipment-and-inventory.md), [item-generation.md](../06-items/item-generation.md),
   [statuses-and-stores.md](../02-combat/statuses-and-stores.md), [gamedata-catalog.md](../09-data-and-config/gamedata-catalog.md).
 - Read by: [determinism-contract.md](determinism-contract.md), [randomness.md](randomness.md).
+
+
+================================================================================
+Source: Documentation/Codex/11-onchain/rule-audit.md
+================================================================================
+
+[Codex](../README.md) › [On-chain](README.md) › Rule audit
+
+# Rule audit
+
+This page checks whether the rule system is already shaped like something a contract can run: rules as fixed data,
+bounded resolution, and small per-fight state. It separates what is a **design** question (the reference has to
+settle it) from what is an **implementation** detail (the port's encoding). It reflects the shipped card set
+`groundup-2026-11-29` on 2026-12-08. Regenerate the counts with `DF.exe RULEAUDIT [out.md]`
+(`Code/Combat/Rules/RuleAudit.cs`).
+
+**Zoom out:** [On-chain](README.md) · **Related:** [events and resolution](../03-rules/events-and-resolution.md),
+[rule anatomy](../03-rules/rule-anatomy.md), [state and accounts](state-and-accounts.md),
+[integer math](integer-math.md)
+
+## Summary
+
+984 written lines were scanned: cards, item mods, base modifiers, skill nodes, enemy and room lines, and the
+affix-template rules.
+
+| Question | Answer |
+|---|---|
+| Is any effect code instead of data? | No. The coded skill path (conversion rows, hybrid trees, per-rank pack mods) exists in the engine, but no shipped node uses it. The 6 affix-template rules are ordinary lines built from a mod row. |
+| Is rule state keyed consistently? | Yes, since 2026-12-08: owner key + line index everywhere (below). |
+| Do rules change during a fight? | Not the rules themselves. REWRITE (14 lines), SHUFFLE (4), MUTE (9) and temporary RANK (39) are stored as **overlays** in fight or dungeon state. They are applied when a rule is read, and the written rule never changes. |
+| Is resolution bounded? | Yes. A rule fires at most once per chain, so a chain can't fire more rules than the holder has. Generation 32 is a backstop. |
+| Is per-rule state small? | Yes. 460 lines use counters or marks (EVERY 336, ONCE 82, THEN 49, AMPLIFY 41, plus a few others), and all of them are small integers. The AFTER queue (2 cards) is the only list. |
+| Do amounts fit whole basis points? | Yes, 0 lines are off. Skill rank × node power is an integer, because every node's power is 1.0. |
+| Names | 32 lines refer to something by name (RANK:node, weapon, prefix, IFTAG, PLAY card, PER WORN). These become ID tables when data is published; no design change is needed. |
+| Draws | 16 lines (CHANCE, SHUFFLE). All of them use `DfRng`. |
+
+## Design finding: rule identity (fixed 2026-12-08)
+
+Per-rule state used three different keys:
+- fire-once per chain: owner + index + text;
+- gate counters: owner name + text;
+- REWRITE / SHUFFLE targets: owner name + text.
+
+So two identical lines on one owner, or two same-named pieces with the same line, shared one counter. A port that keys
+state by slot would have diverged from this build in those cases.
+
+**Now** a rule instance is (owner key, line index), where the owner key is `ITEM:slot`, `NODE:id`, `CARD:name`, or the
+enemy / room / dungeon order. Every counter, mark, fire-once check, SHUFFLE target and CHARGE / AMPLIFY SELF key uses
+it ([events and resolution](../03-rules/events-and-resolution.md#rule-identity)). Seeded runs replay identically, but
+they differ from runs made before the change wherever lines had shared a counter.
+
+## Implementation-only (the port's concern)
+
+None of the following changes the design. They are how a port encodes it:
+- compiled fixed-size records with ID tables in place of text;
+- state arrays indexed by rule slot;
+- caps on how many overlays and delayed effects can be stored.
+
+The C# engine can keep parsing text and caching objects. "Rebuilding the rule book" after a RANK or REWRITE is a cache
+refresh, not a change in meaning.
+
+## Connections
+
+- Reads: [rule vocabulary](../03-rules/rule-vocabulary.md), [events and resolution](../03-rules/events-and-resolution.md).
+- Read by: [state and accounts](state-and-accounts.md).
 
 
 ================================================================================

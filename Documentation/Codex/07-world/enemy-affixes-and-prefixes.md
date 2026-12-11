@@ -192,7 +192,7 @@ flowchart LR
 |---|---|---|
 | EnemyAffixes `wander.enemyChance` / `roomChance` | 0.1 / 0.1 | wandering enemies and rooms |
 | EnemyAffixes `regionFamilies` | `theme`, `name`, `lever`, `status`, `valuePerRank` (hp 0.05, speed 0.04), `chancePerRank` (0.1), `rules`, `description` | family strength |
-| EnemyAffixes `dungeons` | `theme`, `region`, `material`, `signature`, `demon`, `affix`, `heroRules` | dungeon identities |
+| EnemyAffixes `dungeons` | `theme`, `region`, `material`, `signature`, `demon`, `affix`, `heroRules`, `enemyRules` (lines every enemy in the dungeon carries) | dungeon identities |
 | affix fields | `name`, `lever`, `status`, `chance`, `stacks`, `value`, `belowHealth`, `weapons`, `rules`, `description` | one affix |
 | EnemyAffixes `demon` | `regionRankBonus` 1, `maxActions` 5, `phaseAtHealth` 0.5, `phaseRegionMultiplier` 2 | Demon build |
 | EnemyPrefixes `roomRoll` | `chance` 0.12, `chancePerLevel` 0.002, `maxChance` 0.35 | prefix chance |

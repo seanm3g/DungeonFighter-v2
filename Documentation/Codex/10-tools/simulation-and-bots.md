@@ -55,6 +55,7 @@ them.
 | `RULECHECK <file>` | draft entries (owner + lines) | each line parses and its owner may use it | problems list |
 | `RULEREF` | optional output path | regenerates the rules reference, the rule grid and the effect corpus report from the rule capabilities | written files |
 | `ONCHAINTABLES` | optional output path | exports the integer tables of the active data, patch and card set for the on-chain port (2026-12-08): AGI speed per AGI, enemy damage and health curves and hero health curve per level in basis points, XP to the next level, integer knobs ([integer math](../11-onchain/integer-math.md)) | one JSON file |
+| `RULEAUDIT` | optional output path | scans every written rule line (cards, item mods, base modifiers, skill nodes, enemy and room lines, affix templates) and sorts its features by what a fixed-record on-chain rule format needs (2026-12-08; [rule audit](../11-onchain/rule-audit.md)) | report printed, and written when a path is given |
 | `MCP` | — | the game as an MCP server ([mcp-server.md](mcp-server.md)) | protocol on stdout |
 | `MCPSMOKE`, `PLAY`, `CLAUDE` | — | in-process players over the same session as MCP | trace |
 | `PARSE`, `UPDATE_ACTIONS`, `PUSH_ACTIONS`, `PUSH_ACTION_MODEL`, `PUSH_SHEETS`, `PULL_SHEETS`, `AUDIT_ACTIONS_HEADERS` | sheet URLs / files | content exchange with the design spreadsheet ([content-pipeline.md](../09-data-and-config/content-pipeline.md)) | data sets |

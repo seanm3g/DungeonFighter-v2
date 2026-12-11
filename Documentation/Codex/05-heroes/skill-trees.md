@@ -71,7 +71,9 @@ flowchart TD
     G -->|yes| OK["rank + 1"]
 ```
 
-- **Tier gates** (class points earned on the path): t0–t10 0; t11–t14 10; t15 18; t16 28; t17 40; t18 55; t19 70.
+- **Tier gates** (class points earned on the path): t0–t10 0; t11–t14 10; t15 18; t16 28; t17 40; t18 55; t19 70. A
+  tree file may set its own gates with a top-level `tierPointGates` list (index = tier; tiers past its end use the last
+  entry; 2026-12-07). The minimal card set uses `[0, 1, 4, 9]`.
 - **Predecessor**: a node that lists `requires` needs all of them. Otherwise a Core node needs any node on the nearest
   lower Core tier (two nodes on one tier are a fork that merges again); a branch node needs any node on the nearest
   lower tier of its branch; a branch's first band needs the top Core node. Hybrid nodes without `requires` unlock in
@@ -151,8 +153,8 @@ SkillTrees node fields:
 | `crossWire`, `unlockActionName`, `customEffectId`, `persist`, `damageModPerRank`, `healOnHitPerRank` | what the node does |
 | `effect`, `payoff` | card text; `{n}` shows as n × power |
 
-Tree fields: `classKey`, `title`, `weapon`, `stat`, `identity`, `parents` (hybrids), `nodes`. Tier gates and hybrid
-gates are fixed game rules, not patch knobs.
+Tree fields: `classKey`, `title`, `weapon`, `stat`, `identity`, `parents` (hybrids), `nodes`. File field:
+`tierPointGates` (optional, replaces the fixed tier gates above). Tier gates and hybrid gates are not patch knobs.
 
 ## Connections
 

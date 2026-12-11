@@ -36,7 +36,7 @@ answer.
 | Skill node | `crossWire` on a learned node; coded effects (conversion rows, hybrid accumulation and unique actions, per-rank pack mods) as lines after the node's written ones | while learned (rank > 0; temporary ranks count) | every event |
 | Enemy | `rules` on its affixes and region family (EnemyAffixes) and on its spawn prefix (EnemyPrefixes); fixed affix shapes `ONCONNECT [CHANCE c%] -> APPLY status n` (on-hit) and `ONFIGHTSTART -> ADD status n` (start) | its fight | its own swing, being hit, hub and state events, its own ONTURN, the hero acting, ONFIGHTSTART, ONDEATH |
 | Room | `enemyRules` on a room affix (every enemy in the room carries them) and `heroRules` (the hero carries them) | while in that room | as an enemy / as the hero |
-| Dungeon | `heroRules` on a dungeon identity (EnemyAffixes `dungeons`) | while in that dungeon | hero events |
+| Dungeon | `heroRules` on a dungeon identity (EnemyAffixes `dungeons`), which the hero carries; `enemyRules` on the same identity, which every enemy in that dungeon carries (2026-12-07) | while in that dungeon | hero events / as an enemy |
 
 What each owner may use is the owner table on [rule-vocabulary.md](rule-vocabulary.md#how-it-works).
 
@@ -59,7 +59,7 @@ flowchart TD
 | Dungeon | 300000 |
 
 Within an owner, lines keep written order. An enemy's book is its affixes' lines in the order it got them, then its
-prefix's lines, then the room's `enemyRules`.
+prefix's lines, then the room's `enemyRules`, then the dungeon identity's `enemyRules` (order key 200001).
 
 ### ONMATERIAL binding
 
@@ -102,6 +102,9 @@ A card set may replace or add owners' data while it is active ([../04-cards/card
 | RoomAffixes | add room affixes; a same-named one appends its `enemyRules` / `heroRules` |
 | EnemyAffixes | each `dungeons` row appends its `heroRules` to the base dungeon theme (or adds the theme) |
 
+A set can also replace a base data file whole through its manifest (the minimal set replaces EnemyAffixes,
+EnemyPrefixes, RoomAffixes and the item files); a replaced file is read from the set and not added to.
+
 In the shipped data only the `groundup-2026-11-29` set carries enemy, room and dungeon lines; the base EnemyAffixes,
 EnemyPrefixes and RoomAffixes rows carry none.
 
@@ -141,7 +144,7 @@ flowchart LR
 | SkillTrees | node `crossWire` (132 rule nodes), `customEffectId` | Skill |
 | Conversions | conversion rows owned by a node's `customEffectId` | Skill (coded) |
 | MaterialBuilds | `material`, `synthesis` (the event before `=`); 18 materials | ONMATERIAL binding |
-| EnemyAffixes | affix / family `rules`, `dungeons[].heroRules` | Enemy, Dungeon |
+| EnemyAffixes | affix / family `rules`, `dungeons[].heroRules`, `dungeons[].enemyRules` | Enemy, Dungeon |
 | EnemyPrefixes | `rules` | Enemy |
 | RoomAffixes | `enemyRules`, `heroRules` | Room |
 
