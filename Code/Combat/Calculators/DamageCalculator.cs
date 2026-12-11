@@ -251,8 +251,13 @@ namespace RPGGame.Combat.Calculators
             long sideBp = FixedMath.One;
             if (attacker is Enemy curvedEnemy)
                 sideBp = GetEnemyDamageScalingBp(curvedEnemy);
-            else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
-                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
+            else if (attacker is Character sideHero)
+            {
+                // Hero level damage curve (character.damageCurve; ×1 when off).
+                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Character?.DamageCurve?.MultiplierAt(sideHero.Level) ?? 1.0);
+                if (RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
+                    sideBp = FixedMath.ApplyBp(sideBp, FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier()));
+            }
 
             // Get combat configuration
             var combatConfig = GameConfiguration.Instance.Combat;

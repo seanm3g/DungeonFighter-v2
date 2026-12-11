@@ -10,6 +10,12 @@ namespace RPGGame
     {
         public int RoomCountBase { get; set; } = 2;
         public double RoomCountPerLevel { get; set; } = 0.5;
+        /// <summary>
+        /// Optional room count by level band (<see cref="CurveBand.Multiplier"/> = rooms; a fraction is the chance of one
+        /// more room). When present it replaces <see cref="RoomCountPerLevel"/>; a level outside every band takes the
+        /// nearest band. <see cref="RoomCountBase"/> and <see cref="MaxRoomCount"/> still clamp it.
+        /// </summary>
+        public List<CurveBand> RoomCountBands { get; set; } = new();
         /// <summary>Upper bound on rooms per dungeon (0 = no cap). Keeps fights-per-dungeon inside the health budget.</summary>
         public int MaxRoomCount { get; set; }
         /// <summary>Percent of effective max HP restored after each won fight inside a dungeon (0 = none, legacy).</summary>
@@ -38,7 +44,9 @@ namespace RPGGame
         /// </summary>
         public (int Low, int High, double HighChance) GetRoomCountRange(int level)
         {
-            double exact = Math.Max(0, level) * RoomCountPerLevel;
+            double exact = RoomCountBands is { Count: > 0 }
+                ? Math.Max(0, RoomCountBandAt(level))
+                : Math.Max(0, level) * RoomCountPerLevel;
             int low = (int)Math.Floor(exact);
             double frac = exact - low;
             int floor = Math.Max(1, RoomCountBase);
@@ -51,6 +59,20 @@ namespace RPGGame
             if (frac < 1e-9 || lo == hi)
                 return (lo, lo, 0);
             return (lo, hi, frac);
+        }
+
+        private double RoomCountBandAt(int level)
+        {
+            CurveBand? nearest = null;
+            int best = int.MaxValue;
+            foreach (var b in RoomCountBands)
+            {
+                if (level >= b.From && level <= b.To)
+                    return b.Multiplier;
+                int d = level < b.From ? b.From - level : level - b.To;
+                if (d < best) { best = d; nearest = b; }
+            }
+            return nearest?.Multiplier ?? RoomCountBase;
         }
 
         /// <summary>Rolls a dungeon's room count from <see cref="GetRoomCountRange"/>.</summary>

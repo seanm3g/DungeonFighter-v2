@@ -1,0 +1,861 @@
+{
+ "base": "bal-v99b",
+ "description": "plan-v1 (2026-12-11): Combat Rebalance Plan. L1 hero 50 HP / 5 hit, monster 30 HP; fights 8 swings at L1 rising to 15 at L100; HP cost per fight 30% -> 50% and fights per dungeon 2 -> 10 on an S-curve (midpoint L40, k 0.1). Curves fit with FIGHTLOG typical gear. Needs the branch code (character.damageCurve, dungeonScaling.roomCountBands).",
+ "character": {
+  "playerBaseHealth": 50,
+  "healthPerLevel": 15,
+  "healthCurve": {
+   "enabled": true,
+   "baseMultiplier": 1,
+   "growthPerLevel": 0,
+   "exponent": 1,
+   "anchors": [],
+   "bands": [
+    {
+     "from": 1,
+     "to": 1,
+     "multiplier": 1.0
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "multiplier": 0.9801
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "multiplier": 0.962788
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "multiplier": 0.957373
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "multiplier": 0.968328
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "multiplier": 0.972113
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "multiplier": 0.980084
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "multiplier": 0.984582
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "multiplier": 0.998243
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "multiplier": 1.008143
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "multiplier": 1.01
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "multiplier": 1.015583
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "multiplier": 1.019809
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "multiplier": 1.026957
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "multiplier": 1.032717
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "multiplier": 1.037285
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "multiplier": 1.044326
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "multiplier": 1.050169
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "multiplier": 1.058135
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "multiplier": 1.064931
+    },
+    {
+     "from": 21,
+     "to": 25,
+     "multiplier": 1.076266
+    },
+    {
+     "from": 26,
+     "to": 30,
+     "multiplier": 1.10037
+    },
+    {
+     "from": 31,
+     "to": 35,
+     "multiplier": 1.127512
+    },
+    {
+     "from": 36,
+     "to": 40,
+     "multiplier": 1.150342
+    },
+    {
+     "from": 41,
+     "to": 45,
+     "multiplier": 1.18065
+    },
+    {
+     "from": 46,
+     "to": 50,
+     "multiplier": 1.209511
+    },
+    {
+     "from": 51,
+     "to": 55,
+     "multiplier": 1.229061
+    },
+    {
+     "from": 56,
+     "to": 60,
+     "multiplier": 1.246266
+    },
+    {
+     "from": 61,
+     "to": 65,
+     "multiplier": 1.262368
+    },
+    {
+     "from": 66,
+     "to": 70,
+     "multiplier": 1.279499
+    },
+    {
+     "from": 71,
+     "to": 75,
+     "multiplier": 1.296567
+    },
+    {
+     "from": 76,
+     "to": 80,
+     "multiplier": 1.314416
+    },
+    {
+     "from": 81,
+     "to": 85,
+     "multiplier": 1.331344
+    },
+    {
+     "from": 86,
+     "to": 90,
+     "multiplier": 1.348982
+    },
+    {
+     "from": 91,
+     "to": 95,
+     "multiplier": 1.366518
+    },
+    {
+     "from": 96,
+     "to": 100,
+     "multiplier": 1.384632
+    }
+   ]
+  },
+  "damageCurve": {
+   "enabled": true,
+   "baseMultiplier": 1,
+   "growthPerLevel": 0,
+   "exponent": 1,
+   "anchors": [],
+   "bands": [
+    {
+     "from": 1,
+     "to": 1,
+     "multiplier": 0.329426
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "multiplier": 0.334546
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "multiplier": 0.254207
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "multiplier": 0.26499
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "multiplier": 0.267827
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "multiplier": 0.359041
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "multiplier": 0.264769
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "multiplier": 0.379654
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "multiplier": 0.358289
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "multiplier": 0.45629
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "multiplier": 0.343052
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "multiplier": 0.272369
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "multiplier": 0.361301
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "multiplier": 0.255763
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "multiplier": 0.273806
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "multiplier": 0.293627
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "multiplier": 0.300337
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "multiplier": 0.186662
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "multiplier": 0.278619
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "multiplier": 0.235605
+    },
+    {
+     "from": 21,
+     "to": 25,
+     "multiplier": 0.322749
+    },
+    {
+     "from": 26,
+     "to": 30,
+     "multiplier": 0.297709
+    },
+    {
+     "from": 31,
+     "to": 35,
+     "multiplier": 0.238213
+    },
+    {
+     "from": 36,
+     "to": 40,
+     "multiplier": 0.100392
+    },
+    {
+     "from": 41,
+     "to": 45,
+     "multiplier": 0.150432
+    },
+    {
+     "from": 46,
+     "to": 50,
+     "multiplier": 0.076364
+    },
+    {
+     "from": 51,
+     "to": 55,
+     "multiplier": 0.202888
+    },
+    {
+     "from": 56,
+     "to": 60,
+     "multiplier": 0.128888
+    },
+    {
+     "from": 61,
+     "to": 65,
+     "multiplier": 0.076984
+    },
+    {
+     "from": 66,
+     "to": 70,
+     "multiplier": 0.102324
+    },
+    {
+     "from": 71,
+     "to": 75,
+     "multiplier": 0.092989
+    },
+    {
+     "from": 76,
+     "to": 80,
+     "multiplier": 0.084047
+    },
+    {
+     "from": 81,
+     "to": 85,
+     "multiplier": 0.052114
+    },
+    {
+     "from": 86,
+     "to": 90,
+     "multiplier": 0.031057
+    },
+    {
+     "from": 91,
+     "to": 95,
+     "multiplier": 0.064475
+    },
+    {
+     "from": 96,
+     "to": 100,
+     "multiplier": 0.021535
+    }
+   ]
+  }
+ },
+ "combat": {
+  "minimumDamage": 1
+ },
+ "enemySystem": {
+  "healthCurve": {
+   "enabled": true,
+   "baseMultiplier": 1,
+   "growthPerLevel": 0,
+   "exponent": 1,
+   "anchors": [],
+   "bands": [
+    {
+     "from": 1,
+     "to": 1,
+     "multiplier": 0.125218
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "multiplier": 0.300359
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "multiplier": 0.281813
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "multiplier": 0.353853
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "multiplier": 0.408054
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "multiplier": 0.671012
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "multiplier": 0.490605
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "multiplier": 0.76553
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "multiplier": 0.847714
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "multiplier": 1.120431
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "multiplier": 1.017289
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "multiplier": 0.896892
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "multiplier": 1.061942
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "multiplier": 0.869888
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "multiplier": 1.146661
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "multiplier": 1.153098
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "multiplier": 1.326266
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "multiplier": 0.860685
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "multiplier": 1.336562
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "multiplier": 1.249878
+    },
+    {
+     "from": 21,
+     "to": 25,
+     "multiplier": 2.149676
+    },
+    {
+     "from": 26,
+     "to": 30,
+     "multiplier": 2.981361
+    },
+    {
+     "from": 31,
+     "to": 35,
+     "multiplier": 1.669962
+    },
+    {
+     "from": 36,
+     "to": 40,
+     "multiplier": 1.762111
+    },
+    {
+     "from": 41,
+     "to": 45,
+     "multiplier": 1.83533
+    },
+    {
+     "from": 46,
+     "to": 50,
+     "multiplier": 2.361039
+    },
+    {
+     "from": 51,
+     "to": 55,
+     "multiplier": 2.036408
+    },
+    {
+     "from": 56,
+     "to": 60,
+     "multiplier": 2.131629
+    },
+    {
+     "from": 61,
+     "to": 65,
+     "multiplier": 2.182835
+    },
+    {
+     "from": 66,
+     "to": 70,
+     "multiplier": 1.700264
+    },
+    {
+     "from": 71,
+     "to": 75,
+     "multiplier": 6.22118
+    },
+    {
+     "from": 76,
+     "to": 80,
+     "multiplier": 5.465297
+    },
+    {
+     "from": 81,
+     "to": 85,
+     "multiplier": 2.217902
+    },
+    {
+     "from": 86,
+     "to": 90,
+     "multiplier": 8.252088
+    },
+    {
+     "from": 91,
+     "to": 95,
+     "multiplier": 11.813112
+    },
+    {
+     "from": 96,
+     "to": 100,
+     "multiplier": 3.625132
+    }
+   ]
+  },
+  "damageCurve": {
+   "enabled": true,
+   "baseMultiplier": 1,
+   "growthPerLevel": 0,
+   "exponent": 1,
+   "anchors": [],
+   "bands": [
+    {
+     "from": 1,
+     "to": 1,
+     "multiplier": 0.678571
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "multiplier": 1.865945
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "multiplier": 1.776595
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "multiplier": 2.13364
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "multiplier": 1.915816
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "multiplier": 2.078201
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "multiplier": 2.645585
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "multiplier": 2.604917
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "multiplier": 2.63218
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "multiplier": 3.210903
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "multiplier": 2.408939
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "multiplier": 2.635718
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "multiplier": 2.4498
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "multiplier": 2.877464
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "multiplier": 3.314623
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "multiplier": 4.111343
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "multiplier": 4.783784
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "multiplier": 4.186077
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "multiplier": 4.763105
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "multiplier": 4.899731
+    },
+    {
+     "from": 21,
+     "to": 25,
+     "multiplier": 5.698569
+    },
+    {
+     "from": 26,
+     "to": 30,
+     "multiplier": 8.403907
+    },
+    {
+     "from": 31,
+     "to": 35,
+     "multiplier": 12.200624
+    },
+    {
+     "from": 36,
+     "to": 40,
+     "multiplier": 14.781869
+    },
+    {
+     "from": 41,
+     "to": 45,
+     "multiplier": 19.558508
+    },
+    {
+     "from": 46,
+     "to": 50,
+     "multiplier": 25.862915
+    },
+    {
+     "from": 51,
+     "to": 55,
+     "multiplier": 36.337837
+    },
+    {
+     "from": 56,
+     "to": 60,
+     "multiplier": 64.002131
+    },
+    {
+     "from": 61,
+     "to": 65,
+     "multiplier": 47.757707
+    },
+    {
+     "from": 66,
+     "to": 70,
+     "multiplier": 185.79178
+    },
+    {
+     "from": 71,
+     "to": 75,
+     "multiplier": 57.544309
+    },
+    {
+     "from": 76,
+     "to": 80,
+     "multiplier": 111.894059
+    },
+    {
+     "from": 81,
+     "to": 85,
+     "multiplier": 117.878922
+    },
+    {
+     "from": 86,
+     "to": 90,
+     "multiplier": 116.443002
+    },
+    {
+     "from": 91,
+     "to": 95,
+     "multiplier": 91.482407
+    },
+    {
+     "from": 96,
+     "to": 100,
+     "multiplier": 166.666723
+    }
+   ]
+  }
+ },
+ "dungeonScaling": {
+  "roomCountBase": 1,
+  "maxRoomCount": 13,
+  "enemyCountPerRoom": 1,
+  "roomCountBands": [
+   {
+    "from": 1,
+    "to": 20,
+    "multiplier": 2.88
+   },
+   {
+    "from": 21,
+    "to": 25,
+    "multiplier": 3.886
+   },
+   {
+    "from": 26,
+    "to": 30,
+    "multiplier": 4.674
+   },
+   {
+    "from": 31,
+    "to": 35,
+    "multiplier": 5.699
+   },
+   {
+    "from": 36,
+    "to": 40,
+    "multiplier": 6.904
+   },
+   {
+    "from": 41,
+    "to": 45,
+    "multiplier": 8.169
+   },
+   {
+    "from": 46,
+    "to": 50,
+    "multiplier": 9.346
+   },
+   {
+    "from": 51,
+    "to": 55,
+    "multiplier": 10.325
+   },
+   {
+    "from": 56,
+    "to": 60,
+    "multiplier": 11.065
+   },
+   {
+    "from": 61,
+    "to": 65,
+    "multiplier": 11.586
+   },
+   {
+    "from": 66,
+    "to": 70,
+    "multiplier": 11.934
+   },
+   {
+    "from": 71,
+    "to": 75,
+    "multiplier": 12.158
+   },
+   {
+    "from": 76,
+    "to": 80,
+    "multiplier": 12.299
+   },
+   {
+    "from": 81,
+    "to": 85,
+    "multiplier": 12.387
+   },
+   {
+    "from": 86,
+    "to": 90,
+    "multiplier": 12.441
+   },
+   {
+    "from": 91,
+    "to": 95,
+    "multiplier": 12.474
+   },
+   {
+    "from": 96,
+    "to": 100,
+    "multiplier": 12.494
+   }
+  ]
+ }
+}

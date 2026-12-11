@@ -24,6 +24,13 @@ namespace RPGGame
         public EnemyDamageCurveConfig HealthCurve { get; set; } = new();
 
         /// <summary>
+        /// Hero outgoing damage multiplier by level (same band/anchor form as the enemy curves). Off by default (×1).
+        /// Applied in the SIDE bucket of <see cref="Combat.Calculators.DamageCalculator"/>, so it scales every hero hit
+        /// (gear, cards, combos) without touching item generation. Lets a patch set the hero's damage growth per level.
+        /// </summary>
+        public EnemyDamageCurveConfig DamageCurve { get; set; } = new();
+
+        /// <summary>
         /// When tuning JSON has non-positive values, <see cref="Character"/> uses <see cref="RuntimeFallbackBaseHealth"/> at runtime.
         /// Applying them after load keeps <see cref="GameConfiguration"/>, tools, and the variable editor aligned with gameplay.
         /// </summary>

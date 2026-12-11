@@ -48,6 +48,8 @@ namespace RPGGame.Tuning.Profiles
 
             int level = Math.Clamp(config.PlayerLevel, 1, 100);
             var character = new Character("FundamentalsHero", level);
+            // Same max HP as a hero that levelled up to here (character.healthCurve); the constructor alone is linear.
+            RPGGame.Tuning.PlayerTuningApplier.ApplyMaxHealthFromTuning(character);
             StripNonWeaponGear(character);
             ApplyFundamentalsHeroPowerScale(character);
 

@@ -83,6 +83,25 @@ namespace RPGGame.Tests.Unit.Config
             for (int i = 0; i < 2000; i++)
                 if (cfg.RollRoomCount(5, rng) == 3) threes++;
             TestBase.AssertTrue(threes > 850 && threes < 1150, $"L5 roll is about half 3-room ({threes}/2000)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            var banded = new DungeonScalingConfig
+            {
+                RoomCountBase = 1, RoomCountPerLevel = 0.5, MaxRoomCount = 12,
+                RoomCountBands = new List<CurveBand>
+                {
+                    new() { From = 1, To = 20, Multiplier = 2.5 },
+                    new() { From = 21, To = 25, Multiplier = 4 },
+                    new() { From = 61, To = 100, Multiplier = 14 },
+                }
+            };
+            var b1 = banded.GetRoomCountRange(1);
+            TestBase.AssertTrue(b1.Low == 2 && b1.High == 3 && Math.Abs(b1.HighChance - 0.5) < 1e-9, "band 2.5 rolls 2 or 3 rooms", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var b22 = banded.GetRoomCountRange(22);
+            TestBase.AssertTrue(b22.Low == 4 && b22.HighChance == 0, "band replaces RoomCountPerLevel (L22 = 4, not 11)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var b40 = banded.GetRoomCountRange(40);
+            TestBase.AssertTrue(b40.Low == 4, "level between bands takes the nearest band", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var b80 = banded.GetRoomCountRange(80);
+            TestBase.AssertTrue(b80.Low == 12 && b80.High == 12, "bands still capped at MaxRoomCount", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestDungeonScalingSanitizer()

@@ -66,7 +66,7 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 | 6 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
 | 7 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
 | 8 | ROLL | crit, combo band or normal band | nothing; one band |
-| 9 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or the hero's retrigger trim; otherwise 10,000 | nothing |
+| 9 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or for the hero the hero damage curve (`heroDamageCurveBp`, 10,000 when off) × the retrigger trim on a retrigger | nothing |
 
 ```
 acc = base × 10_000
@@ -166,6 +166,7 @@ table and the integer knobs for the active data, patch and card set:
 | `enemyDamageCurveBp` | enemy level 1–30 | the enemy damage curve (log-space interpolation between anchors) |
 | `enemyHealthCurveBp` | enemy level 1–30 | the enemy health curve |
 | `heroHealthCurveBp` | hero level 1–30 | the hero health curve |
+| `heroDamageCurveBp` | hero level 1–30 | the hero damage curve (`character.damageCurve`, 10,000 when off) |
 | `xpToNextLevel` | hero level 1–30 | XP needed to advance from that level |
 | `knobs` | | K, base / minimum attack ticks, crit and band bp, per-stack bp, chain growth, DoT interval ticks, damage cap |
 

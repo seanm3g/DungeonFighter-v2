@@ -19,19 +19,59 @@
   "heroTurnsAnchors": [
     {
       "level": 1,
-      "turns": 2.5
+      "turns": 8
+    },
+    {
+      "level": 5,
+      "turns": 9
     },
     {
       "level": 10,
       "turns": 10
     },
     {
-      "level": 20,
+      "level": 15,
       "turns": 10.5
+    },
+    {
+      "level": 20,
+      "turns": 11
+    },
+    {
+      "level": 30,
+      "turns": 11.7
+    },
+    {
+      "level": 40,
+      "turns": 12.3
+    },
+    {
+      "level": 50,
+      "turns": 13
+    },
+    {
+      "level": 60,
+      "turns": 13.4
+    },
+    {
+      "level": 70,
+      "turns": 13.8
+    },
+    {
+      "level": 80,
+      "turns": 14.2
+    },
+    {
+      "level": 90,
+      "turns": 14.6
+    },
+    {
+      "level": 100,
+      "turns": 15
     }
   ],
   "heroTurnsTolerance": 1.5,
-  "heroTurnsCheckMaxLevel": 50,
+  "heroTurnsCheckMaxLevel": 100,
   "perEnemyTurnsTolerance": 4,
   "survivalToLevel": 10,
   "minSurvivalPercent": 97,
@@ -114,5 +154,5 @@
     "minClassDistance": 0.25
   },
   "classParityMaxSpread": 10,
-  "targetNotes": "2026-11-05 (designer): L1-L10 clear 99% -> 90%, hero actions per fight 3 at L1 -> 10 by L10 (heroTurnsTarget after; 11 -> 10 on 2026-11-15 with the combo slot rise); class parity: best and worst class within classParityMaxSpread clear points at every band. Legacy fields kept for reference only, nothing tunes to them: winRateAnchors, winRateTolerance, winRateMeaning, fightsPerDungeon, realClearTarget, realClearCheckLevel (balance-check still uses realClearCheckLevel for its playthrough row)."
+  "targetNotes": "2026-11-05 (designer): L1-L10 clear 99% -> 90%, hero actions per fight 3 at L1 -> 10 by L10 (heroTurnsTarget after; 11 -> 10 on 2026-11-15 with the combo slot rise); class parity: best and worst class within classParityMaxSpread clear points at every band. Legacy fields kept for reference only, nothing tunes to them: winRateAnchors, winRateTolerance, winRateMeaning, fightsPerDungeon, realClearTarget, realClearCheckLevel (balance-check still uses realClearCheckLevel for its playthrough row). 2026-12-11 (Combat Rebalance Plan, plan-v1 branch): hero actions per fight 8 at L1 -> 10 at L10 -> 15 at L100; HP cost per fight 30% -> 50% and fights per dungeon 2 -> 10 on an S-curve (midpoint L40, k 0.1)."
 }
