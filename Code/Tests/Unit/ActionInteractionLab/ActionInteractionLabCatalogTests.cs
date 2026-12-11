@@ -162,9 +162,10 @@ namespace RPGGame.Tests.Unit.ActionInteractionLab
             TestBase.AssertTrue(lab.LabEnemy.GetComboActions().Count == 0, "Lab enemy has empty combo strip for amp test", ref run, ref passed, ref failed);
 
             lab.LabEnemy.ComboStep = 1;
+            lab.LabEnemy.Effects.ChainActionsCompleted = 1;
             double mult = ActionUtilities.CalculateDamageMultiplier(lab.LabEnemy, a);
             double baseAmp = lab.LabEnemy.GetComboAmplifier();
-            double expected = System.Math.Pow(baseAmp, 1);
+            double expected = ActionUtilities.SlotMultiplier(baseAmp, 1, hero: false);
             TestBase.AssertTrue(System.Math.Abs(mult - expected) < 0.0001,
                 $"Lab enemy amp should use player strip length (expect {expected:F4}, got {mult:F4})", ref run, ref passed, ref failed);
 

@@ -123,6 +123,8 @@ namespace RPGGame.Tests.Unit
         internal static Out At(Rig r, int slot, int d20 = 18)
         {
             r.Hero.ComboStep = slot - 1;
+            // A straight chain to slot k has completed k - 1 combo actions (linear AMP counts them).
+            r.Hero.Effects.ChainActionsCompleted = slot - 1;
             return Go(r, d20);
         }
 
@@ -396,7 +398,9 @@ namespace RPGGame.Tests.Unit
             Check(stepAfter == 3 && stepPlain == 0, $"SWITCHBACK Close: the chain loops into the opener alive (step {stepAfter}, plain wrap {stepPlain})");
             var t = Make("TRIUMPH", "LONG CUT", "SWITCHBACK"); At(t, 1); At(t, 2); Go(t); int looped = Go(t).CardDmg("TRIUMPH");
             var t0 = Make("TRIUMPH", "LONG CUT", "QUICK JAB"); At(t0, 1); At(t0, 2); Go(t0); int wrapped = Go(t0).CardDmg("TRIUMPH");
-            Check(PctNear(looped, wrapped, 30, 5), $"SWITCHBACK: the next lap keeps the chain's depth (TRIUMPH at step 3 {Pct(looped, wrapped)} over a fresh chain, want +30%)");
+            // The loop keeps the chain alive: TRIUMPH's +30% at step 3 and 3 completed actions of linear AMP.
+            int wrappedAtDepth = (int)Math.Round(wrapped * ActionUtilities.SlotMultiplier(t.Hero.GetComboAmplifier(), 3, hero: true));
+            Check(PctNear(looped, wrappedAtDepth, 30, 5), $"SWITCHBACK: the next lap keeps the chain's depth (TRIUMPH at step 3 {Pct(looped, wrappedAtDepth)} over a fresh chain with the same AMP, want +30%)");
             r = Make("SLAM DOWN", "GUARDED SWING", "LONG CUT"); At(r, 1);
             Check(r.Hero.ComboStep == 0, $"SLAM DOWN: chain ends (step after {r.Hero.ComboStep})");
         }

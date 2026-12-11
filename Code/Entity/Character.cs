@@ -294,6 +294,17 @@ namespace RPGGame
         /// <param name="lastAction">The action that was just executed (for routing)</param>
         public void IncrementComboStep(Action? lastAction = null)
         {
+            AdvanceComboStep(lastAction);
+            // Still in a chain (a plain wrap or a STOP set the step to 0, which ended it): one more action completed.
+            if (ComboStep != 0)
+                Effects.ChainActionsCompleted++;
+        }
+
+        /// <summary>Combo actions completed in the current chain (linear AMP counts these).</summary>
+        public int ChainActionsCompleted => Effects.ChainActionsCompleted;
+
+        private void AdvanceComboStep(Action? lastAction)
+        {
             var comboActions = GetComboActions();
             if (comboActions.Count == 0)
             {

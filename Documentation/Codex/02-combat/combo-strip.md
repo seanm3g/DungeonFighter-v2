@@ -13,7 +13,7 @@ starts.
 ## Design intent
 
 - The chain is the show (D2.8): one turn walks the strip slot by slot until a roll fails.
-- Later slots are harder (+1 per slot from slot 2, 2026-11-15) and stronger (AMP^(slot − 1), D2.3).
+- Later slots are harder (+1 per slot from slot 2, 2026-11-15) and stronger (linear AMP: 1 + actions completed in the chain × (AMP − 1), 2026-12-11).
 - A plain HIT resets the chain (D2.1); a failed link resets it (D2.10); reaching the strip end ends the turn with the
   combo complete, and the chain does not loop unless a card loops it (D2.11).
 - Routing cards always work, whatever the hero's INT (D2.6).
@@ -29,7 +29,7 @@ means "not in a chain".
 ```mermaid
 flowchart TD
     A["slot = step mod n"] --> B{"total ≥ combo threshold<br/>(base + rise for this slot)?"}
-    B -->|"yes (natural 20 always picks the card)"| C["card in slot fires<br/>× AMP^(slot − 1)"]
+    B -->|"yes (natural 20 always picks the card)"| C["card in slot fires<br/>× (1 + actions completed × (AMP − 1))"]
     C --> D["route to the next slot"]
     D --> E{"wrapped to slot 1?"}
     E -->|no| F["free roll at the next slot"] --> B
@@ -73,9 +73,11 @@ keeping cards the weapon requires.
 **AMP.** Base AMP comes from effective INT on a curve: 1.0 at INT 0, rising as 1 + 1.48 × (INT ÷ 99)^1.1 to 2.48 at
 INT 99, straight to 2.5 at INT 110 (`comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110,
 `comboAmplifierCurveExponent` 1.1), then +0.004 per INT (`comboAmplifierOverflowPerPoint`). Examples: INT 10 ≈ 1.12,
-INT 50 ≈ 1.70. Gear AMP lines multiply it: × (1 + gear AMP). The card in slot k deals AMP^(k − 1): slot 1 × 1, slot 2 ×
-AMP, slot 3 × AMP². In integers (2026-12-08) AMP is basis points and AMP^(k − 1) is k − 1 repeated multiplies from
-10,000, each rounded down (AMP 1.12 = 11,200 bp: slot 3 = 12,544 bp). The slot is the first strip slot that holds that card, so a card placed twice uses its first
+INT 50 ≈ 1.70. Gear AMP lines multiply it: × (1 + gear AMP). AMP is linear (2026-12-11): a combo card deals 1 + n × (AMP − 1), where n is the
+combo actions completed in the chain before it (INT sets the per-step gain AMP − 1). In a straight chain n = slot − 1
+(slot 1 × 1, slot 2 × AMP, slot 3 × (2·AMP − 1)); jumps count actions, not slots, and a loop keeps counting into the next
+lap. A miss, a non-combo roll or a plain wrap ends the chain (n = 0). In integers AMP is basis points: 10,000 +
+(amp_bp − 10,000) × n (AMP 1.12 = 11,200 bp: n = 2 → 12,400 bp). Strip previews project n forward from the current
 position. AMP grants and skill AMP add percents on top ([damage-and-defense.md](damage-and-defense.md)). The unnamed
 normal attack gets no AMP. Enemies use the same curve on their INT.
 

@@ -43,7 +43,7 @@ and every conversion to a whole number rounds down. For one hit, in this order:
    | 2 | Caller | the swing's own share: a multi-hit tick's share or a verb that rescales the hit; usually 1.0 |
    | 3 | STR (hero) | 1 + (STR + primary attribute) × 0.025 (`combat.strengthDamagePerPoint`) × (1 + stat damage boost %). The boost is Brute Force's rank % plus every passive `STATDMG n%` line (items, skills, cards) plus `GRANT STATDMG n% FOR ...` while it lasts |
    | 4 | Increased | 1 + the sum of: this swing's DAMAGE grant % (includes Brittle's bonus on a crit), the next-attack multiplier some cards leave (FOLLOW THROUGH ×3 adds +200%, then spent), passive `DAMAGE` % rules (they may read the target), the early-game starter ramp, speed overflow (hero: 0.75 × (floor ÷ raw swing − 1) when the raw swing is under the 2 s floor), animal set outgoing, the Mark of Class charm on cards carrying the hero's top class tag, and Focus (+0.15 per stack, cap 3); never below 0 |
-   | 5 | Slot AMP | AMP^(slot − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
+   | 5 | Slot AMP | 1 + actions completed in the chain × (AMP − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
    | 6 | AMP mods | 1 + AMP grant % + skill AMP % + passive `AMP` rules %; never below 0 |
    | 7 | INT (hero) | 1 + INT × `combat.intelligenceAmpPerPoint` (0.005); 1.0 while `comboSystem.singleAmpFormula` is on (bal-v99b: on), so INT works only through AMP |
    | 8 | Crit | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 2.0 (`combatBalance.criticalHitDamageMultiplier`); every other roll × 1.0 (the action-roll and normal-hit bands were removed 2026-12-11) |

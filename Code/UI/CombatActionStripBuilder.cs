@@ -327,7 +327,7 @@ namespace RPGGame
         }
 
         /// <summary>
-        /// Tooltip breakdown of strip amp: TEC baseline, strip exponent, optional pending sheet AMP_MOD.
+        /// Tooltip breakdown of strip amp: per-step AMP from INT × actions completed, optional pending sheet AMP_MOD.
         /// </summary>
         public static string FormatSwingAmpCalculationLine(Character character, Action action, int comboSlotIndex = -1)
         {
@@ -359,7 +359,7 @@ namespace RPGGame
             double finalAmp = GetStripSwingDisplayAmp(character, action, slot);
 
             string powPart = action.IsComboAction
-                ? $"Pow({baseline.ToString("0.00", CultureInfo.InvariantCulture)}, {Math.Max(0, exponent)})"
+                ? $"1 + {Math.Max(0, exponent)} actions × {(baseline - 1).ToString("0.00", CultureInfo.InvariantCulture)}"
                 : "1.00 (not combo)";
 
             if (Math.Abs(ampModPct) < 0.0001)

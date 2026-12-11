@@ -621,6 +621,7 @@ namespace RPGGame.Tests.Unit
 
                 Dice.SetTestRoll(16);
                 ActionSelector.SetStoredActionRoll(enemy, 16);
+                enemy.ResetCombo(); // same chain depth as the baseline jab (linear AMP counts completed actions)
                 int second = ActionExecutionFlow.Execute(enemy, hero, null, null, jab, null, lastUsed, lastCrit).Damage;
                 TestBase.AssertEqual(baseline, second,
                     "Second enemy jab (no new bank) should match baseline — ConsumedDamageMod must not persist",

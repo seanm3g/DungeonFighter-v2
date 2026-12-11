@@ -44,6 +44,7 @@ flowchart LR
 - 2026-11-15: each strip slot past the first needs one more on the die, capped at 20.
 - 2026-11-17 (D2.1): a plain HIT resets the chain.
 - 2026-11-17 (D2.3): one AMP formula: INT curve × gear AMP; strip slot k deals AMP^(k−1).
+- 2026-12-11: AMP is linear on combo actions completed: 1 + n × (AMP − 1). Only crit scales damage by roll (×2.0). STATDMG boost.
 - 2026-11-17 (D2.5): a crit amplifies the swing's effects as well as its damage (statuses land twice); a crit miss is a
   miss with 2× recovery time.
 - 2026-11-17 (D2.12): a chain of n swings costs avg swing × (1 + 0.25 × (n − 1)).

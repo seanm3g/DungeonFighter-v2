@@ -660,7 +660,7 @@ namespace RPGGame
             double baseAmp = GetComboAmplifier();
             var currentAction = comboActions[currentStep];
             int amplificationStep = ActionUtilities.GetComboAmplificationExponent(this, currentAction, comboActions);
-            return Math.Pow(baseAmp, amplificationStep);
+            return ActionUtilities.SlotMultiplier(baseAmp, amplificationStep, hero: false);
         }
 
         /// <summary>

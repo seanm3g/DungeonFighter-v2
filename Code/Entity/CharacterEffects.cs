@@ -18,6 +18,7 @@ namespace RPGGame
 
         // Combo
         public int ComboStep { get => _state.ComboStep; set => _state.ComboStep = value; }
+        public int ChainActionsCompleted { get => _state.ChainActionsCompleted; set => _state.ChainActionsCompleted = value; }
         public double ComboAmplifier { get => _state.ComboAmplifier; set => _state.ComboAmplifier = value; }
         public int ComboBonus { get => _state.ComboBonus; set => _state.ComboBonus = value; }
         public int TempComboBonus { get => _state.TempComboBonus; set => _state.TempComboBonus = value; }

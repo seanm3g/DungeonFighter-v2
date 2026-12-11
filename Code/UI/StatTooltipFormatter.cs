@@ -377,15 +377,15 @@ namespace RPGGame
                 if (a != null)
                 {
                     string name = string.IsNullOrWhiteSpace(a.Name) ? "(unnamed)" : a.Name.Trim();
-                    double mult = a.IsComboAction ? Math.Pow(baseAmp, i) : 1.0;
+                    double mult = a.IsComboAction ? ActionUtilities.SlotMultiplier(baseAmp, i, hero: true) : 1.0;
                     string suffix = a.IsComboAction ? "" : " (not combo)";
                     AddTextStatRow(lines, $"{slotLabel} ({name}){suffix}", $"{mult:F2}×");
                 }
                 else
-                    AddTextStatRow(lines, slotLabel, $"{Math.Pow(baseAmp, i):F2}×");
+                    AddTextStatRow(lines, slotLabel, $"{ActionUtilities.SlotMultiplier(baseAmp, i, hero: true):F2}×");
             }
             AddBlank(lines);
-            AddNoteLine(lines, $"INT eff. {intBreakdown.Effective} → base {baseAmp:F2}×; combo steps use Pow(base, zero-based index).");
+            AddNoteLine(lines, $"INT eff. {intBreakdown.Effective} → base {baseAmp:F2}×; each completed combo action adds {baseAmp - 1:F2} (1 + actions completed × {baseAmp - 1:F2}).");
             AppendAmpCurveNotes(lines, c, intBreakdown.Effective, baseAmp);
             if (queuedSheetAmpPct > 0.05)
                 AddNoteLine(lines, $"Queued sheet AMP_MOD on next hero damage swing: +{queuedSheetAmpPct:0.#}%.");
@@ -625,7 +625,7 @@ namespace RPGGame
                 if (i > 0)
                     b.Add("  ", Colors.DarkGray);
                 b.Add(labels[i] + " ", Colors.Gray);
-                b.Add($"{Math.Pow(baseAmp, i):F2}×", ColorPalette.Success.GetColor());
+                b.Add($"{ActionUtilities.SlotMultiplier(baseAmp, i, hero: true):F2}×", ColorPalette.Success.GetColor());
             }
             AddLine(lines, b.Build());
         }

@@ -30,6 +30,7 @@ namespace RPGGame.Tests.Unit.Actions
             TestGetComboStep();
             TestGetNextComboSlotForPendingBonuses();
             TestGetComboAmplificationExponentUsesComboListOrder();
+            TestLinearAmpCountsActionsCompleted();
             TestCalculateRollBonus();
             TestCalculateDamageMultiplier();
 
@@ -159,6 +160,35 @@ namespace RPGGame.Tests.Unit.Actions
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(1, e1,
                 $"Second list entry should be amp exponent 1 even when tagged opener (got {e1})",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        /// <summary>Linear AMP (2026-12-11): 1 + n × (AMP − 1), n = combo actions completed in the chain; the chain
+        /// counter rises per landed action and resets when the step goes back to 0.</summary>
+        private static void TestLinearAmpCountsActionsCompleted()
+        {
+            Console.WriteLine("\n--- Testing linear AMP counts actions completed ---");
+
+            TestBase.AssertEqual(1.0, ActionUtilities.SlotMultiplier(1.5, 0, hero: true), "0 actions: x1",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(2.5, ActionUtilities.SlotMultiplier(1.5, 3, hero: true), "3 actions at AMP 1.5: 1 + 3 x 0.5 = 2.5",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            var hero = TestDataBuilders.Character().WithName("Chainer").Build();
+            var a = new Action { Name = "ONE", IsComboAction = true };
+            var b = new Action { Name = "TWO", IsComboAction = true };
+            var c = new Action { Name = "THREE", IsComboAction = true };
+            var combo = new List<Action> { a, b, c };
+            hero.ComboStep = 1;
+            hero.Effects.ChainActionsCompleted = 5; // e.g. a looped chain on its second lap
+            TestBase.AssertEqual(5, ActionUtilities.GetComboAmplificationExponent(hero, b, combo),
+                "the card at the current position counts the chain's completed actions, not its slot",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(6, ActionUtilities.GetComboAmplificationExponent(hero, c, combo),
+                "a card further along this lap is projected one action deeper",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            hero.ComboStep = 0;
+            TestBase.AssertEqual(0, hero.ChainActionsCompleted, "the step going back to 0 ends the chain",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

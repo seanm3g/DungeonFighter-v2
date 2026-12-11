@@ -15,7 +15,21 @@ namespace RPGGame
         internal Character? Owner { get; set; }
 
         #region Combo
-        public int ComboStep { get; set; }
+        private int _comboStep;
+        /// <summary>Strip position (with lap offsets). Setting it to 0 ends the chain, so <see cref="ChainActionsCompleted"/> resets.</summary>
+        public int ComboStep
+        {
+            get => _comboStep;
+            set
+            {
+                _comboStep = value;
+                if (value == 0)
+                    ChainActionsCompleted = 0;
+            }
+        }
+        /// <summary>Combo actions completed in the current chain (2026-12-11): drives linear AMP. Counts every landed
+        /// combo action, whatever slot routing jumps to; a miss, a non-combo roll or a plain wrap ends the chain (0).</summary>
+        public int ChainActionsCompleted { get; set; }
         /// <summary>Stored × 10,000 (integer state; <see cref="ComboAmplifier"/> is the decimal view).</summary>
         public long ComboAmplifierBp { get; set; } = RPGGame.Combat.FixedMath.ToBp(1.0);
         public double ComboAmplifier { get => RPGGame.Combat.FixedMath.FromBp(ComboAmplifierBp); set => ComboAmplifierBp = RPGGame.Combat.FixedMath.ToBp(value); }

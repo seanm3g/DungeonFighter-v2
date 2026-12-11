@@ -277,8 +277,8 @@ namespace RPGGame.Tests.Unit.UI
             string ampCalcLine = CombatActionStripBuilder.FormatSwingAmpCalculationLine(charMultiHit, comboMulti[0], 0);
             TestBase.AssertTrue(
                 ampCalcLine.StartsWith("AMP:", StringComparison.Ordinal)
-                && ampCalcLine.Contains("Pow(", StringComparison.Ordinal),
-                "FormatSwingAmpCalculationLine shows Pow(baseline, exponent)",
+                && ampCalcLine.Contains(" actions × ", StringComparison.Ordinal),
+                "FormatSwingAmpCalculationLine shows 1 + actions × per-step AMP",
                 ref run, ref passed, ref failed);
             comboMulti[0].BlockPercent = 0;
             var tipMulti = CombatActionStripBuilder.BuildActionTooltipLines(charMultiHit, 0, 80);
@@ -634,9 +634,9 @@ namespace RPGGame.Tests.Unit.UI
 
             string calc1 = CombatActionStripBuilder.FormatSwingAmpCalculationLine(hero, b, 1);
             TestBase.AssertTrue(
-                calc1.Contains($"Pow({baseline:F2}, 1)", StringComparison.Ordinal)
+                calc1.Contains($"1 + 1 actions × {baseline - 1:F2}", StringComparison.Ordinal)
                 && calc1.Contains($"AMP: {slot1:F2}x", StringComparison.Ordinal),
-                "AMP calc line shows Pow(baseline, 1) for second strip slot",
+                "AMP calc line shows 1 + 1 actions × per-step AMP for second strip slot",
                 ref run, ref passed, ref failed);
 
             hero.Effects.AddPendingActionBonuses(1, new List<ActionAttackBonusItem>

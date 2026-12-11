@@ -48,7 +48,7 @@ namespace RPGGame
             double baseAmp = GetComboAmplifier();
             var currentAction = comboActions[currentStep];
             int amplificationStep = ActionUtilities.GetComboAmplificationExponent(character, currentAction, comboActions);
-            return Math.Pow(baseAmp, amplificationStep);
+            return ActionUtilities.SlotMultiplier(baseAmp, amplificationStep, hero: character is not Enemy);
         }
 
         /// <summary>
@@ -67,7 +67,7 @@ namespace RPGGame
             int nextStep = (currentStep + 1) % comboActions.Count;
             var nextAction = comboActions[nextStep];
             int amplificationStep = ActionUtilities.GetComboAmplificationExponent(character, nextAction, comboActions);
-            return Math.Pow(baseAmp, amplificationStep);
+            return ActionUtilities.SlotMultiplier(baseAmp, amplificationStep, hero: character is not Enemy);
         }
 
         /// <summary>
@@ -83,7 +83,7 @@ namespace RPGGame
             double baseAmp = GetComboAmplifier();
             var currentAction = comboActions[currentStep];
             int ampStep = ActionUtilities.GetComboAmplificationExponent(character, currentAction, comboActions);
-            double currentAmp = Math.Pow(baseAmp, ampStep);
+            double currentAmp = ActionUtilities.SlotMultiplier(baseAmp, ampStep, hero: character is not Enemy);
 
             return $"Amplification: {currentAmp:F2}x";
         }

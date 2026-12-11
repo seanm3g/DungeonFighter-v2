@@ -204,10 +204,10 @@ namespace RPGGame
         }
 
         /// <summary>
-        /// Exponent for combo amplification: <c>Math.Pow(GetComboAmplifier(), exponent)</c>.
-        /// Uses the action's **position in the combo strip** (first slot = 0 → 1.0×, second = 1 → baseline AMP, then further scaling).
-        /// Opener/finisher flags do not reorder tiers—only strip order matters, matching the HUD sequence.
-        /// When the action is not in the list, falls back to <see cref="Character.ComboStep"/> modulo length.
+        /// AMP steps for <paramref name="action"/>: combo actions completed in the chain before it lands (2026-12-11,
+        /// linear AMP: <c>1 + steps × (AMP − 1)</c>). The card at the current strip position gets
+        /// <see cref="CharacterEffectsState.ChainActionsCompleted"/>; a card further along this lap is projected as if
+        /// the chain carries on to it; a card behind the current position (next lap, new chain) gets its slot index.
         /// </summary>
         public static int GetComboAmplificationExponent(Actor source, Action action, List<Action> comboActions)
         {
@@ -215,35 +215,30 @@ namespace RPGGame
                 return 0;
 
             int slot = TryGetComboActionSlotIndex(action, comboActions);
-            if (slot >= 0)
-                return slot;
-
-            // Enemy derives from Character; use Character for ComboStep on both heroes and enemies.
-            return source is Character ch ? ch.ComboStep % comboActions.Count : 0;
+            // Enemy derives from Character; both carry the chain counter.
+            if (source is not Character ch)
+                return Math.Max(0, slot);
+            int completed = ch.ChainActionsCompleted;
+            if (slot < 0)
+                return completed;
+            int current = ch.ComboStep % comboActions.Count;
+            return slot >= current ? completed + (slot - current) : slot;
         }
 
         /// <summary>
-        /// Strip slot multiplier from the base AMP: AMP^slot, or 1 + (AMP − 1) × slot with
-        /// <see cref="ComboSystemConfig.ComboAmplifierLinearSlots"/>; heroes add
-        /// <see cref="ComboSystemConfig.ComboSlotDamagePercentPerStep"/> per slot.
+        /// Linear combo AMP (2026-12-11): <c>1 + steps × (AMP − 1)</c>, where steps = combo actions completed in the chain
+        /// (<see cref="GetComboAmplificationExponent"/>) and AMP − 1 is the per-step gain INT sets. With the old stack
+        /// (<see cref="ComboSystemConfig.SingleAmpFormula"/> off) heroes still add
+        /// <see cref="ComboSystemConfig.ComboSlotDamagePercentPerStep"/> per step.
         /// </summary>
         public static double SlotMultiplier(double baseAmp, int slot, bool hero)
         {
             if (slot <= 0)
                 return 1.0;
-            // Integer (Codex 11-onchain/integer-math.md): AMP^slot is slot repeated multiplies in basis points, each
-            // floored; linear is 10,000 + (AMP − 10,000) × slot; the hero's per-slot % is one more floored multiply.
+            // Integer (Codex 11-onchain/integer-math.md): 10,000 + (AMP − 10,000) × steps.
             var combo = GameConfiguration.Instance.ComboSystem;
             long ampBp = RPGGame.Combat.FixedMath.ToBp(baseAmp);
-            long mult;
-            if (!combo.SingleAmpFormula && combo.ComboAmplifierLinearSlots)
-                mult = RPGGame.Combat.FixedMath.One + (ampBp - RPGGame.Combat.FixedMath.One) * slot;
-            else
-            {
-                mult = RPGGame.Combat.FixedMath.One;
-                for (int i = 0; i < slot; i++)
-                    mult = RPGGame.Combat.FixedMath.ApplyBp(mult, ampBp);
-            }
+            long mult = RPGGame.Combat.FixedMath.One + (ampBp - RPGGame.Combat.FixedMath.One) * slot;
             if (!combo.SingleAmpFormula && hero && combo.ComboSlotDamagePercentPerStep > 0)
                 mult = RPGGame.Combat.FixedMath.ApplyBp(mult, RPGGame.Combat.FixedMath.One + slot * RPGGame.Combat.FixedMath.PctToBp(combo.ComboSlotDamagePercentPerStep));
             return RPGGame.Combat.FixedMath.FromBp(Math.Max(0, mult));

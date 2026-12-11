@@ -61,7 +61,7 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
 | 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp × (1 + stat damage boost %) (heroes; a STR-primary hero counts STR twice) | stat damage boost: Brute Force rank % + passive `STATDMG n%` lines |
 | 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
-| 4 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
+| 4 | SLOT AMP | 10,000 + (AMP − 10,000) × combo actions completed in the chain | nothing |
 | 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
 | 6 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
 | 7 | ROLL | crit: `criticalHitDamageMultiplier` (20,000); any other roll: 10,000 | nothing |
@@ -169,8 +169,7 @@ table and the integer knobs for the active data, patch and card set:
 | `knobs` | | K, base / minimum attack ticks, crit and band bp, per-stack bp, chain growth, DoT interval ticks, damage cap |
 
 Two curves need no table because they are integer loops:
-- **Slot AMP:** AMP^slot is `slot` repeated `apply_bp(mult, amp_bp)` steps from 10,000 (linear mode:
-  10,000 + (amp_bp − 10,000) × slot); the hero's per-slot % is one more `apply_bp`.
+- **Slot AMP:** linear, 10,000 + (amp_bp − 10,000) × n, n = combo actions completed in the chain (2026-12-11).
 - **Enemy damage scaling:** curve × identity × encounter × affix, each an `apply_bp`.
 
 Authored data (card damage %, card length, crit multiplier, per-stack values) is converted the same way when data is
