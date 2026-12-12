@@ -195,7 +195,8 @@
   }
  },
  "combat": {
-  "minimumDamage": 1
+  "minimumDamage": 1,
+  "strengthDamagePerPoint": 0.015
  },
  "enemySystem": {
   "healthCurve": {

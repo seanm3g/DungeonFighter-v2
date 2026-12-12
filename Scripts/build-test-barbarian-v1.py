@@ -88,6 +88,20 @@ CARDS = [
 ]
 
 
+# Barbarian card damage % is squeezed into 70%-130% (2026-12-12: 50%-160% got out of hand): a straight line from the
+# old range onto the new one, rounded to the nearest 5%. Only this set's Barbarian cards; the shipped set keeps its values.
+OLD_DAMAGE_RANGE = (50.0, 160.0)
+NEW_DAMAGE_RANGE = (70.0, 130.0)
+
+
+def normalize_damage(text):
+    pct = float(str(text).rstrip("%"))
+    (lo, hi), (new_lo, new_hi) = OLD_DAMAGE_RANGE, NEW_DAMAGE_RANGE
+    pct = min(max(pct, lo), hi)
+    mapped = new_lo + (pct - lo) * (new_hi - new_lo) / (hi - lo)
+    return f"{int(5 * round(mapped / 5))}%"
+
+
 def main():
     if os.path.isdir(DST):
         shutil.rmtree(DST)
@@ -112,6 +126,9 @@ def main():
     if clash:
         raise SystemExit(f"card names already in the set: {clash}")
     actions.extend(CARDS)
+    for a in actions:
+        if "barbarian" in [t.strip() for t in (a.get("tags") or "").split(",")]:
+            a["damage"] = normalize_damage(a["damage"])
     with open(path, "w", encoding="utf-8") as f:
         json.dump(actions, f, indent=2, ensure_ascii=False)
         f.write("\n")
