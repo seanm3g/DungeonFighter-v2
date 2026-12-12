@@ -30,6 +30,8 @@ namespace RPGGame
             CritAmplifiesEffects ? Math.Clamp((int)Math.Round(CriticalHitMultiplier > 0 ? CriticalHitMultiplier : 2.0), 1, 4) : 1;
         public int MinimumDamage { get; set; }
         public int PlayerBaseArmor { get; set; }
+        /// <summary>Hero Defense gained per level (default 1; 0 turns the level bonus off).</summary>
+        public int PlayerArmorPerLevel { get; set; } = 1;
         public int MaximumDamageCap { get; set; } = 999;
         /// <summary>Raw-damage cap for enemy attacks; 0 = use <see cref="MaximumDamageCap"/> (lets the late damage curve scale past the hero cap).</summary>
         public int EnemyMaximumDamageCap { get; set; }

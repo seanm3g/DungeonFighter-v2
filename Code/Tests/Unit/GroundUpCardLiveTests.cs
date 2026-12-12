@@ -179,7 +179,8 @@ namespace RPGGame.Tests.Unit
         private static bool Near(double got, double want, double tol = 4) => Math.Abs(got - want) <= tol;
         private static string[] S(params string[] cards) => cards;
         private static string Pct(int a, int b) => b <= 0 ? "n/a" : $"{a * 100.0 / b - 100:+0.#;-0.#}%";
-        private static bool PctNear(int a, int b, double want, double tol = 5) => b > 0 && Near(a * 100.0 / b - 100, want, tol);
+        // Damage is whole numbers: one point of rounding on the smaller hit moves the ratio by 100 / b %, so the tolerance allows it.
+        private static bool PctNear(int a, int b, double want, double tol = 5) => b > 0 && Near(a * 100.0 / b - 100, want, tol + 100.0 / b);
 
         // ------------------------------------------------------------------ statuses that land
 

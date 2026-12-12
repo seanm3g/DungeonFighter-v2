@@ -268,8 +268,9 @@ namespace RPGGame
             int playerBase = Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
             if (playerBase > 0)
                 AddStatRow(lines, "Character base", playerBase);
-            if (c is not Enemy)
-                AddStatRow(lines, "Level", Math.Max(0, c.Level));
+            int levelArmor = c is Enemy ? 0 : Math.Max(0, c.Level) * Math.Max(0, GameConfiguration.Instance.Combat.PlayerArmorPerLevel);
+            if (levelArmor > 0)
+                AddStatRow(lines, "Level", levelArmor);
             AddBlank(lines);
             AddSection(lines, "Incoming hits");
             double stanceMult = ClassDefenseCalculator.GetBlockPercent(c);

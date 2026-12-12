@@ -83,7 +83,7 @@ namespace RPGGame
             if (character is not Enemy)
             {
                 max += Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
-                max += Math.Max(0, character.Level);
+                max += Math.Max(0, character.Level) * Math.Max(0, GameConfiguration.Instance.Combat.PlayerArmorPerLevel);
             }
             if (character.FortifyArmorBonus is int fortifyBonus && fortifyBonus > 0)
                 max += fortifyBonus;

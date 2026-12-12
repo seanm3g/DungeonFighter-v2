@@ -114,7 +114,7 @@
   {
     "slot": "head",
     "name": "Helmet",
-    "armor": 1,
+    "armor": 0,
     "tier": 1,
     "attributeRequirements": {},
     "tags": [
@@ -135,8 +135,8 @@
     "triggerBundles": null,
     "equipEffects": null,
     "class": "barbarian",
-    "defenseMin": 1,
-    "defenseMax": 1,
+    "defenseMin": 0,
+    "defenseMax": 0,
     "modifier": "ONMATERIAL EVERY 2 -> APPLY burn 1"
   },
   {
@@ -1458,7 +1458,7 @@
   {
     "slot": "chest",
     "name": "Armor",
-    "armor": 1,
+    "armor": 0,
     "tier": 1,
     "attributeRequirements": {},
     "tags": [
@@ -1479,8 +1479,8 @@
     "triggerBundles": null,
     "equipEffects": null,
     "class": "rogue",
-    "defenseMin": 1,
-    "defenseMax": 1,
+    "defenseMin": 0,
+    "defenseMax": 0,
     "modifier": "ONMATERIAL EVERY 3 IF ROGUE>=1 -> APPLY acid 1"
   },
   {
@@ -2998,7 +2998,7 @@
   {
     "slot": "legs",
     "name": "Pants",
-    "armor": 1,
+    "armor": 0,
     "tier": 1,
     "attributeRequirements": {},
     "tags": [
@@ -3019,8 +3019,8 @@
     "triggerBundles": null,
     "equipEffects": null,
     "class": "barbarian",
-    "defenseMin": 1,
-    "defenseMax": 1,
+    "defenseMin": 0,
+    "defenseMax": 0,
     "modifier": "ONMATERIAL EVERY 2 -> APPLY bleed 1"
   },
   {
@@ -4454,7 +4454,7 @@
   {
     "slot": "feet",
     "name": "Boots",
-    "armor": 1,
+    "armor": 0,
     "tier": 1,
     "attributeRequirements": {},
     "tags": [
@@ -4475,8 +4475,8 @@
     "triggerBundles": null,
     "equipEffects": null,
     "class": "barbarian",
-    "defenseMin": 1,
-    "defenseMax": 1,
+    "defenseMin": 0,
+    "defenseMax": 0,
     "modifier": "ONMATERIAL EVERY 2 -> ADD haste 1"
   },
   {

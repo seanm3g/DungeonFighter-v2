@@ -87,6 +87,8 @@ namespace RPGGame.Tests.Unit.Rebuild
                 var two = new Character("Two Slots", 3);
                 new GameInitializer().InitializeNewGame(two, new System.Collections.Generic.List<Dungeon>(), 1);
                 two.ActionLabActionSlotBonus = 1;
+                // Its own 1-armor helm, so the 0-armor one below is worse on stats whatever the starter helm gives.
+                two.EquipItem(new HeadItem("Old Cap", tier: 1, armor: 1) { Rarity = "Common" }, "head");
                 var action = ActionLoader.GetAllActions().FirstOrDefault(a => a.IsComboAction && !two.GetComboActions().Any(c => c.Name == a.Name) && GearActionNames.Resolve(new HeadItem("x") { GearAction = a.Name }).Contains(a.Name));
                 if (action != null && ComboSequenceMaxHelper.GetEffectiveMax(two) > two.GetComboActions().Count)
                 {

@@ -720,6 +720,8 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
             {
                 ActionSelector.ClearStoredRolls();
                 var character = ActionBonusMechanicsTestHelpers.CreateThreeActionComboWithDamageModBuff(count: 3, damageModPercent: 25);
+                // A real weapon, so +25% outweighs whole-number rounding whatever the balance patch's STR scaling.
+                character.Weapon = new WeaponItem("Test Blade", 1, 40, 1.0, WeaponType.Sword); // slot only: equipping would swap the combo cards
                 var combo = character.GetComboActions();
                 var buff = combo[0];
                 var mid = combo[1];
@@ -769,6 +771,7 @@ namespace RPGGame.Tests.Unit.Data.ActionBonusMechanics
                 TestBase.AssertTrue(finisherDamage > 0, "Finisher dealt damage", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
                 var baseline = ActionBonusMechanicsTestHelpers.CreateThreeActionComboWithDamageModBuff(count: 3, damageModPercent: 25);
+                baseline.Weapon = new WeaponItem("Test Blade", 1, 40, 1.0, WeaponType.Sword);
                 var baselineEnemy = new Enemy("TestEnemy", 1, 500, 5, 5, 5, 5);
                 baseline.ComboStep = 1;
                 int hpBeforeBaselineMid = baselineEnemy.CurrentHealth;
