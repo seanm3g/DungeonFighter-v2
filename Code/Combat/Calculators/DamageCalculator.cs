@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Diagnostics;
 using RPGGame;
@@ -211,6 +212,13 @@ namespace RPGGame.Combat.Calculators
             double cardBonusPercent = 0;
             double bankedBonusPercent = 0;
             double strMultForTrace = 1.0;
+            // Popup breakdown of the "other" increased sources, filled only when a trace is recorded.
+            var otherParts = _sequenceTrace != null ? new List<(string Label, double Percent)>() : null;
+            void AddPartBp(string label, long bp)
+            {
+                if (otherParts != null && bp != 0)
+                    otherParts.Add((label, FixedMath.FromBp(bp) * 100.0));
+            }
             if (attacker is Character incHero)
             {
                 // Consumed DAMAGE_MOD (next action only).
@@ -224,30 +232,51 @@ namespace RPGGame.Combat.Calculators
                 bankedBonusPercent = nextActionDamageModPercent - cardBonusPercent + FixedMath.FromBp(nextTurnBp) * 100.0;
                 // Passive DAMAGE % lines (items, skills, an enemy's or a dungeon's WHILE lines); they may read the target.
                 if (action != null && target != null)
-                    increasedBp += FixedMath.PctToBp(AffixTemplates.OutgoingDamagePercent(incHero, action, target));
+                {
+                    var passiveParts = otherParts != null ? new List<(string Source, double Value)>() : null;
+                    increasedBp += FixedMath.PctToBp(AffixTemplates.OutgoingDamagePercent(incHero, action, target, passiveParts));
+                    if (passiveParts != null)
+                        foreach (var (source, value) in passiveParts)
+                            if (value != 0)
+                                otherParts!.Add((string.IsNullOrWhiteSpace(source) ? "Passive" : source, value));
+                }
                 // STAT: STR + primary, heroes and enemies alike (an enemy's primary is STR).
                 strMultForTrace = incHero.GetStrengthDamageMultiplier();
                 if (incHero is Enemy incEnemy)
                 {
                     // Damage affixes (Zealot, Giant) and a merged pack's encounter scale are "+X% damage" lines.
-                    increasedBp += FixedMath.ToBp(EnemyAffixRuntime.DamageBonus(incEnemy));
-                    increasedBp += incEnemy.EncounterDamageMultiplierBp - FixedMath.One;
+                    long affixBp = FixedMath.ToBp(EnemyAffixRuntime.DamageBonus(incEnemy));
+                    increasedBp += affixBp;
+                    AddPartBp("Enemy affixes", affixBp);
+                    long packBp = incEnemy.EncounterDamageMultiplierBp - FixedMath.One;
+                    increasedBp += packBp;
+                    AddPartBp("Pack scale", packBp);
                 }
                 else
                 {
-                    increasedBp += FixedMath.ToBp(SpeedCalculator.GetSpeedOverflowDamageMultiplier(incHero)) - FixedMath.One;
-                    increasedBp += FixedMath.ToBp(AnimalSetController.GetOutgoingDamageMultiplier(incHero)) - FixedMath.One;
+                    long speedBp = FixedMath.ToBp(SpeedCalculator.GetSpeedOverflowDamageMultiplier(incHero)) - FixedMath.One;
+                    increasedBp += speedBp;
+                    AddPartBp("Speed overflow", speedBp);
+                    long animalBp = FixedMath.ToBp(AnimalSetController.GetOutgoingDamageMultiplier(incHero)) - FixedMath.One;
+                    increasedBp += animalBp;
+                    AddPartBp("Animal set", animalBp);
                     // Mark of Class charm: primary class-tagged cards.
                     if (action != null)
                     {
                         double classTagMult = CharmBonusController.GetClassTagDamageMultiplier(incHero);
                         if (classTagMult > 1.0 && ActionHasHeroPrimaryClassTag(incHero, action))
-                            increasedBp += FixedMath.ToBp(classTagMult) - FixedMath.One;
+                        {
+                            long charmBp = FixedMath.ToBp(classTagMult) - FixedMath.One;
+                            increasedBp += charmBp;
+                            AddPartBp("Class charm", charmBp);
+                        }
                     }
                 }
             }
             // Focus: +X% per active stack, for heroes and enemies alike.
-            increasedBp += StatusCombatModifiers.FocusIncreasedBp(attacker);
+            long focusBp = StatusCombatModifiers.FocusIncreasedBp(attacker);
+            increasedBp += focusBp;
+            AddPartBp("Focus", focusBp);
             if (_sequenceTrace != null)
                 _sequenceTrace.StrengthMultiplier = strMultForTrace;
             long increasedBucket = Math.Max(0, FixedMath.One + increasedBp);
@@ -359,6 +388,9 @@ namespace RPGGame.Combat.Calculators
                 _sequenceTrace.CardBonusPercent = cardBonusPercent;
                 _sequenceTrace.BankedBonusPercent = bankedBonusPercent;
                 _sequenceTrace.OtherIncreasedPercent = FixedMath.FromBp(increasedBp) * 100.0 - cardBonusPercent - bankedBonusPercent;
+                _sequenceTrace.IncreasedParts.Clear();
+                if (otherParts != null)
+                    _sequenceTrace.IncreasedParts.AddRange(otherParts);
                 _sequenceTrace.Amp = FixedMath.FromBp(slotAmpBp) * FixedMath.FromBp(ampModsBucket) * FixedMath.FromBp(intBp);
                 _sequenceTrace.ConvertFlat = convertFlat;
                 _sequenceTrace.Raw = result;

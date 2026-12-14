@@ -238,13 +238,17 @@ namespace RPGGame.Combat.Rules
         /// <summary>A copy of <paramref name="r"/> on another event (ONMATERIAL binding).</summary>
         public static CrossWireRule WithWhen(CrossWireRule r, string when) => Copy(r, when: when);
 
+        /// <summary>A copy of <paramref name="r"/> with its IF clauses replaced (display only: e.g. dropping met rank gates).</summary>
+        public static CrossWireRule WithConditions(CrossWireRule r, List<RuleCondition> conditions) => Copy(r, conditions: conditions);
+
         private static CrossWireRule Copy(CrossWireRule r, string? when = null, string? store = null, string? verb = null,
-            string? scope = null, double? amount = null, bool dropConditions = false, bool dropGates = false)
+            string? scope = null, double? amount = null, bool dropConditions = false, bool dropGates = false,
+            List<RuleCondition>? conditions = null)
         {
             var c = new CrossWireRule
             {
                 When = when ?? r.When, Every = dropGates ? 0 : r.Every, Once = !dropGates && r.Once, Chance = dropGates ? 0 : r.Chance,
-                Conditions = dropConditions ? new List<RuleCondition>() : r.Conditions,
+                Conditions = dropConditions ? new List<RuleCondition>() : conditions ?? r.Conditions,
                 IfStore = dropConditions ? null : r.IfStore, IfAtLeast = dropConditions ? 0 : r.IfAtLeast,
                 IfTargetStatus = dropConditions ? null : r.IfTargetStatus,
                 Verb = verb ?? r.Verb, Store = store ?? r.Store, Amount = amount ?? r.Amount, Percent = r.Percent, Scope = scope ?? r.Scope,

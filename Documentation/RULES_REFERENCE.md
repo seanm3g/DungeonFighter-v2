@@ -46,6 +46,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | ONSUFFER | Defense | each time an enemy puts a status on you | no |
 | ONHPBELOW | Defense | each time your HP drops below the given percent (50 when none) | yes |
 | ONHEAL | Defense | each time you heal | yes |
+| ONDAMAGED | Defense | each time you lose HP from any source (hits, your own self-damage, ticks, hazards) | yes |
 | ONDODGE | Defense | each time the other side's attack misses you | no |
 | ONLOSE | Combo | each time a status, resource or currency of yours runs out (expires or is spent to 0) | yes |
 | ONWEAROFF | Hit | each time a status on your foe runs out | yes |

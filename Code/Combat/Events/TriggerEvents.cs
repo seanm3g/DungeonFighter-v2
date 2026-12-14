@@ -112,6 +112,8 @@ namespace RPGGame.Combat.Events
             // State changes (2026-11-28, StateEvents): things going down or ending. Not in Listener pools (no loot change).
             new("ONHPBELOW", TriggerEventFamily.Defense, "On HP below", "each time your HP drops below the given percent (50 when none)", new[] { "ONLOWHP" }, argLabel: "On HP below {0}%", emitted: false, listenable: false),
             new("ONHEAL", TriggerEventFamily.Defense, "On heal", "each time you heal", new[] { "ONHEALED" }, emitted: false, listenable: false),
+            // 2026-12-14: any HP loss in a fight (enemy hits, your own self-damage, DoT ticks, hazards).
+            new("ONDAMAGED", TriggerEventFamily.Defense, "On damage taken", "each time you lose HP from any source (hits, your own self-damage, ticks, hazards)", new[] { "ONTAKEDAMAGE", "ONHPLOSS" }, emitted: false, listenable: false),
             new("ONDODGE", TriggerEventFamily.Defense, "On dodge", "each time the other side's attack misses you", new[] { "ONEVADE" }, emitted: false, listenable: false),
             new("ONLOSE", TriggerEventFamily.Combo, "On run out", "each time a status, resource or currency of yours runs out (expires or is spent to 0)", argLabel: "On {0} run out", emitted: false, listenable: false),
             new("ONWEAROFF", TriggerEventFamily.Hit, "On wear off", "each time a status on your foe runs out", argLabel: "On {0} wears off", emitted: false, listenable: false),

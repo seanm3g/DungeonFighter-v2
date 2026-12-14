@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -541,7 +541,7 @@ namespace RPGGame
         /// <summary>
         /// Trigger section lines: WHEN conditions and catalog trigger bundles.
         /// </summary>
-        private static List<string> BuildPrimaryTriggerSegments(Action action)
+        private static List<string> BuildPrimaryTriggerSegments(Action action, Character? hero = null)
         {
             var segments = new List<string>();
             var conditions = action.Triggers?.TriggerConditions;
@@ -555,7 +555,7 @@ namespace RPGGame
             foreach (var summary in ItemTriggerBundleDisplay.FormatSummaries(action.Triggers?.Bundles))
                 AddSegment(segments, summary);
 
-            foreach (string line in CardRuleLines(action))
+            foreach (string line in CardRuleLines(action, hero))
                 AddSegment(segments, line);
 
             return segments;
@@ -565,7 +565,7 @@ namespace RPGGame
         /// The card's written rules (2026-11-24) as trigger lines, "On crit: heal 10 HP". The card's verb rule is left out:
         /// the verb line already shows it.
         /// </summary>
-        internal static IEnumerable<string> CardRuleLines(Action action)
+        internal static IEnumerable<string> CardRuleLines(Action action, Character? hero = null)
         {
             var rules = RPGGame.Combat.Rules.ActionRules.Written(action);
             if (rules.Count == 0)
@@ -582,7 +582,11 @@ namespace RPGGame
                     applyVerbSkipped = true;
                     continue;
                 }
-                yield return RuleDescriber.Describe(rule); // "On crit: heal 10 HP"
+                // In game a ranked action shows only the hero's current rank's line (the skill tree shows them all).
+                var shown = UI.ActionRankText.ForCurrentRank(hero, rule);
+                if (shown == null)
+                    continue;
+                yield return RuleDescriber.Describe(shown); // "On crit: heal 10 HP"
             }
         }
 
@@ -732,7 +736,7 @@ namespace RPGGame
                 }
             }
 
-            var triggers = BuildPrimaryTriggerSegments(action);
+            var triggers = BuildPrimaryTriggerSegments(action, character);
             if (triggers.Count > 0 && result.Count < maxLines)
             {
                 AddWrapped("Triggers");

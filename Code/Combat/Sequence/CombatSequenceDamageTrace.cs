@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RPGGame.Combat.Sequence
 {
@@ -24,6 +25,10 @@ namespace RPGGame.Combat.Sequence
         public double CardBonusPercent { get; set; }
         public double BankedBonusPercent { get; set; }
         public double OtherIncreasedPercent { get; set; }
+
+        /// <summary><see cref="OtherIncreasedPercent"/> by source, in %: one entry per passive line (named by its item,
+        /// skill, room or dungeon), plus Focus, Speed overflow, Animal set, Class charm, Enemy affixes, Pack scale.</summary>
+        public List<(string Label, double Percent)> IncreasedParts { get; } = new();
 
         public double Amp { get; set; } = 1.0;
         public int ConvertFlat { get; set; }

@@ -81,7 +81,8 @@ namespace RPGGame
             if (action == null)
                 return lines;
 
-            string presented = PresentDescription(CombatActionStripBuilder.ResolveActionCardDescription(action));
+            string presented = PresentDescription(RPGGame.UI.ActionRankText.CurrentRankDescription(
+                character, action, CombatActionStripBuilder.ResolveActionCardDescription(action)));
             if (!string.IsNullOrEmpty(presented))
                 lines.Add(presented);
 

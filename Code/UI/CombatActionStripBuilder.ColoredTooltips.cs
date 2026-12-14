@@ -174,7 +174,7 @@ namespace RPGGame
                 }
             }
 
-            var triggers = BuildPrimaryTriggerSegments(action);
+            var triggers = BuildPrimaryTriggerSegments(action, character);
             if (triggers.Count > 0 && lines.Count < maxLines)
             {
                 AddColoredBlank(lines);

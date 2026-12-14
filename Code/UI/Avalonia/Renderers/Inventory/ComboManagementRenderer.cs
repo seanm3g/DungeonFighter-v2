@@ -445,7 +445,13 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             var nameColor = compelled ? CompelledCrimsonBright : ActionNameColors.Resolve(action);
             if (dimmed)
                 nameColor = ActionInfoStripLayout.DarkenRgb(nameColor, 0.5);
-            canvas.AddText(cx + 2, ty++, Truncate(name, innerW), nameColor);
+            // The card's base (sheet) damage % right-aligned on the name row; multihit reads per hit x hits.
+            string baseDmg = BaseDamageLabel(action);
+            int nameW = baseDmg.Length > 0 ? Math.Max(4, innerW - baseDmg.Length - 1) : innerW;
+            canvas.AddText(cx + 2, ty, Truncate(name, nameW), nameColor);
+            if (baseDmg.Length > 0)
+                canvas.AddText(cx + 2 + innerW - baseDmg.Length, ty, baseDmg, dimmed ? AsciiArtAssets.Colors.DarkGray : AsciiArtAssets.Colors.Gray);
+            ty++;
             int artRows = ActionArt.ArtRows(action.Name, CardHeight);
             ActionArt.DrawCardArt(canvas, action.Name, cx, cy, CardWidth, CardHeight, ty, artRows, dimmed ? 0.5 : 1.0);
             ty += artRows;
@@ -467,6 +473,17 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
                 int lx = dimmed ? cx + CardWidth - 2 - label.Length : cx + 2;
                 canvas.AddText(lx, cy + CardHeight - 2, label, border);
             }
+        }
+
+        /// <summary>The action's base damage from its card data: <c>130%</c>, or <c>25%x4</c> for a multihit. Empty for 0%.</summary>
+        private static string BaseDamageLabel(RPGGame.Action action)
+        {
+            double pct = action.DamageMultiplier * 100.0;
+            if (pct <= 0)
+                return "";
+            string text = pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            int hits = action.Advanced?.MultiHitCount ?? 1;
+            return hits > 1 ? $"{text}x{hits}" : text;
         }
 
         /// <summary>Damage | speed for a library card (no combo slot: base values plus gear bonuses).</summary>

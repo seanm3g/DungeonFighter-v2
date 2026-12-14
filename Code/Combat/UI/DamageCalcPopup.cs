@@ -140,7 +140,22 @@ namespace RPGGame.Combat.UI
                 double increasedSum = 0;
                 AddIncreased(rows, "Card bonus", trace.CardBonusPercent, cardStep, ref increasedSum, ref running);
                 AddIncreased(rows, "Banked bonus", trace.BankedBonusPercent, cardStep, ref increasedSum, ref running);
-                AddIncreased(rows, "Damage bonus", trace.OtherIncreasedPercent, cardStep, ref increasedSum, ref running);
+                // The passive "+X% damage" sources, one row each (lines from the same item or skill merge).
+                double partsSum = 0;
+                var merged = new List<(string Label, double Percent)>();
+                foreach (var (label, pct) in trace.IncreasedParts)
+                {
+                    partsSum += pct;
+                    int at = merged.FindIndex(m => m.Label == label);
+                    if (at >= 0)
+                        merged[at] = (label, merged[at].Percent + pct);
+                    else
+                        merged.Add((label, pct));
+                }
+                foreach (var (label, pct) in merged)
+                    AddIncreased(rows, label, pct, cardStep, ref increasedSum, ref running);
+                // Anything the parts don't account for stays under the old catch-all label.
+                AddIncreased(rows, "Damage bonus", trace.OtherIncreasedPercent - partsSum, cardStep, ref increasedSum, ref running);
                 AddMultiplier(rows, "AMP", trace.Amp, ref running);
                 AddMultiplier(rows, "Strength", trace.StrengthMultiplier, ref running);
                 if (!string.IsNullOrEmpty(trace.RollBand))

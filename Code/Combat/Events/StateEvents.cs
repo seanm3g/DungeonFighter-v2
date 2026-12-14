@@ -23,6 +23,7 @@ namespace RPGGame.Combat.Events
     {
         public const string HpBelow = "ONHPBELOW";
         public const string Heal = "ONHEAL";
+        public const string Damaged = "ONDAMAGED";
         public const string Dodge = "ONDODGE";
         public const string Lose = "ONLOSE";
         public const string WearOff = "ONWEAROFF";
@@ -64,6 +65,9 @@ namespace RPGGame.Combat.Events
                     HeroEventHub.Raise(c, Heal, null, after - before);
                 return;
             }
+            // ONDAMAGED (2026-12-14): any HP loss, whatever the source (self-damage included).
+            if (Listens(c, Damaged))
+                HeroEventHub.Raise(c, Damaged, null, before - after, isolated: true);
             int max = c.GetEffectiveMaxHealth();
             if (max <= 0)
                 return;

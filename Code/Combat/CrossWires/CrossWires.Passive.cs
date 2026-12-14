@@ -204,7 +204,9 @@ namespace RPGGame
         /// <param name="action">The swing, for ACTION / TAG / CLASS conditions; rules with those conditions are skipped
         /// when it is null (attack speed and roll bonuses are computed without a swing).</param>
         /// <param name="actionOnly">Only rules with a swing condition (for callers that already counted the others).</param>
-        public static double Passive(Character? hero, string stat, Actor? target = null, Action? action = null, bool actionOnly = false)
+        /// <param name="parts">When given, receives each line that counted as (owner name, value), for breakdowns.</param>
+        public static double Passive(Character? hero, string stat, Actor? target = null, Action? action = null, bool actionOnly = false,
+            List<(string Source, double Value)>? parts = null)
         {
             // Enemies: their written WHILE lines (DAMAGE / ARMOR / SPEED / HIT / CRIT; 2026-11-28); their book holds nothing else.
             if (hero == null || (hero is Enemy && !EnemyPassive(stat)))
@@ -246,10 +248,17 @@ namespace RPGGame
                     double v = rule.Amount;
                     if (rule.Per != null)
                         v *= PerValue(c, rule.Per);
-                    sum += v * AmplifyFor(c, entry.Owner);
+                    double line = v * AmplifyFor(c, entry.Owner);
+                    sum += line;
+                    parts?.Add((entry.Owner.Name, line));
                 }
                 if (hero is Enemy granted && !actionOnly)
-                    sum += EnemyBonuses.Get(granted, stat);
+                {
+                    double bonus = EnemyBonuses.Get(granted, stat);
+                    sum += bonus;
+                    if (bonus != 0)
+                        parts?.Add(("Granted", bonus));
+                }
                 return sum;
             }
             finally

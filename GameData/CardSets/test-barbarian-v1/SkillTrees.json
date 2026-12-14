@@ -73,12 +73,12 @@
           "cost": 1,
           "maxRank": 3,
           "requires": [],
-          "effect": "When you take a hit: +1 / 2 / 3 STR for the fight.",
-          "payoff": "When you take a hit: +1 / 2 / 3 STR for the fight.",
+          "effect": "When you take damage: +1 / 2 / 3 STR for the fight.",
+          "payoff": "When you take damage: +1 / 2 / 3 STR for the fight.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "ONEACHHITTAKEN -> GRANT STR 1 FOR fight"
+          "crossWire": "ONDAMAGED -> GRANT STR 1 FOR fight"
         },
         {
           "id": "tb-act-reap",

@@ -99,8 +99,9 @@ namespace RPGGame
 
         /// <summary>Outgoing damage percent from passive DAMAGE rules (affix templates included) for this action.</summary>
         /// <param name="target">The defender, for passive rule conditions (TARGET / PREFIX); default the current target.</param>
-        public static double OutgoingDamagePercent(Character hero, Action? action, Actor? target = null) =>
-            CrossWires.Passive(hero, "DAMAGE", target, action);
+        public static double OutgoingDamagePercent(Character hero, Action? action, Actor? target = null,
+            System.Collections.Generic.List<(string Source, double Value)>? parts = null) =>
+            CrossWires.Passive(hero, "DAMAGE", target, action, parts: parts);
 
         /// <summary>BLOODPRICE: pays the per-action HP cost of each such piece (never the last HP). Returns HP paid.</summary>
         public static int PayActionCosts(Character hero)

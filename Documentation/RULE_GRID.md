@@ -4,7 +4,7 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-842 cells: 637 yes, 205 no (18 gaps, 0 undecided).
+848 cells: 643 yes, 205 no (18 gaps, 0 undecided).
 
 A rule reads one system (or hears its event) and changes another, so a system can affect every system that
 is changeable once it is readable or raises an event.
@@ -66,6 +66,7 @@ is changeable once it is readable or raises an event.
 | ONSUFFER | no | yes | yes | yes | yes | yes |
 | ONHPBELOW | yes | yes | yes | yes | yes | yes |
 | ONHEAL | yes | yes | yes | yes | yes | yes |
+| ONDAMAGED | yes | yes | yes | yes | yes | yes |
 | ONDODGE | no | yes | yes | yes | yes | yes |
 | ONLOSE | yes | yes | yes | yes | yes | yes |
 | ONWEAROFF | yes | yes | yes | yes | yes | yes |
