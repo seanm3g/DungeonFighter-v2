@@ -128,8 +128,11 @@ namespace RPGGame.Combat.UI
             int damage = Math.Max(0, result.Damage);
             if (trace != null && trace.BaseDamage > 0)
             {
-                double running = trace.BaseDamage;
-                rows.Add(new Row("Base damage", trace.BaseDamage.ToString(), RowTone.Neutral, running));
+                // An enemy's BASE is fractional (level curve × hit shape): show it unrounded so later rows add up.
+                double exactBase = trace.ExactBaseDamage > 0 ? trace.ExactBaseDamage : trace.BaseDamage;
+                double running = exactBase;
+                string baseText = Math.Abs(exactBase - Math.Round(exactBase)) > 0.005 ? $"{exactBase:0.##}" : $"{exactBase:0}";
+                rows.Add(new Row("Base damage", baseText, RowTone.Neutral, running));
                 // Card %: always shown, even at 100%, so the card's own damage is never hidden.
                 double card = trace.CardMultiplier > 0 ? trace.CardMultiplier : 1.0;
                 running *= card;
@@ -160,7 +163,10 @@ namespace RPGGame.Combat.UI
                 AddMultiplier(rows, "Strength", trace.StrengthMultiplier, ref running);
                 if (!string.IsNullOrEmpty(trace.RollBand))
                     AddMultiplier(rows, Capitalize(trace.RollBand), trace.RollBandMultiplier, ref running);
-                double known = trace.BaseDamage * trace.ActionMultiplier * trace.Amp * trace.StrengthMultiplier * trace.RollBandMultiplier;
+                if (!string.IsNullOrEmpty(trace.LastBucketLabel))
+                    AddMultiplier(rows, trace.LastBucketLabel, trace.LastBucketMultiplier, ref running);
+                double known = exactBase * trace.ActionMultiplier * trace.Amp * trace.StrengthMultiplier
+                    * trace.RollBandMultiplier * trace.LastBucketMultiplier;
                 double other = known > 0 && trace.PreRoundTotal > 0 ? trace.PreRoundTotal / known : 1.0;
                 if (Math.Abs(other - 1.0) > 0.005)
                     AddMultiplier(rows, "Other bonuses", other, ref running);

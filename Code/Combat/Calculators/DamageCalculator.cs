@@ -300,10 +300,17 @@ namespace RPGGame.Combat.Calculators
             // Last bucket: REPEAT for a hero (the retrigger trim on a retrigger, 1 otherwise) or DUNGEON for an enemy
             // (its home dungeon's damage scale). SIDE removed 2026-12-14.
             long lastBp = FixedMath.One;
+            string lastBucketLabel = "";
             if (attacker is Enemy dungeonEnemy)
+            {
                 lastBp = GetEnemyDungeonBp(dungeonEnemy);
+                lastBucketLabel = "Dungeon";
+            }
             else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
+            {
                 lastBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
+                lastBucketLabel = "Repeat";
+            }
 
             // Get combat configuration
             var combatConfig = GameConfiguration.Instance.Combat;
@@ -382,6 +389,9 @@ namespace RPGGame.Combat.Calculators
             if (_sequenceTrace != null)
             {
                 _sequenceTrace.BaseDamage = baseDamage;
+                _sequenceTrace.ExactBaseDamage = enemyBaseBp is long exactBp ? FixedMath.FromBp(exactBp) : baseDamage;
+                _sequenceTrace.LastBucketLabel = lastBucketLabel;
+                _sequenceTrace.LastBucketMultiplier = FixedMath.FromBp(lastBp);
                 _sequenceTrace.CardMultiplier = FixedMath.FromBp(cardBp);
                 _sequenceTrace.ActionMultiplier = FixedMath.FromBp(cardBp) * FixedMath.FromBp(increasedBucket);
                 _sequenceTrace.NextActionDamageModPercent = nextActionDamageModPercent;

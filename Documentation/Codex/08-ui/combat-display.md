@@ -87,8 +87,9 @@ it applies:
 | Row | Shows |
 |---|---|
 | Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
-| Base damage | the swing's base damage |
+| Base damage | the swing's base damage (an enemy's is unrounded, e.g. `11.74`, since its level-curve base is fractional) |
 | Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
+| Dungeon / Repeat | the last bucket when not ×1: an enemy's home dungeon damage scale (`enemySystem.dungeonScale`), or a hero retrigger's trim |
 | Queued bonus | a queued next-action damage modifier, as ± % |
 | Other bonuses | whatever multiplier is left between those and the pre-rounding total |
 | Convert | flat damage from a conversion |

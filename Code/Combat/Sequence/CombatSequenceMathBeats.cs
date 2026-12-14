@@ -114,6 +114,9 @@ namespace RPGGame.Combat.Sequence
                     beats.Add(Plain($"×{trace.Amp:0.##} amp", ColorPalette.Gold));
                 if (trace.CritDamage)
                     beats.Add(Plain("crit ×", ColorPalette.Critical));
+                if (!string.IsNullOrEmpty(trace.LastBucketLabel) && Math.Abs(trace.LastBucketMultiplier - 1.0) > 0.001)
+                    beats.Add(Plain($"×{trace.LastBucketMultiplier:0.##} {trace.LastBucketLabel.ToLowerInvariant()}",
+                        trace.LastBucketMultiplier > 1 ? ColorPalette.Error : ColorPalette.Success));
                 if (trace.ConvertFlat != 0)
                     beats.Add(SignedFlat(trace.ConvertFlat));
                 if (trace.Block > 0)
