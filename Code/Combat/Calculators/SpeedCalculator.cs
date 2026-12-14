@@ -306,7 +306,9 @@ namespace RPGGame.Combat.Calculators
 
         private static SpeedBreakdown EnemyBreakdown(Enemy enemy, double baseSeconds, double floor)
         {
-            int agi = enemy.Identity is { } identity ? identity.ReferenceAgility : enemy.GetEffectiveAgility();
+            // Base speed = an L1 hero's (2026-12-14): the hero's starting AGI, flat with level. Tempo, archetype and identity
+            // shape still make an enemy faster or slower than that base.
+            int agi = GameConfiguration.Instance.Attributes.PlayerBaseAttributes?.Agility ?? 0;
             double agilityFactor = GetAgilitySpeedMultiplier(agi);
 
             double weaponBase = enemy.Weapon is WeaponItem w ? GetWeaponAttackTimeMultiplier(w) : 1.0;
@@ -318,10 +320,10 @@ namespace RPGGame.Combat.Calculators
                 * EnemyAffixRuntime.AttackTimeMultiplier(enemy); // region speed affix (Windswept)
             double slowFactor = enemy.SlowTurns > 0 ? 1.0 / Math.Max(0.1, enemy.SlowMultiplier) : 1.0;
 
-            double enemyTempo = GameConfiguration.Instance.Combat.EnemyAttackTimeMultiplier;
+            // combat.enemyAttackTimeMultiplier is no longer applied (2026-12-14): enemies start from the L1 hero's swing.
             // Written enemy lines: WHILE -> SPEED ±n% (+ = faster), floored at -50% (2026-11-28).
             double ruleSpeed = Math.Max(-50, CrossWires.Passive(enemy, "SPEED"));
-            long rawTicks = SwingTicks(baseSeconds, agilityFactor, weaponFactor * archetype * (enemyTempo > 0 ? enemyTempo : 1.0), slowFactor, 0, ruleSpeed);
+            long rawTicks = SwingTicks(baseSeconds, agilityFactor, weaponFactor * archetype, slowFactor, 0, ruleSpeed);
             return new SpeedBreakdown
             {
                 BaseSeconds = baseSeconds,

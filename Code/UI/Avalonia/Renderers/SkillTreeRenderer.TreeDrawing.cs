@@ -147,8 +147,16 @@ namespace RPGGame.UI.Avalonia.Renderers
                 Color color = depth.IsOpen(tier) ? AsciiArtAssets.Colors.Gray
                     : tier == depth.NextTier ? AsciiArtAssets.Colors.Yellow
                     : Dim;
-                canvas.AddText(x, sy, $"T{tier}", color);
+                // Rows count from 1 at the bottom; a tier tree labels by tier.
+                canvas.AddText(x, sy, layout.IsGrid ? $" {tier + 1}" : $"T{tier}", color);
             }
+        }
+
+        /// <summary>Row layout: a red line across the panel above each row of skills.</summary>
+        private void DrawRowDividers(BoxLayout layout, Viewport view, double left, double right)
+        {
+            foreach (double row in layout.RowDividers)
+                Wire(view, false, RowDivider, 2.0, (left, row), (right, row));
         }
 
         /// <summary>
@@ -443,6 +451,8 @@ namespace RPGGame.UI.Avalonia.Renderers
                     if (explicitReq != null && SkillTreeService.Trees.Trees.SelectMany(t => t.Nodes)
                             .FirstOrDefault(n => string.Equals(n.Id, explicitReq, StringComparison.OrdinalIgnoreCase)) is SkillTreeNodeDefinition req)
                         return $"after {req.Name}";
+                    if (node.Column.HasValue && node.Tier > 0 && tree != null && tree.Nodes.All(n => n.Column.HasValue))
+                        return $"needs a row {node.Tier} skill";
                     var preds = tree != null ? SkillTreePrerequisites.GetPredecessorOptions(tree, node) : Array.Empty<SkillTreeNodeDefinition>();
                     return preds.Count > 0 ? $"after {string.Join(" or ", preds.Select(p => p.Name))}" : isRail ? "after base" : "after Core";
                 default:

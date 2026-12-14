@@ -49,16 +49,17 @@ namespace RPGGame.Combat.Turn
         }
 
         /// <summary>
-        /// combat.enemyDotFollowsDamageCurve: flat DoT ticks (burn / acid / bleed) on the hero scale by enemySystem.damageCurve
-        /// at the hero's level, like enemy hits. Poison (% of max HP) does not. Without it, enemy poison / burn / bleed ignore the curve (37% of hero HP lost at L10, where the
-        /// curve cuts hits to ~0.27x). The tick message still shows the unscaled amount.
+        /// combat.enemyDotFollowsDamageCurve: flat DoT ticks (burn / acid / bleed) on the hero scale with enemy damage growth
+        /// at the hero's level: enemySystem.baseDamageCurve at that level ÷ its L1 value (×1 at L1; 2026-12-14, was the retired
+        /// damageCurve). Poison (% of max HP) does not. The tick message still shows the unscaled amount.
         /// </summary>
         private static int ScaleHeroDot(Actor entity, int damage)
         {
             if (damage <= 0 || entity is Enemy || entity is not Character hero
                 || GameConfiguration.Instance.Combat?.EnemyDotFollowsDamageCurve != true)
                 return damage;
-            double m = GameConfiguration.Instance.EnemySystem?.DamageCurve?.MultiplierAt(hero.Level) ?? 1.0;
+            double atOne = RPGGame.Combat.Calculators.DamageCalculator.GetEnemyBaseDamageCurveAt(1);
+            double m = atOne > 0 ? RPGGame.Combat.Calculators.DamageCalculator.GetEnemyBaseDamageCurveAt(hero.Level) / atOne : 1.0;
             return Math.Max(1, RPGGame.Combat.FixedMath.Times(damage, m));
         }
 

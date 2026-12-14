@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace RPGGame
@@ -16,6 +16,24 @@ namespace RPGGame
         /// nearest band. <see cref="RoomCountBase"/> and <see cref="MaxRoomCount"/> still clamp it.
         /// </summary>
         public List<CurveBand> RoomCountBands { get; set; } = new();
+        /// <summary>
+        /// Optional cap on fights (enemies fought) per dungeon by level band (2026-12-14, user: "level 1 dungeons no more
+        /// than 2 fights"; <see cref="CurveBand.Multiplier"/> = max fights). A level outside every band has no cap. The
+        /// merged boss counts as one fight; extra enemies (e.g. a Crowded room) are dropped from the earliest rooms.
+        /// </summary>
+        public List<CurveBand> MaxFightsBands { get; set; } = new();
+
+        /// <summary>Max fights for a dungeon at <paramref name="level"/> (0 = no cap).</summary>
+        public int GetMaxFights(int level)
+        {
+            foreach (var b in MaxFightsBands ?? new List<CurveBand>())
+            {
+                if (level >= b.From && level <= b.To)
+                    return Math.Max(0, (int)Math.Round(b.Multiplier));
+            }
+            return 0;
+        }
+
         /// <summary>Upper bound on rooms per dungeon (0 = no cap). Keeps fights-per-dungeon inside the health budget.</summary>
         public int MaxRoomCount { get; set; }
         /// <summary>Percent of effective max HP restored after each won fight inside a dungeon (0 = none, legacy).</summary>

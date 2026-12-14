@@ -410,8 +410,35 @@ namespace RPGGame
         public GlobalMultipliersConfig? GlobalMultipliers { get; set; }
         public EnemyProgressionScalesConfig ProgressionScales { get; set; } = new();
         public BaselineStatsConfig BaselineStats { get; set; } = new();
-        /// <summary>Opt-in enemy outgoing damage curve by enemy level (shapes win rate across levels).</summary>
+        /// <summary>
+        /// Retired 2026-12-14 (Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md): combat no longer reads it. Kept so older
+        /// patches that carry it still load; <see cref="BaseDamageCurve"/> replaced it.
+        /// </summary>
         public EnemyDamageCurveConfig DamageCurve { get; set; } = new();
+
+        /// <summary>
+        /// Enemy BASE damage by level (2026-12-14): the flat damage an enemy's swing starts from, before CARD, STAT (STR),
+        /// INCREASED, ROLL and DUNGEON. Read as a value, not a multiplier: <see cref="EnemyDamageCurveConfig.MultiplierAt"/>
+        /// gives points (kept in basis points, so 3.1 stays 3.1). Each enemy's identity hit shape multiplies it.
+        /// Default anchors: fit so enemy damage per second is 2× the 2026-12-14 plan-v1 numbers at hero L1 swing speed.
+        /// </summary>
+        public EnemyDamageCurveConfig BaseDamageCurve { get; set; } = DefaultBaseDamageCurve();
+
+        public static EnemyDamageCurveConfig DefaultBaseDamageCurve() => new()
+        {
+            Enabled = true,
+            Anchors =
+            {
+                new EnemyDamageCurveAnchor { Level = 1, Multiplier = 3.1 },
+                new EnemyDamageCurveAnchor { Level = 5, Multiplier = 7.3 },
+                new EnemyDamageCurveAnchor { Level = 10, Multiplier = 12.6 },
+                new EnemyDamageCurveAnchor { Level = 20, Multiplier = 23.6 },
+                new EnemyDamageCurveAnchor { Level = 30, Multiplier = 41.2 },
+                new EnemyDamageCurveAnchor { Level = 40, Multiplier = 77.2 },
+                new EnemyDamageCurveAnchor { Level = 50, Multiplier = 141.2 },
+                new EnemyDamageCurveAnchor { Level = 100, Multiplier = 1487.0 },
+            }
+        };
         /// <summary>Enemy max HP × multiplier by level (same anchor table format as <see cref="DamageCurve"/>; off by default).</summary>
         public EnemyDamageCurveConfig HealthCurve { get; set; } = new();
 
@@ -515,6 +542,9 @@ namespace RPGGame
             ArchetypeCombat = new Dictionary<string, ArchetypeCombatConfig>(
                 ArchetypeCombat ?? new Dictionary<string, ArchetypeCombatConfig>(), StringComparer.OrdinalIgnoreCase);
             PackSizeCurve ??= new EnemyDamageCurveConfig();
+            if (BaseDamageCurve == null || !BaseDamageCurve.Enabled
+                || ((BaseDamageCurve.Anchors?.Count ?? 0) == 0 && (BaseDamageCurve.Bands?.Count ?? 0) == 0 && BaseDamageCurve.GrowthPerLevel == 0))
+                BaseDamageCurve = DefaultBaseDamageCurve();
             Identity ??= new EnemyIdentityConfig();
             Identity.Calibration = new Dictionary<string, List<EnemyDamageCurveAnchor>>(
                 Identity.Calibration ?? new Dictionary<string, List<EnemyDamageCurveAnchor>>(), StringComparer.OrdinalIgnoreCase);

@@ -52,6 +52,7 @@ namespace RPGGame.UI.Avalonia.Renderers
         private static readonly Color RailDivider = Color.FromRgb(84, 52, 92);
         private static readonly Color PipFull = Color.FromRgb(96, 196, 112);
         private static readonly Color PipEmpty = Color.FromRgb(46, 46, 56);
+        private static readonly Color RowDivider = Color.FromRgb(150, 40, 40);
 
         /// <summary>Border, fill, name and status colors for one box state.</summary>
         private readonly record struct BoxLook(Color Border, Color Fill, Color Name, Color Status, int Thickness);
@@ -191,7 +192,10 @@ namespace RPGGame.UI.Avalonia.Renderers
             DrawSectionTitles(model, layout, geo, view, showRail);
             if (showRail)
                 Wire(view, false, RailDivider, 1.0, (railX - RailGap / 2.0, view.Scroll), (railX - RailGap / 2.0, view.Scroll + viewportHeight));
-            DrawWires(player, model, layout, geo, view);
+            if (layout.IsGrid)
+                DrawRowDividers(layout, view, panelLeft + 1, treeLeft + lanesWidth + PanelPad - 1);
+            else
+                DrawWires(player, model, layout, geo, view);
 
             for (int i = 0; i < model.PrimaryCount; i++)
             {

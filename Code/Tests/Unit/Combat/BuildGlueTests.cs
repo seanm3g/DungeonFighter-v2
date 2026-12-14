@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using RPGGame.Combat.Calculators;
 using RPGGame.Combat.Events;
@@ -31,6 +31,8 @@ namespace RPGGame.Tests.Unit.Combat
             TestRepeatedStripActionAdvancesFromItsOwnSlot();
             TestStripReplacementAdvancesFromReplacedSlot();
             TestComboSlotCapByLevel();
+            TestComboSlotFloorByLevel();
+            TestDungeonFightCap();
 
             TestBase.PrintSummary("BuildGlue Tests", _testsRun, _testsPassed, _testsFailed);
         }
@@ -239,6 +241,57 @@ namespace RPGGame.Tests.Unit.Combat
             {
                 loot.ComboSlotCapByLevel = old;
             }
+        }
+
+        private static void TestComboSlotFloorByLevel()
+        {
+            var loot = GameConfiguration.Instance.LootSystem;
+            var old = loot.ComboSlotFloorByLevel;
+            try
+            {
+                loot.ComboSlotFloorByLevel = new System.Collections.Generic.List<int[]> { new[] { 2, 2 } };
+                var hero = TestDataBuilders.Character().WithName("FloorHero").WithLevel(1).Build();
+                hero.Equipment.Weapon = null;
+                TestBase.AssertEqual(1, ComboSequenceMaxHelper.GetEffectiveMax(hero), "L1: one slot",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                hero.Level = 2;
+                TestBase.AssertEqual(2, ComboSequenceMaxHelper.GetEffectiveMax(hero), "L2: two slots",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+                hero.Equipment.Feet = new FeetItem("SlotBoots", 1, 1) { ExtraActionSlots = 1 };
+                TestBase.AssertEqual(3, ComboSequenceMaxHelper.GetEffectiveMax(hero), "gear slots add on top of the floor",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+            }
+            finally
+            {
+                loot.ComboSlotFloorByLevel = old;
+            }
+        }
+
+        private static void TestDungeonFightCap()
+        {
+            var scaling = new DungeonScalingConfig
+            {
+                MaxFightsBands = new System.Collections.Generic.List<CurveBand> { new CurveBand { From = 1, To = 1, Multiplier = 2 } }
+            };
+            TestBase.AssertEqual(2, scaling.GetMaxFights(1), "L1 caps at 2 fights", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(0, scaling.GetMaxFights(2), "L2 has no cap", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            RPGGame.Environment Room(int enemies)
+            {
+                var room = new RPGGame.Environment("Room", "A room.", isHostile: true, theme: "Forest");
+                for (int i = 0; i < enemies; i++)
+                    room.GetEnemies().Add(TestDataBuilders.Enemy().WithName($"Foe{i}").Build());
+                return room;
+            }
+            // A Crowded first room (2 enemies) + the boss room: the first room drops its extra enemy.
+            var rooms = new System.Collections.Generic.List<RPGGame.Environment> { Room(2), Room(1) };
+            Dungeon.CapFights(rooms, 2);
+            TestBase.AssertEqual(1, rooms[0].GetEnemies().Count, "extra enemy dropped from the first room", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1, rooms[1].GetEnemies().Count, "boss room keeps its enemy", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            rooms = new System.Collections.Generic.List<RPGGame.Environment> { Room(1), Room(1), Room(1) };
+            Dungeon.CapFights(rooms, 2);
+            TestBase.AssertEqual(2, rooms.Sum(r => r.GetEnemies().Count), "three rooms trim to two fights", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1, rooms[2].GetEnemies().Count, "the boss is kept", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
     }
 }

@@ -118,17 +118,14 @@ namespace RPGGame
 
         /// <summary>
         /// Enemy card damage (playtest 11-21: the card read 6 while the hit did 46). Uses the enemy legs of
-        /// <see cref="Combat.Calculators.DamageCalculator.CalculateRawDamage"/> — identity reference damage, strength and
-        /// speed-overflow multipliers, the level damage curve, identity hit damage × calibration, encounter and affix
-        /// multipliers, outgoing statuses — then the hero's Defense when <paramref name="defender"/> is known.
-        /// The roll band and crits are left out, as on hero cards.
+        /// <see cref="Combat.Calculators.DamageCalculator.CalculateRawDamage"/> — BASE at the enemy's level × hit shape,
+        /// STR, damage affixes and encounter, the dungeon scale, outgoing statuses — then the hero's Defense when
+        /// <paramref name="defender"/> is known. The roll band and crits are left out, as on hero cards.
         /// </summary>
         private static int ConvertEnemyDamagePercentToFlat(Enemy enemy, Action action, double damagePercentForDisplay, Character? defender)
         {
-            int baseDamage = Math.Max(1, Combat.Calculators.DamageCalculator.GetEnemyBaseDamage(enemy));
+            double baseDamage = Math.Max(1.0, Combat.FixedMath.FromBp(Combat.Calculators.DamageCalculator.GetEnemyBaseDamageBp(enemy)));
             double total = baseDamage * (damagePercentForDisplay / 100.0);
-            total *= enemy.GetStrengthDamageMultiplier();
-            total *= Combat.Calculators.SpeedCalculator.GetSpeedOverflowDamageMultiplier(enemy);
             total *= Combat.Calculators.DamageCalculator.GetEnemyDamageScaling(enemy);
             int result = (int)total;
             var combatConfig = GameConfiguration.Instance.Combat;

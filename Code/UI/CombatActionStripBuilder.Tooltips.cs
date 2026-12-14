@@ -511,9 +511,13 @@ namespace RPGGame
             {
                 // Enemy cards use the enemy damage legs (ConvertDamagePercentToFlat → enemy path).
                 summary.Add($"Hit ≈ {damage} before your Defense");
-                int enemyBase = Math.Max(1, Combat.Calculators.DamageCalculator.GetEnemyBaseDamage(enemyAttacker));
+                double enemyBase = Math.Max(1.0, Combat.FixedMath.FromBp(Combat.Calculators.DamageCalculator.GetEnemyBaseDamageBp(enemyAttacker)));
+                double strMult = enemyAttacker.GetStrengthDamageMultiplier();
+                double dungeon = Combat.FixedMath.FromBp(Combat.Calculators.DamageCalculator.GetEnemyDungeonBp(enemyAttacker));
                 double scaling = Combat.Calculators.DamageCalculator.GetEnemyDamageScaling(enemyAttacker);
-                derivation.Add($"Hit = {enemyBase} base × {damagePct:0.#}% × enemy scaling {scaling:0.##}");
+                double other = strMult * dungeon > 0 ? scaling / (strMult * dungeon) : 1.0;
+                string otherPart = Math.Abs(other - 1.0) > 0.005 ? $" × bonus {other:0.##}" : "";
+                derivation.Add($"Hit = {enemyBase:0.#} base × {damagePct:0.#}% × STR {strMult:0.##}{otherPart} × dungeon {dungeon:0.##}");
             }
             else if (action.DamageMultiplier > 0)
             {

@@ -35,7 +35,7 @@ at tick 100. The room joins only when hostile, with a fixed 15 s (1,500 tick) ba
 | Actor | Formula | bal-v99b |
 |---|---|---|
 | Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed % + rule SPEED %)) | base 8 s = 800 ticks (`combat.baseAttackTime`), floor 2 s = 200 ticks (`combat.minimumAttackTime`) |
-| Enemy | max(floor, base × AGI factor (its identity's reference AGI) × (weapon factor × archetype attack time × region speed affix × enemy tempo) × slow factor ÷ (1 + rule SPEED %)) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
+| Enemy | max(floor, base × AGI factor (the hero's starting AGI, so an L1 hero's base speed, flat with level) × (weapon factor × identity / archetype attack time × region speed affix) × slow factor ÷ (1 + rule SPEED %)) | `combat.enemyAttackTimeMultiplier` retired 2026-12-14 (no longer read) |
 | Room | 1,500 ticks × action length | fixed |
 
 - AGI factor: AGI clamped to [10, 300] (`combat.agilityMin` / `agilityMax`), progress p = (AGI − 10) / 290, factor =
@@ -215,7 +215,7 @@ flowchart LR
 | Knob | bal-v99b |
 |---|---|
 | `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 |
-| `combat.enemyAttackTimeMultiplier` | 2.5 |
+| `combat.enemyAttackTimeMultiplier` | 2.5 in bal-v99b; not read since 2026-12-14 |
 | `combat.agilityMin` / `agilityMax` / `agilityMinSpeedMultiplier` / `agilityMaxSpeedMultiplier` / `agilitySpeedCurveExponent` | 10 / 300 / 1.0 / 0.3 / 0.8 |
 | `combat.heroAgilitySpeedSoftCap` / `heroAgilitySpeedOverCapEfficiency` / `heroAgilitySoftCapExemptsSets` | 130 / 0.1 / true |
 | `combat.agilityOverflowSpeedPerPoint` | 0.01 |

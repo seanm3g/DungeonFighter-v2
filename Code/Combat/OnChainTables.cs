@@ -32,7 +32,7 @@ namespace RPGGame.Combat
             var xpToNext = new List<long>();
             for (int level = 1; level <= MaxLevel; level++)
             {
-                enemyDamage.Add(FixedMath.ToBp(cfg.EnemySystem?.DamageCurve?.MultiplierAt(level) ?? 1.0));
+                enemyDamage.Add(FixedMath.ToBp(Calculators.DamageCalculator.GetEnemyBaseDamageCurveAt(level)));
                 enemyHealth.Add(FixedMath.ToBp(cfg.EnemySystem?.HealthCurve?.MultiplierAt(level) ?? 1.0));
                 var heroCurve = cfg.Character.HealthCurve;
                 heroHealth.Add(FixedMath.ToBp(heroCurve != null && heroCurve.Enabled ? heroCurve.MultiplierAt(level) : 1.0));
@@ -65,7 +65,8 @@ namespace RPGGame.Combat
                     ["maximumDamageCap"] = combat.MaximumDamageCap,
                 },
                 ["agilitySpeedBp"] = agi,
-                ["enemyDamageCurveBp"] = enemyDamage,
+                // Enemy BASE damage per level in basis points (points × 10,000), before the enemy's hit shape (2026-12-14).
+                ["enemyBaseDamageBp"] = enemyDamage,
                 ["enemyHealthCurveBp"] = enemyHealth,
                 ["heroHealthCurveBp"] = heroHealth,
                 ["xpToNextLevel"] = xpToNext,

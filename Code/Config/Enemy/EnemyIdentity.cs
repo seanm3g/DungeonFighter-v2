@@ -15,12 +15,11 @@ namespace RPGGame
         public double Health { get; init; } = 1.0;
         /// <summary>Damage per hit × this (AttackTime ÷ Health, so speed and HP shape do not change threat).</summary>
         public double HitDamage { get; init; } = 1.0;
-        /// <summary>Per-enemy calibration from <see cref="EnemyIdentityConfig.Calibration"/> at this level.</summary>
+        /// <summary>
+        /// Per-enemy calibration from <see cref="EnemyIdentityConfig.Calibration"/> at this level. Not read by combat since
+        /// 2026-12-14 (Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md); kept so older patches' tables still load.
+        /// </summary>
         public double Calibration { get; init; } = 1.0;
-        /// <summary>Attribute damage bonus of a reference enemy at this level (replaces STR + primary).</summary>
-        public int ReferenceAttributeDamage { get; init; }
-        /// <summary>Agility of a reference enemy at this level (drives the shared agility speed curve).</summary>
-        public int ReferenceAgility { get; init; }
     }
 
     public static class EnemyIdentity
@@ -32,16 +31,6 @@ namespace RPGGame
             int full = Math.Max(2, config.FullIntensityLevel);
             double t = Math.Clamp((level - 1) / (double)(full - 1), 0.0, 1.0);
             return start + (1.0 - start) * t;
-        }
-
-        /// <summary>Reference attribute value at <paramref name="level"/> (L1 base + growth budget ÷ 4 per level).</summary>
-        public static double ReferenceAttributeAt(int level, EnemySystemConfig enemySystem)
-        {
-            var prog = enemySystem.ProgressionScales ?? new EnemyProgressionScalesConfig();
-            double budget = enemySystem.AttributeGrowthBudgetPerLevel > 0
-                ? enemySystem.AttributeGrowthBudgetPerLevel
-                : EnemyStatCalculator.EnemyAttributeGrowthBudgetPerLevel;
-            return enemySystem.Identity.ReferenceBaseAttribute + Math.Max(0, level - 1) * budget / 4.0 * prog.AttributeGrowthScale;
         }
 
         /// <summary>Null when identity mode is off.</summary>
@@ -75,19 +64,12 @@ namespace RPGGame
             if (config.Calibration != null && config.Calibration.TryGetValue(data.Name, out var anchors) && anchors?.Count > 0)
                 calibration = new EnemyDamageCurveConfig { Enabled = true, Anchors = anchors }.MultiplierAt(level);
 
-            double refAttr = ReferenceAttributeAt(level, enemySystem);
-            double scale = GameConfiguration.Instance.Combat.AttributeDamageScale;
-            if (scale <= 0)
-                scale = 0.05;
-
             return new EnemyIdentityProfile
             {
                 AttackTime = attackTime,
                 Health = health,
                 HitDamage = attackTime / health,
-                Calibration = calibration,
-                ReferenceAttributeDamage = (int)Math.Floor(2.0 * refAttr * scale),
-                ReferenceAgility = (int)RPGGame.Combat.FixedMath.TableFloor(refAttr)
+                Calibration = calibration
             };
         }
     }

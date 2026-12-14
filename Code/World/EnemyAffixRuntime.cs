@@ -265,7 +265,10 @@ namespace RPGGame
         }
 
         /// <summary>Outgoing damage multiplier from damage affixes (HP-gated ones only below their threshold).</summary>
-        public static double DamageMultiplier(Enemy enemy)
+        public static double DamageMultiplier(Enemy enemy) => (1.0 + DamageBonus(enemy)) * DungeonScale(enemy).damage;
+
+        /// <summary>Damage affixes summed (Zealot, Giant; 0.25 = +25%). Combat adds this to INCREASED (2026-12-14).</summary>
+        public static double DamageBonus(Enemy enemy)
         {
             double bonus = 0;
             foreach (var affix in enemy.Affixes)
@@ -274,7 +277,7 @@ namespace RPGGame
                     continue;
                 bonus += affix.Value * PhaseFactor(enemy, affix);
             }
-            return (1.0 + bonus) * DungeonScale(enemy).damage;
+            return bonus;
         }
 
         /// <summary>Swing time multiplier from speed affixes (+20% speed → ×1/1.2).</summary>

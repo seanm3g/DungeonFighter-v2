@@ -41,13 +41,16 @@ and every conversion to a whole number rounds down. For one hit, in this order:
    |---|---|---|
    | 1 | Card | the card's damage multiplier (unnamed normal attack 1.0) |
    | 2 | Caller | the swing's own share: a multi-hit tick's share or a verb that rescales the hit; usually 1.0 |
-   | 3 | STR (hero) | 1 + (STR + primary attribute) × 0.025 (`combat.strengthDamagePerPoint`) × (1 + stat damage boost %). The boost is Brute Force's rank % plus every passive `STATDMG n%` line (items, skills, cards) plus `GRANT STATDMG n% FOR ...` while it lasts |
-   | 4 | Increased | 1 + the sum of: this swing's DAMAGE grant % (includes Brittle's bonus on a crit), the next-attack multiplier some cards leave (FOLLOW THROUGH ×3 adds +200%, then spent), passive `DAMAGE` % rules (they may read the target), the early-game starter ramp, speed overflow (hero: 0.75 × (floor ÷ raw swing − 1) when the raw swing is under the 2 s floor), animal set outgoing, the Mark of Class charm on cards carrying the hero's top class tag, and Focus (+0.15 per stack, cap 3); never below 0 |
+   | 3 | STR | heroes and enemies (enemies since 2026-12-14; every enemy's primary is STR, so 1 + 2 × STR × per-point): 1 + (STR + primary attribute) × 0.025 (`combat.strengthDamagePerPoint`) × (1 + stat damage boost %). The boost is Brute Force's rank % plus every passive `STATDMG n%` line (items, skills, cards) plus `GRANT STATDMG n% FOR ...` while it lasts |
+   | 4 | Increased | 1 + the sum of: this swing's DAMAGE grant % (includes Brittle's bonus on a crit), the next-attack multiplier some cards leave (FOLLOW THROUGH ×3 adds +200%, then spent), passive `DAMAGE` % rules (they may read the target), the early-game starter ramp, speed overflow (hero: 0.75 × (floor ÷ raw swing − 1) when the raw swing is under the 2 s floor), animal set outgoing, the Mark of Class charm on cards carrying the hero's top class tag, Focus (+0.15 per stack, cap 3), and for an enemy its damage affixes (HP-gated ones only below their HP line, doubled by the Demon's phase) and its encounter multiplier − 1 (bosses 0.8, `dungeonScaling.bossDamageMultiplier`); never below 0 |
    | 5 | Slot AMP | 1 + actions completed in the chain × (AMP − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
    | 6 | AMP mods | 1 + AMP grant % + skill AMP % + passive `AMP` rules %; never below 0 |
    | 7 | INT (hero) | 1 + INT × `combat.intelligenceAmpPerPoint` (0.005); 1.0 while `comboSystem.singleAmpFormula` is on (bal-v99b: on), so INT works only through AMP |
    | 8 | Crit | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 2.0 (`combatBalance.criticalHitDamageMultiplier`); every other roll × 1.0 (the action-roll and normal-hit bands were removed 2026-12-11) |
-   | 9 | Side | enemy: damage curve band for its level × identity hit damage × identity calibration (or archetype damage) × encounter multiplier (bosses 0.8, `dungeonScaling.bossDamageMultiplier`) × (1 + damage affixes, HP-gated ones only below their HP line, doubled by the Demon's phase), each product floored in basis points; hero: × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`); else 1.0 |
+   | 9 | Repeat (hero) / Dungeon (enemy) | hero: × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`), else 1.0. Enemy: its home dungeon's `enemySystem.dungeonScale[theme].damage` (1.0 when none). Replaced the old Side bucket 2026-12-14 |
+
+   An enemy's base is not attribute damage: it is `enemySystem.baseDamageCurve` at its level (points, 3.1 at L1, kept
+   in basis points) × its identity hit damage, plus any WEAPON_DAMAGE grant ([../07-world/enemies.md](../07-world/enemies.md)).
 
    Focus and passive `DAMAGE` % add into Increased with every other "+X% damage" bonus; they no longer multiply on
    their own (2026-12-08).

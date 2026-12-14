@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using RPGGame;
 using RPGGame.Combat.Rules;
@@ -96,13 +96,17 @@ namespace RPGGame.Tests.Unit
             // Every boosted swing is BRUTE SWING at slot 2 (the same roll band each time).
             var c = Make("GUARDED SWING", "BRUTE SWING");
             Live.At(c, 1); int b = Live.At(c, 2).CardDmg("BRUTE SWING");
-            var r = Make("WAR CRY", "BRUTE SWING");
-            int hp = r.Hero.CurrentHealth;
-            Live.At(r, 1);
-            Check(r.Hero.CurrentHealth == hp - 1, $"WAR CRY: takes 1 damage ({hp} -> {r.Hero.CurrentHealth})");
-            int w1 = Live.At(r, 2).CardDmg("BRUTE SWING"), w2 = Live.At(r, 2).CardDmg("BRUTE SWING"), w3 = Live.At(r, 2).CardDmg("BRUTE SWING");
-            Check(PctNear(w1, b, 50) && PctNear(w2, b, 50), $"WAR CRY: next 2 actions +50% ({b} -> {w1}, {w2})");
-            Check(PctNear(w3, b, 0), $"WAR CRY: the 3rd action is plain ({b} -> {w3})");
+            foreach (var (rank, pct) in new[] { (1, 20), (2, 30), (3, 40) })
+            {
+                var r = Make("WAR CRY", "BRUTE SWING");
+                Learn(r.Hero, "tb-act-warcry", rank);
+                int hp = r.Hero.CurrentHealth;
+                Live.At(r, 1);
+                Check(r.Hero.CurrentHealth == hp - 1, $"WAR CRY rank {rank}: takes 1 damage ({hp} -> {r.Hero.CurrentHealth})");
+                int w1 = Live.At(r, 2).CardDmg("BRUTE SWING"), w2 = Live.At(r, 2).CardDmg("BRUTE SWING"), w3 = Live.At(r, 2).CardDmg("BRUTE SWING");
+                Check(PctNear(w1, b, pct) && PctNear(w2, b, pct), $"WAR CRY rank {rank}: next 2 actions +{pct}% ({b} -> {w1}, {w2})");
+                Check(PctNear(w3, b, 0), $"WAR CRY rank {rank}: the 3rd action is plain ({b} -> {w3})");
+            }
         }
 
         private static void Frenzy()
@@ -196,8 +200,8 @@ namespace RPGGame.Tests.Unit
             {
                 Learn(r.Hero, "tb-thickblood", rank);
                 int max = r.Hero.GetEffectiveMaxHealth();
-                double want = baseMax * 0.05 * (str / per);
-                Check(Math.Abs(max - baseMax - want) <= 1.5, $"Thick Blood rank {rank}: +{max - baseMax} max HP (want +{want:0} = 5% x {str / per} at STR {str})");
+                double want = 5 * (str / per);
+                Check(Math.Abs(max - baseMax - want) <= 1.5, $"Thick Blood rank {rank}: +{max - baseMax} max HP (want +{want:0} = 5 x {str / per} at STR {str})");
             }
             // STR gained mid-fight raises max HP and current HP alike.
             Learn(r.Hero, "tb-painrage", 3);

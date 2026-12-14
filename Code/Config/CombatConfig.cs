@@ -151,7 +151,7 @@ namespace RPGGame
         public List<TechniqueMilestoneRow> TechniqueMilestones { get; set; } = new();
         public double BaseAttackTime { get; set; }
         public double MinimumAttackTime { get; set; }
-        /// <summary>Scales every enemy swing time; 2 = enemies swing half as often (pair with a higher damage curve). 0 or less = 1.</summary>
+        /// <summary>Retired 2026-12-14: enemies start from the L1 hero's swing. Kept so older patches load; not read.</summary>
         public double EnemyAttackTimeMultiplier { get; set; } = 1.0;
 
         /// <summary>

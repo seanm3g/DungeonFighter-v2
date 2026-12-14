@@ -30,6 +30,14 @@ namespace RPGGame
         [JsonPropertyName("tier")]
         public int Tier { get; set; }
 
+        /// <summary>
+        /// Grid slot on its row (0 = leftmost; 2026-12-14). When every node of a tree has one, the skill tree screen
+        /// draws the tree as rows (one per tier, bottom row first) with fixed columns, so a row can leave gaps.
+        /// Display only: unlock order still comes from tiers.
+        /// </summary>
+        [JsonPropertyName("column")]
+        public int? Column { get; set; }
+
         [JsonPropertyName("type")]
         public string Type { get; set; } = "Passive";
 

@@ -50,26 +50,28 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 
 ### Damage of one hit
 
-**Step 1, base damage** (whole number, at least 1):
-- hero: attribute damage + weapon damage + scaled weapon flat + equipment flat + modification flat;
-- enemy: reference attribute damage + weapon damage.
+**Step 1, base damage** (at least 1):
+- hero (whole number): attribute damage + weapon damage + scaled weapon flat + equipment flat + modification flat;
+- enemy (basis points, so fractions survive): `enemySystem.baseDamageCurve` at its level (points; 3.1 at L1) × its
+  identity hit damage (the archetype damage multiplier with identity off), floored in bp, + scaled weapon flat. Fixed per
+  enemy, so a port computes it at spawn.
 
 **Step 2, the bucket product.** Start the accumulator at the base and multiply these buckets in this order:
 
 | # | Bucket | Value in bp | What adds inside it |
 |---|---|---|---|
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
-| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp × (1 + stat damage boost %) (heroes; a STR-primary hero counts STR twice) | stat damage boost: Brute Force rank % + passive `STATDMG n%` lines |
-| 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
+| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp × (1 + stat damage boost %) (a STR-primary hero counts STR twice; every enemy's primary is STR, so an enemy is 10,000 + 2 × STR × per-point bp) | stat damage boost: Brute Force rank % + passive `STATDMG n%` lines (heroes) |
+| 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp); enemy damage affixes (Zealot, Giant; HP-gated ones only below their HP line); a merged pack's encounter scale − 10,000 |
 | 4 | SLOT AMP | 10,000 + (AMP − 10,000) × combo actions completed in the chain | nothing |
 | 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
 | 6 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
 | 7 | ROLL | crit: `criticalHitDamageMultiplier` (20,000); any other roll: 10,000 | nothing |
-| 8 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or for the hero the retrigger trim on a retrigger (10,000 otherwise) | nothing |
+| 8 | REPEAT (hero) / DUNGEON (enemy) | hero: the retrigger trim on a retrigger (`combat.retriggerDamageMultiplier`, 5,000), 10,000 otherwise. Enemy: its home dungeon's `enemySystem.dungeonScale[theme].damage` (10,000 when none) | nothing |
 
 ```
-acc = base × 10_000
-for bucket in [CARD, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, SIDE]:
+acc = hero base × 10_000   (enemy: acc = enemy base bp)
+for bucket in [CARD, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, REPEAT or DUNGEON]:
     acc.mul(bucket)
 if multi-hit swing: acc += carry; carry = acc.fraction
 raw = acc.whole
@@ -162,7 +164,7 @@ table and the integer knobs for the active data, patch and card set:
 | Table (JSON key) | Index | Source |
 |---|---|---|
 | `agilitySpeedBp` | AGI 0–400 | `min + (max − min) × ((AGI − 10) / 290)^0.8` |
-| `enemyDamageCurveBp` | enemy level 1–30 | the enemy damage curve (log-space interpolation between anchors) |
+| `enemyBaseDamageBp` | enemy level 1–30 | enemy BASE damage in points × 10,000 (`enemySystem.baseDamageCurve`, log-space interpolation between anchors) |
 | `enemyHealthCurveBp` | enemy level 1–30 | the enemy health curve |
 | `heroHealthCurveBp` | hero level 1–30 | the hero health curve |
 | `xpToNextLevel` | hero level 1–30 | XP needed to advance from that level |
@@ -170,7 +172,7 @@ table and the integer knobs for the active data, patch and card set:
 
 Two curves need no table because they are integer loops:
 - **Slot AMP:** linear, 10,000 + (amp_bp − 10,000) × n, n = combo actions completed in the chain (2026-12-11).
-- **Enemy damage scaling:** curve × identity × encounter × affix, each an `apply_bp`.
+- **Enemy base:** BASE table entry × identity hit damage, one `apply_bp` at spawn.
 
 Authored data (card damage %, card length, crit multiplier, per-stack values) is converted the same way when data is
 published: nearest bp, once.
@@ -224,7 +226,7 @@ Defense 50. bal-v99b numbers.
 | × AMP MODS 10,000 | 850,000 |
 | × INT 10,000 (`singleAmpFormula` on; with it off, INT 10 × 50 bp would give 10,500) | 850,000 |
 | × ROLL 20,000 (crit ×2.0) | 1,700,000 |
-| × SIDE 10,000 | 1,700,000 |
+| × REPEAT 10,000 (not a retrigger) | 1,700,000 |
 | raw = floor(1,700,000 ÷ 10,000) | **170** |
 | DR bp = floor(50 × 10,000 ÷ (50 + 275)) | 1,538 |
 | d = floor(170 × 8,462 ÷ 10,000) | **143** |

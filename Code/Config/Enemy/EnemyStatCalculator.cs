@@ -82,7 +82,8 @@ namespace RPGGame
             int finalIntelligence = Math.Max(0, FloorToInt(levelScaledIntelligence * enemySystem.AttributeScale));
             int finalArmor = Math.Max(0, FloorToInt(levelScaledArmor * enemySystem.ArmorScale));
 
-            var primaryAttribute = DeterminePrimaryAttribute(finalStrength, finalAgility, finalTechnique, finalIntelligence);
+            // Every enemy's primary is STR (2026-12-14): enemy damage scales with STR (STAT bucket).
+            var primaryAttribute = PrimaryAttribute.Strength;
 
             return new CalculatedEnemyStats
             {
@@ -156,18 +157,6 @@ namespace RPGGame
             if (double.IsNaN(value) || double.IsInfinity(value))
                 return 0;
             return (int)Math.Floor(value);
-        }
-
-        private static PrimaryAttribute DeterminePrimaryAttribute(int strength, int agility, int technique, int intelligence)
-        {
-            var stats = new[]
-            {
-                (strength, PrimaryAttribute.Strength),
-                (agility, PrimaryAttribute.Agility),
-                (technique, PrimaryAttribute.Technique),
-                (intelligence, PrimaryAttribute.Intelligence)
-            };
-            return stats.OrderByDescending(s => s.Item1).First().Item2;
         }
 
         private static EnemyArchetype ConvertStringToEnemyArchetype(string archetype) =>

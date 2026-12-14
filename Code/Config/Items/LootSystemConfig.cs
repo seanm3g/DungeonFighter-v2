@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 namespace RPGGame
 {
     /// <summary>
@@ -61,6 +61,27 @@ namespace RPGGame
                 cap = a[1];
             }
             return Math.Max(0, cap);
+        }
+
+        /// <summary>
+        /// Minimum hero strip slots by level as [level, slots] anchors (2026-12-14, user: "at level 2 the player has two
+        /// action slots"; e.g. [[2,2]]). A level uses the highest anchor at or below it; the strip is never shorter
+        /// than that, whatever the weapon gives. Gear and STRIPSLOT slots still add on top. Empty = no floor.
+        /// </summary>
+        public System.Collections.Generic.List<int[]> ComboSlotFloorByLevel { get; set; } = new();
+
+        /// <summary>Slot floor for <paramref name="level"/> from <see cref="ComboSlotFloorByLevel"/>; 0 = none.</summary>
+        public int GetComboSlotFloorForLevel(int level)
+        {
+            int floor = 0, bestLevel = int.MinValue;
+            foreach (var a in ComboSlotFloorByLevel ?? new System.Collections.Generic.List<int[]>())
+            {
+                if (a == null || a.Length < 2 || a[0] > level || a[0] < bestLevel)
+                    continue;
+                bestLevel = a[0];
+                floor = a[1];
+            }
+            return Math.Max(0, floor);
         }
 
         /// <summary>

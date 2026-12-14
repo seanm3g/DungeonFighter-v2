@@ -1,4 +1,4 @@
-using RPGGame.World.DungeonMap;
+﻿using RPGGame.World.DungeonMap;
 
 namespace RPGGame
 {
@@ -247,6 +247,7 @@ namespace RPGGame
 
             if (Rooms.Count > 1 && GameConfiguration.Instance.DungeonScaling?.BossMergesRoom == true)
                 MergeBossRoom(Rooms[^1]);
+            CapFights(Rooms, GameConfiguration.Instance.DungeonScaling?.GetMaxFights(MinLevel) ?? 0);
             // Every dungeon's last enemy is its boss and always carries the boss prefix (Demon): the final room's
             // highest-level enemy, moved to the end of the room so it is fought last (even without the boss merge,
             // and in single-room dungeons).
@@ -270,6 +271,37 @@ namespace RPGGame
 
             if (Rooms.Count > 0)
                 TraversalState = DungeonMapGenerator.Generate(Rooms, random, trainingGround: false);
+        }
+
+        /// <summary>
+        /// Drops enemies until the dungeon has at most <paramref name="maxFights"/> (0 = no cap). The final room keeps
+        /// its enemies (the boss); earlier rooms lose extras first (a room keeps one while it can), then whole rooms'
+        /// enemies, front to back.
+        /// </summary>
+        public static void CapFights(List<Environment> rooms, int maxFights)
+        {
+            if (maxFights <= 0 || rooms.Count == 0)
+                return;
+            int total = rooms.Sum(r => r.GetEnemies().Count);
+            var earlier = rooms.Take(rooms.Count - 1).ToList();
+            foreach (var room in earlier)
+            {
+                var enemies = room.GetEnemies();
+                while (total > maxFights && enemies.Count > 1)
+                {
+                    enemies.RemoveAt(enemies.Count - 1);
+                    total--;
+                }
+            }
+            foreach (var room in earlier)
+            {
+                var enemies = room.GetEnemies();
+                while (total > maxFights && enemies.Count > 0)
+                {
+                    enemies.RemoveAt(enemies.Count - 1);
+                    total--;
+                }
+            }
         }
 
         /// <summary>

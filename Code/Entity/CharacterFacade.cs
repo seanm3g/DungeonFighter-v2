@@ -152,6 +152,9 @@ namespace RPGGame
         /// </summary>
         public int GetEffectivePrimaryAttributeValue()
         {
+            // Every enemy's primary is STR (2026-12-14), so enemy STAT damage reads STR twice like a Barbarian's.
+            if (_character is Enemy)
+                return GetEffectiveStrength();
             if (HybridTrees.PrimaryAttributeHybrid(_character) is HybridInfo hybrid)
                 return HybridTrees.SecondaryAttribute(_character, hybrid);
             string primaryCode = DynamicAttributeCategoryResolver.GetRankedAttributeCodes(_character)[0];
@@ -190,11 +193,14 @@ namespace RPGGame
         /// </summary>
         public int GetDamageAttributeValue() => GetEffectiveStrength() + GetEffectivePrimaryAttributeValue();
 
-        /// <summary>Hero damage multiplier from STR + primary (1.0 for enemies and in legacy flat mode). See <see cref="CombatConfig.StrengthDamagePerPoint"/>.</summary>
+        /// <summary>
+        /// Damage multiplier from STR + primary (1.0 in legacy flat mode). See <see cref="CombatConfig.StrengthDamagePerPoint"/>.
+        /// Enemies use it too since 2026-12-14 (their primary is STR, so it is 1 + 2·STR·k).
+        /// </summary>
         public double GetStrengthDamageMultiplier()
         {
             var combat = GameConfiguration.Instance.Combat;
-            if (_character is Enemy || combat.StrengthDamagePerPoint <= 0)
+            if (combat.StrengthDamagePerPoint <= 0 || (_character is Enemy direct && direct.UsesDirectCombatStats()))
                 return 1.0;
             int str = Math.Max(0, GetDamageAttributeValue());
             return 1.0 + str * combat.StrengthDamagePerPoint * StatDamageBoost(_character);

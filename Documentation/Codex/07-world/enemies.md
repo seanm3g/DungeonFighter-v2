@@ -78,12 +78,14 @@ attribute damage is replaced by a reference enemy's: `floor(2 × refAttr × comb
 | Tempo (full strength from L1) | `swarm` 0.55, `fast` 0.75, `normal` 1, `slow` 1.6, `heavy` 3.5 |
 | HP shape | `(archetype HP × healthPercent/100 × healthGrowthPercent / 4.29) ^ intensity`, at least 0.1 before the power |
 | Hit damage | attack time ÷ HP shape |
-| Calibration | per-enemy anchor list in `identity.calibration` (level → multiplier), interpolated by level |
+| Calibration | retired 2026-12-14: `identity.calibration` still loads but combat no longer reads it |
 
-**Damage per swing.** Base = reference attribute damage + the enemy's weapon damage. Scale =
-`damageCurve(level)` × hit damage × calibration × encounter multiplier (the boss's 0.8) × (1 + affix damage) ×
-`dungeonScale[home].damage`, each factor in basis points and each product rounded down, so the scale is one number
-per enemy. The action's own damage % (template) applies on top. Hero mitigation is
+**Damage per swing** (2026-12-14, Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md). Base =
+`enemySystem.baseDamageCurve(level)` × hit damage, in basis points (default anchors L1 3.1, L5 7.3, L10 12.6, L20 23.6,
+L30 41.2, L40 77.2, L50 141.2, L100 1487, log-interpolated). Then the same buckets as a hero: the action's damage %,
+STR (every enemy's primary is STR: 1 + 2 × STR × `combat.strengthDamagePerPoint`), Increased (adds damage affixes
+and the encounter multiplier, e.g. the boss's 0.8), crit, and last `dungeonScale[home].damage` as its own Dungeon
+bucket. The old `damageCurve` bands are no longer read. Hero mitigation is
 [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
 
 **Action slots**, in order per slot: the slot's signature template under the flavor name (when `enemySystem.actionKits`

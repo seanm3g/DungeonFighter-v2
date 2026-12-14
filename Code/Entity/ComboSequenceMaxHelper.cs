@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace RPGGame
 {
@@ -8,7 +8,8 @@ namespace RPGGame
     /// (<see cref="LootSystemConfig.ComboSlotsPerWeaponTier"/> × tier for a non-starter weapon), then all equipped gear's
     /// <see cref="Item.ExtraActionSlots"/> lines, passive STRIPSLOT rules and Action Lab slots on top. Class tiers, the Wand
     /// bonus and <see cref="LootSystemConfig.ComboSlotCapByLevel"/> no longer add or cap hero slots. Enemies keep the older
-    /// formula (base + class tiers + Wand + gear). No ceiling.
+    /// formula (base + class tiers + Wand + gear). No ceiling. <see cref="LootSystemConfig.ComboSlotFloorByLevel"/> sets a
+    /// minimum for the weapon part by hero level (2026-12-14).
     /// </summary>
     public static class ComboSequenceMaxHelper
     {
@@ -47,7 +48,12 @@ namespace RPGGame
             if (character != null)
                 gearSlots += Math.Max(0, RPGGame.Combat.FixedMath.Units(CrossWires.Passive(character, "STRIPSLOT")));
             int weaponSlots = WeaponTierSlots(character?.Equipment?.Weapon);
-            return baseMax + weaponSlots + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
+            // Level floor (2026-12-14): the weapon's strip is never shorter than the hero's level allows.
+            int levelFloor = character != null
+                ? GameConfiguration.Instance?.LootSystem?.GetComboSlotFloorForLevel(character.Level) ?? 0
+                : 0;
+            int weaponStrip = Math.Max(baseMax + weaponSlots, levelFloor);
+            return weaponStrip + Math.Max(0, gearSlots) + Math.Max(0, labSlots);
         }
 
         /// <summary>

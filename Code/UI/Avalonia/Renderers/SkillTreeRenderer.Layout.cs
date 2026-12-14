@@ -23,7 +23,13 @@ namespace RPGGame.UI.Avalonia.Renderers
         public sealed class BoxLayout
         {
             public IReadOnlyList<string> Branches { get; init; } = Array.Empty<string>();
-            public int LaneCount => Math.Max(1, Branches.Count);
+            public int LaneCount => Math.Max(1, IsGrid ? GridLanes : Branches.Count);
+            /// <summary>Row layout (every node has a <see cref="SkillTreeNodeDefinition.Column"/>): one row per tier,
+            /// fixed columns, divider lines between rows, no wires.</summary>
+            public bool IsGrid { get; init; }
+            public int GridLanes { get; init; }
+            /// <summary>Content rows (fractional) of the divider lines drawn above each grid row.</summary>
+            public IReadOnlyList<double> RowDividers { get; init; } = Array.Empty<double>();
             public bool HasRail { get; init; }
             /// <summary>Per <see cref="SkillTreeDisplayModel.AllNodes"/> index.</summary>
             public double[] ColPos { get; init; } = Array.Empty<double>();
@@ -57,6 +63,8 @@ namespace RPGGame.UI.Avalonia.Renderers
         private static BoxLayout ComputeBoxLayout(SkillTreeDisplayModel model)
         {
             var primary = model.PrimaryNodes;
+            if (primary.Count > 0 && primary.All(n => n.Column.HasValue))
+                return ComputeGridLayout(model);
             var order = ComputeContentLayout(primary);
             // Same order SkillTreePrerequisites unlocks a branch in: tier, then on-screen stack order, then name.
             List<int> Seq(string branch) => Enumerable.Range(0, primary.Count)
@@ -153,6 +161,71 @@ namespace RPGGame.UI.Avalonia.Renderers
                 Confluence = confluence,
                 TitleRow = Row(titleF),
                 ForkRow = Row(forkF),
+                TierRows = tierF.ToDictionary(kv => kv.Key, kv => height - kv.Value - NodeHeight),
+                RailBaseTop = height - 1 - NodeHeight,
+                RailTitleRow = Row(railTitleF),
+                ContentHeight = height
+            };
+        }
+
+        /// <summary>
+        /// Row layout (2026-12-14): each tier is one row, bottom row = tier 0, and every node sits in its own
+        /// <see cref="SkillTreeNodeDefinition.Column"/> so a row can leave empty slots. A divider line sits in the gap
+        /// above each row. Two nodes sharing a row and column stack upward.
+        /// </summary>
+        private static BoxLayout ComputeGridLayout(SkillTreeDisplayModel model)
+        {
+            var primary = model.PrimaryNodes;
+            int lanes = Math.Max(1, primary.Max(n => n.Column!.Value) + 1);
+            var colPos = new double[model.AllNodes.Count];
+            var bottom = new int[model.AllNodes.Count];
+            const int gap = 2; // rows between rows of boxes; the divider runs through the middle
+            var tierF = new Dictionary<int, int>();
+            var dividerF = new List<int>(); // rows from the bottom of each row's top edge
+            int f = 1;
+            foreach (var band in Enumerable.Range(0, primary.Count).GroupBy(i => primary[i].Tier).OrderBy(g => g.Key))
+            {
+                int stack = 1;
+                foreach (var cell in band.GroupBy(i => primary[i].Column!.Value))
+                {
+                    var list = cell.OrderBy(i => primary[i].Name, StringComparer.OrdinalIgnoreCase).ToList();
+                    for (int k = 0; k < list.Count; k++)
+                    {
+                        colPos[list[k]] = Math.Clamp(cell.Key, 0, lanes - 1);
+                        bottom[list[k]] = f + k * SlotStride;
+                    }
+                    stack = Math.Max(stack, list.Count);
+                }
+                tierF[band.Key] = f;
+                f += (stack - 1) * SlotStride + NodeHeight;
+                dividerF.Add(f);
+                f += gap;
+            }
+
+            int railTitleF = 0;
+            for (int i = 0; i < model.RailNodes.Count; i++)
+            {
+                int all = model.PrimaryCount + i;
+                colPos[all] = lanes;
+                bottom[all] = 1 + (i + 1) * SlotStride;
+            }
+            if (model.HasRail)
+            {
+                railTitleF = 1 + model.RailNodes.Count * SlotStride + NodeHeight;
+                f = Math.Max(f, railTitleF + 1);
+            }
+
+            int height = f;
+            int Row(int fromBottom) => fromBottom < 0 ? -1 : height - 1 - fromBottom;
+            return new BoxLayout
+            {
+                Branches = new[] { "Core" },
+                IsGrid = true,
+                GridLanes = lanes,
+                RowDividers = dividerF.Select(d => height - d - gap / 2.0).ToList(),
+                HasRail = model.HasRail,
+                ColPos = colPos,
+                Top = bottom.Select(b => height - b - NodeHeight).ToArray(),
                 TierRows = tierF.ToDictionary(kv => kv.Key, kv => height - kv.Value - NodeHeight),
                 RailBaseTop = height - 1 - NodeHeight,
                 RailTitleRow = Row(railTitleF),

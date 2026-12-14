@@ -54,8 +54,8 @@ Silence, stat drain, HP regen and absorb mark the holder for 3 turns (absorb 5);
 
 **Ticks.** Poison, burn and acid tick together, on both sides, in the after-turn step of each enemy turn, and only when
 500 ticks (5 s) of combat clock passed since that type last ticked; the last tick time per type is kept in ticks. Bleed ticks after the holder's own turn (stun skips count). On
-the hero, burn, acid and bleed ticks are × the enemy damage curve at the hero's level
-(`combat.enemyDotFollowsDamageCurve`); poison is not (it is already a percent). The hero's POTENCY base-modifier lines
+the hero, burn, acid and bleed ticks are × enemy BASE damage at the hero's level ÷ BASE at L1 (`enemySystem.baseDamageCurve`,
+×1 at L1; `combat.enemyDotFollowsDamageCurve`); poison is not (it is already a percent). The hero's POTENCY base-modifier lines
 multiply that hero's DoT ticks on a foe. Enemy tags scale or block statuses (StatusAffinities: 0 = immune, never
 applied; below 1 resists ticks; above 1 weak to ticks). A passive `TAKEN` line scales ticks too. Every tick raises
 `ONTICK` (holder's foe) and `ONTICKTAKEN` (holder) with the HP actually lost.

@@ -146,8 +146,12 @@ namespace RPGGame.Combat.Calculators
         /// <summary>
         /// Raw damage before the target's reductions, in the integer bucket model (Codex 11-onchain/integer-math.md):
         /// <code>
-        /// raw = floor( base × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × SIDE )
+        /// hero:  raw = floor( base × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × REPEAT )
+        /// enemy: raw = floor( BASE(level) × hit shape × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × ROLL × DUNGEON )
         /// </code>
+        /// SIDE was removed 2026-12-14 (Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md): the hero keeps its retrigger trim as
+        /// REPEAT; an enemy starts from its level's BASE (in basis points) and scales by STR like a hero, with its
+        /// dungeon's damage scale as its own bucket.
         /// Each bucket is basis points. Bonuses inside a bucket add; buckets multiply, in this order, on a
         /// <see cref="FixedMath.Acc"/> that truncates at 1/10,000 of a point. One floor at the end. Then the convert bonus,
         /// the damage cap and the minimum. <paramref name="target"/> lets passive DAMAGE % lines read the target; previews
@@ -157,11 +161,16 @@ namespace RPGGame.Combat.Calculators
         {
             // Get base damage from attacker
             int baseDamage = 0;
+            // Enemy base in basis points (BASE curve values are fractional at low levels); null for heroes.
+            long? enemyBaseBp = null;
             // Enemy must be checked before Character (Enemy : Character). Otherwise direct-stat lab enemies
             // and attribute-based enemy damage paths are skipped.
             if (attacker is Enemy enemy)
             {
-                baseDamage = GetEnemyBaseDamage(enemy) + GetScaledWeaponDamageFlat(enemy);
+                enemyBaseBp = GetEnemyBaseDamageBp(enemy) + GetScaledWeaponDamageFlat(enemy) * FixedMath.One;
+                if (enemyBaseBp <= 0)
+                    enemyBaseBp = FixedMath.One;
+                baseDamage = (int)FixedMath.FloorDiv(enemyBaseBp.Value, FixedMath.One);
             }
             else if (attacker is Character character)
             {
@@ -216,9 +225,16 @@ namespace RPGGame.Combat.Calculators
                 // Passive DAMAGE % lines (items, skills, an enemy's or a dungeon's WHILE lines); they may read the target.
                 if (action != null && target != null)
                     increasedBp += FixedMath.PctToBp(AffixTemplates.OutgoingDamagePercent(incHero, action, target));
-                if (incHero is not Enemy)
+                // STAT: STR + primary, heroes and enemies alike (an enemy's primary is STR).
+                strMultForTrace = incHero.GetStrengthDamageMultiplier();
+                if (incHero is Enemy incEnemy)
                 {
-                    strMultForTrace = incHero.GetStrengthDamageMultiplier();
+                    // Damage affixes (Zealot, Giant) and a merged pack's encounter scale are "+X% damage" lines.
+                    increasedBp += FixedMath.ToBp(EnemyAffixRuntime.DamageBonus(incEnemy));
+                    increasedBp += incEnemy.EncounterDamageMultiplierBp - FixedMath.One;
+                }
+                else
+                {
                     increasedBp += FixedMath.ToBp(SpeedCalculator.GetSpeedOverflowDamageMultiplier(incHero)) - FixedMath.One;
                     increasedBp += FixedMath.ToBp(AnimalSetController.GetOutgoingDamageMultiplier(incHero)) - FixedMath.One;
                     // Mark of Class charm: primary class-tagged cards.
@@ -252,16 +268,13 @@ namespace RPGGame.Combat.Calculators
             }
             long ampModsBucket = Math.Max(0, FixedMath.One + ampModsBp);
 
-            // SIDE: enemy damage scaling (level curve × identity × encounter × affix, one number per enemy), or the
-            // hero's retrigger trim.
-            long sideBp = FixedMath.One;
-            if (attacker is Enemy curvedEnemy)
-                sideBp = GetEnemyDamageScalingBp(curvedEnemy);
+            // Last bucket: REPEAT for a hero (the retrigger trim on a retrigger, 1 otherwise) or DUNGEON for an enemy
+            // (its home dungeon's damage scale). SIDE removed 2026-12-14.
+            long lastBp = FixedMath.One;
+            if (attacker is Enemy dungeonEnemy)
+                lastBp = GetEnemyDungeonBp(dungeonEnemy);
             else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
-            {
-                // No hero level damage curve (removed 2026-12-11); only the retrigger trim.
-                sideBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
-            }
+                lastBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
 
             // Get combat configuration
             var combatConfig = GameConfiguration.Instance.Combat;
@@ -296,7 +309,7 @@ namespace RPGGame.Combat.Calculators
 
             // No class damage multiplier (retired 2026-11-30): a class never scales its cards by a hidden number.
 
-            var acc = FixedMath.Acc.Of(baseDamage)
+            var acc = (enemyBaseBp is long ebp ? new FixedMath.Acc { Raw = ebp } : FixedMath.Acc.Of(baseDamage))
                 .Mul(cardBp)
                 .Mul(statBp)
                 .Mul(increasedBucket)
@@ -304,7 +317,7 @@ namespace RPGGame.Combat.Calculators
                 .Mul(ampModsBucket)
                 .Mul(intBp)
                 .Mul(FixedMath.ToBp(rollBandMultiplier))
-                .Mul(sideBp);
+                .Mul(lastBp);
 
             if (_sequenceTrace != null)
                 _sequenceTrace.PreRoundTotal = acc.Raw / (double)FixedMath.One;
@@ -459,43 +472,43 @@ namespace RPGGame.Combat.Calculators
             return finalDamage;
         }
 
-        /// <summary>Enemy flat base damage before multipliers: identity reference damage (or attributes) plus weapon.</summary>
-        public static int GetEnemyBaseDamage(Enemy enemy)
+        /// <summary>
+        /// Enemy BASE damage at its level: <see cref="EnemySystemConfig.BaseDamageCurve"/> (points, e.g. 3.1 at L1) ×
+        /// the enemy's hit shape. The hit shape is identity HitDamage (slow or fragile enemies hit harder per swing), or the
+        /// archetype damage multiplier with identity off. Basis points (3.1 → 31,000); it depends only on the enemy, so a
+        /// port precomputes it at spawn. Direct-stat lab enemies use their Damage field.
+        /// </summary>
+        public static long GetEnemyBaseDamageBp(Enemy enemy)
         {
-            int baseDamage = enemy.Identity?.ReferenceAttributeDamage ?? enemy.GetAttributeDamageBonus();
-            if (enemy.Weapon is WeaponItem weapon)
-                baseDamage += weapon.GetTotalDamage();
-            return baseDamage;
+            if (enemy.UsesDirectCombatStats())
+                return Math.Max(0, enemy.GetAttributeDamageBonus()) * FixedMath.One;
+            long bp = FixedMath.ToBp(GetEnemyBaseDamageCurveAt(enemy.Level));
+            double shape = enemy.Identity is { } identity ? identity.HitDamage : enemy.GetArchetypeDamageMultiplier();
+            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(shape));
+            return Math.Max(0, bp);
         }
 
+        /// <summary>BASE curve value (points) at <paramref name="level"/>.</summary>
+        public static double GetEnemyBaseDamageCurveAt(int level)
+        {
+            var curve = GameConfiguration.Instance.EnemySystem?.BaseDamageCurve ?? EnemySystemConfig.DefaultBaseDamageCurve();
+            return curve.MultiplierAt(level);
+        }
+
+        /// <summary>Enemy flat base damage, floored to whole points (display).</summary>
+        public static int GetEnemyBaseDamage(Enemy enemy) => (int)FixedMath.FloorDiv(GetEnemyBaseDamageBp(enemy), FixedMath.One);
+
+        /// <summary>DUNGEON bucket: the enemy's home dungeon damage scale (<see cref="EnemySystemConfig.DungeonScale"/>).</summary>
+        public static long GetEnemyDungeonBp(Enemy enemy) => Math.Max(0, FixedMath.ToBp(EnemyAffixRuntime.DungeonScale(enemy).damage));
+
         /// <summary>
-        /// Enemy-only damage scaling: level damage curve, identity hit damage × calibration (or archetype),
-        /// encounter multiplier and region / dungeon / prefix damage affixes (Zealot, Giant).
+        /// Every enemy-only multiplier on its BASE for previews: STAT (STR) × (1 + damage affixes + encounter) × DUNGEON.
+        /// Live combat applies the same pieces in their buckets (CalculateRawDamage).
         /// </summary>
         public static double GetEnemyDamageScaling(Enemy enemy)
         {
-            double m = GameConfiguration.Instance.EnemySystem?.DamageCurve?.MultiplierAt(enemy.Level) ?? 1.0;
-            m *= enemy.Identity is { } identity
-                ? identity.HitDamage * identity.Calibration
-                : enemy.GetArchetypeDamageMultiplier();
-            m *= enemy.EncounterDamageMultiplier;
-            m *= EnemyAffixRuntime.DamageMultiplier(enemy);
-            return m;
-        }
-
-        /// <summary>
-        /// <see cref="GetEnemyDamageScaling"/> as one basis-point number: each factor converted to basis points, multiplied
-        /// in order, each product floored. It depends only on the enemy, so a port precomputes it at spawn.
-        /// </summary>
-        public static long GetEnemyDamageScalingBp(Enemy enemy)
-        {
-            long bp = FixedMath.ToBp(GameConfiguration.Instance.EnemySystem?.DamageCurve?.MultiplierAt(enemy.Level) ?? 1.0);
-            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(enemy.Identity is { } identity
-                ? identity.HitDamage * identity.Calibration
-                : enemy.GetArchetypeDamageMultiplier()));
-            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(enemy.EncounterDamageMultiplier));
-            bp = FixedMath.ApplyBp(bp, FixedMath.ToBp(EnemyAffixRuntime.DamageMultiplier(enemy)));
-            return Math.Max(0, bp);
+            double increased = 1.0 + EnemyAffixRuntime.DamageBonus(enemy) + (enemy.EncounterDamageMultiplier - 1.0);
+            return enemy.GetStrengthDamageMultiplier() * Math.Max(0, increased) * EnemyAffixRuntime.DungeonScale(enemy).damage;
         }
 
         /// <summary>

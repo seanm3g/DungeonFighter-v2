@@ -400,7 +400,7 @@
     {
      "from": 1,
      "to": 1,
-     "multiplier": 0.678571
+     "multiplier": 1.0
     },
     {
      "from": 2,
@@ -584,9 +584,21 @@
   "roomCountBase": 1,
   "maxRoomCount": 13,
   "enemyCountPerRoom": 1,
+  "maxFightsBands": [
+   {
+    "from": 1,
+    "to": 1,
+    "multiplier": 2
+   }
+  ],
   "roomCountBands": [
    {
     "from": 1,
+    "to": 1,
+    "multiplier": 2
+   },
+   {
+    "from": 2,
     "to": 20,
     "multiplier": 2.88
    },
@@ -670,6 +682,14 @@
     "to": 100,
     "multiplier": 12.494
    }
+  ]
+ },
+ "lootSystem": {
+  "comboSlotFloorByLevel": [
+   [
+    2,
+    2
+   ]
   ]
  }
 }
