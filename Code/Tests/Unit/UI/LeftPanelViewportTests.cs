@@ -22,6 +22,7 @@ namespace RPGGame.Tests.Unit.UI
             TestClampScroll(ref run, ref passed, ref failed);
             TestBottomSpillScrubCoversThresholdBlock(ref run, ref passed, ref failed);
 
+            TestStatusEffectRows(ref run, ref passed, ref failed);
             TestBase.PrintSummary("LeftPanelViewport Tests", run, passed, failed);
         }
 
@@ -96,6 +97,19 @@ namespace RPGGame.Tests.Unit.UI
                 LeftPanelViewport.ScrubBottomExclusive > LeftPanelViewport.ContentBottomExclusive,
                 "scrub extends past bottom border row",
                 ref run, ref passed, ref failed);
+        }
+
+        private static void TestStatusEffectRows(ref int run, ref int passed, ref int failed)
+        {
+            int room = 12;
+            int top = LeftPanelViewport.ContentHeight - room - 1;
+            TestBase.AssertEqual(room, LeftPanelViewport.StatusEffectRows(room, top),
+                "effects that fit all show", ref run, ref passed, ref failed);
+            TestBase.AssertEqual(room - 1, LeftPanelViewport.StatusEffectRows(room + 1, top),
+                "overflowing list keeps a row for the scroll hint", ref run, ref passed, ref failed);
+            TestBase.AssertEqual(LeftPanelViewport.MinStatusEffectRows,
+                LeftPanelViewport.StatusEffectRows(20, LeftPanelViewport.ContentHeight + 5),
+                "crowded panel still shows a few effects", ref run, ref passed, ref failed);
         }
     }
 }

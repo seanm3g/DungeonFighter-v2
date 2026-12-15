@@ -343,69 +343,6 @@ namespace RPGGame.UI.Avalonia.Layout
             }
             }
 
-            // --- STATUS EFFECTS --- (hero; above thresholds; dungeon run + Action Lab; enemy effects are on the right panel)
-            if (LeftPanelSectionVisibility.ShowStatusEffects(gameState, inDungeonRun))
-            {
-                int statusHeaderY = y;
-                PanelText(x, y, FormatLeftPanelSectionHeader(UIConstants.Headers.StatusEffects), AsciiArtAssets.Colors.Gold);
-                y += 2;
-                const int maxHeroEffectLines = 10;
-                const int maxHeroLineLen = 27; // after the 2-column icon gutter
-                var heroEffects = StatusEffectDisplayLines.Build(character, character);
-                int listTopY = y;
-                int firstEffect = 0;
-                if (stateManager != null)
-                {
-                    // Clamp against this frame's count before reading the offset.
-                    stateManager.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, 0);
-                    firstEffect = stateManager.StatusEffectsScrollOffset;
-                }
-                if (heroEffects.Count > 0)
-                {
-                    int lastEffect = Math.Min(heroEffects.Count, firstEffect + maxHeroEffectLines);
-                    for (int i = firstEffect; i < lastEffect; i++)
-                    {
-                        int effectRowY = y;
-                        string line = heroEffects[i];
-                        // The icon stands in for the effect's name; its numbers follow.
-                        var (iconKey, afterIcon) = StatusEffectDisplayLines.SplitIcon(line);
-                        if (StatusArt.TryGetIcon(iconKey, out var icon, out var iconRect))
-                        {
-                            line = afterIcon;
-                            if (LeftPanelViewport.IsRowVisible(y))
-                                canvas.AddImage(x, y, 2, 1, icon, iconRect, paddingPixels: 1);
-                        }
-                        if (line.Length > maxHeroLineLen)
-                            line = line.Substring(0, maxHeroLineLen - 3) + "...";
-                        PanelText(x + 2, y, line, AsciiArtAssets.Colors.White);
-                        if (interactionManager != null && stateManager != null)
-                            RegisterLeftPanelHoverRow(x, effectRowY, headerClickWidth, 1, "status:" + i);
-                        y++;
-                    }
-                    if (heroEffects.Count > maxHeroEffectLines)
-                    {
-                        int overflowY = y;
-                        int above = firstEffect;
-                        int below = heroEffects.Count - lastEffect;
-                        string hint = (above > 0 ? $"{AsciiArtAssets.UIElements.ArrowUp}{above} " : "")
-                            + (below > 0 ? $"{AsciiArtAssets.UIElements.ArrowDown}{below} " : "")
-                            + "more (scroll)";
-                        PanelText(x, y, hint, AsciiArtAssets.Colors.Gray);
-                        if (interactionManager != null && stateManager != null)
-                            RegisterLeftPanelHoverRow(x, overflowY, headerClickWidth, 1, "status:overflow");
-                        y++;
-                    }
-                }
-                stateManager?.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, y - listTopY);
-                TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, (x - 1, statusHeaderY - 1, headerClickWidth + 2, y - statusHeaderY + 2));
-                y += 1;
-            }
-            else
-            {
-                stateManager?.ClearStatusEffectsList();
-                TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, null);
-            }
-
             // --- THRESHOLDS / CHANCES --- (ladder numbers or exclusive d20 %; bar is under health)
             if (!heroBand)
             {
@@ -472,6 +409,69 @@ namespace RPGGame.UI.Avalonia.Layout
             TutorialCoachTargets.Set(TutorialCoachFocus.Thresholds, (x - 1, thresholdsHeaderY - 1, headerClickWidth + 2, y - thresholdsHeaderY + 1));
             if (thresholdsOpen)
                 y += 1;
+            }
+
+            // --- STATUS EFFECTS --- (hero; last section, fills the panel down to its bottom; dungeon run + Action Lab; enemy effects are on the right panel)
+            if (LeftPanelSectionVisibility.ShowStatusEffects(gameState, inDungeonRun))
+            {
+                int statusHeaderY = y;
+                PanelText(x, y, FormatLeftPanelSectionHeader(UIConstants.Headers.StatusEffects), AsciiArtAssets.Colors.Gold);
+                y += 2;
+                const int maxHeroLineLen = 27; // after the 2-column icon gutter
+                var heroEffects = StatusEffectDisplayLines.Build(character, character);
+                int listTopY = y;
+                int maxHeroEffectLines = LeftPanelViewport.StatusEffectRows(heroEffects.Count, listTopY - contentOriginY);
+                int firstEffect = 0;
+                if (stateManager != null)
+                {
+                    // Clamp against this frame's count before reading the offset.
+                    stateManager.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, 0);
+                    firstEffect = stateManager.StatusEffectsScrollOffset;
+                }
+                if (heroEffects.Count > 0)
+                {
+                    int lastEffect = Math.Min(heroEffects.Count, firstEffect + maxHeroEffectLines);
+                    for (int i = firstEffect; i < lastEffect; i++)
+                    {
+                        int effectRowY = y;
+                        string line = heroEffects[i];
+                        // The icon stands in for the effect's name; its numbers follow.
+                        var (iconKey, afterIcon) = StatusEffectDisplayLines.SplitIcon(line);
+                        if (StatusArt.TryGetIcon(iconKey, out var icon, out var iconRect))
+                        {
+                            line = afterIcon;
+                            if (LeftPanelViewport.IsRowVisible(y))
+                                canvas.AddImage(x, y, 2, 1, icon, iconRect, paddingPixels: 1);
+                        }
+                        if (line.Length > maxHeroLineLen)
+                            line = line.Substring(0, maxHeroLineLen - 3) + "...";
+                        PanelText(x + 2, y, line, AsciiArtAssets.Colors.White);
+                        if (interactionManager != null && stateManager != null)
+                            RegisterLeftPanelHoverRow(x, effectRowY, headerClickWidth, 1, "status:" + i);
+                        y++;
+                    }
+                    if (heroEffects.Count > maxHeroEffectLines)
+                    {
+                        int overflowY = y;
+                        int above = firstEffect;
+                        int below = heroEffects.Count - lastEffect;
+                        string hint = (above > 0 ? $"{AsciiArtAssets.UIElements.ArrowUp}{above} " : "")
+                            + (below > 0 ? $"{AsciiArtAssets.UIElements.ArrowDown}{below} " : "")
+                            + "more (scroll)";
+                        PanelText(x, y, hint, AsciiArtAssets.Colors.Gray);
+                        if (interactionManager != null && stateManager != null)
+                            RegisterLeftPanelHoverRow(x, overflowY, headerClickWidth, 1, "status:overflow");
+                        y++;
+                    }
+                }
+                stateManager?.UpdateStatusEffectsList(heroEffects.Count, maxHeroEffectLines, listTopY, y - listTopY);
+                TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, (x - 1, statusHeaderY - 1, headerClickWidth + 2, y - statusHeaderY + 2));
+                y += 1;
+            }
+            else
+            {
+                stateManager?.ClearStatusEffectsList();
+                TutorialCoachTargets.Set(TutorialCoachFocus.StatusEffects, null);
             }
 
             int totalContentHeight = System.Math.Max(0, y - contentOriginY);

@@ -33,6 +33,21 @@ namespace RPGGame.UI.Avalonia.Layout
         public static bool IsRangeVisible(int rowY, int height) =>
             height > 0 && rowY < ContentBottomExclusive && rowY + height > ContentTop;
 
+        /// <summary>Fewest STATUS EFFECTS rows shown when the sections above leave no room (the whole panel scrolls then).</summary>
+        public const int MinStatusEffectRows = 4;
+
+        /// <summary>
+        /// Rows the STATUS EFFECTS list (last section) shows at once: every effect while they fit above the panel bottom,
+        /// else what fits with one row kept for the "more (scroll)" hint. One blank row stays below the list.
+        /// </summary>
+        /// <param name="effectCount">Effects in the list.</param>
+        /// <param name="listTopOffset">Rows from the top of the panel content to the first effect.</param>
+        public static int StatusEffectRows(int effectCount, int listTopOffset)
+        {
+            int available = ContentHeight - listTopOffset - 1;
+            return effectCount <= available ? Math.Max(MinStatusEffectRows, available) : Math.Max(MinStatusEffectRows, available - 1);
+        }
+
         public static int MaxScrollOffset(int totalContentHeight, int viewportHeight) =>
             Math.Max(0, totalContentHeight - Math.Max(1, viewportHeight));
 
