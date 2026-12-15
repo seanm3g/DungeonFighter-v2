@@ -35,9 +35,11 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             this.clickableElements = clickableElements;
         }
 
-        private const int CardWidth = 28;
-        /// <summary>Taller with card art on, so the painting gets a band and the text keeps its rows.</summary>
-        private static int CardHeight => ActionArt.Enabled ? 13 : 9;
+        private const int CardWidth = 24;
+        private const int MinCardHeight = 12;
+        private const int MaxCardHeight = 19;
+        /// <summary>Rows per card this paint: as tall as the screen allows for a sequence row, a library row and the details panel.</summary>
+        private int CardHeight = MinCardHeight;
         private const int CardGap = 3;
 
         /// <summary>Compelled (required weapon basic) card: crimson leans toward magenta, away from the orange-red class color.</summary>
@@ -78,7 +80,6 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             int hintW = Math.Max(0, x + width - 1 - hintX);
 
             var combo = character.GetComboActions();
-            var panels = CombatActionStripBuilder.BuildPanelData(character);
             int cap = ComboSequenceMaxHelper.GetEffectiveMax(character);
             var pool = character.GetActionPool();
             var inSequence = new HashSet<RPGGame.Action>(combo);
@@ -87,8 +88,11 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             // Empty slots up to the cap are drawn too, so the row shows how long the sequence can get.
             int seqSlots = Math.Max(combo.Count, cap);
             int seqRows = Math.Max(1, (Math.Max(seqSlots, 1) + perRow - 1) / perRow);
-            int seqBlockH = 2 + seqRows * (CardHeight + 2);
             int bottom = y + height - 2;
+            // Fixed rows: 2 per sequence row, 2 + 3 headings / spacing, 2 gaps, the smallest details panel.
+            int cardRoom = bottom - top - 2 * seqRows - 7 - MinInfoPanelHeight;
+            CardHeight = Math.Clamp(cardRoom / (seqRows + 1), MinCardHeight, ActionArt.Enabled ? MaxCardHeight : MinCardHeight);
+            int seqBlockH = 2 + seqRows * (CardHeight + 2);
             // Fixed details panel under both blocks: the hovered card's full description lives here, not over the cards.
             int minLibBlockH = 2 + CardHeight + 1;
             int infoH = Math.Min(MaxInfoPanelHeight, bottom - top - seqBlockH - 1 - minLibBlockH - 1);
@@ -129,12 +133,9 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             {
                 int cx = left + (i % perRow) * (CardWidth + CardGap);
                 int cy = seqY + 2 + (i / perRow) * (CardHeight + 2);
-                string swing = i < panels.Count
-                    ? CombatActionStripBuilder.FormatStripSwingLine(panels[i], character, combo[i], ActionStripDamageLineMode.EffectiveWithComboAmp, i)
-                    : "";
-                var border = i == nextStep ? AsciiArtAssets.Colors.White : AsciiArtAssets.Colors.Gray;
+                var border = i == nextStep ? AsciiArtAssets.Colors.White : ActionCardFace.Accent(character, combo[i]);
                 bool isDragSource = dragging && ActionSequenceDragState.FromSequenceIndex == i;
-                DrawActionCard(character, cx, cy, combo[i], swing, isDragSource ? AsciiArtAssets.Colors.DarkGray : border, $"{ComboPointerInput.Prefix}rm:{i}", dimmed: isDragSource,
+                DrawActionCard(character, cx, cy, combo[i], isDragSource ? AsciiArtAssets.Colors.DarkGray : border, $"{ComboPointerInput.Prefix}rm:{i}", dimmed: isDragSource,
                     synergy: synergy.TryGetValue(combo[i], out var seqLink) ? seqLink : null);
                 ActionSequenceEditorLayout.SequenceSlots.Add((cx, cy, CardWidth, CardHeight));
                 string number = (i + 1).ToString();
@@ -161,7 +162,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             {
                 // Onto a card: frame it (swap / replace).
                 var r = ActionSequenceEditorLayout.SequenceSlots[dropSlot];
-                canvas.AddBorder(r.X, r.Y, r.W, r.H, ColorPalette.Yellow.GetColor(), 2);
+                canvas.AddBox(r.X, r.Y, r.W, r.H, ColorPalette.Yellow.GetColor(), borderThicknessPixels: 2, aboveBackdrop: true);
             }
             else if (dropSlot >= 0 && !dropOnto)
             {
@@ -191,12 +192,10 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
                 int cy = libY + 2 + row * (CardHeight + 1);
                 var action = pool[i];
                 bool used = inSequence.Contains(action);
-                DrawActionCard(character, cx, cy, action, PoolSwingLine(character, action), used ? AsciiArtAssets.Colors.DarkGray : gold,
+                DrawActionCard(character, cx, cy, action, used ? AsciiArtAssets.Colors.DarkGray : ActionCardFace.Accent(character, action),
                     $"{ComboPointerInput.Prefix}pool:{i}", dimmed: used,
-                    synergy: synergy.TryGetValue(action, out var poolLink) ? poolLink : null);
+                    synergy: synergy.TryGetValue(action, out var poolLink) ? poolLink : null, note: used ? "in sequence" : "");
                 ActionSequenceEditorLayout.LibrarySlots[i] = (cx, cy, CardWidth, CardHeight);
-                if (used)
-                    canvas.AddText(cx + 2, cy + CardHeight - 2, "in sequence", AsciiArtAssets.Colors.DarkGray);
             }
             if (scroll > 0)
                 canvas.AddText(left + 20, libY, "^ more above (Up)", AsciiArtAssets.Colors.Gray);
@@ -407,9 +406,9 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             canvas.AddOverlayText(gx + Math.Max(2, (gw - label.Length) / 2), gy + 1, label, yellow);
         }
 
-        /// <summary>One action card: name, art (when on), damage | speed, then the description wrapped into what is left.</summary>
-        private void DrawActionCard(Character character, int cx, int cy, RPGGame.Action action, string swing, global::Avalonia.Media.Color border, string key, bool dimmed,
-            ActionSynergy.Link? synergy = null)
+        /// <summary>One action card (<see cref="ActionCardFace"/>) and its click target.</summary>
+        private void DrawActionCard(Character character, int cx, int cy, RPGGame.Action action, global::Avalonia.Media.Color border, string key, bool dimmed,
+            ActionSynergy.Link? synergy = null, string note = "")
         {
             var element = new ClickableElement
             {
@@ -435,74 +434,25 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
                 border = dimmed ? ActionInfoStripLayout.DarkenRgb(tint, 0.6) : tint;
             }
             var frame = element.IsHovered ? ColorPalette.Yellow.GetColor() : border;
-            canvas.AddBox(cx, cy, CardWidth, CardHeight, frame, global::Avalonia.Media.Colors.Black);
-            if (synergy is { Strong: true } && !element.IsHovered)
-                canvas.AddBorder(cx, cy, CardWidth, CardHeight, dimmed ? ActionInfoStripLayout.DarkenRgb(SynergyStrong, 0.6) : SynergyStrong, 2);
 
-            int innerW = CardWidth - 4;
-            int ty = cy + 1;
-            string name = (action.Name ?? "").ToUpperInvariant();
-            var nameColor = compelled ? CompelledCrimsonBright : ActionNameColors.Resolve(action);
-            if (dimmed)
-                nameColor = ActionInfoStripLayout.DarkenRgb(nameColor, 0.5);
-            // The card's base (sheet) damage % right-aligned on the name row; multihit reads per hit x hits.
-            string baseDmg = BaseDamageLabel(action);
-            int nameW = baseDmg.Length > 0 ? Math.Max(4, innerW - baseDmg.Length - 1) : innerW;
-            canvas.AddText(cx + 2, ty, Truncate(name, nameW), nameColor);
-            if (baseDmg.Length > 0)
-                canvas.AddText(cx + 2 + innerW - baseDmg.Length, ty, baseDmg, dimmed ? AsciiArtAssets.Colors.DarkGray : AsciiArtAssets.Colors.Gray);
-            ty++;
-            int artRows = ActionArt.ArtRows(action.Name, CardHeight);
-            ActionArt.DrawCardArt(canvas, action.Name, cx, cy, CardWidth, CardHeight, ty, artRows, dimmed ? 0.5 : 1.0);
-            ty += artRows;
-            if (compelled && !dimmed)
-            {
-                const string tag = "required";
-                canvas.AddText(cx + CardWidth - 2 - tag.Length, cy + CardHeight - 2, tag, CompelledCrimson);
-            }
-            if (!string.IsNullOrEmpty(swing))
-                canvas.AddText(cx + 2, ty++, Truncate(swing, innerW), dimmed ? AsciiArtAssets.Colors.DarkGray : AsciiArtAssets.Colors.Green);
-            // Tags stay off the card face: the hover tooltip lists them.
-            int linesLeft = cy + CardHeight - 1 - ty - (synergy.HasValue ? 1 : 0);
-            foreach (var line in CombatActionStripBuilder.BuildActionStripDescriptionLines(action, innerW, Math.Max(0, linesLeft)))
-                canvas.AddText(cx + 2, ty++, Truncate(line, innerW), AsciiArtAssets.Colors.Gray);
-            // The shared key on the card's last row (right side when "in sequence" holds the left).
+            // One status per card: the shared synergy key, else "in sequence", else "required".
+            var noteColor = AsciiArtAssets.Colors.Gray;
             if (synergy is { } shown)
-            {
-                string label = Truncate("+ " + shown.Key, dimmed ? innerW - 12 : (compelled ? innerW - 9 : innerW));
-                int lx = dimmed ? cx + CardWidth - 2 - label.Length : cx + 2;
-                canvas.AddText(lx, cy + CardHeight - 2, label, border);
-            }
-        }
+                (note, noteColor) = ("+ " + shown.Key, border);
+            else if (note.Length == 0 && compelled)
+                (note, noteColor) = ("required", CompelledCrimsonBright);
 
-        /// <summary>The action's base damage from its card data: <c>130%</c>, or <c>25%x4</c> for a multihit. Empty for 0%.</summary>
-        private static string BaseDamageLabel(RPGGame.Action action)
-        {
-            double pct = action.DamageMultiplier * 100.0;
-            if (pct <= 0)
-                return "";
-            string text = pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
-            int hits = action.Advanced?.MultiHitCount ?? 1;
-            return hits > 1 ? $"{text}x{hits}" : text;
-        }
-
-        /// <summary>Damage | speed for a library card (no combo slot: base values plus gear bonuses).</summary>
-        private static string PoolSwingLine(Character character, RPGGame.Action action)
-        {
-            try
+            ActionCardFace.Draw(canvas, cx, cy, CardWidth, CardHeight, new ActionCardFace.Spec
             {
-                double dmgPct = action.DamageMultiplier * 100.0;
-                double spdPct = action.Length > 0 ? ActionDisplayFormatter.CalculateActionSpeedPercentage(action) : 0;
-                int hits;
-                try { hits = RollModificationManager.GetEffectiveMultiHitCountForModifierScaling(action, character, -1, includeConsumedMods: false); }
-                catch { hits = 1; }
-                var info = new ActionPanelInfo(action.Name ?? "", dmgPct, dmgPct, spdPct, spdPct, "", 0, hits);
-                return CombatActionStripBuilder.FormatStripSwingLine(info, character, action, ActionStripDamageLineMode.EffectiveWithComboAmp, -1);
-            }
-            catch
-            {
-                return "";
-            }
+                User = character,
+                Action = action,
+                Frame = frame,
+                FrameThickness = synergy is { Strong: true } || element.IsHovered ? 2 : 1,
+                Title = compelled ? CompelledCrimsonBright : null,
+                Note = note,
+                NoteColor = noteColor,
+                Brightness = dimmed ? 0.5 : 1.0
+            });
         }
 
         private static string Truncate(string text, int max)

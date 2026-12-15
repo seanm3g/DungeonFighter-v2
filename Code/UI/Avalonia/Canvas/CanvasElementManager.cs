@@ -326,6 +326,19 @@ namespace RPGGame.UI.Avalonia.Canvas
             return dropped;
         }
 
+        /// <summary>
+        /// Removes the non-overlay boxes at exactly this rect and returns the topmost, so a custom-drawn frame
+        /// (<see cref="Renderers.ActionCardFace"/>) can take over its border and fill. Null when there was none.
+        /// </summary>
+        public CanvasBox? TakeBox(int x, int y, int width, int height)
+        {
+            bool Match(CanvasBox b) => !b.IsOverlay && b.X == x && b.Y == y && b.Width == width && b.Height == height;
+            var top = boxElements.FindLast(Match);
+            if (top != null)
+                boxElements.RemoveAll(Match);
+            return top;
+        }
+
         /// <summary>Sets <see cref="CanvasBox.OutsetLeftCells"/> / right on non-overlay boxes at exactly this rect.</summary>
         public void SetBoxOutset(int x, int y, int width, int height, double outsetLeftCells, double outsetRightCells)
         {

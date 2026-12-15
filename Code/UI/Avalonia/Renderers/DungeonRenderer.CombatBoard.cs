@@ -33,8 +33,6 @@ namespace RPGGame.UI.Avalonia.Renderers
         /// <summary>Paints the whole board above the hero strip. Call only while <see cref="CombatBoardLayout.IsActive"/>.</summary>
         public void RenderCombatBoard(Character player, Enemy enemy, DisplayBuffer? log = null, IReadOnlyList<string>? enemyNamesForLogAlignment = null)
         {
-            const ActionStripDamageLineMode mode = ActionStripDamageLineMode.EffectiveWithComboAmp;
-            _boardHero = player;
             int colX = LayoutConstants.CENTER_PANEL_X;
             int colW = LayoutConstants.CENTER_PANEL_WIDTH;
             int boardH = LayoutConstants.ACTION_INFO_Y;
@@ -51,7 +49,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             int enemyStripH = Math.Clamp(boardH / 4, 5, 10);
             var enemyCards = new List<(int X, int Y, int W, int H)>();
             var turn = BuildBoardTurnView(player, enemy);
-            var enemyCard = RenderBoardEnemyStrip(enemy, player, colX, 0, colW, enemyStripH, mode, enemyCards);
+            var enemyCard = RenderBoardEnemyStrip(enemy, player, colX, 0, colW, enemyStripH, enemyCards);
             // The enemy's lined-up card reads NEXT when it acts after the turn now playing (or at rest).
             if (enemyCard is { } nextCard && nextCard.W > 9 && turn.Queue.Count > 0
                 && ReferenceEquals(turn.Queue[0].Actor, enemy) && !turn.Queue[0].IsActing)
@@ -94,9 +92,9 @@ namespace RPGGame.UI.Avalonia.Renderers
             if (CombatBoardLayout.ShowLog && log != null)
                 RenderBoardLog(player, log, barX, midTop, barW, midBottom - midTop, enemyNamesForLogAlignment);
             else
-                RenderBoardComboFlow(player, enemy, turn, flowX, midTop, flowW, midBottom - midTop, enemyBandY, heroBandY, mode);
+                RenderBoardComboFlow(player, enemy, turn, flowX, midTop, flowW, midBottom - midTop, enemyBandY, heroBandY);
             if (timelineH > 0)
-                RenderBoardTimeline(player, turn, colX, top, colW, heroBandY - top, mode);
+                RenderBoardTimeline(player, turn, colX, top, colW, heroBandY - top);
             else
                 _timelineSlides.Clear();
 
@@ -252,7 +250,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             canvas.AddText(x + 2, y, " LOG ", AsciiArtAssets.Colors.Cyan);
         }
 
-        private BoardRect? RenderBoardEnemyStrip(Enemy enemy, Character player, int x, int y, int w, int h, ActionStripDamageLineMode mode,
+        private BoardRect? RenderBoardEnemyStrip(Enemy enemy, Character player, int x, int y, int w, int h,
             List<(int X, int Y, int W, int H)> cardRects)
         {
             var actions = enemy.GetComboActions();
@@ -314,7 +312,7 @@ namespace RPGGame.UI.Avalonia.Renderers
                 if (isSel && cardFires && swing != null)
                     (border, fill, thickness) = AccentForBeat(swing, stage, CombatBoardAnimation.PhaseProgress(CombatBoardAnimation.BeatMs), border, thickness);
                 AddBoardBox(cx, y, cw, cardH, border, fill, borderThicknessPixels: thickness);
-                DrawActionCardContent(enemy, panelData[i], actions[i], i, cx, y, cw, cardH, mode, defender: player);
+                DrawActionCardContent(enemy, panelData[i], actions[i], cx, y, cw, cardH);
                 cardRects.Add((cx, y, cw, cardH));
                 if (isSel && (swing == null || cardFires))
                     selectedRect = new BoardRect(cx, y, cw, cardH);

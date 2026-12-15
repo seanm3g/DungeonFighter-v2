@@ -249,7 +249,7 @@ namespace RPGGame.UI.Avalonia.Renderers
 
         /// <summary>Paints the timeline across (<paramref name="x"/>, <paramref name="y"/>, <paramref name="w"/>). Call after
         /// the combo flow, so the current slot lines up with NOW and cards fly over both.</summary>
-        private void RenderBoardTimeline(Character player, BoardTurnView v, int x, int y, int w, int availH, ActionStripDamageLineMode mode)
+        private void RenderBoardTimeline(Character player, BoardTurnView v, int x, int y, int w, int availH)
         {
             BoardRect? nowR = CombatBoardLayout.NowRect is { } n ? new BoardRect(n.X, n.Y, n.W, n.H) : null;
             var slots = TimelineSlots(x, y + 1, w, TimelineCardH(availH), nowR?.X);
@@ -313,7 +313,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             {
                 var r = BoardRect.Lerp(slots[TimelinePast + 1], to, v.DownT);
                 AddBoardBox(r.X, r.Y, r.W, r.H, BoardActorColor(v.NowActor), BoardCardBackground, borderThicknessPixels: 2);
-                DrawBoardProjectedContent(v.NowActor, v.NowProjected, r, mode);
+                DrawBoardProjectedContent(v.NowActor, v.NowProjected, r);
             }
 
             var stale = new List<(int, int)>();
@@ -489,16 +489,16 @@ namespace RPGGame.UI.Avalonia.Renderers
             _timelineHeld.Contains(ch) && _timelineRestStep.TryGetValue(ch, out int held) ? held : ch.ComboStep;
 
         /// <summary>NOW's content for a turn whose roll hasn't landed: the strip card the actor is lined up on, or the room's roll.</summary>
-        private void DrawBoardProjectedContent(Actor actor, Action? action, BoardRect r, ActionStripDamageLineMode mode)
+        private void DrawBoardProjectedContent(Actor actor, Action? action, BoardRect r)
         {
             if (ReferenceEquals(action, StunnedTurnAction))
             {
-                DrawBoardActContent(new BoardAct(actor, action, null), r, mode);
+                DrawBoardActContent(new BoardAct(actor, action, null), r);
                 return;
             }
             if (actor is not Environment && action != null)
             {
-                DrawBoardActContent(new BoardAct(actor, action, null), r, mode);
+                DrawBoardActContent(new BoardAct(actor, action, null), r);
                 return;
             }
             int tw = r.W - 2;

@@ -294,12 +294,9 @@ namespace RPGGame
                     if (node.Cost <= 0 && node.Tier >= 0 && node.Tier < TierCosts.Length)
                         node.Cost = TierCosts[node.Tier];
 
-                    // Action unlocks are always a single 1-SP purchase.
+                    // Action nodes cost 1 SP per rank; maxRank (default 1) says how many.
                     if (node.ParsedType == SkillNodeType.Action && node.Cost > 0)
-                    {
                         node.Cost = 1;
-                        node.MaxRank = 1;
-                    }
 
                     if (node.Free)
                         node.Cost = 0;

@@ -52,7 +52,7 @@ namespace RPGGame.UI.Avalonia.Renderers
         /// shows on their band. Room turns with no swing land on NOW directly - a hazard, or a QUIET card.
         /// </summary>
         private void RenderBoardComboFlow(Character player, Enemy enemy, BoardTurnView turn,
-            int x, int y, int w, int h, int enemyBandY, int heroBandY, ActionStripDamageLineMode mode)
+            int x, int y, int w, int h, int enemyBandY, int heroBandY)
         {
             if (h < 9)
                 return;
@@ -199,12 +199,12 @@ namespace RPGGame.UI.Avalonia.Renderers
             if (nowAct != null && !cardInFlight)
             {
                 canvas.AddText(nowR.X + 1, nowR.Y - 1, Truncate($"NOW  {nowAct.Actor.Name}", nowR.W), BoardActorColor(nowAct.Actor));
-                DrawBoardActContent(nowAct, nowR, mode);
+                DrawBoardActContent(nowAct, nowR);
             }
             else if (nowProjected)
             {
                 canvas.AddText(nowR.X + 1, nowR.Y - 1, Truncate($"NOW  {turn.NowActor!.Name}", nowR.W), BoardActorColor(turn.NowActor));
-                DrawBoardProjectedContent(turn.NowActor, turn.NowProjected, nowR, mode);
+                DrawBoardProjectedContent(turn.NowActor, turn.NowProjected, nowR);
             }
             else
                 canvas.AddText(nowR.X + 1, nowR.Y - 1, "NOW", AsciiArtAssets.Colors.White);
@@ -289,7 +289,7 @@ namespace RPGGame.UI.Avalonia.Renderers
             }
 
             if (cardInFlight)
-                DrawBoardAct(turn.NowTurnAct?.Act ?? _boardNowAct, BoardRect.Lerp(_boardLandFrom, nowR, shift), SwingColor(swing!), 3, mode);
+                DrawBoardAct(turn.NowTurnAct?.Act ?? _boardNowAct, BoardRect.Lerp(_boardLandFrom, nowR, shift), SwingColor(swing!), 3);
 
             // The act on NOW reads as its combat-log action block in a small box above it. A swing still playing shows
             // its setup ("Hero attacks the Goblin ...") as the branches reveal, then the whole block as the picked

@@ -19,17 +19,17 @@ namespace RPGGame.UI.Avalonia.Renderers
 
     public partial class DungeonRenderer
     {
-        private void DrawBoardAct(BoardAct? act, BoardRect r, Color border, int thickness, ActionStripDamageLineMode mode)
+        private void DrawBoardAct(BoardAct? act, BoardRect r, Color border, int thickness)
         {
             AddBoardBox(r.X, r.Y, r.W, r.H, border, BoardCardBackground, borderThicknessPixels: thickness);
             if (act != null)
-                DrawBoardActContent(act, r, mode);
+                DrawBoardActContent(act, r);
             else
                 canvas.AddText(r.X + 1, r.Y + 1, "-", AsciiArtAssets.Colors.Gray);
         }
 
         /// <summary>A strip action gets its full card; a normal hit, a miss, a room hazard or a quiet room roll gets a short title card.</summary>
-        private void DrawBoardActContent(BoardAct act, BoardRect r, ActionStripDamageLineMode mode)
+        private void DrawBoardActContent(BoardAct act, BoardRect r)
         {
             bool miss = act.Swing?.Outcome == CombatSequenceSwingOutcome.Miss;
             if (!miss && act.Actor is Character ch && act.Action.IsComboAction)
@@ -39,8 +39,7 @@ namespace RPGGame.UI.Avalonia.Renderers
                 var panelData = slot >= 0 ? CombatActionStripBuilder.BuildPanelData(ch) : null;
                 if (panelData != null && slot < panelData.Count)
                 {
-                    DrawActionCardContent(ch, panelData[slot], actions[slot], slot, r.X, r.Y, r.W, r.H, mode,
-                        defender: ch is Enemy ? _boardHero : null);
+                    DrawActionCardContent(ch, panelData[slot], actions[slot], r.X, r.Y, r.W, r.H);
                     return;
                 }
             }

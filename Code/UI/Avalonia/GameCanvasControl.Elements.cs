@@ -230,6 +230,9 @@ namespace RPGGame.UI.Avalonia
         /// <summary>See <see cref="Canvas.CanvasElementManager.ClearBoxFill"/>.</summary>
         public Color? ClearBoxFill(int x, int y, int width, int height) => elementManager.ClearBoxFill(x, y, width, height);
 
+        /// <summary>See <see cref="Canvas.CanvasElementManager.TakeBox"/>.</summary>
+        public CanvasBox? TakeBox(int x, int y, int width, int height) => elementManager.TakeBox(x, y, width, height);
+
         /// <summary>See <see cref="Canvas.CanvasElementManager.SetBoxOutset"/>.</summary>
         public void SetBoxOutset(int x, int y, int width, int height, double outsetLeftCells, double outsetRightCells)
         {

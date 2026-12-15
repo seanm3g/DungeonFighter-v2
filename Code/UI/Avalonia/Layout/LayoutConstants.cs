@@ -24,7 +24,7 @@ namespace RPGGame.UI.Avalonia.Layout
         private const int BASE_PANEL_Y = 0; // Panels start at the top of the frame (row 0)
         private const int BASE_PANEL_HEIGHT = 52; // Full grid height (rows 0-51)
         private const int BASE_TITLE_Y = 0;
-        private const int BASE_ACTION_INFO_STRIP_HEIGHT = 11;
+        private const int BASE_ACTION_INFO_STRIP_HEIGHT = 14; // room for the card's header, art, title, text and stat boxes
 
         /// <summary>Floor for left chrome columns when zoomed in hard.</summary>
         public const int MinLeftPanelWidth = 16;

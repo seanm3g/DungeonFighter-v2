@@ -165,6 +165,9 @@ namespace RPGGame.UI.Avalonia.Renderers
                     baseBorder = CombatBoardLayout.IsActive
                         ? LerpColor(AsciiArtAssets.Colors.White, ComboTension.FinisherGold, RPGGame.UI.ComboBoardModel.LitGoldShare(i, filled, enemy: false))
                         : AsciiArtAssets.Colors.White;
+                else if (!isEmptySlot && i < effectiveMaxSlots && i != selectedIndex)
+                    // At rest a card wears its class color, a little under full so the next / lit cards stand out.
+                    baseBorder = ActionInfoStripLayout.DarkenRgb(ActionCardFace.Accent(player, comboForStrip[i]), 0.7);
                 bool flashActive = HeroActionStripFeedback.TryGetBorderOverride(i, out var flashColor);
                 bool isSelected = !isEmptySlot && selectedIndex >= 0 && i == selectedIndex;
                 bool bonusCue = !isEmptySlot && i < effectiveMaxSlots
@@ -186,7 +189,7 @@ namespace RPGGame.UI.Avalonia.Renderers
                     ? HeroActionStripFeedback.FlashBorderThicknessPixels
                     : isSpent && CombatBoardLayout.IsActive
                         ? RPGGame.UI.ComboBoardModel.LitBorderThickness(i, filled, enemy: false) // grows 1 → 4 along the chain
-                        : 1;
+                        : i == selectedIndex ? 2 : 1;
                 // A stun skips the hero's next turn: the card it is lined up on wears the stun color until the stun wears off.
                 if (CombatBoardLayout.IsActive && isSelected && !flashActive && player.StunTurnsRemaining > 0)
                     (borderColor, borderThick) = (BoardStunColor, 2);
@@ -197,19 +200,20 @@ namespace RPGGame.UI.Avalonia.Renderers
                 else
                     canvas.AddBorder(px, py, pw, panelH, borderColor, borderThick);
 
-                if (bonusCue && !flashActive)
-                {
-                    var highlight = ActionBonusBorderShimmer.GetTravelHighlightColor(shimmerNow);
-                    foreach (var (hx, hy, hw, hh) in ActionBonusBorderShimmer.GetTravelHighlightRects(px, py, pw, panelH, shimmerNow))
-                        canvas.AddBorder(hx, hy, hw, hh, highlight, 2);
-                }
-
                 if (isEmptySlot || i >= effectiveMaxSlots)
                     continue;
 
-                DrawActionCardContent(player, panelData[i], comboForStrip[i], i, px, py, pw, panelH, damageLineMode,
+                DrawActionCardContent(player, panelData[i], comboForStrip[i], px, py, pw, panelH,
                     // On the board lit cards stay bright (the chain is the show); in menus fired cards dim as before.
                     textBrightness: isSpent && !CombatBoardLayout.IsActive ? SpentCardTextBrightness : 1.0);
+
+                if (bonusCue && !flashActive)
+                {
+                    // Above the card picture, which covers plain boxes.
+                    var highlight = ActionBonusBorderShimmer.GetTravelHighlightColor(shimmerNow);
+                    foreach (var (hx, hy, hw, hh) in ActionBonusBorderShimmer.GetTravelHighlightRects(px, py, pw, panelH, shimmerNow))
+                        canvas.AddBox(hx, hy, hw, hh, highlight, borderThicknessPixels: 2, aboveBackdrop: true);
+                }
             }
 
             if (anyBonusShimmer)
@@ -227,90 +231,36 @@ namespace RPGGame.UI.Avalonia.Renderers
             RenderActionStripTooltipOverlay(player, 0, 0, ActionStripDamageLineMode.EffectiveWithComboAmp);
 
         /// <summary>
-        /// Draws one action card's text (name, art when on, role, swing, description, modifiers, threshold) inside the
-        /// bordered rect. Shared by the action strip and the combat board (<see cref="CombatBoardRenderer"/>).
+        /// Draws one action card (<see cref="ActionCardFace"/>) in the rect of the box the caller just added, which supplies
+        /// the frame color, thickness and flash fill. Shared by the action strip and the combat board.
         /// </summary>
-        /// <param name="textBrightness">RGB scale for every line (below 1 dims a combo slot that already fired this run).</param>
-        internal void DrawActionCardContent(Character player, ActionPanelInfo info, Action action, int slotIndex,
-            int px, int py, int pw, int panelH, ActionStripDamageLineMode damageLineMode, double textBrightness = 1.0,
-            Character? defender = null)
+        /// <param name="textBrightness">RGB scale for the card's content (below 1 dims a combo slot that already fired this run).</param>
+        internal void DrawActionCardContent(Character player, ActionPanelInfo info, Action action,
+            int px, int py, int pw, int panelH, double textBrightness = 1.0)
         {
-            Color Shade(Color c) => textBrightness >= 1.0 ? c : ActionInfoStripLayout.DarkenRgb(c, textBrightness);
-            int contentX = px + 1;
-            int contentY = py + 1;
-            int contentW = Math.Max(0, pw - 2);
-            int panelBottomExclusive = py + panelH;
-            int nameW = contentW;
-            string name = string.IsNullOrEmpty(info.Name) ? "?" : (info.Name.Length > nameW ? info.Name.Substring(0, Math.Max(1, nameW - 3)) + "..." : info.Name);
-            // Required weapon basic stays red; other titles carry their class / rarity color.
-            var nameColor = WeaponRequiredComboAction.IsRequiredBasicForEquippedWeapon(player, action)
-                ? AsciiArtAssets.Colors.Red
-                : ActionNameColors.Resolve(action);
-            canvas.AddText(contentX, contentY, name, Shade(nameColor));
-            contentY++;
-            // Trading-card layout: the painting sits between the title and the text.
-            int artRows = ActionArt.ArtRows(action?.Name, panelH);
-            ActionArt.DrawCardArt(canvas, action?.Name, px, py, pw, panelH, contentY, artRows, textBrightness, BoardCardBackground);
-            contentY += artRows;
+            var box = canvas.TakeBox(px, py, pw, panelH);
+            var extra = new List<(string Text, Color Color)>();
+            foreach (var role in CombatActionStripBuilder.BuildActionStripComboRoleLines(player, action))
+                extra.Add((role, AsciiArtAssets.Colors.White));
+            if (!string.IsNullOrEmpty(info.ThresholdText))
+                extra.Add((info.ThresholdText, AsciiArtAssets.Colors.Cyan));
+            foreach (var line in CombatActionStripBuilder.BuildActionStripModifierTailLines(action, Math.Max(0, pw - 2), panelH, player))
+                if (line.Length > 0)
+                    extra.Add((line, AsciiArtAssets.Colors.White));
 
-            bool hasThreshold = !string.IsNullOrEmpty(info.ThresholdText);
-            int reserveBottomRows = hasThreshold ? 1 : 0;
-
-            void drawLine(string text, Color color)
+            ActionCardFace.Draw(canvas, px, py, pw, panelH, new ActionCardFace.Spec
             {
-                if (contentY >= panelBottomExclusive - reserveBottomRows)
-                    return;
-                if (string.IsNullOrEmpty(text))
-                {
-                    contentY++;
-                    return;
-                }
-                if (text.Length > contentW)
-                    text = text.Substring(0, Math.Max(1, contentW - 3)) + "...";
-                canvas.AddText(contentX, contentY, text, Shade(color));
-                contentY++;
-            }
-
-            foreach (var roleLine in CombatActionStripBuilder.BuildActionStripComboRoleLines(player, action))
-                drawLine(roleLine, AsciiArtAssets.Colors.White);
-
-            // Calculated damage | seconds on cards; hover tip uses % damage/speed for the same damageLineMode
-            const double cmpEps = 0.0001;
-            CombatActionStripBuilder.GetStripSwingDisplayPercents(in info, player, action, damageLineMode, out double damageDisplayPct, out double speedDisplayPct);
-            bool damageDiffersFromIntrinsic = Math.Abs(damageDisplayPct - info.DamageBase) > cmpEps;
-            bool speedDiffersFromIntrinsic = Math.Abs(speedDisplayPct - info.SpeedBase) > cmpEps;
-            bool convertScalesDamage = MaterialSetController.GetConvertDamageBonus(player, action) > 0;
-            var swingLineColor = convertScalesDamage
-                ? AsciiArtAssets.Colors.Green
-                : damageDiffersFromIntrinsic
-                ? (damageDisplayPct > info.DamageBase ? AsciiArtAssets.Colors.Green : AsciiArtAssets.Colors.Red)
-                : speedDiffersFromIntrinsic
-                    ? (speedDisplayPct > info.SpeedBase ? AsciiArtAssets.Colors.Green : AsciiArtAssets.Colors.Red)
-                    : AsciiArtAssets.Colors.White;
-            string swingLine = CombatActionStripBuilder.FormatStripSwingLine(in info, player, action, damageLineMode, slotIndex, defender);
-            drawLine(swingLine, swingLineColor);
-            string stanceLine = HeroDefenseHudFormatter.FormatActionBlockSuffix(action);
-            if (!string.IsNullOrEmpty(stanceLine))
-                drawLine(stanceLine, AsciiArtAssets.Colors.White);
-
-            // Spreadsheet DESCRIPTION directly under damage/speed (name → swing → description).
-            int rowsLeftAfterSwing = Math.Max(0, panelBottomExclusive - contentY - reserveBottomRows);
-            int descBudget = Math.Min(2, rowsLeftAfterSwing);
-            foreach (var descLine in CombatActionStripBuilder.BuildActionStripDescriptionLines(action, contentW, descBudget))
-                drawLine(descLine, AsciiArtAssets.Colors.Gray);
-
-            // External bonuses (skills / material / equipped) are already folded into the swing line;
-            // their per-source breakdown lives in the hover tooltip only.
-            int tailBudget = Math.Max(0, panelBottomExclusive - contentY - reserveBottomRows);
-            var tailLines = CombatActionStripBuilder.BuildActionStripModifierTailLines(action, contentW, tailBudget, player, slotIndex);
-            foreach (var tl in tailLines)
-                drawLine(tl, AsciiArtAssets.Colors.White);
-
-            if (hasThreshold && contentY < panelBottomExclusive)
-            {
-                string thresholdLine = info.ThresholdText!.Length > contentW ? info.ThresholdText.Substring(0, contentW - 3) + "..." : info.ThresholdText;
-                canvas.AddText(contentX, contentY, thresholdLine, Shade(AsciiArtAssets.Colors.Cyan));
-            }
+                User = player,
+                Action = action,
+                Frame = box?.BorderColor ?? BoardDimBorder,
+                FrameThickness = box?.BorderThicknessPixels ?? 1,
+                // The board's resting background gives way to the card's own; a flash tint stays.
+                Fill = box is { BackgroundColor: { A: > 0 } fill } && fill != BoardCardBackground ? fill : null,
+                // The equipped weapon's required basic keeps its red title.
+                Title = WeaponRequiredComboAction.IsRequiredBasicForEquippedWeapon(player, action) ? AsciiArtAssets.Colors.Red : null,
+                ExtraLines = extra,
+                Brightness = textBrightness
+            });
         }
 
         /// <summary>

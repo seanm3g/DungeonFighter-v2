@@ -202,6 +202,14 @@ namespace RPGGame.Tests.Unit
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(1, shove?.MaxRank ?? -1, "action node maxRank is 1",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            // An action node keeps the ranks its data gives it.
+            var ranked = new SkillTreeNodeDefinition { Id = "t-ranked", Name = "Ranked", Type = "Action", Cost = 2, MaxRank = 3, UnlockActionName = "RANKED FIXTURE" };
+            var fixture = new SkillTreesConfig { Trees = { new SkillTreeDefinition { Nodes = { ranked } } } }.Normalize();
+            TestBase.AssertEqual(3, fixture.GetNode("t-ranked")?.MaxRank ?? -1, "ranked action node keeps maxRank 3",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1, fixture.GetNode("t-ranked")?.Cost ?? -1, "ranked action node costs 1 per rank",
+                ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestPrimaryPathGate()

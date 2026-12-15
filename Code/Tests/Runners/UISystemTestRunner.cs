@@ -69,6 +69,7 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("CadenceCardLineFormatterTests", () => CadenceCardLineFormatterTests.RunAllTests());
             Console.WriteLine();
+            ComprehensiveTestRunner.RunSuiteSafely("ActionCardFaceTests", () => ActionCardFaceTests.RunAllTests());
             ComprehensiveTestRunner.RunSuiteSafely("ActionInfoStripLayoutTests", () => ActionInfoStripLayoutTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("HeroActionStripFeedbackTests", () => HeroActionStripFeedbackTests.RunAllTests());

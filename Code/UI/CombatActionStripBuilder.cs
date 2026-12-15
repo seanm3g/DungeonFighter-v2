@@ -497,14 +497,15 @@ namespace RPGGame
 
         /// <summary>
         /// Wrapped spreadsheet/author description lines for the action-card body (directly under damage/speed).
+        /// With a <paramref name="hero"/>, a ranked action's "20% / 30% / 40%" shows only their current rank.
         /// </summary>
-        public static List<string> BuildActionStripDescriptionLines(Action? action, int maxWidth, int maxLines)
+        public static List<string> BuildActionStripDescriptionLines(Action? action, int maxWidth, int maxLines, Character? hero = null)
         {
             var lines = new List<string>();
             if (action == null || maxLines <= 0 || maxWidth < 4)
                 return lines;
 
-            string desc = ResolveActionCardDescription(action);
+            string desc = UI.ActionRankText.CurrentRankDescription(hero, action, ResolveActionCardDescription(action));
             if (string.IsNullOrWhiteSpace(desc))
                 return lines;
 

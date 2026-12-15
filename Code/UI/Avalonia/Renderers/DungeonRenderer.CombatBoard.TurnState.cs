@@ -34,8 +34,6 @@ namespace RPGGame.UI.Avalonia.Renderers
 
         /// <summary>The newest act, pushed once per swing / hazard turn.</summary>
         private static BoardAct? _boardNowAct;
-        /// <summary>The hero on the board this frame: enemy cards preview their damage after this hero's Defense.</summary>
-        private Character? _boardHero;
         private static CombatSequenceSwingInfo? _boardRegisteredSwing;
         private static long _boardSwingTurn = -1, _boardHazardTurn = -1, _boardStunTurn = -1;
         private static Enemy? _boardEnemy;
