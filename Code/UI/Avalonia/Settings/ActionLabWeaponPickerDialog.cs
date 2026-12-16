@@ -47,7 +47,7 @@ namespace RPGGame.UI.Avalonia.Settings
             {
                 var preview = GameInitializer.CreateStarterWeaponForMenuIndex(i + 1);
                 labels.Add(
-                    $"{preview.Name}  (dmg {preview.GetTotalDamage()}, speed {preview.GetTotalAttackSpeed():0.##}×)");
+                    $"{preview.Name}  (dmg {preview.GetTotalDamage()}, speed {RPGGame.Combat.Calculators.SpeedCalculator.FormatWeaponSpeed(preview)})");
             }
 
             var list = new ListBox

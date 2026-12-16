@@ -87,7 +87,9 @@ namespace RPGGame.UI.Avalonia.Renderers
             string.Join(", ", ActionNameColors.DisplayTags(action)
                 .Where(t => !ClassTags.All.Contains(t) && !Enum.TryParse<WeaponType>(t, ignoreCase: true, out _)));
 
-        public static string SpeedText(Action action) => action.Length.ToString("0.00", CultureInfo.InvariantCulture);
+        public static string SpeedText(Action action) => RPGGame.Combat.Calculators.FlatSpeed.Enabled
+            ? RPGGame.Combat.Calculators.FlatSpeed.Signed(RPGGame.Combat.Calculators.FlatSpeed.Action(action.Length))
+            : action.Length.ToString("0.00", CultureInfo.InvariantCulture);
 
         public static string BlockText(Action action) => StandingBlock.FormatPercentPoints(action.BlockPercent);
 

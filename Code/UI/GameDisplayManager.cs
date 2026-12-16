@@ -122,7 +122,7 @@ namespace RPGGame
             string damageParts = strMult != 1.0
                 ? $"(Weapon: {weaponDamage} + Equipment: {equipmentDamageBonus} + Mods: {modificationDamageBonus}) × STR {player.GetEffectiveStrength()} ({strMult:0.00}x)"
                 : $"Attr: floor((STR {player.GetEffectiveStrength()} + Primary {player.GetEffectivePrimaryAttributeValue()}) × {attrScale:0.##}) = {attrDmg} + Weapon: {weaponDamage} + Equipment: {equipmentDamageBonus} + Mods: {modificationDamageBonus}";
-            UIManager.WriteMenuLine($"Damage: {damage} ({damageParts})  Attack Time: {attackSpeed:0.00}s  AMP (per step): {ampBasePerStep:F2}x  Roll Bonus: +{totalRollBonus}  Defense: {armor}");
+            UIManager.WriteMenuLine($"Damage: {damage} ({damageParts})  Speed: {RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(player)}  AMP (per step): {ampBasePerStep:F2}x  Roll Bonus: +{totalRollBonus}  Defense: {armor}");
             if (magicFind > 0)
             {
                 UIManager.WriteMenuLine($"Magic Find: +{magicFind} (affix rolls; not base item rarity)");
@@ -204,7 +204,7 @@ namespace RPGGame
                 for (int i = 0; i < player.ComboSequence.Count; i++)
                 {
                     var action = player.ComboSequence[i];
-                    UIManager.WriteMenuLine($"{i + 1}. {action.Name} ({player.GetTotalAttackSpeed() * action.Length:F1}s)");
+                    UIManager.WriteMenuLine($"{i + 1}. {action.Name} ({RPGGame.Combat.Formatting.ActionSpeedCalculator.CalculateActualActionSpeed(player, action):F1}s)");
                 }
             }
         }

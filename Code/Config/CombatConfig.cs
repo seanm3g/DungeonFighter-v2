@@ -216,6 +216,8 @@ namespace RPGGame
         /// weapon time ÷ (1 + points × this / 100). 0 or less = 10.
         /// </summary>
         public double WeaponSpeedPercentPerPoint { get; set; } = 10.0;
+        /// <summary>Whole-number SPEED. While enabled it replaces the swing-time knobs above and <see cref="BaseAttackTime"/>.</summary>
+        public FlatSpeedConfig FlatSpeed { get; set; } = new();
         public double GetWeaponSpeedPercentPerPoint() => WeaponSpeedPercentPerPoint > 0 ? WeaponSpeedPercentPerPoint : 10.0;
         /// <summary>
         /// Cap on the elegant (+) / dilapidated (−) room roll shift. Defaults to 2, the value every balance patch sets, so

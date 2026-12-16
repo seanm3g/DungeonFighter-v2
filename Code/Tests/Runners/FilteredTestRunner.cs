@@ -294,6 +294,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "CombatSequenceFlavorPresenter", () => RPGGame.Tests.Unit.Combat.CombatSequenceFlavorPresenterTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "WeaponBaseModCadence", () => RPGGame.Tests.Unit.Combat.WeaponBaseModCadenceTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "SpeedCalculator", () => RPGGame.Tests.Unit.Combat.SpeedCalculatorTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "FlatSpeed", () => RPGGame.Tests.Unit.Combat.FlatSpeedTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "DamageFormatter", () => RPGGame.Tests.Unit.Combat.DamageFormatterTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatResults", () => RPGGame.Tests.Unit.Combat.CombatResultsTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "VictoryLimerickValidator", () => RPGGame.Tests.Unit.Combat.VictoryLimerickValidatorTests.RunAllTests()));

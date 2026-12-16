@@ -528,6 +528,14 @@ namespace RPGGame
             {
                 summary.Add($"Time ≈ {seconds:0.0}s");
                 string speedNote = Math.Abs(speedPct - 100) > 0.5 ? $" at {speedPct:0}% speed" : "";
+                if (Combat.Calculators.FlatSpeed.Enabled)
+                {
+                    var b = Combat.Calculators.SpeedCalculator.GetBreakdown(character);
+                    derivation.Add($"SPEED = {Math.Floor(b.FlatTotal):0} {Combat.Calculators.FlatSpeed.Signed(speedPct - 100)} action = {Combat.Calculators.FlatSpeed.Clamp(b.FlatTotal + speedPct - 100)}; " +
+                        $"time = {GameConfiguration.Instance.Combat.FlatSpeed.SecondsNumerator} ÷ SPEED" +
+                        (Math.Abs(b.FlatTimeFactor - 1.0) > 0.005 ? $" × {b.FlatTimeFactor:0.##} ({(character is Enemy ? "enemy type" : "slow")})" : ""));
+                }
+                else
                 derivation.Add($"Time = {character.GetTotalAttackSpeed():0.00}s attack × length {action.Length:0.##}{speedNote}");
             }
             if (action.DamageMultiplier > 0)

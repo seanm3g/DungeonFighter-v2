@@ -11,9 +11,16 @@ namespace RPGGame.Items.Helpers
     public static class ActionDisplayFormatter
     {
         /// <summary>
-        /// Calculates the speed percentage for an action
+        /// Calculates the speed percentage for an action. Under whole-number SPEED this is 100 + the action's SPEED.
         /// </summary>
-        public static double CalculateActionSpeedPercentage(Action action) => 100.0 / action.Length;
+        public static double CalculateActionSpeedPercentage(Action action) => RPGGame.Combat.Calculators.FlatSpeed.Enabled
+            ? 100.0 + RPGGame.Combat.Calculators.FlatSpeed.Action(action.Length)
+            : 100.0 / action.Length;
+
+        /// <summary>A speed percentage as shown: "125%", or "+25" under whole-number SPEED.</summary>
+        public static string FormatSpeed(double speedPercentage) => RPGGame.Combat.Calculators.FlatSpeed.Enabled
+            ? RPGGame.Combat.Calculators.FlatSpeed.Signed(speedPercentage - 100.0)
+            : $"{speedPercentage:F0}%";
 
         /// <summary>
         /// Gets a description of the action speed
@@ -45,7 +52,7 @@ namespace RPGGame.Items.Helpers
             
             var stats = new List<string>();
             stats.Add($"Damage: {action.DamageMultiplier:F1}x");
-            stats.Add($"Speed: {speedPercentage:F0}% ({speedText})");
+            stats.Add($"Speed: {FormatSpeed(speedPercentage)} ({speedText})");
             
             var effects = new List<string>();
             if (action.CausesBleed) effects.Add("Causes Bleed");

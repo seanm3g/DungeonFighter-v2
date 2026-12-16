@@ -63,6 +63,7 @@ namespace RPGGame.Tests.Runners
             ComprehensiveTestRunner.RunSuiteSafely("HitCalculatorTests", () => HitCalculatorTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("SpeedCalculatorTests", () => SpeedCalculatorTests.RunAllTests());
+            ComprehensiveTestRunner.RunSuiteSafely("FlatSpeedTests", () => FlatSpeedTests.RunAllTests());
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("StatusEffectCalculatorTests", () => StatusEffectCalculatorTests.RunAllTests());
             Console.WriteLine();

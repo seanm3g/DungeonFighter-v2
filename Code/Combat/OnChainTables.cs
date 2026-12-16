@@ -71,6 +71,15 @@ namespace RPGGame.Combat
                 ["heroHealthCurveBp"] = heroHealth,
                 ["xpToNextLevel"] = xpToNext,
             };
+            if (FlatSpeed.Enabled)
+            {
+                // Whole-number SPEED replaces agilitySpeedBp: ticks = floor(numerator × 100 ÷ SPEED). Index = AGI.
+                var agiSpeed = new List<int>();
+                for (int a = 0; a <= MaxAgility; a++)
+                    agiSpeed.Add(FlatSpeed.Agility(a));
+                doc["flatSpeed"] = combat.FlatSpeed;
+                doc["flatAgilitySpeed"] = agiSpeed;
+            }
             File.WriteAllText(path, JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true }));
             return path;
         }

@@ -58,7 +58,9 @@ namespace RPGGame.UI.Avalonia.Renderers.Menu
             canvas.AddText(menuStartX, menuStartY, $"  Cooldown: {action.Cooldown}", AsciiArtAssets.Colors.White);
             menuStartY++;
             double baseSeconds = GameConfiguration.Instance.Combat.BaseAttackTime * action.Length;
-            canvas.AddText(menuStartX, menuStartY, $"  Time: {action.Length:0.##}× ({baseSeconds:0.#}s at base)", AsciiArtAssets.Colors.White);
+            canvas.AddText(menuStartX, menuStartY, RPGGame.Combat.Calculators.FlatSpeed.Enabled
+                ? $"  Speed: {RPGGame.Combat.Calculators.FlatSpeed.Signed(RPGGame.Combat.Calculators.FlatSpeed.Action(action.Length))}"
+                : $"  Time: {action.Length:0.##}× ({baseSeconds:0.#}s at base)", AsciiArtAssets.Colors.White);
             menuStartY++;
             bool hasEnemyMods = !string.IsNullOrWhiteSpace(action.EnemySpeedMod) || !string.IsNullOrWhiteSpace(action.EnemyDamageMod)
                 || !string.IsNullOrWhiteSpace(action.EnemyMultiHitMod) || !string.IsNullOrWhiteSpace(action.EnemyAmpMod);

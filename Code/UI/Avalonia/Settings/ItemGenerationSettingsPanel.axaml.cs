@@ -628,7 +628,7 @@ namespace RPGGame.UI.Avalonia.Settings
                 if (_item is WeaponItem w)
                 {
                     lines.Add($"Damage: {w.FormatDamageBreakdownForDisplay()}");
-                    lines.Add($"Attack speed: {w.GetTotalAttackSpeed():0.##}×");
+                    lines.Add($"Attack speed: {RPGGame.Combat.Calculators.SpeedCalculator.FormatWeaponSpeed(w)}");
                 }
                 else if (_item is HeadItem h)
                 {

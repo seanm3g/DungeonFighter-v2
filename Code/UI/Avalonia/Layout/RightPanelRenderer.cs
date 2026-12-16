@@ -822,7 +822,7 @@ namespace RPGGame.UI.Avalonia.Layout
                 y++;
                 canvas.AddText(x, y, $"Defense {ClassDefenseCalculator.GetDisplayedDefense(enemy)}", AsciiArtAssets.Colors.White);
                 y++;
-                canvas.AddText(x, y, $"Spd:  {enemy.GetTotalAttackSpeed():F2}s", AsciiArtAssets.Colors.White);
+                canvas.AddText(x, y, $"Spd:  {RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(enemy)}", AsciiArtAssets.Colors.White);
                 y += 2;
 
                 // Match hero STATS: effective getters (Enemy.GetEffectiveStrength maps base Damage for direct-stat lab dummies).

@@ -177,7 +177,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
             var combat = new List<(string Text, Color Color, string Id)>
             {
                 (Line("Damage", character.Combat.GetTotalDamage().ToString()), white, "stat:damage"),
-                (Line("Speed", $"{character.GetTotalAttackSpeed():F2}s"), white, "stat:speed"),
+                (Line("Speed", RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(character)), white, "stat:speed"),
                 (Line("AMP", $"{character.GetComboAmplifier():F2}x"), white, "stat:amp"),
                 (Line("Defense", ClassDefenseCalculator.GetDisplayedDefense(character).ToString()), white, "stat:armor"),
             };

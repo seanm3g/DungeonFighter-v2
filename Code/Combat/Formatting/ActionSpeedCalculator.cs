@@ -14,6 +14,17 @@ namespace RPGGame.Combat.Formatting
         {
             if (action == null || action.Length <= 0) return 0;
             
+            if (Calculators.FlatSpeed.Enabled && actor is Character flatActor)
+            {
+                // Whole-number SPEED, same inputs as ActionSpeedSystem (which applies no SPEED_MOD to enemies).
+                double flatPct = flatActor is Enemy ? 0
+                    : flatActor.Effects.ConsumedSpeedModPercent + CrossWires.ActionSpeedPercent(flatActor, action);
+                double flatSeconds = FixedMath.TicksToSeconds(Calculators.SpeedCalculator.FlatActionTicks(flatActor, action.Length, flatPct));
+                if (isCriticalMiss || actor.HasCriticalMissPenalty)
+                    flatSeconds *= 2.0;
+                return ComboChainSpeedScope.Apply(actor, flatSeconds);
+            }
+
             double actionLength = action.Length;
 
             // Apply consumed SPEED_MOD from ACTION/ABILITY keyword (positive = faster = shorter time)

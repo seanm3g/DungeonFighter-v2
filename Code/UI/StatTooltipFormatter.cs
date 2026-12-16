@@ -88,6 +88,9 @@ namespace RPGGame
             }
             else if (code == "AGI")
             {
+                if (FlatSpeed.Enabled)
+                    AddNoteLine(lines, $"Gives {FlatSpeed.Signed(SpeedCalculator.GetBreakdown(c).FlatAgility)} SPEED now. Early points give the most (hover Speed for the formula).");
+                else
                 AddNoteLine(lines, $"Shortens attack time: ×{SpeedCalculator.GetBreakdown(c).AgilityFactor:0.000} on swing time now (hover Speed for the formula).");
             }
 
@@ -315,6 +318,8 @@ namespace RPGGame
             var lines = new List<List<ColoredText>>();
             var b = SpeedCalculator.GetBreakdown(c);
             var agiBreakdown = BuildAttributeBreakdown(c, "AGI");
+            if (b.IsFlat)
+                return BuildFlatSpeed(c, b, agiBreakdown, maxLines);
             double pctPerPoint = GameConfiguration.Instance.Combat.GetWeaponSpeedPercentPerPoint();
 
             AddTitle(lines, "Attack time");
@@ -349,6 +354,38 @@ namespace RPGGame
                     $"Faster than the minimum: the excess becomes damage ×{overflowMult:0.00} = 1 + {GameConfiguration.Instance.Combat.SpeedOverflowDamageEfficiency:0.##} × ({b.FloorSeconds:F2} ÷ {b.RawSeconds:F2} − 1).");
             AddNoteLine(lines, "Tuning: Combat.BaseAttackTime, Combat.MinimumAttackTime, Combat.AgilityMax (AGI curve), weapon speed per point; weapon catalog speed from Weapons.json, class speed from ClassBalance.");
 
+            return Trim(lines, maxLines);
+        }
+
+        /// <summary>The Speed tooltip under whole-number SPEED: one sum, then the time it gives.</summary>
+        private static List<List<ColoredText>> BuildFlatSpeed(Character c, SpeedBreakdown b, AttributeBreakdown agiBreakdown, int maxLines)
+        {
+            var lines = new List<List<ColoredText>>();
+            var cfg = GameConfiguration.Instance.Combat.FlatSpeed;
+            AddTitle(lines, "Speed");
+            AddBlank(lines);
+            AddHighlight(lines, "Speed", $"{b.DisplaySpeed} ({b.FinalSeconds:F2}s)");
+            AddBlank(lines);
+            AddSection(lines, "AGI (feeds speed)");
+            AppendAttributeSummaryRows(lines, agiBreakdown, effectiveLabel: "Effective AGI");
+            AddBlank(lines);
+            AddSection(lines, "Calculation");
+            AddTextStatRow(lines, "Base", b.FlatBase.ToString());
+            AddTextStatRow(lines, c.Weapon is WeaponItem ? "Weapon" : "Unarmed", FlatSpeed.Signed(b.FlatWeapon));
+            AddTextStatRow(lines, $"Agility ({b.Agility})", FlatSpeed.Signed(b.FlatAgility));
+            if (Math.Abs(b.WeaponSpeedPoints) > 0.0001)
+                AddTextStatRow(lines, "Weapon speed points", FlatSpeed.Signed(FlatSpeed.Points(b.WeaponSpeedPoints)));
+            if (Math.Abs(b.FlatBonus) > 0.0001)
+                AddTextStatRow(lines, "Sets and bonuses", $"{b.FlatBonus:+0.#;-0.#}");
+            if (b.SlowFactor > 1.0001)
+                AddDecimalStatRow(lines, $"Slow ({c.SlowTurns}t) time", b.SlowFactor, "F3", "×");
+            AddBlank(lines);
+            AddNoteLine(lines, $"Higher is faster. Time = {cfg.SecondsNumerator} ÷ SPEED (lowest {cfg.Minimum}, highest {cfg.Maximum}).");
+            AddNoteLine(lines, "Each action adds or takes away its own SPEED. A +1% speed bonus is +1 SPEED.");
+            double overflowMult = SpeedCalculator.GetSpeedOverflowDamageMultiplier(c);
+            if (overflowMult > 1.0001)
+                AddNoteLine(lines, $"Past the highest SPEED the excess becomes damage ×{overflowMult:0.00}.");
+            AddNoteLine(lines, "Tuning: combat.flatSpeed; weapon catalog speed from Weapons.json.");
             return Trim(lines, maxLines);
         }
 

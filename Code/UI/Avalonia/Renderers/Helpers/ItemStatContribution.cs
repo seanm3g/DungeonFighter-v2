@@ -63,12 +63,14 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
             if (item is WeaponItem weapon)
             {
                 list.Add(new ItemStatContribution("Damage", weapon.GetTotalDamage().ToString(CultureInfo.InvariantCulture)));
+                if (FlatSpeed.Enabled)
+                    list.Add(new ItemStatContribution("Speed", SpeedCalculator.FormatWeaponSpeed(weapon)));
                 if (wielder != null)
                 {
                     double seconds = SpeedCalculator.GetBreakdownWithWeapon(wielder, weapon).FinalSeconds;
                     list.Add(new ItemStatContribution("Attack time", $"{seconds.ToString("F2", CultureInfo.InvariantCulture)}s"));
                 }
-                else
+                else if (!FlatSpeed.Enabled)
                     list.Add(new ItemStatContribution("Attack speed", $"{weapon.GetTotalAttackSpeed().ToString("F2", CultureInfo.InvariantCulture)}×"));
                 if (weapon.BonusAttackSpeed != 0)
                     list.Add(new ItemStatContribution("Weapon speed", FormatSpeedPoints(weapon.BonusAttackSpeed)));
@@ -161,6 +163,8 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
         /// <summary>Weapon speed points read as "+1 (+10% speed)": each point is <see cref="CombatConfig.WeaponSpeedPercentPerPoint"/> %.</summary>
         internal static string FormatSpeedPoints(double points)
         {
+            if (FlatSpeed.Enabled)
+                return $"{FlatSpeed.Signed(FlatSpeed.Points(points))} speed";
             double pct = points * GameConfiguration.Instance.Combat.GetWeaponSpeedPercentPerPoint();
             return $"{points.ToString("+0.##;-0.##", CultureInfo.InvariantCulture)} ({pct.ToString("+0.#;-0.#", CultureInfo.InvariantCulture)}% speed)";
         }

@@ -325,6 +325,8 @@ namespace RPGGame
 
         private static double EstimateDuration(CombatEntity e, double length)
         {
+            if (RPGGame.Combat.Calculators.FlatSpeed.Enabled && e.Entity is Character flat)
+                return Math.Max(0.01, FixedMath.TicksToSeconds(RPGGame.Combat.Calculators.SpeedCalculator.FlatActionTicks(flat, Math.Max(0.1, length), 0)));
             double perLength = e.Entity is Character c ? c.GetTotalAttackSpeed() : e.BaseSpeed;
             return Math.Max(0.01, perLength * Math.Max(0.1, length));
         }

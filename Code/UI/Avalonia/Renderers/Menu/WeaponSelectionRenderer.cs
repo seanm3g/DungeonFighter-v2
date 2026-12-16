@@ -182,7 +182,10 @@ namespace RPGGame.UI.Avalonia.Renderers.Menu
         {
             // No hero yet: show the swing at base agility (base attack time × weapon), in seconds.
             double baseSwing = GameConfiguration.Instance.Combat.BaseAttackTime * preview.GetTotalAttackSpeed();
-            string line = $"Damage {preview.GetTotalDamage()}  │  Attack {baseSwing:F1}s";
+            string line = $"Damage {preview.GetTotalDamage()}  │  " +
+                (RPGGame.Combat.Calculators.FlatSpeed.Enabled
+                    ? $"Speed {RPGGame.Combat.Calculators.SpeedCalculator.FormatWeaponSpeed(preview)}"
+                    : $"Attack {baseSwing:F1}s");
             int slots = ComboSequenceMaxHelper.WeaponStripLength(preview);
             line += $"  │  Combo {slots} slot{(slots == 1 ? "" : "s")}";
             return line;

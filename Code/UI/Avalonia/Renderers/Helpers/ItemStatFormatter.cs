@@ -65,7 +65,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
             if (contribution.Label == "Damage" && displayedItem is WeaponItem w && weaponSpeedBaseline != null)
                 return RecolorLastNumeric(segments, w.GetTotalDamage(), weaponSpeedBaseline.GetTotalDamage(), higherIsBetter: true);
 
-            if ((contribution.Label == "Attack speed" || contribution.Label == "Attack time") && displayedItem is WeaponItem ws && weaponSpeedBaseline != null)
+            if ((contribution.Label == "Attack speed" || contribution.Label == "Attack time" || contribution.Label == "Speed") && displayedItem is WeaponItem ws && weaponSpeedBaseline != null)
                 return RecolorLastNumeric(segments, ws.GetTotalAttackSpeed(), weaponSpeedBaseline.GetTotalAttackSpeed(), higherIsBetter: false);
 
             if ((contribution.Label == "Armor" || contribution.Label == "Defense") && TryGetArmorPieceTotal(displayedItem, out int mine) &&

@@ -29,16 +29,40 @@ namespace RPGGame.Combat.Calculators
         public double SetSpeedPercent { get; init; }
         /// <summary>Slow and set bonuses combined (the tempo layer on the swing).</summary>
         public double TempoFactor => SlowFactor / (1.0 + SetSpeedPercent / 100.0);
+        /// <summary>True when the swing came from whole-number SPEED (<see cref="FlatSpeedConfig"/>); the fields below are then set.</summary>
+        public bool IsFlat { get; init; }
+        /// <summary>Whole-number SPEED: the starting number, then what each source adds.</summary>
+        public int FlatBase { get; init; }
+        public int FlatWeapon { get; init; }
+        public int FlatAgility { get; init; }
+        /// <summary>Set, rule, class and item-mod speed % read as SPEED (1% = 1).</summary>
+        public double FlatBonus { get; init; }
+        /// <summary>The sum before an action is added and before the limits.</summary>
+        public double FlatTotal => FlatBase + FlatWeapon + FlatAgility + FlatSpeed.Points(WeaponSpeedPoints) + FlatBonus;
+        /// <summary>Multiplies the time after SPEED sets it: Slow, and an enemy's type.</summary>
+        public double FlatTimeFactor => SlowFactor * ArchetypeFactor;
+        /// <summary>SPEED to show: the limited sum with Slow and enemy type folded in.</summary>
+        public int DisplaySpeed => (int)Math.Max(1, Math.Round(FlatSpeed.Clamp(FlatTotal) / Math.Max(0.0001, FlatTimeFactor)));
         /// <summary>Swing before the floor, in whole ticks (100 per second, floored).</summary>
-        public long RawTicks { get; init; }
+        public long RawTicks { get => _rawTicks; init => _rawTicks = value; }
         /// <summary>Minimum swing in whole ticks.</summary>
-        public long FloorTicks { get; init; }
+        public long FloorTicks { get => _floorTicks; init => _floorTicks = value; }
         /// <summary>The swing: max(floor, raw), in ticks. This is what combat schedules.</summary>
         public long FinalTicks => Math.Max(FloorTicks, RawTicks);
         /// <summary>Swing before the floor, in seconds (display; set from seconds floors to ticks).</summary>
         public double RawSeconds { get => RPGGame.Combat.FixedMath.TicksToSeconds(RawTicks); init => RawTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
         public double FloorSeconds { get => RPGGame.Combat.FixedMath.TicksToSeconds(FloorTicks); init => FloorTicks = RPGGame.Combat.FixedMath.ToTicks(value); }
         public double FinalSeconds => RPGGame.Combat.FixedMath.TicksToSeconds(FinalTicks);
+
+        internal SpeedBreakdown WithTicks(long raw, long floor)
+        {
+            var copy = (SpeedBreakdown)MemberwiseClone();
+            copy._rawTicks = raw;
+            copy._floorTicks = floor;
+            return copy;
+        }
+        private long _rawTicks;
+        private long _floorTicks;
     }
 
     /// <summary>
@@ -73,8 +97,72 @@ namespace RPGGame.Combat.Calculators
         /// <summary>
         /// The weapon on its own (no wielder): catalog speed ÷ its own speed points. Used by item screens and value models.
         /// </summary>
-        public static double GetWeaponItemTimeFactor(WeaponItem w) =>
-            GetWeaponAttackTimeMultiplier(w) / GetWeaponSpeedPointDivisor(EquipmentBonusCalculator.GetItemWeaponSpeedPoints(w));
+        public static double GetWeaponItemTimeFactor(WeaponItem w)
+        {
+            double points = EquipmentBonusCalculator.GetItemWeaponSpeedPoints(w);
+            if (FlatSpeed.Enabled)
+                return FlatSpeed.Ticks(FlatSpeed.Clamp(FlatSpeed.Base + FlatSpeed.Weapon(w) + FlatSpeed.Points(points)))
+                    / (double)FlatSpeed.Ticks(FlatSpeed.Clamp(FlatSpeed.Base + FlatSpeed.Weapon(null)));
+            return GetWeaponAttackTimeMultiplier(w) / GetWeaponSpeedPointDivisor(points);
+        }
+
+        /// <summary>An actor's speed as shown: "7.19s", or "139 (7.19s)" under whole-number SPEED.</summary>
+        public static string FormatActorSpeed(Character actor)
+        {
+            // Enemy hides Character.GetTotalAttackSpeed (lab dummies), so match it first.
+            double seconds = actor is Enemy e ? e.GetTotalAttackSpeed() : actor.GetTotalAttackSpeed();
+            string time = seconds.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "s";
+            return FlatSpeed.Enabled ? $"{GetBreakdown(actor).DisplaySpeed} ({time})" : time;
+        }
+
+        /// <summary>A weapon's speed as shown: "0.93×", or "+32" under whole-number SPEED.</summary>
+        public static string FormatWeaponSpeed(WeaponItem w) => FlatSpeed.Enabled
+            ? FlatSpeed.Signed(GetWeaponItemSpeed(w))
+            : w.GetTotalAttackSpeed().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "×";
+
+        /// <summary>The SPEED <paramref name="w"/> adds: its own plus its weapon speed points.</summary>
+        public static int GetWeaponItemSpeed(WeaponItem w) =>
+            (int)Math.Round(FlatSpeed.Weapon(w) + FlatSpeed.Points(EquipmentBonusCalculator.GetItemWeaponSpeedPoints(w)));
+
+        /// <summary>
+        /// One action in ticks under whole-number SPEED: SPEED takes the action's own plus <paramref name="speedPercent"/>
+        /// (1% = 1), is limited once, then Slow and enemy type scale the time. Critical misses, Stagger and Haste are the caller's.
+        /// </summary>
+        public static long FlatActionTicks(Actor actor, double length, double speedPercent)
+        {
+            if (length <= 0)
+                return 0;
+            return FlatActionTicksAt(GetBreakdown(actor), FlatSpeed.Action(length) + speedPercent);
+        }
+
+        /// <summary><see cref="FlatActionTicks"/> for an action SPEED that already holds every modifier.</summary>
+        public static long FlatActionTicksAt(SpeedBreakdown b, double actionSpeed) =>
+            Math.Max(FlatSpeed.FloorTicks, FlatSpeed.Ticks(FlatSpeed.Clamp(b.FlatTotal + actionSpeed), b.FlatTimeFactor));
+
+        /// <summary>Fills in the time for a whole-number SPEED breakdown.</summary>
+        private static SpeedBreakdown Flat(int agility, int baseSpeed, int weapon, int agi, double points, double bonus, double slow, double type)
+        {
+            var b = new SpeedBreakdown
+            {
+                IsFlat = true,
+                BaseSeconds = FixedMath.TicksToSeconds(FlatSpeed.Ticks(baseSpeed)),
+                Agility = agility,
+                AgilityFactor = 1.0,
+                WeaponBaseFactor = 1.0,
+                WeaponFactor = 1.0,
+                FlatBase = baseSpeed,
+                FlatWeapon = weapon,
+                FlatAgility = agi,
+                FlatBonus = bonus,
+                WeaponSpeedPoints = points,
+                SlowFactor = slow,
+                ArchetypeFactor = type,
+                SetSpeedPercent = 0
+            };
+            // The sum is limited below only: SPEED past the top shows as a raw time under the floor (overflow damage).
+            long raw = FlatSpeed.Ticks(Math.Max(FlatSpeed.Clamp(b.FlatTotal), (long)Math.Floor(b.FlatTotal + 1e-6)), b.FlatTimeFactor);
+            return b.WithTicks(raw, FlatSpeed.FloorTicks);
+        }
 
         /// <summary>
         /// Agility time multiplier: <see cref="CombatConfig.AgilityMinSpeedMultiplier"/> at <see cref="CombatConfig.AgilityMin"/>
@@ -168,6 +256,8 @@ namespace RPGGame.Combat.Calculators
         /// <summary>Same breakdown with weapon speed points moved from <paramref name="from"/> to <paramref name="to"/>.</summary>
         private static SpeedBreakdown Rescale(SpeedBreakdown b, double from, double to)
         {
+            if (b.IsFlat)
+                return Flat(b.Agility, b.FlatBase, b.FlatWeapon, b.FlatAgility, to, b.FlatBonus, b.SlowFactor, b.ArchetypeFactor);
             double ratio = GetWeaponSpeedPointDivisor(from) / GetWeaponSpeedPointDivisor(to);
             return new SpeedBreakdown
             {
@@ -281,6 +371,18 @@ namespace RPGGame.Combat.Calculators
             double modSpeed = Math.Max(0.0001, hero.GetModificationSpeedMultiplier());
             double weaponFactor = weaponBase / classSpeed / modSpeed / GetWeaponSpeedPointDivisor(points);
 
+            if (FlatSpeed.Enabled)
+            {
+                // Every AGI point counts (no soft cap): the brackets do the fading.
+                int fullAgi = hero.GetEffectiveAgility();
+                double bonus = (classSpeed - 1.0) * 100.0 + (modSpeed - 1.0) * 100.0
+                    + Math.Max(0, AnimalSetController.GetGeneralSpeedPct(hero) + AnimalSetController.GetTaxonSpeedPct(hero)
+                        + MaterialSetController.GetSetSpeedPercent(hero))
+                    + Math.Max(-50, CrossWires.Passive(hero, "SPEED"));
+                return Flat(fullAgi, FlatSpeed.Base, FlatSpeed.Weapon(wielded), FlatSpeed.Agility(fullAgi), points, bonus,
+                    hero.SlowTurns > 0 ? 1.0 / Math.Max(0.1, hero.SlowMultiplier) : 1.0, 1.0);
+            }
+
             // Tempo: slow debuff and standing set-bonus speed %.
             double slowFactor = hero.SlowTurns > 0 ? 1.0 / Math.Max(0.1, hero.SlowMultiplier) : 1.0;
             double setPct = Math.Max(0, AnimalSetController.GetGeneralSpeedPct(hero) + AnimalSetController.GetTaxonSpeedPct(hero)
@@ -323,6 +425,14 @@ namespace RPGGame.Combat.Calculators
             // combat.enemyAttackTimeMultiplier is no longer applied (2026-12-14): enemies start from the L1 hero's swing.
             // Written enemy lines: WHILE -> SPEED ±n% (+ = faster), floored at -50% (2026-11-28).
             double ruleSpeed = Math.Max(-50, CrossWires.Passive(enemy, "SPEED"));
+            if (FlatSpeed.Enabled)
+            {
+                // A lab dummy's authored swing time is its whole SPEED. Other enemies: the type (and the weapon's own speed)
+                // scales the time, because enemy hit size is calibrated to it (EnemyIdentity.HitDamage).
+                bool direct = enemy.UsesDirectCombatStats();
+                return Flat(agi, direct ? FlatSpeed.FromSeconds(enemy.AttackSpeed) : FlatSpeed.EnemyBase, 0, 0,
+                    direct ? 0 : points, direct ? 0 : ruleSpeed, direct ? 1.0 : slowFactor, direct ? 1.0 : weaponBase * archetype);
+            }
             long rawTicks = SwingTicks(baseSeconds, agilityFactor, weaponFactor * archetype, slowFactor, 0, ruleSpeed);
             return new SpeedBreakdown
             {

@@ -176,11 +176,15 @@ namespace RPGGame
             long attackTicks;
             double lengthMultiplier = action.Length;
             double speedModPct = 0;
+            bool isFlat = RPGGame.Combat.Calculators.FlatSpeed.Enabled;
+            RPGGame.Combat.Calculators.SpeedBreakdown? flat = null;
             
             // Enemy before Character: Enemy subclasses Character (Enemy.GetTotalAttackSpeed honours lab direct stats).
             if (entity is Enemy enemy)
             {
                 attackTicks = RPGGame.Combat.FixedMath.ToTicks(enemy.GetTotalAttackSpeed());
+                if (isFlat)
+                    flat = RPGGame.Combat.Calculators.SpeedCalculator.GetBreakdown(enemy);
             }
             else if (entity is Character character)
             {
@@ -189,6 +193,8 @@ namespace RPGGame
                 if (lastWeaponSpeed != 0)
                     character.Effects.ConsumedWeaponSpeedFlat += lastWeaponSpeed;
                 attackTicks = RPGGame.Combat.FixedMath.ToTicks(character.GetTotalAttackSpeed());
+                if (isFlat)
+                    flat = RPGGame.Combat.Calculators.SpeedCalculator.GetBreakdown(character);
                 if (lastWeaponSpeed != 0)
                     character.Effects.ConsumedWeaponSpeedFlat -= lastWeaponSpeed;
 
@@ -205,6 +211,16 @@ namespace RPGGame
             else
             {
                 attackTicks = RPGGame.Combat.FixedMath.TicksPerSecond;
+            }
+
+            // Whole-number SPEED: the action and its speed mods add to SPEED instead of scaling the swing.
+            if (entity is Character && isFlat)
+            {
+                attackTicks = lengthMultiplier <= 0 || flat == null
+                    ? 0
+                    : RPGGame.Combat.Calculators.SpeedCalculator.FlatActionTicksAt(flat, RPGGame.Combat.Calculators.FlatSpeed.Action(lengthMultiplier) + speedModPct);
+                lengthMultiplier = 1.0;
+                speedModPct = 0;
             }
 
             var acc = RPGGame.Combat.FixedMath.Acc.Of(attackTicks).Mul(RPGGame.Combat.FixedMath.ToBp(lengthMultiplier));

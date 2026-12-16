@@ -262,13 +262,12 @@ namespace RPGGame.UI.Avalonia.Layout
                 int equipmentDamageBonus = character.GetEquipmentDamageBonus();
                 int modificationDamageBonus = character.GetModificationDamageBonus();
                 int totalDamage = character.Combat.GetTotalDamage();
-                double attackSpeed = character.GetTotalAttackSpeed();
 
                 int damageRowY = y;
                 PanelCharacterStat(x, y, "Damage", totalDamage, 0, AsciiArtAssets.Colors.White, AsciiArtAssets.Colors.White);
                 y++;
                 int speedRowY = y;
-                PanelText(x, y, $"Speed:   {attackSpeed:F2}s", AsciiArtAssets.Colors.White);
+                PanelText(x, y, $"Speed:   {RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(character)}", AsciiArtAssets.Colors.White);
                 y++;
                 int ampRowY = y;
                 double ampBasePerStep = character.GetComboAmplifier();

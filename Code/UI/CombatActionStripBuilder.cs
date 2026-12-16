@@ -156,6 +156,10 @@ namespace RPGGame
             if (action == null || action.Length <= 0)
                 return 0;
 
+            if (Combat.Calculators.FlatSpeed.Enabled)
+                return Combat.FixedMath.TicksToSeconds(Combat.Calculators.SpeedCalculator.FlatActionTicksAt(
+                    Combat.Calculators.SpeedCalculator.GetBreakdown(character), speedPercentForDisplay - 100.0));
+
             double attackSpeed = character.GetTotalAttackSpeed();
             double length = action.Length;
             if (intrinsicSpeedPercent > 0 && speedPercentForDisplay > 0
@@ -223,7 +227,7 @@ namespace RPGGame
                     ? ActionDisplayFormatter.CalculateActionSpeedPercentage(action)
                     : 0;
                 double modifiedSpeedPct = speedModPercent != 0
-                    ? baseSpeedPct * (1.0 + speedModPercent / 100.0)
+                    ? (Combat.Calculators.FlatSpeed.Enabled ? baseSpeedPct + speedModPercent : baseSpeedPct * (1.0 + speedModPercent / 100.0))
                     : baseSpeedPct;
 
                 int accuracyRollBonus = CombatCalculator.CalculateRollBonus(character, action, actions, i, consumeTempBonus: false);
@@ -279,7 +283,7 @@ namespace RPGGame
         /// Compact speed segment for hover tooltips (e.g. <c>Spd 100%</c>).
         /// </summary>
         public static string FormatSwingSpeedPercentLine(double speedPercentForDisplay) =>
-            $"Spd {speedPercentForDisplay:F0}%";
+            $"Spd {ActionDisplayFormatter.FormatSpeed(speedPercentForDisplay)}";
 
         /// <summary>
         /// Compact amp segment matching combat roll footers (e.g. <c>amp: 1.02x</c>).
