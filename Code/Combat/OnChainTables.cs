@@ -77,18 +77,11 @@ namespace RPGGame.Combat
             {
                 // Whole-number SPEED replaces agilitySpeedBp: ticks = floor(numerator × 100 ÷ SPEED). Index = AGI.
                 var agiSpeed = new List<int>();
-                for (int a = 0; a <= MaxAgility; a++)
+                int agiTop = FlatSpeed.AgilityCurve ? Math.Max(MaxAgility, combat.FlatSpeed.AgilityCurveEnd) : MaxAgility;
+                for (int a = 0; a <= agiTop; a++)
                     agiSpeed.Add(FlatSpeed.Agility(a));
                 doc["flatSpeed"] = combat.FlatSpeed;
                 doc["flatAgilitySpeed"] = agiSpeed;
-                if (FlatSpeed.AgilityCurve)
-                {
-                    // AGI curve: the hero's time × this (bp), and flatAgilitySpeed is not added. Index = AGI.
-                    var agiTime = new List<long>();
-                    for (int a = 0; a <= Math.Max(MaxAgility, combat.FlatSpeed.AgilityCurveEnd); a++)
-                        agiTime.Add(FlatSpeed.AgilityTimeBp(a));
-                    doc["flatAgilityTimeBp"] = agiTime;
-                }
             }
             File.WriteAllText(path, JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true }));
             return path;

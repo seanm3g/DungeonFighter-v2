@@ -88,9 +88,7 @@ namespace RPGGame
             }
             else if (code == "AGI")
             {
-                if (FlatSpeed.Enabled && FlatSpeed.AgilityCurve)
-                    AddNoteLine(lines, $"Shortens attack time: ×{SpeedCalculator.GetBreakdown(c).FlatAgilityFactor:0.000} on swing time now. Early points give the most (hover Speed for the formula).");
-                else if (FlatSpeed.Enabled)
+                if (FlatSpeed.Enabled)
                     AddNoteLine(lines, $"Gives {FlatSpeed.Signed(SpeedCalculator.GetBreakdown(c).FlatAgility)} SPEED now. Early points give the most (hover Speed for the formula).");
                 else
                 AddNoteLine(lines, $"Shortens attack time: ×{SpeedCalculator.GetBreakdown(c).AgilityFactor:0.000} on swing time now (hover Speed for the formula).");
@@ -378,10 +376,7 @@ namespace RPGGame
             AddSection(lines, "Calculation");
             AddTextStatRow(lines, "Base", b.FlatBase.ToString());
             AddTextStatRow(lines, c.Weapon is WeaponItem ? "Weapon" : "Unarmed", FlatSpeed.Signed(b.FlatWeapon));
-            if (FlatSpeed.AgilityCurve)
-                AddDecimalStatRow(lines, $"Agility ({b.Agility}) time", b.FlatAgilityFactor, "F3", "×");
-            else
-                AddTextStatRow(lines, $"Agility ({b.Agility})", FlatSpeed.Signed(b.FlatAgility));
+            AddTextStatRow(lines, $"Agility ({b.Agility})", FlatSpeed.Signed(b.FlatAgility));
             if (Math.Abs(b.WeaponSpeedPoints) > 0.0001)
                 AddTextStatRow(lines, "Weapon speed points", FlatSpeed.Signed(FlatSpeed.Points(b.WeaponSpeedPoints)));
             if (Math.Abs(b.FlatBonus) > 0.0001)
@@ -390,7 +385,9 @@ namespace RPGGame
                 AddDecimalStatRow(lines, $"Slow ({c.SlowTurns}t) time", b.SlowFactor, "F3", "×");
             AddBlank(lines);
             AddNoteLine(lines, $"Higher is faster. Time = {cfg.SecondsNumerator} ÷ SPEED (lowest {cfg.Minimum}, highest {cfg.Maximum})" +
-                (FlatSpeed.AgilityCurve ? $" × AGI time (1 − AGI ÷ {cfg.AgilityCurveEnd})^{cfg.AgilityCurvePower:0.##}." : "."));
+                ".");
+            if (FlatSpeed.AgilityCurve)
+                AddNoteLine(lines, $"AGI gives up to {cfg.AgilityCurveMaxSpeed} SPEED by AGI {cfg.AgilityCurveEnd}; each point gives less than the last.");
             AddNoteLine(lines, "Each action adds or takes away its own SPEED. A +1% speed bonus is +1 SPEED.");
             double overflowMult = SpeedCalculator.GetSpeedOverflowDamageMultiplier(c);
             if (overflowMult > 1.0001)

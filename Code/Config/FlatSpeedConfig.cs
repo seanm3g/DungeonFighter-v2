@@ -37,12 +37,15 @@ namespace RPGGame
         public double PerWeaponSpeedPoint { get; set; } = 10;
 
         /// <summary>
-        /// AGI time curve (2026-12-18): when above 0, AGI multiplies swing time by (1 − AGI ÷ <see cref="AgilityCurveEnd"/>)^power
-        /// instead of adding SPEED: 1.0 at AGI 0, 0 at the end, early points worth the most. 0 = use <see cref="AgilityBrackets"/>.
+        /// AGI → SPEED curve (2026-12-18): when above 0, AGI gives <see cref="AgilityCurveMaxSpeed"/> × (1 − (1 − AGI ÷
+        /// <see cref="AgilityCurveEnd"/>)^power) SPEED, floored. What is left, (1 − t)^power, runs 1 at AGI 0 to 0 at the end,
+        /// so early points give the most and points at the end give nothing. 0 = use <see cref="AgilityBrackets"/>.
         /// </summary>
         public double AgilityCurvePower { get; set; }
-        /// <summary>AGI where the curve's time multiplier reaches 0.</summary>
+        /// <summary>AGI where the curve gives its last SPEED.</summary>
         public int AgilityCurveEnd { get; set; } = 1000;
+        /// <summary>SPEED the curve gives at <see cref="AgilityCurveEnd"/>.</summary>
+        public int AgilityCurveMaxSpeed { get; set; } = 200;
 
         /// <summary>AGI that gives +0; points above it walk <see cref="AgilityBrackets"/>.</summary>
         public int AgilityStart { get; set; } = 10;

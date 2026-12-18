@@ -51,18 +51,17 @@ namespace RPGGame.Tests.Unit.Combat
             var saved = GameConfiguration.Instance.Combat.FlatSpeed;
             try
             {
-                GameConfiguration.Instance.Combat.FlatSpeed = new FlatSpeedConfig { Enabled = true, AgilityCurvePower = 1.2, AgilityCurveEnd = 1000 };
-                foreach (var (agi, bp) in new[] { (0, 10000L), (100, 8812L), (500, 4353L), (1000, 1L), (1500, 1L) })
-                    Eq(bp, FlatSpeed.AgilityTimeBp(agi), $"AGI time bp at {agi}");
-                True(FlatSpeed.AgilityTimeBp(10) - FlatSpeed.AgilityTimeBp(20) > FlatSpeed.AgilityTimeBp(500) - FlatSpeed.AgilityTimeBp(510),
-                    "early AGI is worth more than late AGI");
+                GameConfiguration.Instance.Combat.FlatSpeed = new FlatSpeedConfig
+                    { Enabled = true, AgilityCurvePower = 1.2, AgilityCurveEnd = 1000, AgilityCurveMaxSpeed = 200 };
+                foreach (var (agi, speed) in new[] { (0, 0), (10, 2), (100, 23), (500, 112), (1000, 200), (1500, 200) })
+                    Eq(speed, FlatSpeed.Agility(agi), $"curve SPEED at AGI {agi}");
+                True(FlatSpeed.Agility(100) - FlatSpeed.Agility(0) > FlatSpeed.Agility(1000) - FlatSpeed.Agility(900),
+                    "early AGI gives more SPEED than late AGI");
 
                 var hero = TestDataBuilders.Character().WithName("Curve").WithStats(10, 100, 10, 10).Build();
                 hero.Weapon = Weapon(1.07);
                 var b = SpeedCalculator.GetBreakdown(hero);
-                Eq(0, b.FlatAgility, "AGI adds no SPEED on the curve");
-                long expected = FlatSpeed.Ticks(FlatSpeed.Clamp(b.FlatTotal), FlatSpeed.AgilityTime(hero.GetEffectiveAgility()));
-                Eq(Math.Max(FlatSpeed.FloorTicks, expected), b.FinalTicks, "AGI multiplies the swing time");
+                Eq(FlatSpeed.Agility(hero.GetEffectiveAgility()), b.FlatAgility, "AGI adds its curve SPEED to the sum");
             }
             finally
             {
