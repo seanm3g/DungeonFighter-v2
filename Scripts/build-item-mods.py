@@ -54,7 +54,7 @@ SUFFIX_STATS = {
     "TEC": ("Technique", "Spider", "+{n}% technique", ["tec", "technique", "rogue"], False),
     "INT": ("Intelligence", "Owl", "+{n}% intelligence", ["int", "intelligence", "wizard"], False),
     "Health": ("Life", "Ox", "+{n}% max health", ["health", "defense", "barbarian", "ontakehit"], False),
-    "Armor": ("Defense", "Tortoise", "+{n}% defense", ["armor", "defense", "ontakehit"], False),
+    "Armor": ("Defense", "Tortoise", "+{n}% armor", ["armor", "defense", "ontakehit"], False),
     "HealthRegen": ("Regeneration", "Salamander", "+{n} health regen", ["regen", "health", "defense"], False),
     "MagicFind": ("Magic Find", "Magpie", "+{n} magic find", ["luck", "magicfind"], False),
 }

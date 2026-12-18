@@ -88,7 +88,9 @@ namespace RPGGame
             }
             else if (code == "AGI")
             {
-                if (FlatSpeed.Enabled)
+                if (FlatSpeed.Enabled && FlatSpeed.AgilityCurve)
+                    AddNoteLine(lines, $"Shortens attack time: ×{SpeedCalculator.GetBreakdown(c).FlatAgilityFactor:0.000} on swing time now. Early points give the most (hover Speed for the formula).");
+                else if (FlatSpeed.Enabled)
                     AddNoteLine(lines, $"Gives {FlatSpeed.Signed(SpeedCalculator.GetBreakdown(c).FlatAgility)} SPEED now. Early points give the most (hover Speed for the formula).");
                 else
                 AddNoteLine(lines, $"Shortens attack time: ×{SpeedCalculator.GetBreakdown(c).AgilityFactor:0.000} on swing time now (hover Speed for the formula).");
@@ -261,13 +263,19 @@ namespace RPGGame
             int slotSum = h + b + lg + f;
             int globalBonus = total - slotSum;
 
-            AddTitle(lines, "Defense");
+            AddTitle(lines, "Armor");
             AddBlank(lines);
             AddHighlight(lines, "Damage reduction", HeroDefenseHudFormatter.FormatDamageReductionPercent(c));
             AddBlank(lines);
             AddStatRow(lines, "Current", ClassDefenseCalculator.GetDisplayedDefense(c));
             int rating = c.GetMaxArmor();
-            AddStatRow(lines, "Base", rating);
+            if (c.ArmorWear > 0)
+            {
+                AddStatRow(lines, "Full", c.Health.GetFullArmor());
+                AddStatRow(lines, "Worn off this dungeon", c.ArmorWear);
+            }
+            else
+                AddStatRow(lines, "Base", rating);
             int playerBase = Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
             if (playerBase > 0)
                 AddStatRow(lines, "Character base", playerBase);
@@ -281,9 +289,7 @@ namespace RPGGame
             AddTextStatRow(lines, "Stance", $"{StandingBlock.GetStanceName(stanceMult)} ({block}%)");
             var preview = ClassDefenseCalculator.ApplyIncoming(c, 100, pierce: false);
             int effPts = (int)Math.Round(preview.EffectiveDefense, MidpointRounding.AwayFromZero);
-            int kPts = (int)Math.Round(preview.K, MidpointRounding.AwayFromZero);
             AddTextStatRow(lines, "Effective", effPts.ToString(CultureInfo.InvariantCulture));
-            AddTextStatRow(lines, "K", kPts.ToString(CultureInfo.InvariantCulture));
             AddBlank(lines);
             AddSection(lines, "Equipped pieces");
             AddStatRow(lines, "Head", h);
@@ -294,7 +300,7 @@ namespace RPGGame
             {
                 AddBlank(lines);
                 AddSection(lines, "Global bonuses");
-                AddSignedStatRow(lines, "From all gear (Defense stat)", globalBonus);
+                AddSignedStatRow(lines, "From all gear (Armor %)", globalBonus);
             }
             AddBlank(lines);
             AddSection(lines, "How it's calculated");
@@ -305,10 +311,10 @@ namespace RPGGame
                     ? $" + status {preview.EffectiveDefense - preview.Rating * preview.ActionMult:+0;-0}"
                     : "") +
                 $" = {effPts}.");
-            AddNoteLine(lines, $"Reduction = effective ÷ (effective + K) = {effPts} ÷ ({effPts} + {kPts}) = {drPct}% off each incoming hit (negative defense adds up to +50%).");
-            AddNoteLine(lines, "Tuning: Combat.ArmorReductionFactor (K), Combat.PlayerBaseArmor. Piece armor: Armor.json + affixes.");
-            AddNoteLine(lines, "Piece values include that item's defense rating and affixes.");
-            AddNoteLine(lines, "Current Defense is base rating × stance (aggressive 0%, neutral 100%, defensive 180%). A named hit sets that stance. A miss or a normal hit sets neutral. An incoming hit also returns you to neutral. Level is added to the rating. Damage reduction is live incoming DR. Incoming multi-hit uses the stance on tick 0 only.");
+            AddNoteLine(lines, $"{effPts} armor = {drPct}% off each hit. 10 armor = 10%, 100 = 50%, 1,000 = 100%. Below zero, hits hurt more by the same amounts.");
+            AddNoteLine(lines, "Wear: each hit armor reduces costs you a tenth of the damage it stopped, at least 1 armor, until the dungeon ends.");
+            AddNoteLine(lines, "A named hit sets your stance, which changes positive armor. A miss, a normal hit or being hit returns it to neutral. A multi-hit meets the stance on its first hit only.");
+            AddNoteLine(lines, "Pierce ignores positive armor.");
 
             return Trim(lines, maxLines);
         }
@@ -372,7 +378,10 @@ namespace RPGGame
             AddSection(lines, "Calculation");
             AddTextStatRow(lines, "Base", b.FlatBase.ToString());
             AddTextStatRow(lines, c.Weapon is WeaponItem ? "Weapon" : "Unarmed", FlatSpeed.Signed(b.FlatWeapon));
-            AddTextStatRow(lines, $"Agility ({b.Agility})", FlatSpeed.Signed(b.FlatAgility));
+            if (FlatSpeed.AgilityCurve)
+                AddDecimalStatRow(lines, $"Agility ({b.Agility}) time", b.FlatAgilityFactor, "F3", "×");
+            else
+                AddTextStatRow(lines, $"Agility ({b.Agility})", FlatSpeed.Signed(b.FlatAgility));
             if (Math.Abs(b.WeaponSpeedPoints) > 0.0001)
                 AddTextStatRow(lines, "Weapon speed points", FlatSpeed.Signed(FlatSpeed.Points(b.WeaponSpeedPoints)));
             if (Math.Abs(b.FlatBonus) > 0.0001)
@@ -380,7 +389,8 @@ namespace RPGGame
             if (b.SlowFactor > 1.0001)
                 AddDecimalStatRow(lines, $"Slow ({c.SlowTurns}t) time", b.SlowFactor, "F3", "×");
             AddBlank(lines);
-            AddNoteLine(lines, $"Higher is faster. Time = {cfg.SecondsNumerator} ÷ SPEED (lowest {cfg.Minimum}, highest {cfg.Maximum}).");
+            AddNoteLine(lines, $"Higher is faster. Time = {cfg.SecondsNumerator} ÷ SPEED (lowest {cfg.Minimum}, highest {cfg.Maximum})" +
+                (FlatSpeed.AgilityCurve ? $" × AGI time (1 − AGI ÷ {cfg.AgilityCurveEnd})^{cfg.AgilityCurvePower:0.##}." : "."));
             AddNoteLine(lines, "Each action adds or takes away its own SPEED. A +1% speed bonus is +1 SPEED.");
             double overflowMult = SpeedCalculator.GetSpeedOverflowDamageMultiplier(c);
             if (overflowMult > 1.0001)

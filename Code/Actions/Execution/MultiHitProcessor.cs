@@ -48,6 +48,7 @@ namespace RPGGame.Actions.Execution
             damageMultiplier *= PackCombat.GetPerBodyDamageScale(source, multiHitCount);
             multiHitCount = PackCombat.ResolveOutgoingHitCount(source, multiHitCount);
             int totalDamage = 0;
+            int reducedByArmor = 0; // armor wears once for the whole swing
 
             bool capTarget = target is Enemy && ((Enemy)target).IsPack && action.Target != TargetType.Self;
             bool capSelf = source is Enemy && ((Enemy)source).IsPack
@@ -65,9 +66,13 @@ namespace RPGGame.Actions.Execution
                 int hitDamage = action.DamageMultiplier > 0
                     ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
                     : 0;
+                int hitReduced = action.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
 
                 if (hitDamage <= 0)
+                {
+                    reducedByArmor += hitReduced;
                     continue;
+                }
                 // A ward charge on the target blocks the hit (2026-11-28).
                 if (action.Target != TargetType.Self)
                 {
@@ -75,6 +80,7 @@ namespace RPGGame.Actions.Execution
                     if (hitDamage <= 0)
                         continue;
                 }
+                reducedByArmor += hitReduced;
 
                 // Handle SelfAndTarget - apply damage to both self and enemy
                 if (action.Target == TargetType.SelfAndTarget)
@@ -115,6 +121,9 @@ namespace RPGGame.Actions.Execution
                 if (action.Target != TargetType.Self)
                     RPGGame.Combat.Events.HitEvents.Landed(source, target, hit, hitDamage);
             }
+
+            if (action.Target != TargetType.Self)
+                ArmorWear.Apply(target, reducedByArmor);
 
             // Minimum damage applies to the whole swing, not to each tick (a fully mitigated swing still deals 0).
             if (action.DamageMultiplier > 0 && totalDamage > 0 && totalDamage < DamageCalculator.SwingMinimumDamage)
@@ -180,6 +189,7 @@ namespace RPGGame.Actions.Execution
         {
             int rawTarget = 0;
             int rawSelf = 0;
+            int reducedByArmor = 0; // armor wears once for the whole swing
             var targetHits = new List<int>(multiHitCount);
             using (DamageCalculator.BeginMultiHitSwing())
             for (int hit = 0; hit < multiHitCount; hit++)
@@ -188,14 +198,19 @@ namespace RPGGame.Actions.Execution
                 int hitDamage = action.DamageMultiplier > 0
                     ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
                     : 0;
+                int hitReduced = action.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
                 if (hitDamage <= 0)
+                {
+                    reducedByArmor += hitReduced;
                     continue;
+                }
                 if (action.Target != TargetType.Self)
                 {
                     hitDamage = RPGGame.Combat.Events.HitEvents.Ward(source, target, hitDamage);
                     if (hitDamage <= 0)
                         continue;
                 }
+                reducedByArmor += hitReduced;
                 if (action.Target == TargetType.Self)
                     rawSelf += hitDamage;
                 else if (action.Target == TargetType.SelfAndTarget)
@@ -210,6 +225,9 @@ namespace RPGGame.Actions.Execution
                     targetHits.Add(hitDamage);
                 }
             }
+
+            if (action.Target != TargetType.Self)
+                ArmorWear.Apply(target, reducedByArmor);
 
             // Minimum damage applies to the whole swing, not to each tick.
             if (action.DamageMultiplier > 0)

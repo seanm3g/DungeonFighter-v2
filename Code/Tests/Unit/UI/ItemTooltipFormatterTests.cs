@@ -78,7 +78,7 @@ namespace RPGGame.Tests.Unit.UI
             TestBase.AssertTrue(extFlat.Contains("Tier 1", StringComparison.Ordinal),
                 "Alt tooltip includes tier on rarity line",
                 ref run, ref passed, ref failed);
-            TestBase.AssertTrue(extFlat.Contains("+1 armor on this piece", StringComparison.Ordinal),
+            TestBase.AssertTrue(extFlat.Contains("+1% armor", StringComparison.Ordinal),
                 "ARMOR affix explains effect",
                 ref run, ref passed, ref failed);
             TestBase.AssertTrue(!extFlat.Contains("Hold Alt for more", StringComparison.Ordinal),

@@ -623,7 +623,7 @@
       "affix": "suffix",
       "kind": "stat",
       "statType": "Armor",
-      "description": "+{n}% defense",
+      "description": "+{n}% armor",
       "weight": 10,
       "tags": [
         "armor",
@@ -2298,7 +2298,7 @@
         "Technique",
         "Defense"
       ],
-      "description": "+{n}% technique + +{n}% defense",
+      "description": "+{n}% technique + +{n}% armor",
       "weight": 5,
       "tags": [
         "armor",
@@ -2556,7 +2556,7 @@
         "Life",
         "Defense"
       ],
-      "description": "+{n}% max health + +{n}% defense",
+      "description": "+{n}% max health + +{n}% armor",
       "weight": 5,
       "tags": [
         "armor",
@@ -7909,7 +7909,7 @@
       "affix": "suffix",
       "kind": "stat",
       "statType": "Armor",
-      "description": "+{n}% defense",
+      "description": "+{n}% armor",
       "weight": 10,
       "tags": [
         "armor",

@@ -12,13 +12,13 @@ namespace RPGGame.Combat.Sequence
         public const int SeparatorWidth = 1;
 
         /// <summary>
-        /// Fixed dungeon HUD columns. DEFENSE, TARGET and EFFECTS stay visible even when a swing has no value there.
+        /// Fixed dungeon HUD columns. ARMOR, TARGET and EFFECTS stay visible even when a swing has no value there.
         /// Status effects land on the target before the damage number, matching the combat board's beat order.
         /// TARGET names who the next EFFECTS lands on; a swing with several effects plays several TARGET/EFFECTS pairs.
         /// </summary>
         public static readonly string[] ColumnTitles =
         {
-            "ATTACKER", "ROLL", "OUTCOME", "ACTION", "DEFENSE", "TARGET", "EFFECTS", "DAMAGE"
+            "ATTACKER", "ROLL", "OUTCOME", "ACTION", "ARMOR", "TARGET", "EFFECTS", "DAMAGE"
         };
 
         public static int ColumnIndexFor(CombatSequenceStepKind kind) =>

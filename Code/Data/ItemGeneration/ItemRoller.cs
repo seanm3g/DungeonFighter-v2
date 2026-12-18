@@ -326,6 +326,7 @@ namespace RPGGame.Data.ItemGeneration
                 item.BaseName = row.Name;
                 item.Level = _ilvl;
                 item.DefenseRolled = true;
+                item.ArmorRescaled = true;
                 item.Tags = GameDataTagHelper.NormalizeDistinct(row.Tags);
                 _modifierTemplate = row.Modifier;
                 item.BaseStrength = Scale(row.Strength);

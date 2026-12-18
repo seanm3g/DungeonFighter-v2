@@ -32,7 +32,7 @@ namespace RPGGame.Tests.Unit.Rebuild
                 var rareEntry = session.Entries[1];
                 TestBase.AssertTrue(rareEntry.Beats[0] == "..." && rareEntry.Beats.Any(b => b.Contains("RARE")), "A Rare gets a beat of anticipation, then its drop", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(rareEntry.Beats.Any(b => b.StartsWith("vs ")), "It compares against what you wear", ref _run, ref _passed, ref _failed);
-                TestBase.AssertTrue(rareEntry.Beats.Any(b => b.Contains("Defense")), $"One line per attribute ({string.Join(" | ", rareEntry.Beats)})", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(rareEntry.Beats.Any(b => b.Contains("Armor")), $"One line per attribute ({string.Join(" | ", rareEntry.Beats)})", ref _run, ref _passed, ref _failed);
 
                 // Q5: beats are animated on screen (headless and in tests the buffer doesn't type, so beats land at once).
                 TestBase.AssertTrue(LootRevealSession.AnimatedBeats, "Reveal beats animate by default (Q5)", ref _run, ref _passed, ref _failed);
@@ -87,8 +87,8 @@ namespace RPGGame.Tests.Unit.Rebuild
                 var two = new Character("Two Slots", 3);
                 new GameInitializer().InitializeNewGame(two, new System.Collections.Generic.List<Dungeon>(), 1);
                 two.ActionLabActionSlotBonus = 1;
-                // Its own 1-armor helm, so the 0-armor one below is worse on stats whatever the starter helm gives.
-                two.EquipItem(new HeadItem("Old Cap", tier: 1, armor: 1) { Rarity = "Common" }, "head");
+                // Its own 8-armor helm, so the 0-armor one below is worse on stats whatever the starter helm gives.
+                two.EquipItem(new HeadItem("Old Cap", tier: 1, armor: 8) { Rarity = "Common" }, "head");
                 var action = ActionLoader.GetAllActions().FirstOrDefault(a => a.IsComboAction && !two.GetComboActions().Any(c => c.Name == a.Name) && GearActionNames.Resolve(new HeadItem("x") { GearAction = a.Name }).Contains(a.Name));
                 if (action != null && ComboSequenceMaxHelper.GetEffectiveMax(two) > two.GetComboActions().Count)
                 {

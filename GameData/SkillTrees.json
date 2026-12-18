@@ -79,12 +79,12 @@
           "cost": 1,
           "maxRank": 1,
           "requires": [],
-          "effect": "Gain armor equal to your last natural roll, until you roll again.",
-          "payoff": "Aggressive rolls still buy defense.",
+          "effect": "Gain armor equal to a third of your last natural roll, until you roll again.",
+          "payoff": "Aggressive rolls still buy armor.",
           "customEffectId": "rule",
           "power": 1.0,
           "sharedWith": [],
-          "crossWire": "WHILE -> ARMOR 1 PER LASTROLL"
+          "crossWire": "WHILE -> ARMOR 1 PER LASTROLL 3"
         },
         {
           "id": "b-puberty",

@@ -41,6 +41,26 @@ namespace RPGGame.Combat.Calculators
             return (int)FixedMath.FloorDiv(bp, FixedMath.One);
         }
 
+        /// <summary>True when AGI multiplies swing time on a curve (<see cref="FlatSpeedConfig.AgilityCurvePower"/>) instead of adding SPEED.</summary>
+        public static bool AgilityCurve => Cfg.AgilityCurvePower > 0;
+
+        /// <summary>
+        /// AGI's swing-time multiplier in basis points: (1 − AGI ÷ end)^power, 10,000 at AGI 0 down to 1 at the end
+        /// (never 0, so a swing always takes time). 10,000 when the curve is off.
+        /// </summary>
+        public static long AgilityTimeBp(int agility)
+        {
+            var c = Cfg;
+            if (c.AgilityCurvePower <= 0)
+                return FixedMath.One;
+            int end = Math.Max(1, c.AgilityCurveEnd);
+            double left = 1.0 - Math.Clamp(agility, 0, end) / (double)end;
+            return Math.Max(1, FixedMath.ToBp(Math.Pow(left, c.AgilityCurvePower)));
+        }
+
+        /// <summary><see cref="AgilityTimeBp"/> as a multiplier (1.0 = no change).</summary>
+        public static double AgilityTime(int agility) => FixedMath.FromBp(AgilityTimeBp(agility));
+
         /// <summary>An action's SPEED: 1.0 length = 0, shorter is positive, longer is negative.</summary>
         public static int Action(double length) => length <= 0 ? 0 : Nearest(100.0 / length - 100.0);
 

@@ -82,7 +82,7 @@ namespace RPGGame.UI
             return lines;
         }
 
-        /// <summary>"vs Leather Pants: +7 STR +3 AGI · breaks …" for a bag item; "Gives: +11 Defense +5 STR" for a worn one.</summary>
+        /// <summary>"vs Leather Pants: +7 STR +3 AGI · breaks …" for a bag item; "Gives: +11 Armor +5 STR" for a worn one.</summary>
         public static List<string> CompareFor(Character hero, Item item, string slot)
         {
             var worn = hero.Equipment.GetSlotItem(slot);
@@ -138,7 +138,7 @@ namespace RPGGame.UI
         private static Dictionary<string, double> Snapshot(Character c) => new()
         {
             ["Damage"] = (c.Weapon as WeaponItem)?.GetTotalDamage() ?? 0,
-            ["Defense"] = c.GetTotalArmor(),
+            ["Armor"] = c.GetTotalArmor(),
             ["STR"] = c.GetEffectiveStrength(),
             ["AGI"] = c.GetEffectiveAgility(),
             ["TEC"] = c.GetEffectiveTechnique(),

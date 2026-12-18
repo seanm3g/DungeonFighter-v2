@@ -288,6 +288,7 @@ namespace RPGGame.Tests.Runners
             list.Add(new TestSuiteEntry("combat", "PackEnemy", () => RPGGame.Tests.Unit.Combat.PackEnemyTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "DamageCalculator", () => RPGGame.Tests.Unit.Combat.DamageCalculatorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "DefenseBlock", () => RPGGame.Tests.Unit.Combat.DefenseBlockCalculatorTests.RunAllTests()));
+            list.Add(new TestSuiteEntry("combat", "ArmorOverhaul", () => RPGGame.Tests.Unit.Combat.ArmorOverhaulTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "ClassDefense", () => RPGGame.Tests.Unit.Combat.ClassDefenseCalculatorTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatSequenceBuilder", () => RPGGame.Tests.Unit.Combat.CombatSequenceBuilderTests.RunAllTests()));
             list.Add(new TestSuiteEntry("combat", "CombatSequencePresenter", () => RPGGame.Tests.Unit.Combat.CombatSequencePresenterTests.RunAllTests()));

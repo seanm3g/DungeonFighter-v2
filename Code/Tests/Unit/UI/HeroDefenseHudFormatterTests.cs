@@ -38,10 +38,10 @@ namespace RPGGame.Tests.Unit.UI
                 HeroDefenseHudFormatter.FormatDamageReductionPercent(hero).EndsWith("%", StringComparison.Ordinal)
                     && !HeroDefenseHudFormatter.FormatDamageReductionPercent(hero).StartsWith("DR ", StringComparison.Ordinal),
                 "hover DR is percent only", ref run, ref passed, ref failed);
-            int rating = 8 + hero.Level + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
+            int rating = 8 + hero.Level * GameConfiguration.Instance.Combat.PlayerArmorPerLevel + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
             int defensive = (int)Math.Round(rating * 1.80, MidpointRounding.AwayFromZero);
             TestBase.AssertEqual(defensive, ClassDefenseCalculator.GetDisplayedDefense(hero),
-                "panel Defense is (gear + level + character base) × 180%", ref run, ref passed, ref failed);
+                "panel armor is (gear + level + character base) × 180%", ref run, ref passed, ref failed);
 
             var action = TestDataBuilders.CreateMockAction("JAB");
             action.BlockPercent = 1.0;

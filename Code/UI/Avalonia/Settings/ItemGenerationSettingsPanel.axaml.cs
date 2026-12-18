@@ -632,19 +632,19 @@ namespace RPGGame.UI.Avalonia.Settings
                 }
                 else if (_item is HeadItem h)
                 {
-                    lines.Add($"Defense: {h.GetTotalArmor()}");
+                    lines.Add($"Armor: {h.GetTotalArmor()}");
                 }
                 else if (_item is ChestItem c)
                 {
-                    lines.Add($"Defense: {c.GetTotalArmor()}");
+                    lines.Add($"Armor: {c.GetTotalArmor()}");
                 }
                 else if (_item is LegsItem l)
                 {
-                    lines.Add($"Defense: {l.GetTotalArmor()}");
+                    lines.Add($"Armor: {l.GetTotalArmor()}");
                 }
                 else if (_item is FeetItem f)
                 {
-                    lines.Add($"Defense: {f.GetTotalArmor()}");
+                    lines.Add($"Armor: {f.GetTotalArmor()}");
                 }
 
                 if (_item.ExtraActionSlots > 0)

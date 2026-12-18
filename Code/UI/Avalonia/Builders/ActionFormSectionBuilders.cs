@@ -79,7 +79,7 @@ namespace RPGGame.UI.Avalonia.Builders
             _ctx.Factory.AddFormField(stack, "Speed", action.Length.ToString(), SetSpeed, description: "e.g. 1.0 (action length)", onTextChanged: SetSpeed);
             _ctx.Factory.AddFormField(stack, "Stance", StandingBlock.FormatStanceLabel(action.BlockPercent), SetStance,
                 new[] { "Aggressive", "Neutral", "Defensive" },
-                description: "Card line is result: aggressive stance or result: defensive stance (0% / 180% Defense). Neutral (100%) is not shown.");
+                description: "Card line is result: aggressive stance or result: defensive stance (armor × the aggressive / defensive stance setting). Neutral (100%) is not shown.");
 
             AddActionAssignmentToStack(stack, action);
         }

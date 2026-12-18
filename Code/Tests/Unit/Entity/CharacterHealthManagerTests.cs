@@ -96,7 +96,7 @@ namespace RPGGame.Tests.Unit.Entity
             if (expected > 0)
                 expected = Math.Max(min, expected);
 
-            TestBase.AssertEqual(expected, mitigated, "Hero Defense should apply WoW DR", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(expected, mitigated, "Hero armor should apply the armor curve", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(withChest, defender.GetMaxArmor(), "Armor value should still be present after mitigation calc", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -144,11 +144,11 @@ namespace RPGGame.Tests.Unit.Entity
             var upgradedChest = new ChestItem("BetterChest", 1, 8);
             character.EquipItem(upgradedChest, "body");
             character.Health.TakeDamage(4);
-            TestBase.AssertEqual(HeroDefenseRating(character, 8), character.GetMaxArmor(), "Equipping armor sets effective flat DR; hits do not deplete it", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(HeroDefenseRating(character, 8), character.GetMaxArmor(), "Raw TakeDamage (no armor involved) wears nothing", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static int HeroDefenseRating(Character hero, int gear) =>
-            gear + Math.Max(0, hero.Level) + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
+            gear + hero.Level * GameConfiguration.Instance.Combat.PlayerArmorPerLevel + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
 
         #endregion
 

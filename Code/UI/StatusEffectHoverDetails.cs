@@ -209,7 +209,7 @@ namespace RPGGame
             "rattle" => "Rattle: shaken, so its rolls come up short.",
             "fortify" => "Fortified: armor reinforced.",
             "focus" => "Focused: strikes are lined up for extra damage.",
-            "expose" or "vulnerability" or "armorbreak" => "Exposed: defenses are down; Defense is reduced, and at full stacks armor is stripped.",
+            "expose" or "vulnerability" or "armorbreak" => "Exposed: armor is reduced, even below zero; at full stacks it is also stripped.",
             "hpregen" => "Regenerating: health returns each turn.",
             "pierce" => "Piercing: attacks slip past armor.",
             "reflect" => "Reflecting: a share of incoming damage bounces back.",

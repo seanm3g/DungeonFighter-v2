@@ -53,7 +53,7 @@ namespace RPGGame
             if (armor != null)
             {
                 writeMenuLine($"{slotName}: {ItemDisplayFormatter.GetColoredItemName(armor)}");
-                writeMenuLine($"    Defense: {GetArmorValue(armor)}");
+                writeMenuLine($"    Armor: {GetArmorValue(armor)}");
                 
                 // Show armor bonuses and modifications
                 ItemDisplayFormatter.FormatItemBonuses(armor, writeMenuLine);

@@ -73,7 +73,7 @@ namespace RPGGame.Tests.Unit.UI
                 "damage equation shows scaled STR+primary plus weapon",
                 ref run, ref passed, ref failed);
 
-            var armor = StatTooltipFormatter.TryBuild(c, "stat:armor", 20)!;
+            var armor = StatTooltipFormatter.TryBuild(c, "stat:armor", 40)!;
             string armorFlat = string.Join("\n", armor.Select(ColoredTextRenderer.RenderAsPlainText));
             TestBase.AssertTrue(armorFlat.Contains("Equipped pieces", StringComparison.Ordinal) && armorFlat.Contains("Head", StringComparison.Ordinal),
                 "armor per-slot breakdown",
@@ -81,10 +81,10 @@ namespace RPGGame.Tests.Unit.UI
             TestBase.AssertTrue(armorFlat.Contains("Damage reduction", StringComparison.Ordinal)
                     && armorFlat.Contains("Current", StringComparison.Ordinal)
                     && armorFlat.Contains("Stance", StringComparison.Ordinal)
-                    && armorFlat.Contains("Level", StringComparison.Ordinal)
+                    && armorFlat.Contains("Wear", StringComparison.Ordinal)
                     && !armorFlat.Contains("Class layer", StringComparison.Ordinal)
                     && !armorFlat.Contains("Leftover energy", StringComparison.Ordinal),
-                "armor tooltip highlights live DR and lists Current + Stance + Level",
+                "armor tooltip highlights live DR and lists Current + Stance + wear",
                 ref run, ref passed, ref failed);
 
             c.StandingBlockPercent = 1.80;

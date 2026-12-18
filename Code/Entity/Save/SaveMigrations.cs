@@ -27,6 +27,29 @@ namespace RPGGame
         {
             ItemSaveMigration.Migrate(item);
             CommonItemRules.MakePlain(item);
+            ArmorScale(item);
+        }
+
+        /// <summary>
+        /// Armor overhaul (2026-12-16): gear armor is a third of what it was, plus the late-level armor. Armor baked in at roll time
+        /// (<see cref="RPGGame.Item.DefenseRolled"/>) is converted once, marked by <see cref="RPGGame.Item.ArmorRescaled"/>;
+        /// other pieces scale from the catalog when read.
+        /// </summary>
+        public static void ArmorScale(RPGGame.Item item)
+        {
+            if (!item.DefenseRolled || item.ArmorRescaled)
+                return;
+            int late = GameConfiguration.Instance?.EquipmentScaling?.LatePieceArmor(item.Type, item.Level) ?? 0;
+            int Third(int armor) => armor <= 0 ? armor : Math.Max(1, (armor + 1) / 3) + late;
+            switch (item)
+            {
+                case HeadItem h: h.Armor = Third(h.Armor); break;
+                case ChestItem c: c.Armor = Third(c.Armor); break;
+                case LegsItem l: l.Armor = Third(l.Armor); break;
+                case FeetItem f: f.Armor = Third(f.Armor); break;
+                default: return;
+            }
+            item.ArmorRescaled = true;
         }
 
         /// <summary>

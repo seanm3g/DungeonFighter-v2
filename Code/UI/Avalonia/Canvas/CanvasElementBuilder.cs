@@ -283,9 +283,9 @@ namespace RPGGame.UI.Avalonia.Canvas
             {
                 spacesNeeded = 1; // TECH: # (1 space)
             }
-            else if (statName == "Armor" || statName == "Defense")
+            else if (statName == "Armor")
             {
-                spacesNeeded = statName == "Defense" ? 1 : 3; // Align value column with Damage / Speed primary lines
+                spacesNeeded = 3; // Align value column with Damage / Speed primary lines
             }
             else
             {

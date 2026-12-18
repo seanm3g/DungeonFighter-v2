@@ -25,8 +25,8 @@ namespace RPGGame.Tuning.Profiles
             ["AttackSpeed"] = 27.0, ["MagicFind"] = 0.0,
         };
 
-        /// <summary>Power points per armor point on armor pieces (same scale as the Armor suffix).</summary>
-        public static double ArmorRate { get; set; } = 3.0;
+        /// <summary>Power points per armor point on armor pieces (tripled 2026-12-16 when gear armor was cut to a third).</summary>
+        public static double ArmorRate { get; set; } = 9.0;
 
         /// <summary>Power points per action bonus line on the item.</summary>
         public static double ActionBonusRate { get; set; } = 1.0;

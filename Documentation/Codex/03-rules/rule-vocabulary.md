@@ -166,7 +166,7 @@ Statuses go on the target (APPLY), resources on yourself (ADD).
 
 | Rule id | Card text | Kind | Does |
 |---|---|---|---|
-| `harden` | **Guard** | resource | +0.15 × the armor damage-reduction constant in Defense per stack (`combat.statusHardenDefensePerStack`), cap 3 (`combat.statusMaxStacks`); lasts 3 of your turns, refreshed on each gain; besides wearing off, SPEND / CASH / PURGE / STEAL remove it |
+| `harden` | **Guard** | resource | +10 armor per stack (`combat.statusHardenDefensePerStack`), cap 3 (`combat.statusMaxStacks`); lasts 3 of your turns, refreshed on each gain; besides wearing off, SPEND / CASH / PURGE / STEAL remove it |
 | `rattle` | **Rattle** | status | −1 to the holder's attack and spell rolls per stack, cap 5 (`combat.statusExtraMaxStacks`); wears off after its next roll; every hit of a multi-hit swing takes it |
 | `stagger` | **Stagger** | status | the holder's next action takes +15% longer per stack, then it is spent |
 | `brittle` | **Brittle** | status | the next crit against it deals +25% per stack, then spent; lasts 3 of its turns |
@@ -327,7 +327,7 @@ flowchart LR
 
 - Rule lines live in the `rules`, `crossWire`, `modifier`, `enemyRules` and `heroRules` fields
   ([owners-and-rule-book.md](owners-and-rule-book.md#data-and-knobs)).
-- Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.15.
+- Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.10.
 - Material currencies were removed 2026-12-03 (off since 2026-11-29): their store names still parse and read 0, take
   no adds, and content validation (RULELINT) warns on any line that uses one; FULLEST reads resources.
 - `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8: CASH rates ([../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md)).

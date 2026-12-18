@@ -39,8 +39,10 @@ namespace RPGGame.Combat.Calculators
         public double FlatBonus { get; init; }
         /// <summary>The sum before an action is added and before the limits.</summary>
         public double FlatTotal => FlatBase + FlatWeapon + FlatAgility + FlatSpeed.Points(WeaponSpeedPoints) + FlatBonus;
-        /// <summary>Multiplies the time after SPEED sets it: Slow, and an enemy's type.</summary>
-        public double FlatTimeFactor => SlowFactor * ArchetypeFactor;
+        /// <summary>AGI's swing-time multiplier when <see cref="FlatSpeed.AgilityCurve"/> is on (1.0 otherwise).</summary>
+        public double FlatAgilityFactor { get; init; } = 1.0;
+        /// <summary>Multiplies the time after SPEED sets it: Slow, an enemy's type, and the AGI curve.</summary>
+        public double FlatTimeFactor => SlowFactor * ArchetypeFactor * FlatAgilityFactor;
         /// <summary>SPEED to show: the limited sum with Slow and enemy type folded in.</summary>
         public int DisplaySpeed => (int)Math.Max(1, Math.Round(FlatSpeed.Clamp(FlatTotal) / Math.Max(0.0001, FlatTimeFactor)));
         /// <summary>Swing before the floor, in whole ticks (100 per second, floored).</summary>
@@ -140,14 +142,15 @@ namespace RPGGame.Combat.Calculators
             Math.Max(FlatSpeed.FloorTicks, FlatSpeed.Ticks(FlatSpeed.Clamp(b.FlatTotal + actionSpeed), b.FlatTimeFactor));
 
         /// <summary>Fills in the time for a whole-number SPEED breakdown.</summary>
-        private static SpeedBreakdown Flat(int agility, int baseSpeed, int weapon, int agi, double points, double bonus, double slow, double type)
+        private static SpeedBreakdown Flat(int agility, int baseSpeed, int weapon, int agi, double points, double bonus, double slow, double type, double agiTime = 1.0)
         {
             var b = new SpeedBreakdown
             {
                 IsFlat = true,
                 BaseSeconds = FixedMath.TicksToSeconds(FlatSpeed.Ticks(baseSpeed)),
                 Agility = agility,
-                AgilityFactor = 1.0,
+                AgilityFactor = agiTime,
+                FlatAgilityFactor = agiTime,
                 WeaponBaseFactor = 1.0,
                 WeaponFactor = 1.0,
                 FlatBase = baseSpeed,
@@ -257,7 +260,7 @@ namespace RPGGame.Combat.Calculators
         private static SpeedBreakdown Rescale(SpeedBreakdown b, double from, double to)
         {
             if (b.IsFlat)
-                return Flat(b.Agility, b.FlatBase, b.FlatWeapon, b.FlatAgility, to, b.FlatBonus, b.SlowFactor, b.ArchetypeFactor);
+                return Flat(b.Agility, b.FlatBase, b.FlatWeapon, b.FlatAgility, to, b.FlatBonus, b.SlowFactor, b.ArchetypeFactor, b.FlatAgilityFactor);
             double ratio = GetWeaponSpeedPointDivisor(from) / GetWeaponSpeedPointDivisor(to);
             return new SpeedBreakdown
             {
@@ -379,8 +382,11 @@ namespace RPGGame.Combat.Calculators
                     + Math.Max(0, AnimalSetController.GetGeneralSpeedPct(hero) + AnimalSetController.GetTaxonSpeedPct(hero)
                         + MaterialSetController.GetSetSpeedPercent(hero))
                     + Math.Max(-50, CrossWires.Passive(hero, "SPEED"));
-                return Flat(fullAgi, FlatSpeed.Base, FlatSpeed.Weapon(wielded), FlatSpeed.Agility(fullAgi), points, bonus,
-                    hero.SlowTurns > 0 ? 1.0 / Math.Max(0.1, hero.SlowMultiplier) : 1.0, 1.0);
+                // AGI curve on: AGI multiplies the time instead of adding SPEED.
+                bool curve = FlatSpeed.AgilityCurve;
+                return Flat(fullAgi, FlatSpeed.Base, FlatSpeed.Weapon(wielded), curve ? 0 : FlatSpeed.Agility(fullAgi), points, bonus,
+                    hero.SlowTurns > 0 ? 1.0 / Math.Max(0.1, hero.SlowMultiplier) : 1.0, 1.0,
+                    curve ? FlatSpeed.AgilityTime(fullAgi) : 1.0);
             }
 
             // Tempo: slow debuff and standing set-bonus speed %.

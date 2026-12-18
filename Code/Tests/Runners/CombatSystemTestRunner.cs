@@ -50,6 +50,8 @@ namespace RPGGame.Tests.Runners
             Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("DefenseBlockCalculatorTests", () => DefenseBlockCalculatorTests.RunAllTests());
             Console.WriteLine();
+            ComprehensiveTestRunner.RunSuiteSafely("ArmorOverhaulTests", () => ArmorOverhaulTests.RunAllTests());
+            Console.WriteLine();
             ComprehensiveTestRunner.RunSuiteSafely("ClassDefenseCalculatorTests", () => ClassDefenseCalculatorTests.RunAllTests());
             Console.WriteLine();
             Console.WriteLine();

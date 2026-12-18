@@ -397,6 +397,8 @@ namespace RPGGame.Combat.Sequence
             var mit = ClassDefenseCalculator.ApplyIncoming(defender, 100, pierce: false, mitigationHitIndex: 0);
             double drPct = mit.DrPercent * 100.0;
 
+            if (drPct < 0.0)
+                return "crushing, finding every gap in ruined armor";
             if (drPct <= 10.0)
                 return "heavy and barely checked";
             if (drPct <= 25.0)

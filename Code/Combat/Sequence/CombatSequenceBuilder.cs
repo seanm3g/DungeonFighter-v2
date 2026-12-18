@@ -337,7 +337,7 @@ namespace RPGGame.Combat.Sequence
             Action? action)
         {
             var beats = CombatSequenceMathBeats.ForDefense(defenseFace, attackFace, target, action);
-            return new CombatSequenceStep(CombatSequenceStepKind.Defense, "DEFENSE", Last(beats), mathBeats: beats);
+            return new CombatSequenceStep(CombatSequenceStepKind.Defense, "ARMOR", Last(beats), mathBeats: beats);
         }
 
         private static List<ColoredText> Last(List<List<ColoredText>> beats) =>

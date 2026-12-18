@@ -49,6 +49,8 @@ namespace RPGGame.UI.Avalonia.Layout
             // RIGHT_PANEL_X shifts when EffectiveVisibleWidth changes (resize / scale-up); clearing only
             // the new inner rect can leave one column of prior-pass text (ghosting). Pad by a few columns
             // on each side — bounded so we never reach the center column (gap is only 3 cells at full width).
+            // Only the combat view draws the enemy STATUS EFFECTS list; it re-registers its wheel rows below.
+            stateManager?.ClearEnemyStatusEffectsList();
             const int clearPadColumns = 2;
             int contentX = LayoutConstants.RIGHT_PANEL_X + 2;
             int contentY = LayoutConstants.RIGHT_PANEL_Y + 1;
@@ -820,7 +822,7 @@ namespace RPGGame.UI.Avalonia.Layout
 
                 canvas.AddText(x, y, dmgLine, AsciiArtAssets.Colors.White);
                 y++;
-                canvas.AddText(x, y, $"Defense {ClassDefenseCalculator.GetDisplayedDefense(enemy)}", AsciiArtAssets.Colors.White);
+                canvas.AddText(x, y, $"Armor {ClassDefenseCalculator.FormatArmor(enemy)}", AsciiArtAssets.Colors.White);
                 y++;
                 canvas.AddText(x, y, $"Spd:  {RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(enemy)}", AsciiArtAssets.Colors.White);
                 y += 2;
@@ -901,12 +903,26 @@ namespace RPGGame.UI.Avalonia.Layout
                     DrawEnemyAffinityLine(x, y, affinityLine, maxLineLen, affinityColor);
                     y++;
                 }
-                const int maxEnemyEffectLines = 3;
                 var enemyEffects = StatusEffectDisplayLines.Build(enemy, enemy);
+                // Fill down to the panel bottom; when the list is longer, keep one row for the scroll hint.
+                const int minEnemyEffectRows = 3;
+                int panelBottom = LayoutConstants.RIGHT_PANEL_Y + LayoutConstants.RIGHT_PANEL_HEIGHT - 2;
+                int listTopY = y;
+                int availableRows = panelBottom - listTopY + 1;
+                int maxEnemyEffectLines = enemyEffects.Count <= availableRows
+                    ? Math.Max(minEnemyEffectRows, availableRows)
+                    : Math.Max(minEnemyEffectRows, availableRows - 1);
+                int firstEffect = 0;
+                if (stateManager != null)
+                {
+                    // Clamp against this frame's count before reading the offset.
+                    stateManager.UpdateEnemyStatusEffectsList(enemy, enemyEffects.Count, maxEnemyEffectLines, listTopY, 0);
+                    firstEffect = stateManager.EnemyStatusEffectsScrollOffset;
+                }
                 if (enemyEffects.Count > 0)
                 {
-                    int toShow = Math.Min(enemyEffects.Count, maxEnemyEffectLines);
-                    for (int i = 0; i < toShow; i++)
+                    int lastEffect = Math.Min(enemyEffects.Count, firstEffect + maxEnemyEffectLines);
+                    for (int i = firstEffect; i < lastEffect; i++)
                     {
                         // The icon sits in the two-space indent and stands in for the effect's name.
                         var (iconKey, afterIcon) = StatusEffectDisplayLines.SplitIcon(enemyEffects[i]);
@@ -920,12 +936,22 @@ namespace RPGGame.UI.Avalonia.Layout
                         RegisterEnemyStatusHoverRow(x, y, "estatus:" + i);
                         y++;
                     }
-                    if (enemyEffects.Count > toShow)
+                    if (enemyEffects.Count > maxEnemyEffectLines)
                     {
-                        canvas.AddText(x, y, $"  +{enemyEffects.Count - toShow} more", AsciiArtAssets.Colors.Gray);
+                        int above = firstEffect;
+                        int below = enemyEffects.Count - lastEffect;
+                        string hint = (above > 0 ? $"{AsciiArtAssets.UIElements.ArrowUp}{above} " : "")
+                            + (below > 0 ? $"{AsciiArtAssets.UIElements.ArrowDown}{below} " : "")
+                            + "more (scroll)";
+                        canvas.AddText(x, y, hint, AsciiArtAssets.Colors.Gray);
                         y++;
                     }
                 }
+                stateManager?.UpdateEnemyStatusEffectsList(enemy, enemyEffects.Count, maxEnemyEffectLines, listTopY, y - listTopY);
+            }
+            else
+            {
+                stateManager?.ClearEnemyStatusEffectsList();
             }
         }
     }

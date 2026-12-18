@@ -298,14 +298,14 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertEqual(ExpectedWowRemaining(rawVsHero, heroTarget, 0), dmgVsHero,
                 "Hero standing 0: 0 DR (glass)",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(6, heroTarget.GetMaxArmor(),
+            TestBase.AssertEqual(5, heroTarget.GetMaxArmor(),
                 "Hero armor must remain after damage calculation",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
         private static void TestHeroDefenseFaceScalesArmor()
         {
-            Console.WriteLine("\n--- Testing standing Defense % WoW DR ---");
+            Console.WriteLine("\n--- Testing standing Defense % armor curve ---");
 
             double scaleSnap = GameConfiguration.Instance.Combat.AttributeDamageScale;
             GameConfiguration.Instance.Combat.AttributeDamageScale = 1.0;
@@ -325,7 +325,7 @@ namespace RPGGame.Tests.Unit.Combat
 
             hero.StandingBlockPercent = 1.80;
             int blocked = DamageCalculator.CalculateDamage(attacker, hero, action, 1.0, 0, 10);
-            TestBase.AssertEqual(ExpectedWowRemaining(raw, hero, 1.80), blocked, "standing 180% = WoW DR", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(ExpectedWowRemaining(raw, hero, 1.80), blocked, "standing 180% = armor curve", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(blocked < open,
                 "standing 180% should reduce more than standing 0",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -367,17 +367,17 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertEqual(6, DamageCalculator.ResolveTargetArmor(enemy),
                 "enemy armor after acid shred", ref _testsRun, ref _testsPassed, ref _testsFailed);
             enemy.AcidArmorReduction = 20;
-            TestBase.AssertEqual(0, DamageCalculator.ResolveTargetArmor(enemy),
-                "enemy armor floors at 0", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(-10, DamageCalculator.ResolveTargetArmor(enemy),
+                "acid pushes enemy armor below 0", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var hero = TestDataBuilders.Character().WithName("HeroArmor").WithLevel(1).Build();
             hero.EquipItem(new ChestItem("Plate", 1, 8), "body");
-            TestBase.AssertEqual(9, hero.GetMaxArmor(), "hero gear armor plus level", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(8, hero.GetMaxArmor(), "hero gear armor", ref _testsRun, ref _testsPassed, ref _testsFailed);
             hero.AcidArmorReduction = 3;
-            TestBase.AssertEqual(6, hero.GetMaxArmor(),
+            TestBase.AssertEqual(5, hero.GetMaxArmor(),
                 "hero GetMaxArmor subtracts AcidArmorReduction",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(6, DamageCalculator.ResolveTargetArmor(hero),
+            TestBase.AssertEqual(5, DamageCalculator.ResolveTargetArmor(hero),
                 "ResolveTargetArmor matches hero GetMaxArmor with acid",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -400,7 +400,7 @@ namespace RPGGame.Tests.Unit.Combat
             int withArmor = DamageCalculator.CalculateDamage(attacker, armoredEnemy, normalAction, 1.0, 0, 10);
             int expectedArmored = ExpectedWowRemaining(raw, armoredEnemy, 1.0);
             TestBase.AssertEqual(expectedArmored, withArmor,
-                "non-pierce swing should apply enemy WoW Defense DR",
+                "non-pierce swing should apply enemy armor curve",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var pierceAction = TestDataBuilders.CreateMockAction("PIERCE");
@@ -429,7 +429,7 @@ namespace RPGGame.Tests.Unit.Combat
             heroTarget.EquipItem(new ChestItem("Plate", 1, 8), "body");
             heroTarget.HasPierce = true;
             heroTarget.PierceTurns = 2;
-            TestBase.AssertEqual(9, heroTarget.GetMaxArmor(),
+            TestBase.AssertEqual(8, heroTarget.GetMaxArmor(),
                 "HUD effective armor unchanged while pierced",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(0, DamageCalculator.ResolveTargetArmor(heroTarget),
@@ -444,7 +444,7 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertTrue(!heroTarget.HasPierce && heroTarget.PierceTurns == 0,
                 "pierce clears when turns expire",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(9, DamageCalculator.ResolveTargetArmor(heroTarget),
+            TestBase.AssertEqual(8, DamageCalculator.ResolveTargetArmor(heroTarget),
                 "armor applies again after pierce expires",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }

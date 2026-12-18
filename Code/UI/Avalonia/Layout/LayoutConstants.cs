@@ -269,6 +269,11 @@ namespace RPGGame.UI.Avalonia.Layout
             return gridX >= x && gridX < x + w && gridY >= y && gridY < y + h;
         }
 
+        /// <summary>True when the grid cell lies inside the right (enemy) panel, including border rows.</summary>
+        public static bool ContainsRightPanel(int gridX, int gridY) =>
+            gridX >= RIGHT_PANEL_X && gridX < RIGHT_PANEL_X + RIGHT_PANEL_WIDTH
+            && gridY >= RIGHT_PANEL_Y && gridY < RIGHT_PANEL_Y + RIGHT_PANEL_HEIGHT;
+
         /// <summary>
         /// True when the grid cell lies inside the left character panel (blue border), including border rows.
         /// Mouse wheel over this region scrolls the left-panel body when content overflows.

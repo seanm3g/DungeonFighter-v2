@@ -25,7 +25,7 @@ namespace RPGGame.Tests.Unit
             using (TestSkillNodes.With(null,
                        TestSkillNodes.Rule("t-cnr-loot", "WHILE -> DROP barbarian 50%"),
                        TestSkillNodes.Rule("t-cnr-cadence", "WHILE -> COMBO 1 PER TAGS rogue 2"),
-                       TestSkillNodes.Rule("t-cnr-lastroll", "WHILE -> ARMOR 1 PER LASTROLL"),
+                       TestSkillNodes.Rule("t-cnr-lastroll", "WHILE -> ARMOR 1 PER LASTROLL 3"),
                        TestSkillNodes.Rule("t-cnr-snake", "ONATTACK IF ROLL=2 -> ADD loaded 1; ONATTACK IF ROLL=12 -> ADD loaded 1; ONATTACK IF loaded>=2 -> NEXTROLL 20; ONATTACK IF loaded>=2 -> SPEND loaded 2"),
                        TestSkillNodes.Rule("t-cnr-wind", "ONCOMBOEND -> HEAL 8; ONCOMBOEND -> ADD fortify 1 PER focus; ONCOMBOEND -> SPEND focus all"),
                        TestSkillNodes.Rule("t-cnr-salvage", "ONCRITICALMISS IF WEAPON dagger -> ADD salvage 1"),
@@ -115,10 +115,10 @@ namespace RPGGame.Tests.Unit
             var foe = new Character("HideFoe", 5);
             int before = hero.GetMaxArmor();
             Fire(hero, Swing(hero, foe, CombatEventType.ActionHit, 14));
-            TestBase.AssertEqual(before + 14, hero.GetMaxArmor(), "ARMOR 1 PER LASTROLL: armor = last natural roll",
+            TestBase.AssertEqual(before + 4, hero.GetMaxArmor(), "ARMOR 1 PER LASTROLL 3: armor = a third of the last natural roll",
                 ref _run, ref _passed, ref _failed);
             Fire(hero, Swing(hero, foe, CombatEventType.ActionMiss, 3));
-            TestBase.AssertEqual(before + 3, hero.GetMaxArmor(), "the next roll replaces it",
+            TestBase.AssertEqual(before + 1, hero.GetMaxArmor(), "the next roll replaces it",
                 ref _run, ref _passed, ref _failed);
         }
 

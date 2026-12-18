@@ -65,7 +65,7 @@ namespace RPGGame
                 return $"value {modification.RolledValue:0.##}";
 
             if (effect.Contains("armor", StringComparison.OrdinalIgnoreCase))
-                return $"+{(int)Math.Round(modification.RolledValue)} armor on this piece";
+                return $"+{(int)Math.Round(modification.RolledValue)}% armor";
 
             return effect switch
             {
@@ -90,7 +90,7 @@ namespace RPGGame
                 "reroll" => $"reroll failed attacks (+{modification.RolledValue:F0} bonus)",
                 "durability" => $"+{modification.RolledValue:F0} durability",
                 "gearPrimaryStatMultiplier" => DescribeGearPrimaryStatMultiplier(modification.RolledValue),
-                "ARMOR" => $"+{(int)Math.Round(modification.RolledValue)} armor on this piece",
+                "ARMOR" => $"+{(int)Math.Round(modification.RolledValue)}% armor",
                 "COMBO" => $"+{(int)Math.Round(modification.RolledValue)} action threshold",
                 "HIT" => $"+{(int)Math.Round(modification.RolledValue)} hit threshold",
                 "SPEED" => DescribeSpeedModification(modification.RolledValue),
@@ -259,10 +259,10 @@ namespace RPGGame
             return item switch
             {
                 WeaponItem weapon => $"Damage: {weapon.GetTotalDamage()}{GetWeaponDiff(weapon, player.Weapon as WeaponItem)}, Attack Speed: {weapon.GetAttackSpeedMultiplier():F1}x",
-                HeadItem head => $"Defense: {head.GetTotalArmor()}{GetArmorDiff(head, player.Head)}",
-                ChestItem chest => $"Defense: {chest.GetTotalArmor()}{GetArmorDiff(chest, player.Body)}",
-                LegsItem legs => $"Defense: {legs.GetTotalArmor()}{GetArmorDiff(legs, player.Legs)}",
-                FeetItem feet => $"Defense: {feet.GetTotalArmor()}{GetArmorDiff(feet, player.Feet)}",
+                HeadItem head => $"Armor: {head.GetTotalArmor()}{GetArmorDiff(head, player.Head)}",
+                ChestItem chest => $"Armor: {chest.GetTotalArmor()}{GetArmorDiff(chest, player.Body)}",
+                LegsItem legs => $"Armor: {legs.GetTotalArmor()}{GetArmorDiff(legs, player.Legs)}",
+                FeetItem feet => $"Armor: {feet.GetTotalArmor()}{GetArmorDiff(feet, player.Feet)}",
                 _ => ""
             };
         }

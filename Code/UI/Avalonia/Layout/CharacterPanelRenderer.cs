@@ -114,7 +114,7 @@ namespace RPGGame.UI.Avalonia.Layout
 
                 int healthBarWidth = LayoutConstants.LEFT_PANEL_WIDTH - 4;
                 int healthBarY = y;
-                int displayedDefense = ClassDefenseCalculator.GetDisplayedDefense(character);
+                string displayedArmor = ClassDefenseCalculator.FormatArmor(character);
                 int barAreaHeight = D20ThresholdBarRenderer.CombatBarAreaRowCount;
                 int thresholdBarY = healthBarY;
                 int thresholdHoverRowY = healthBarY + 1;
@@ -155,7 +155,7 @@ namespace RPGGame.UI.Avalonia.Layout
                 PanelText(
                     x,
                     hpValueY,
-                    $"Health {displayHp}/{maxHp}  Defense {displayedDefense}",
+                    $"Health {displayHp}/{maxHp}  Armor {displayedArmor}",
                     AsciiArtAssets.Colors.White);
 
                 y = hpValueY + 1;
@@ -280,7 +280,7 @@ namespace RPGGame.UI.Avalonia.Layout
                 PanelText(x, y, ampCore, AsciiArtAssets.Colors.White);
                 y++;
                 int armorRowY = y;
-                PanelCharacterStat(x, y, "Defense", ClassDefenseCalculator.GetDisplayedDefense(character), 0, AsciiArtAssets.Colors.White, AsciiArtAssets.Colors.DarkBlue);
+                PanelCharacterStat(x, y, "Armor", ClassDefenseCalculator.GetDisplayedDefense(character), character.ArmorWear > 0 ? character.Health.GetFullArmor() : 0, AsciiArtAssets.Colors.White, AsciiArtAssets.Colors.DarkBlue);
                 y++;
                 int slotsRowY = -1;
                 if (ActionInteractionLabSession.Current != null)

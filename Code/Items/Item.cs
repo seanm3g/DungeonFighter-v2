@@ -341,6 +341,13 @@ namespace RPGGame
         [JsonPropertyName("defenseRolled")]
         public bool DefenseRolled { get; set; }
 
+        /// <summary>
+        /// True when the rolled armor is on the 2026-12-16 scale (a third of the old one). Saved items without it are
+        /// converted once by <c>SaveMigrations.ArmorScale</c>.
+        /// </summary>
+        [JsonPropertyName("armorRescaled")]
+        public bool ArmorRescaled { get; set; }
+
         /// <summary>Roll-ups that happened when the item was generated (ilvl+2, rarity+1, tier:Life+1).</summary>
         [JsonPropertyName("rollUps")]
         public List<string>? RollUps { get; set; }
@@ -599,38 +606,11 @@ namespace RPGGame
                 AttributeRequirements[canonicalKey] = value;
         }
 
-        /// <summary>Armor from suffix lines and prefix modifications; null-safe for lab / partial JSON rows.</summary>
         /// <summary>Catalog armor scaled by the active patch's equipmentScaling armor knobs (item level, tier and slot).</summary>
         protected int ScaledBaseArmor(int catalogArmor) =>
             DefenseRolled
                 ? catalogArmor
                 : GameConfiguration.Instance?.EquipmentScaling?.ScalePieceArmor(catalogArmor, Type, Level, Tier) ?? catalogArmor;
-
-        protected static int AddArmorFromAffixes(Item item, int totalArmor)
-        {
-            if (item.StatBonuses != null)
-            {
-                foreach (var statBonus in item.StatBonuses)
-                {
-                    if (statBonus == null) continue;
-                    totalArmor += statBonus.SumContributionValuesForStatType("Armor");
-                }
-            }
-
-            if (item.Modifications != null)
-            {
-                foreach (var modification in item.Modifications)
-                {
-                    if (modification == null) continue;
-                    string? eff = modification.Effect;
-                    if (string.IsNullOrEmpty(eff)) continue;
-                    if (eff.Contains("armor", StringComparison.OrdinalIgnoreCase))
-                        totalArmor += (int)modification.RolledValue;
-                }
-            }
-
-            return totalArmor;
-        }
 
         public Item(ItemType type, string? name = null, int tier = 1, int comboBonus = 0)
         {
@@ -659,9 +639,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
+        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
+            int totalArmor = GetBaseArmor();
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
             totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
 
@@ -682,9 +663,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
+        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
+            int totalArmor = GetBaseArmor();
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
             totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
             
@@ -705,9 +687,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
+        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
+            int totalArmor = GetBaseArmor();
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
             totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
             
@@ -728,9 +711,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
+        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = AddArmorFromAffixes(this, GetBaseArmor());
+            int totalArmor = GetBaseArmor();
             double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
             totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
 

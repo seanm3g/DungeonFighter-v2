@@ -65,6 +65,8 @@ namespace RPGGame.Combat
                     ["maximumDamageCap"] = combat.MaximumDamageCap,
                 },
                 ["agilitySpeedBp"] = agi,
+                // Armor needed for 1%, 2%, ... 100% at armorK 100 (index 0 = 1%).
+                ["armorForPercent"] = ClassDefenseCalculator.ArmorForPercent,
                 // Enemy BASE damage per level in basis points (points × 10,000), before the enemy's hit shape (2026-12-14).
                 ["enemyBaseDamageBp"] = enemyDamage,
                 ["enemyHealthCurveBp"] = enemyHealth,
@@ -79,6 +81,14 @@ namespace RPGGame.Combat
                     agiSpeed.Add(FlatSpeed.Agility(a));
                 doc["flatSpeed"] = combat.FlatSpeed;
                 doc["flatAgilitySpeed"] = agiSpeed;
+                if (FlatSpeed.AgilityCurve)
+                {
+                    // AGI curve: the hero's time × this (bp), and flatAgilitySpeed is not added. Index = AGI.
+                    var agiTime = new List<long>();
+                    for (int a = 0; a <= Math.Max(MaxAgility, combat.FlatSpeed.AgilityCurveEnd); a++)
+                        agiTime.Add(FlatSpeed.AgilityTimeBp(a));
+                    doc["flatAgilityTimeBp"] = agiTime;
+                }
             }
             File.WriteAllText(path, JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true }));
             return path;

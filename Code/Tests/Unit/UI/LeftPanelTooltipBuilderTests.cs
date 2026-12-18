@@ -255,7 +255,7 @@ namespace RPGGame.Tests.Unit.UI
             hardenHero.HardenTurns = 3;
             hardenHero.NoteStatusSource("harden", "HARDEN");
             string hardenStatus = string.Join("\n", LeftPanelTooltipBuilder.BuildLines(hardenHero, LeftPanelHoverState.Prefix + "status:0", 80, 12));
-            TestBase.AssertTrue(hardenStatus.Contains("Defense", StringComparison.Ordinal)
+            TestBase.AssertTrue(hardenStatus.Contains("armor", StringComparison.Ordinal)
                     && hardenStatus.Contains("Applied by: HARDEN", StringComparison.Ordinal),
                 "status hover explains Harden and the action that applied it",
                 ref run, ref passed, ref failed);

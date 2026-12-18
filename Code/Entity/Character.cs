@@ -175,6 +175,13 @@ namespace RPGGame
         public List<string> TakeDamageWithNotifications(int amount) => Health.TakeDamageWithNotifications(amount);
         public (int finalDamage, int shieldReduction, bool shieldUsed) CalculateDamageWithShield(int amount) => Health.CalculateDamageWithShield(amount);
         public int GetMaxArmor() => Health.GetMaxArmor();
+
+        /// <summary>Armor lost to hits this dungeon (<see cref="Combat.Calculators.ArmorWear"/>). Not saved: a loaded game is never mid-dungeon.</summary>
+        public int ArmorWear { get; set; }
+        /// <summary>Reduction percent the last resolved hit on this character used (null before any hit), for the combat log.</summary>
+        public int? LastHitArmorPercent { get; set; }
+        /// <summary>Armor the last resolved swing wore off, for the combat log.</summary>
+        public int LastHitArmorLost { get; set; }
         /// <summary>No-op retained for call-site compatibility; armor is flat DR and does not refresh per room.</summary>
         public void RefreshRoomArmor() => Health.RefreshRoomArmor();
         public void Heal(int amount) => Health.Heal(amount);
@@ -498,6 +505,7 @@ namespace RPGGame
         /// <summary>Clears dungeon-run scoped cadence bonuses, room-search potion buffs, and material keyword currency.</summary>
         public void ClearDungeonRunTempEffects()
         {
+            ArmorWear = 0;
             DungeonCadenceBuffs.Clear();
             CrossWires.ClearDungeonRuleState(this);
             ClearDungeonSearchBuffs();

@@ -294,6 +294,19 @@ namespace RPGGame.UI.Avalonia.Handlers
                 return;
             }
 
+            // Enemy STATUS EFFECTS list on the right panel scrolls one effect per notch, like the hero's.
+            if (LayoutConstants.ContainsRightPanel(grid.X, grid.Y))
+            {
+                var stats = GetActiveStatsPanelState();
+                if (stats != null && stats.IsOverScrollableEnemyStatusEffects(grid.Y))
+                {
+                    if (stats.TryScrollEnemyStatusEffects(delta > 0 ? 1 : -1))
+                        RefreshChromeAfterStatsToggle();
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             var gameRef = game;
             bool skillTree = gameRef?.StateManager?.CurrentState == GameState.SkillTree;
             bool inventory = gameRef?.StateManager?.CurrentState == GameState.Inventory;

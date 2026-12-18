@@ -418,7 +418,7 @@ namespace RPGGame
 
             var parts = new List<string> { $"base {baseArmor.Value}" };
             if (affixArmor != 0)
-                parts.Add($"affixes +{affixArmor}");
+                parts.Add($"affixes {affixArmor:+0;-0}% of all worn armor");
             if (Math.Abs(quality - 1.0) > 0.001)
                 parts.Add($"quality ×{quality.ToString("0.##", CultureInfo.InvariantCulture)}");
             return $"{total} ({string.Join(", ", parts)})";

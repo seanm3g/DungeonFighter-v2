@@ -46,28 +46,28 @@ namespace RPGGame.UI.ColorSystem.Applications.ItemFormatting
             if (item is HeadItem headArmor)
             {
                 var armorLine = new ColoredTextBuilder();
-                armorLine.Add("  Defense: ", ColorPalette.Info);
+                armorLine.Add("  Armor: ", ColorPalette.Info);
                 armorLine.Add(headArmor.GetBaseArmor().ToString(), ColorPalette.Success);
                 lines.Add(armorLine.Build());
             }
             else if (item is ChestItem bodyArmor)
             {
                 var armorLine = new ColoredTextBuilder();
-                armorLine.Add("  Defense: ", ColorPalette.Info);
+                armorLine.Add("  Armor: ", ColorPalette.Info);
                 armorLine.Add(bodyArmor.GetBaseArmor().ToString(), ColorPalette.Success);
                 lines.Add(armorLine.Build());
             }
             else if (item is LegsItem legsArmor)
             {
                 var armorLine = new ColoredTextBuilder();
-                armorLine.Add("  Defense: ", ColorPalette.Info);
+                armorLine.Add("  Armor: ", ColorPalette.Info);
                 armorLine.Add(legsArmor.GetBaseArmor().ToString(), ColorPalette.Success);
                 lines.Add(armorLine.Build());
             }
             else if (item is FeetItem feetArmor)
             {
                 var armorLine = new ColoredTextBuilder();
-                armorLine.Add("  Defense: ", ColorPalette.Info);
+                armorLine.Add("  Armor: ", ColorPalette.Info);
                 armorLine.Add(feetArmor.GetBaseArmor().ToString(), ColorPalette.Success);
                 lines.Add(armorLine.Build());
             }

@@ -144,9 +144,9 @@ namespace RPGGame
                             "SWAY fired, so the dummy's NEXT marker moves on to REBOUND, its slower, heavier card. "
                             + "The timeline at the top shows when that turn comes.",
                             TutorialCoachFocus.EnemyStrip, Act),
-                        Note("DEFENSE",
-                            "When you are hit, you roll a defense die against the attack. Beat it by 4 or more and your armor blocks 150%; "
-                            + "lose by 4 or more and it blocks only 75%.",
+                        Note("ARMOR",
+                            "Armor takes a share off each hit: 10 armor stops 10%, 100 stops 50%. "
+                            + "It wears down as it works: each hit costs a tenth of the damage it stopped, at least 1, until the dungeon ends.",
                             TutorialCoachFocus.Sequence, Defense)
                     }),
                 new TrainingGroundTutorialEvent(

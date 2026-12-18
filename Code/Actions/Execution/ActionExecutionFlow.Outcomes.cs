@@ -112,6 +112,7 @@ namespace RPGGame.Actions.Execution
                         ? CombatCalculator.CalculateDamage(source, target, selected, damageMultiplier, result.RollBonus, totalRoll, true, null, result.ModifiedBaseRoll)
                         : 0;
                     RPGGame.Diagnostics.ToolProfiler.Stop("Hit.CalculateDamage", pfDmg);
+                    int reducedByArmor = selected.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
                     result.DamageTrace = DamageCalculator.TakeSequenceTrace();
                     hitEvent.Damage = result.Damage; // rules (HEAL n%, REFLECT) read the hit's damage
                     // A ward charge on the target blocks the hit (2026-11-28).
@@ -119,7 +120,11 @@ namespace RPGGame.Actions.Execution
                     {
                         result.Damage = RPGGame.Combat.Events.HitEvents.Ward(source, target, result.Damage);
                         hitEvent.Damage = result.Damage;
+                        if (result.Damage <= 0)
+                            reducedByArmor = 0; // the ward took the hit, not the armor
                     }
+                    if (selected.Target != TargetType.Self)
+                        ArmorWear.Apply(target, reducedByArmor);
                     if (result.Damage > 0)
                     {
                         int targetLivingBefore = target is Enemy livingTarget ? livingTarget.LivingBodyCount : 0;

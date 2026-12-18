@@ -213,6 +213,7 @@ namespace RPGGame
             destination.ImplicitRule = source.ImplicitRule ?? "";
             destination.DropRarity = source.DropRarity ?? "";
             destination.DefenseRolled = source.DefenseRolled;
+            destination.ArmorRescaled = source.ArmorRescaled;
             destination.RollUps = source.RollUps;
             destination.StatBonuses = source.StatBonuses;
             destination.ActionBonuses = source.ActionBonuses;

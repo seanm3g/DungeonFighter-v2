@@ -64,6 +64,7 @@ namespace RPGGame
             
             // Roll separately for each target and track which ones are affected
             var affectedTargets = new List<(Actor target, int duration, int? defenseFace)>();
+            int appliedDamage = 0; // the last affected target's hit, as applied
             var envHealthHolds = new List<(string EntityId, int Health)>();
             
             foreach (var target in aliveTargets)
@@ -78,7 +79,7 @@ namespace RPGGame
                     if (!string.IsNullOrEmpty(holdId))
                         envHealthHolds.Add((holdId, ActionUtilities.GetEntityHealth(target)));
                     int? defenseFace = null;
-                    ApplyEnvironmentalEffectSilent(source, target, action, duration, defenseFace);
+                    appliedDamage = ApplyEnvironmentalEffectSilent(source, target, action, duration, defenseFace);
                     affectedTargets.Add((target, duration, defenseFace));
                 }
             }
@@ -107,7 +108,7 @@ namespace RPGGame
             {
                 var (target, duration, defenseFace) = affectedTargets[0];
                 double damageMultiplier = CalculateDamageMultiplier(source, action);
-                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace);
+                int damage = appliedDamage; // a second calculation would see the stance and armor this hit already used up
                 
                 // Use standard damage formatting for attacks
                 var (damageText, attackRollInfo) = CombatResults.FormatDamageDisplayColored(source, target, damage, damage, action, damageMultiplier, 0, 0, 1, false, null, default, defenseFace);
@@ -186,7 +187,7 @@ namespace RPGGame
         /// <param name="target">The target Actor</param>
         /// <param name="action">The action being applied</param>
         /// <param name="duration">Duration of the effect</param>
-        private static void ApplyEnvironmentalEffectSilent(Actor source, Actor target, Action action, int duration, int? defenseFace = null)
+        private static int ApplyEnvironmentalEffectSilent(Actor source, Actor target, Action action, int duration, int? defenseFace = null)
         {
             // Apply effects based on action type and properties
             if (action.CausesBleed)
@@ -226,9 +227,13 @@ namespace RPGGame
                 int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace);
                 
                 // Apply damage
+                int reducedByArmor = DamageCalculator.LastArmorReduced;
                 ApplyDamage(target, damage);
+                ArmorWear.Apply(target, reducedByArmor);
                 StandingBlock.ConsumeAfterHit(target);
+                return damage;
             }
+            return 0;
         }
 
         /// <summary>

@@ -97,18 +97,19 @@ order:
 
 ### Defense
 
-The diminishing-returns curve stays, in integers. K is the Defense constant (`combat.armorReductionFactor`, 275 at
-bal-v99b).
+Armor is signed and its curve is a table of 100 whole numbers: the armor needed for 1%, 2%, … 100% (exported as
+`armorForPercent`). K is the armor that gives 50% (`combat.armorReductionFactor`, 100).
 
 ```
 status_points = apply_bp(K, Σ(Harden stacks × bp) + Σ(Fortify stacks × bp) − Σ(Expose stacks × bp))
-effective     = apply_bp(rating, block_bp) + status_points       // pierce: min(0, status_points)
-dr_bp         = 0 if effective == 0
-                else max(−5_000, floor_div(effective × 10_000, |effective| + K))
-d             = max(0, apply_bp(d, 10_000 − dr_bp))
+stanced       = rating if rating <= 0 else apply_bp(rating, block_bp)     // raising stops at 10 × K − 1
+effective     = stanced + status_points                  // pierce: min(0, rating) + min(0, status_points)
+percent       = count(t in armorForPercent where |effective| × 100 >= t × K), with the sign of effective
+d             = max(0, apply_bp(d, 10_000 − percent × 100))
+wear          = 0 if reduced <= 0 else min(rating, max(1, floor_div(reduced, 10)))     // once per swing
 ```
 
-A negative `effective` (Expose) gives a negative DR, which means extra damage, capped at +50%.
+A negative `effective` (Expose, acid) gives a negative percent, which means extra damage, up to double at −1,000.
 
 ### Swing time
 
@@ -228,8 +229,8 @@ Defense 50. bal-v99b numbers.
 | × ROLL 20,000 (crit ×2.0) | 1,700,000 |
 | × REPEAT 10,000 (not a retrigger) | 1,700,000 |
 | raw = floor(1,700,000 ÷ 10,000) | **170** |
-| DR bp = floor(50 × 10,000 ÷ (50 + 275)) | 1,538 |
-| d = floor(170 × 8,462 ÷ 10,000) | **143** |
+| 50 armor = 34% | 3,400 |
+| d = floor(170 × 6,600 ÷ 10,000) | **112** |
 
 Swing time, same hero: AGI 30 gives an AGI factor of 9,176 bp. With a mace at 12,000 bp:
 800 × 10,000 → × 9,176 → × 12,000 → 8,808,960, so the attack time is 880 ticks. BRUTE SWING: 880 × 1.50 = **1,320
@@ -261,14 +262,14 @@ are data a port receives as a table:
 
 | Knob | Read as |
 |---|---|
-| `combat.armorReductionFactor` | K, whole points (275) |
+| `combat.armorReductionFactor` | K, whole points (100) |
 | `combat.baseAttackTime`, `combat.minimumAttackTime` | ticks (800, 200) |
 | `combatBalance.criticalHitDamageMultiplier` | ROLL bp on a crit (20,000) |
 | `combat.statusFocusDamagePerStack` | INCREASED bp per stack (1,500) |
 | `combat.statusWeakenDamageMultiplier` | reduction bp (5,000) |
 | `combat.strengthDamagePerPoint`, `combat.intelligenceAmpPerPoint` | bp per point (250, 50) |
 | `comboSystem.singleAmpFormula` | true: the INT bucket stays 10,000 |
-| `combat.statusHardenDefensePerStack` | bp of K per stack (1,500) |
+| `combat.statusHardenDefensePerStack` | bp of K per stack (1,000) |
 | `comboSystem.comboChainGrowth` | bp (2,500) |
 
 ## Connections

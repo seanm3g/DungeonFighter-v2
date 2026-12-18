@@ -86,7 +86,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                     _ => null
                 };
                 if (armor.HasValue)
-                    list.Add(new ItemStatContribution("Defense", $"+{armor.Value}"));
+                    list.Add(new ItemStatContribution("Armor", $"+{armor.Value}"));
             }
 
             AddCatalogAttribute(list, item, item.BaseStrength, "Strength");
@@ -216,7 +216,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
             {
                 int v = (int)Math.Round(mod.RolledValue);
                 if (v != 0)
-                    list.Add(new ItemStatContribution("Defense", $"+{v}", mod.Name, isDebuff: v < 0));
+                    list.Add(new ItemStatContribution("Armor", $"{v:+0;-0}%", mod.Name, isDebuff: v < 0));
                 return;
             }
 
@@ -252,7 +252,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                 "HIT" => "Hit threshold",
                 "COMBO" => "Action threshold",
                 "CRIT" => "Crit threshold",
-                "ARMOR" => "Defense",
+                "ARMOR" => "Armor",
                 "SPEED" => "Attack speed",
                 "MULTI-HIT" or "MULTIHIT" => "Extra hits",
                 "MAGIC FIND" or "MAGICFIND" => "Magic find",
@@ -273,7 +273,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                 return null;
 
             if (e.Contains("armor", StringComparison.OrdinalIgnoreCase))
-                return $"+{(int)Math.Round(rolled)}";
+                return $"{(int)Math.Round(rolled):+0;-0}%";
 
             if (string.Equals(e, "SPEED", StringComparison.OrdinalIgnoreCase))
             {
@@ -374,7 +374,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                 "HIT" => "Hit threshold",
                 "COMBO" => "Action threshold",
                 "CRIT" => "Crit threshold",
-                "ARMOR" => "Defense",
+                "ARMOR" => "Armor",
                 "HEALTH" => "Max health",
                 "HEALTHREGEN" => "Health regen",
                 "MAGICFIND" => "Magic find",

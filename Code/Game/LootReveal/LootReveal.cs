@@ -170,7 +170,7 @@ namespace RPGGame.LootReveal
         }
 
         /// <summary>
-        /// "+3 STR  −2 Defense  +12 Max HP": the hero's numbers with the item worn minus without it, one per attribute
+        /// "+3 STR  −2 Armor  +12 Max HP": the hero's numbers with the item worn minus without it, one per attribute
         /// (base, material and suffix already summed). Computed on a copy of the hero so nothing changes.
         /// </summary>
         public static List<string> CompareLines(Character hero, Item item, string slot, out double gain, out double loss)
@@ -208,7 +208,7 @@ namespace RPGGame.LootReveal
         private static Dictionary<string, double> Snapshot(Character c) => new()
         {
             ["Damage"] = (c.Weapon as WeaponItem)?.GetTotalDamage() ?? 0,
-            ["Defense"] = c.GetTotalArmor(),
+            ["Armor"] = c.GetTotalArmor(),
             ["STR"] = c.GetEffectiveStrength(),
             ["AGI"] = c.GetEffectiveAgility(),
             ["TEC"] = c.GetEffectiveTechnique(),

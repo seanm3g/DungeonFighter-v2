@@ -79,20 +79,38 @@ namespace RPGGame
         /// <summary>Armor per item tier above 1 on every armor piece before affixes, times its slot weight (0 = legacy).</summary>
         public double ArmorPerItemTier { get; set; }
 
+        /// <summary>Extra armor per item level above <see cref="ArmorLateStartLevel"/> on every armor piece, times its slot weight (0 = off).</summary>
+        public double ArmorLatePerItemLevel { get; set; }
+
+        /// <summary>Item level after which <see cref="ArmorLatePerItemLevel"/> starts adding.</summary>
+        public int ArmorLateStartLevel { get; set; } = 60;
+
         /// <summary>Slot weights for the flat and per-level armor (head / chest / legs / feet; missing = 1.0).</summary>
         public Dictionary<string, double> ArmorSlotWeights { get; set; } = new();
 
         /// <summary>
-        /// Base armor for a piece: catalog × <see cref="ArmorMultiplier"/> + slot weight × (flat + per level × item level + per tier × (tier − 1)).
+        /// Base armor for a piece: catalog × <see cref="ArmorMultiplier"/> + slot weight × (flat + per level × item level + per tier × (tier − 1) + late per level × levels above the late start).
         /// Read at armor-total time, so saved items follow the active patch.
         /// </summary>
         public int ScalePieceArmor(int catalogArmor, ItemType slot, int itemLevel, int itemTier = 1)
         {
             double mult = ArmorMultiplier > 0 ? ArmorMultiplier : 1.0;
             double extra = ArmorFlatPerPiece + ArmorPerItemLevel * System.Math.Max(1, itemLevel)
-                + ArmorPerItemTier * System.Math.Max(0, itemTier - 1);
+                + ArmorPerItemTier * System.Math.Max(0, itemTier - 1)
+                + LateArmor(itemLevel);
             if (extra == 0 && mult == 1.0)
                 return catalogArmor;
+            return RPGGame.Combat.FixedMath.Times(catalogArmor, mult) + RPGGame.Combat.FixedMath.Units(SlotWeight(slot), extra);
+        }
+
+        private double LateArmor(int itemLevel) => ArmorLatePerItemLevel * System.Math.Max(0, itemLevel - ArmorLateStartLevel);
+
+        /// <summary>The late-level part of <see cref="ScalePieceArmor"/> alone (saved items rolled before it existed).</summary>
+        public int LatePieceArmor(ItemType slot, int itemLevel) =>
+            RPGGame.Combat.FixedMath.Units(SlotWeight(slot), LateArmor(itemLevel));
+
+        private double SlotWeight(ItemType slot)
+        {
             string key = slot switch
             {
                 ItemType.Head => "head",
@@ -106,7 +124,7 @@ namespace RPGGame
                 foreach (var kv in ArmorSlotWeights)
                     if (string.Equals(kv.Key, key, System.StringComparison.OrdinalIgnoreCase))
                         weight = kv.Value;
-            return RPGGame.Combat.FixedMath.Times(catalogArmor, mult) + RPGGame.Combat.FixedMath.Units(weight, extra);
+            return weight;
         }
 
         public void EnsureSensibleDefaults()

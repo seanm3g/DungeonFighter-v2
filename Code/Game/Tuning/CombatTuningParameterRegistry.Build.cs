@@ -38,7 +38,7 @@ namespace RPGGame.Tuning
                 "Hero base health", "Hero max HP at level 1", 20, TuningMaxBaseHealth,
                 () => cfg().Character.PlayerBaseHealth, v => cfg().Character.PlayerBaseHealth = v));
             list.Add(IntParam("playerArmorBaseline", tab, CombatTuningLayer.RollFeel, "Hero bases",
-                "Hero base armor", "Flat Defense rating baseline for hero", 0, 50,
+                "Hero base armor", "Flat armor baseline for hero", 0, 50,
                 () => cfg().Combat.PlayerBaseArmor, v => cfg().Combat.PlayerBaseArmor = v));
 
             // Damage equation: attrDmg = floor((STR + Primary) × scale)
@@ -72,7 +72,7 @@ namespace RPGGame.Tuning
                 "Enemy baseline intelligence", "Enemy INT anchor at level 1", 1, 50,
                 () => cfg().EnemySystem.BaselineStats.Intelligence, v => cfg().EnemySystem.BaselineStats.Intelligence = v));
             list.Add(IntParam("enemyBaselineArmor", tab, CombatTuningLayer.WinRate, "Enemy baselines",
-                "Enemy baseline armor", "Flat Defense on enemies", 0, 50,
+                "Enemy baseline armor", "Flat armor on enemies", 0, 50,
                 () => cfg().EnemySystem.BaselineStats.Armor, v => cfg().EnemySystem.BaselineStats.Armor = v));
 
             // Tempo (L1)

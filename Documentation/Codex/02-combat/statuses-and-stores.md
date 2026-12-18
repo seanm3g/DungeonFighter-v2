@@ -143,7 +143,8 @@ flowchart LR
 | Knob | bal-v99b |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
-| `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |
+| `combat.statusFocusDamagePerStack` | 0.15 |
+| `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.10 each (10 armor) |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
 | `combat.statusWeakenDamageMultiplier` | 0.5 |
 | `combat.statusBrittleCritDamagePerStack` / `statusStaggerLengthPerStack` / `statusHasteSpeedPerStack` / `statusExtraMaxStacks` | 0.25 / 0.15 / 0.10 / 5 |

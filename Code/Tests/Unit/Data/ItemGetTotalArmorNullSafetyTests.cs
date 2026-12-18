@@ -46,7 +46,7 @@ namespace RPGGame.Tests.Unit.Data
                 return;
             }
 
-            TestBase.AssertTrue(total >= 4, "returns at least base armor", ref _run, ref _pass, ref _fail);
+            TestBase.AssertTrue(total == h.GetBaseArmor(), "affix modifications add no flat armor", ref _run, ref _pass, ref _fail);
         }
 
         private static void GetTotalArmor_DoesNotThrow_WhenStatBonusesNull()
@@ -74,7 +74,7 @@ namespace RPGGame.Tests.Unit.Data
             try
             {
                 int t = f.GetTotalArmor();
-                TestBase.AssertTrue(t >= 5, "includes +3 armor from non-null bonus", ref _run, ref _pass, ref _fail);
+                TestBase.AssertTrue(t == 2, "a +3% armor line adds no flat armor to the piece", ref _run, ref _pass, ref _fail);
             }
             catch (System.NullReferenceException)
             {

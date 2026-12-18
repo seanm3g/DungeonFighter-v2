@@ -28,7 +28,7 @@ namespace RPGGame.Tests.Unit.Rebuild
                 TestBase.AssertTrue(compact[0].Contains("Iron Cap"), "Line 1 is the name", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(compact[1].Contains("Uncommon head · Iron · T2"), $"Line 2 is rarity · slot · material · tier: {compact[1]}", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(vs == 2, $"The comparison comes first after the header: {string.Join(" | ", compact)}", ref _run, ref _passed, ref _failed);
-                TestBase.AssertTrue(compact[vs].Contains("Defense"), "One line per attribute (Defense summed)", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(compact[vs].Contains("Armor"), "One line per attribute (Armor summed)", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(mod > vs, "The modifier follows the comparison", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(compact.Last().Contains("Alt: details"), "Details sit behind the Alt toggle", ref _run, ref _passed, ref _failed);
                 TestBase.AssertTrue(compact.Count <= 9, $"About five lines above the fold ({compact.Count})", ref _run, ref _passed, ref _failed);

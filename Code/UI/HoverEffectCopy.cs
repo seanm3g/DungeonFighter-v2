@@ -244,13 +244,15 @@ namespace RPGGame
         public static string HowItWorks(string effectId)
         {
             var combat = GameConfiguration.Instance?.Combat;
-            double harden = combat?.StatusHardenDefensePerStack ?? 0.15;
+            static string Points(double perStack) =>
+                ((int)Math.Round(perStack * Combat.Calculators.ClassDefenseCalculator.GetK())).ToString(CultureInfo.InvariantCulture);
+            double harden = combat?.StatusHardenDefensePerStack ?? 0.10;
             double focus = combat?.StatusFocusDamagePerStack ?? 0.15;
-            double expose = combat?.StatusExposeDefensePerStack ?? 0.15;
+            double expose = combat?.StatusExposeDefensePerStack ?? 0.10;
             int exposeCap = combat?.StatusMaxStacks ?? 3;
             double strip = combat?.StatusExposeArmorStripPerStack ?? 0.10;
             double stripMax = combat?.StatusExposeArmorStripMax ?? 0.30;
-            string exposeText = $"Each stack removes {Pct(expose)} Defense. Below zero, hits hurt more."
+            string exposeText = $"Each stack removes {Points(expose)} armor. Below zero, hits hurt more."
                 + (exposeCap > 0 && strip > 0
                     ? $" At {exposeCap} stacks, more Expose strips {Pct(strip)} of armor each (up to {Pct(stripMax)})."
                     : "");
@@ -262,21 +264,21 @@ namespace RPGGame
 
             return (effectId ?? "").Trim().ToLowerInvariant() switch
             {
-                "harden" => $"Each stack adds {Pct(harden)} Defense, which reduces incoming damage.",
+                "harden" => $"Each stack adds {Points(harden)} armor, which reduces incoming damage.",
                 "rattle" => "Each stack is -1 to its attack and spell rolls; it wears off after its next roll.",
                 "focus" => $"Each stack increases damage dealt by {Pct(focus)}.",
                 "expose" or "vulnerability" or "armorbreak" => exposeText,
                 "weaken" => weakenText,
                 "fortify" => fortify > 0
-                    ? $"Each stack adds armor and {Pct(fortify)} Defense."
+                    ? $"Each stack adds {Points(fortify)} armor, plus the card's own armor."
                     : "Each stack adds armor.",
                 "poison" => "Deals that percent of max HP over time.",
                 "bleed" => "Deals damage when the target acts, then fades.",
                 "burn" => "Deals damage over time.",
-                "acid" => "Deals damage over time and reduces armor.",
+                "acid" => "Deals damage over time and reduces armor, even below zero.",
                 "stun" => "The target skips their turn.",
                 "slow" => "Actions take longer.",
-                "pierce" => "Attacks ignore armor.",
+                "pierce" => "Attacks ignore positive armor.",
                 "silence" => "Spells cannot be cast.",
                 "absorb" => "Stores incoming damage and releases it after 50 is stored.",
                 "temporaryhp" => "Grants 10 temporary HP per stack.",

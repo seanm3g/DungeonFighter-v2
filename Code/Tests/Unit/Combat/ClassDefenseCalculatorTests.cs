@@ -25,8 +25,8 @@ namespace RPGGame.Tests.Unit.Combat
             TestResetOpensAtOneHundred();
             TestHitConsumesComboBonusToBase();
             TestDisplayedDefenseScalesWithStandingBlock();
-            TestEnemyUsesWowDr();
-            TestWowDrTableAtK100();
+            TestEnemyUsesArmorCurve();
+            TestCurveWithStance();
             TestRatingZeroAlwaysZeroDr();
             TestPierceSkipsDr();
             TestMultiHitIndexUsesBaseAfterFirstTick();
@@ -154,7 +154,7 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Console.WriteLine("--- displayed Defense is rating × BLOCK ---");
             var hero = UnarmedHeroWithDefense(8);
-            int rating = 8 + hero.Level + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
+            int rating = 8 + hero.Level * GameConfiguration.Instance.Combat.PlayerArmorPerLevel + Math.Max(0, GameConfiguration.Instance.Combat.PlayerBaseArmor);
             hero.StandingBlockPercent = 1.0;
             TestBase.AssertEqual(rating, ClassDefenseCalculator.GetDisplayedDefense(hero), "100% = gear + level + character base", ref _run, ref _pass, ref _fail);
             hero.StandingBlockPercent = 1.80;
@@ -164,9 +164,9 @@ namespace RPGGame.Tests.Unit.Combat
             TestBase.AssertEqual(0, ClassDefenseCalculator.GetDisplayedDefense(hero), "0% = 0", ref _run, ref _pass, ref _fail);
         }
 
-        private static void TestEnemyUsesWowDr()
+        private static void TestEnemyUsesArmorCurve()
         {
-            Console.WriteLine("--- enemy incoming uses WoW DR ---");
+            Console.WriteLine("--- enemy incoming uses armor curve ---");
             double kSnap = GameConfiguration.Instance.Combat.ArmorReductionFactor;
             GameConfiguration.Instance.Combat.ArmorReductionFactor = 100;
             try
@@ -184,7 +184,7 @@ namespace RPGGame.Tests.Unit.Combat
                 int min = Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
                 if (expected > 0)
                     expected = Math.Max(min, expected);
-                TestBase.AssertEqual(expected, dmg, "enemy 100 defense at 100% uses WoW DR", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(expected, dmg, "enemy 100 defense at 100% uses armor curve", ref _run, ref _pass, ref _fail);
                 StandingBlock.ConsumeAfterHit(foe);
                 TestBase.AssertEqual(1.0, foe.StandingBlockPercent, "enemy standing reset after hit", ref _run, ref _pass, ref _fail);
 
@@ -197,9 +197,9 @@ namespace RPGGame.Tests.Unit.Combat
             }
         }
 
-        private static void TestWowDrTableAtK100()
+        private static void TestCurveWithStance()
         {
-            Console.WriteLine("--- WoW DR table K=100 rating=100 ---");
+            Console.WriteLine("--- armor curve table K=100 rating=100 ---");
             double kSnap = GameConfiguration.Instance.Combat.ArmorReductionFactor;
             int baseSnap = GameConfiguration.Instance.Combat.PlayerBaseArmor;
             GameConfiguration.Instance.Combat.ArmorReductionFactor = 100;
@@ -213,19 +213,19 @@ namespace RPGGame.Tests.Unit.Combat
 
                 hero.StandingBlockPercent = 1.0;
                 var mid = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(49, mid.Remaining, "100% → 50% DR (floor)", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(50, mid.Remaining, "100 armor → 50%", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 1.80;
                 var high = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(35, high.Remaining, "180% of gear 100 + level 1 → remaining 35", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(34, high.Remaining, "180 armor → 66%", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 2.0;
                 var twice = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(33, twice.Remaining, "200% → remaining 33", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(31, twice.Remaining, "200 armor → 69%", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 5.0;
                 var cap = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false);
-                TestBase.AssertEqual(16, cap.Remaining, "500% → remaining 16 (floor)", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(11, cap.Remaining, "500 armor → 89%", ref _run, ref _pass, ref _fail);
             }
             finally
             {
@@ -246,8 +246,8 @@ namespace RPGGame.Tests.Unit.Combat
                 var hero = TestDataBuilders.Character().WithName("Naked").WithLevel(1).Build();
                 hero.StandingBlockPercent = 5.0;
                 var mit = ClassDefenseCalculator.ApplyIncoming(hero, 40, pierce: false);
-                TestBase.AssertEqual(1, mit.Rating, "no gear still includes level 1", ref _run, ref _pass, ref _fail);
-                TestBase.AssertEqual(38, mit.Remaining, "level 1 at 500% still reduces a little", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(0, mit.Rating, "no gear = 0 armor", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(40, mit.Remaining, "stance on 0 armor does nothing", ref _run, ref _pass, ref _fail);
             }
             finally
             {
@@ -280,13 +280,13 @@ namespace RPGGame.Tests.Unit.Combat
                 var tick0 = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, mitigationHitIndex: 0);
                 var tick1 = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, mitigationHitIndex: 1);
                 TestBase.AssertEqual(100, tick0.Remaining, "tick 0 glass", ref _run, ref _pass, ref _fail);
-                TestBase.AssertEqual(49, tick1.Remaining, "tick 1 base 100% (floor)", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(50, tick1.Remaining, "tick 1 base 100%", ref _run, ref _pass, ref _fail);
 
                 hero.StandingBlockPercent = 1.80;
                 var first = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, 0);
                 var later = ClassDefenseCalculator.ApplyIncoming(hero, 100, pierce: false, 1);
-                TestBase.AssertEqual(35, first.Remaining, "tick 0 at 180% of gear 100 + level 1", ref _run, ref _pass, ref _fail);
-                TestBase.AssertEqual(49, later.Remaining, "tick 1 at 100% (floor)", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(34, first.Remaining, "tick 0 at 180 armor", ref _run, ref _pass, ref _fail);
+                TestBase.AssertEqual(50, later.Remaining, "tick 1 at 100 armor", ref _run, ref _pass, ref _fail);
             }
             finally
             {

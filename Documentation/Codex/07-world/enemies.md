@@ -111,7 +111,7 @@ skipped.
 | MEND | 60% | 1.0 | lifesteal 100% | steady pressure |
 | CURSE | 80% | 1.0 | expose 1 | kill it first; Fortify |
 | CONCUSS | 105% | 1.0 | on crit: stun | crit-threshold debuffs |
-| PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing, Fortify |
+| PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing |
 
 `aliases` (232) map flavor names to templates; a name with no alias match becomes a plain attack (every enemy action name resolves today).
 

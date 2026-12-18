@@ -61,8 +61,8 @@ namespace RPGGame
         }
 
         /// <summary>
-        /// Effective armor for display/compat. Armor is flat damage reduction from gear and combat
-        /// modifiers; it is not a depleting pool. Prefer <see cref="GetMaxArmor"/> /
+        /// Effective armor for display/compat: signed armor from gear and combat modifiers, worn down by
+        /// hits for the dungeon (<see cref="Combat.Calculators.ArmorWear"/>). Prefer <see cref="GetMaxArmor"/> /
         /// <see cref="GetEffectiveArmor"/> for new code.
         /// </summary>
         public int CurrentArmor
@@ -71,11 +71,20 @@ namespace RPGGame
             set { /* Armor is derived from gear/effects; kept for save/API compatibility. */ }
         }
 
-        /// <summary>Effective Defense rating (character base + level + equipment + fortify + skill − Expose armor strip / acid).</summary>
+        /// <summary>Armor rating now; same as <see cref="GetEffectiveArmor"/>.</summary>
         public int GetMaxArmor() => GetEffectiveArmor();
 
-        /// <summary>Effective Defense rating (character base + level + equipment + fortify + skill − Expose armor strip / acid).</summary>
+        /// <summary>Armor rating now: <see cref="GetFullArmor"/> − dungeon wear, then Expose strip and acid (acid can push it below 0).</summary>
         public int GetEffectiveArmor()
+        {
+            int armor = GetFullArmor();
+            if (armor > 0)
+                armor = Math.Max(0, armor - character.ArmorWear);
+            return ExposeStatus.ApplyArmorStrip(character, armor) - Math.Max(0, character.AcidArmorReduction);
+        }
+
+        /// <summary>Armor before wear, strip and acid: gear (or the enemy's armor) + base + level + fortify + ARMOR rules.</summary>
+        public int GetFullArmor()
         {
             int max = character is Enemy enemy
                 ? enemy.Armor
@@ -90,16 +99,19 @@ namespace RPGGame
             max += CrossWires.ArmorFlat(character); // WHILE -> ARMOR n (flat), e.g. Level 2 - Barbarian
             // WHILE -> ARMOR n%: hero rules, and an enemy's written lines (2026-11-28).
             double rulePct = CrossWires.Passive(character, "ARMOR");
-            if (rulePct != 0)
-                max = Math.Max(0, max + RPGGame.Combat.FixedMath.PctOf(max, rulePct));
-            max = ExposeStatus.ApplyArmorStrip(character, max);
-            if (character.AcidArmorReduction > 0)
-                max = Math.Max(0, max - character.AcidArmorReduction);
+            // A percent only changes positive armor, and never reaches immunity by itself.
+            if (rulePct != 0 && max > 0)
+            {
+                int scaled = Math.Max(0, max + RPGGame.Combat.FixedMath.PctOf(max, rulePct));
+                max = scaled > max
+                    ? Math.Max(max, (int)Math.Min(scaled, Combat.Calculators.ClassDefenseCalculator.MultiplierCap()))
+                    : scaled;
+            }
             return max;
         }
 
         /// <summary>
-        /// No-op retained for call-site compatibility. Armor is flat DR and does not refresh per room.
+        /// No-op retained for call-site compatibility. Armor wear lasts for the dungeon and does not refresh per room.
         /// </summary>
         public void RefreshRoomArmor() { }
 

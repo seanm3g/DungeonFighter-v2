@@ -183,9 +183,8 @@ namespace RPGGame.Combat.UI
                 }
                 if (trace.Block != 0)
                 {
-                    string word = target is Character && target is not Enemy ? "Defense" : "Armor";
                     running = Math.Max(0, trace.BeforeArmor - trace.Block);
-                    rows.Add(new Row(word, $"-{trace.Block}", RowTone.Down, running));
+                    rows.Add(new Row("Armor", $"{-trace.Block:+0;-0}", trace.Block > 0 ? RowTone.Down : RowTone.Up, running));
                 }
             }
             int hits = Math.Max(1, result.ResolvedMultiHitCount);

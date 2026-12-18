@@ -136,7 +136,7 @@ back after k of the holder's turns). See [../04-cards/verbs-and-cadence.md](../0
 | Enemies, rooms, dungeons | `rules` (EnemyAffixes, EnemyPrefixes), `enemyRules` / `heroRules` (RoomAffixes), `heroRules` (EnemyAffixes dungeons) |
 
 Knobs read by verbs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack`
-0.15, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
+0.10, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
 
 ## Connections
 

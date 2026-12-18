@@ -30,8 +30,8 @@ namespace RPGGame
             CritAmplifiesEffects ? Math.Clamp((int)Math.Round(CriticalHitMultiplier > 0 ? CriticalHitMultiplier : 2.0), 1, 4) : 1;
         public int MinimumDamage { get; set; }
         public int PlayerBaseArmor { get; set; }
-        /// <summary>Hero Defense gained per level (default 1; 0 turns the level bonus off).</summary>
-        public int PlayerArmorPerLevel { get; set; } = 1;
+        /// <summary>Hero armor gained per level (default 0: armor comes only from gear and other sources).</summary>
+        public int PlayerArmorPerLevel { get; set; }
         public int MaximumDamageCap { get; set; } = 999;
         /// <summary>Raw-damage cap for enemy attacks; 0 = use <see cref="MaximumDamageCap"/> (lets the late damage curve scale past the hero cap).</summary>
         public int EnemyMaximumDamageCap { get; set; }
@@ -237,9 +237,9 @@ namespace RPGGame
         /// <summary>Outgoing damage added per Focus stack (0.15 = +15%).</summary>
         public double StatusFocusDamagePerStack { get; set; } = 0.20;
         /// <summary>Defense added per Harden stack, as a fraction of the DR constant K (0.15 × K ≈ +13% reduction from 0).</summary>
-        public double StatusHardenDefensePerStack { get; set; } = 0.20;
+        public double StatusHardenDefensePerStack { get; set; } = 0.10;
         /// <summary>Defense removed per Expose stack, as a fraction of K; may go below zero (then the holder takes extra damage).</summary>
-        public double StatusExposeDefensePerStack { get; set; } = 0.20;
+        public double StatusExposeDefensePerStack { get; set; } = 0.10;
         /// <summary>Expose tier 2: armor fraction stripped per Expose application while already at <see cref="StatusMaxStacks"/>.</summary>
         public double StatusExposeArmorStripPerStack { get; set; } = 0.10;
         /// <summary>Expose tier 2: most armor fraction Expose can strip.</summary>

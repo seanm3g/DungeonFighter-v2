@@ -19,6 +19,10 @@ namespace RPGGame.Combat.Calculators
         [ThreadStatic]
         private static CombatSequenceDamageTrace? _sequenceTrace;
 
+        /// <summary>Damage armor removed in this thread's last <see cref="CalculateDamage"/> (0 when armor added damage): what <see cref="ArmorWear"/> charges for.</summary>
+        [field: ThreadStatic]
+        public static int LastArmorReduced { get; private set; }
+
         /// <summary>Start capturing formula pieces for the live sequence HUD (one swing, this thread).</summary>
         public static void BeginSequenceTrace() => _sequenceTrace = new CombatSequenceDamageTrace();
 
@@ -447,6 +451,7 @@ namespace RPGGame.Combat.Calculators
             if (_sequenceTrace != null)
                 _sequenceTrace.BeforeArmor = totalDamage;
 
+            LastArmorReduced = 0;
             bool pierce = IgnoresArmor(target, action);
             bool inSwing = InMultiHitSwing;
             int minimumDamage = inSwing ? 0 : Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
@@ -458,6 +463,12 @@ namespace RPGGame.Combat.Calculators
                 var mit = ClassDefenseCalculator.ApplyIncoming(defender, totalDamage, pierce, mitigationHitIndex);
                 finalDamage = mit.Remaining;
                 reducedAmount = mit.ReducedAmount;
+                LastArmorReduced = Math.Max(0, mit.ReducedAmount);
+                if (mitigationHitIndex == 0)
+                {
+                    defender.LastHitArmorPercent = (int)Math.Round(mit.DrPercent * 100.0, MidpointRounding.AwayFromZero);
+                    defender.LastHitArmorLost = 0;
+                }
                 finalDamage = ApplyIncomingStatus(target, finalDamage);
                 if (finalDamage > 0 && finalDamage < minimumDamage)
                     finalDamage = minimumDamage;
@@ -590,7 +601,7 @@ namespace RPGGame.Combat.Calculators
 
         /// <summary>
         /// Base Defense rating for the target (hero gear+/effects, enemy Armor minus combat shred).
-        /// Returns 0 when <paramref name="action"/> has pierce or the target is under pierce.
+        /// Can be negative. Returns 0 when <paramref name="action"/> has pierce or the target is under pierce.
         /// </summary>
         public static int ResolveTargetArmor(Actor target, Action? action = null)
         {
@@ -599,7 +610,7 @@ namespace RPGGame.Combat.Calculators
             if (IgnoresArmor(target, action))
                 return 0;
             if (target is Character character)
-                return Math.Max(0, character.GetMaxArmor());
+                return character.GetMaxArmor();
             return 0;
         }
 

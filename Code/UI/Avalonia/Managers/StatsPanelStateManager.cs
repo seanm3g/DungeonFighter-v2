@@ -186,6 +186,60 @@ namespace RPGGame.UI.Avalonia.Managers
             return statusEffectsScrollOffset != before;
         }
 
+        private int enemyStatusScrollOffset;
+        private int enemyStatusCount;
+        private int enemyStatusVisibleRows;
+        private int enemyStatusListTopY = -1;
+        private int enemyStatusListHeight;
+        private object? enemyStatusOwner;
+
+        /// <summary>First enemy STATUS EFFECTS row shown in the right panel's list.</summary>
+        public int EnemyStatusEffectsScrollOffset => enemyStatusScrollOffset;
+
+        /// <summary>
+        /// Records the enemy STATUS EFFECTS list (right panel) from the latest render: effect count, rows shown at once,
+        /// and the screen rows (list + scroll hint) that take the mouse wheel. Clamps the list scroll.
+        /// </summary>
+        public void UpdateEnemyStatusEffectsList(object? enemy, int count, int visibleRows, int topY, int height)
+        {
+            // A new enemy starts its list at the top.
+            if (!ReferenceEquals(enemy, enemyStatusOwner))
+            {
+                enemyStatusOwner = enemy;
+                enemyStatusScrollOffset = 0;
+            }
+            enemyStatusCount = Math.Max(0, count);
+            enemyStatusVisibleRows = Math.Max(1, visibleRows);
+            enemyStatusListTopY = topY;
+            enemyStatusListHeight = Math.Max(0, height);
+            enemyStatusScrollOffset = Math.Clamp(enemyStatusScrollOffset, 0, Math.Max(0, enemyStatusCount - enemyStatusVisibleRows));
+        }
+
+        /// <summary>No enemy STATUS EFFECTS list on screen.</summary>
+        public void ClearEnemyStatusEffectsList()
+        {
+            enemyStatusListTopY = -1;
+            enemyStatusListHeight = 0;
+        }
+
+        /// <summary>True when screen row <paramref name="y"/> is on the enemy STATUS EFFECTS list and it has more effects than it shows.</summary>
+        public bool IsOverScrollableEnemyStatusEffects(int y) =>
+            enemyStatusListTopY >= 0
+            && enemyStatusCount > enemyStatusVisibleRows
+            && y >= enemyStatusListTopY && y < enemyStatusListTopY + enemyStatusListHeight;
+
+        /// <summary>Scrolls the enemy STATUS EFFECTS list. Positive <paramref name="scrollUpLines"/> shows earlier effects (wheel up).</summary>
+        /// <returns>True when the offset changed.</returns>
+        public bool TryScrollEnemyStatusEffects(int scrollUpLines)
+        {
+            int before = enemyStatusScrollOffset;
+            enemyStatusScrollOffset = Math.Clamp(
+                enemyStatusScrollOffset - scrollUpLines,
+                0,
+                Math.Max(0, enemyStatusCount - enemyStatusVisibleRows));
+            return enemyStatusScrollOffset != before;
+        }
+
         public void ToggleThresholdsDisplayMode()
         {
             thresholdsHudMode = thresholdsHudMode == ThresholdsHudMode.Ladder

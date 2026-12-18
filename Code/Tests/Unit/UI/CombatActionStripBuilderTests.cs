@@ -373,8 +373,8 @@ namespace RPGGame.Tests.Unit.UI
                     strikeTip.Contains("Does", StringComparison.Ordinal)
                     && strikeTip.Contains(strikeData.Description.Trim(), StringComparison.Ordinal)
                     && strikeTip.Contains("Guard", StringComparison.Ordinal)
-                    && strikeTip.Contains("Defense", StringComparison.Ordinal),
-                    "action-pool hover explains what STRIKE does (Guard -> Defense) without Alt",
+                    && strikeTip.Contains("armor", StringComparison.Ordinal),
+                    "action-pool hover explains what STRIKE does (Guard -> armor) without Alt",
                     ref run, ref passed, ref failed);
                 // Fixed 2026-12-03 (was a game bug): STRIKE's rule is "-> ADD harden 1" (Guard on the swinger), but
                 // HoverEffectCopy.IsSelfTarget only reads Target / SelfTargetEffects, so the hover says
@@ -388,7 +388,7 @@ namespace RPGGame.Tests.Unit.UI
                 string coloredStrikeText = string.Join("\n", coloredStrike.ConvertAll(line =>
                     line == null || line.Count == 0 ? "" : string.Concat(line.ConvertAll(s => s.Text ?? ""))));
                 TestBase.AssertTrue(coloredStrikeText.Contains("Does", StringComparison.Ordinal)
-                        && coloredStrikeText.Contains("Defense", StringComparison.Ordinal),
+                        && coloredStrikeText.Contains("armor", StringComparison.Ordinal),
                     "colored action hover includes the Does section",
                     ref run, ref passed, ref failed);
             }

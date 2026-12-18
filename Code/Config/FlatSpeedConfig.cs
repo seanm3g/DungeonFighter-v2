@@ -36,6 +36,14 @@ namespace RPGGame
         /// <summary>SPEED per weapon speed point (gear <c>AttackSpeed</c>, tier bonus, WEAPON_SPEED actions).</summary>
         public double PerWeaponSpeedPoint { get; set; } = 10;
 
+        /// <summary>
+        /// AGI time curve (2026-12-18): when above 0, AGI multiplies swing time by (1 − AGI ÷ <see cref="AgilityCurveEnd"/>)^power
+        /// instead of adding SPEED: 1.0 at AGI 0, 0 at the end, early points worth the most. 0 = use <see cref="AgilityBrackets"/>.
+        /// </summary>
+        public double AgilityCurvePower { get; set; }
+        /// <summary>AGI where the curve's time multiplier reaches 0.</summary>
+        public int AgilityCurveEnd { get; set; } = 1000;
+
         /// <summary>AGI that gives +0; points above it walk <see cref="AgilityBrackets"/>.</summary>
         public int AgilityStart { get; set; } = 10;
         /// <summary>Replaced whole by a patch that names it. Empty = <see cref="DefaultAgilityBrackets"/>.</summary>

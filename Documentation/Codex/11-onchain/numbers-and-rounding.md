@@ -73,7 +73,7 @@ page lists:
    | affix % | half-even |
    | enemy affix damage taken | half-even |
    | passive `TAKEN` % | half-even |
-   | defense: DR = effective ÷ (\|effective\| + K), floored at −0.5; remaining = damage × (1 − DR) | away from zero |
+   | armor: whole percent from a table ([integer-math.md](integer-math.md)); remaining = damage × (100 − percent) ÷ 100 | down |
    | incoming set multiplier | half-even |
    | minimum damage | clamp |
 

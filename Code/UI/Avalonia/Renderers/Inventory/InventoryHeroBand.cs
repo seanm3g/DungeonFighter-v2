@@ -179,7 +179,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Inventory
                 (Line("Damage", character.Combat.GetTotalDamage().ToString()), white, "stat:damage"),
                 (Line("Speed", RPGGame.Combat.Calculators.SpeedCalculator.FormatActorSpeed(character)), white, "stat:speed"),
                 (Line("AMP", $"{character.GetComboAmplifier():F2}x"), white, "stat:amp"),
-                (Line("Defense", ClassDefenseCalculator.GetDisplayedDefense(character).ToString()), white, "stat:armor"),
+                (Line("Armor", ClassDefenseCalculator.FormatArmor(character)), white, "stat:armor"),
             };
             int magicFind = character.GetMagicFind();
             if (magicFind > 0) combat.Add((Line("MAG FIND", $"+{magicFind}"), cyan, "stat:magfind"));
