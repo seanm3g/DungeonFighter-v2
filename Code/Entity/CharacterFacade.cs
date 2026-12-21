@@ -203,7 +203,22 @@ namespace RPGGame
             if (combat.StrengthDamagePerPoint <= 0 || (_character is Enemy direct && direct.UsesDirectCombatStats()))
                 return 1.0;
             int str = Math.Max(0, GetDamageAttributeValue());
-            return 1.0 + str * combat.StrengthDamagePerPoint * StatDamageBoost(_character);
+            return 1.0 + StrengthDamageBonus(str) * StatDamageBoost(_character);
+        }
+
+        /// <summary>
+        /// STR's damage bonus before the stat damage boost, for S = STR + primary: the curve when
+        /// <see cref="CombatConfig.StrengthCurvePower"/> is above 0, else S × <see cref="CombatConfig.StrengthDamagePerPoint"/>.
+        /// </summary>
+        public static double StrengthDamageBonus(int damageAttribute)
+        {
+            var combat = GameConfiguration.Instance.Combat;
+            int s = Math.Max(0, damageAttribute);
+            if (combat.StrengthCurvePower <= 0)
+                return s * combat.StrengthDamagePerPoint;
+            int end = Math.Max(1, combat.StrengthCurveEnd);
+            double left = 1.0 - Math.Min(s, end) / (double)end;
+            return combat.StrengthCurveMaxBonus * (1.0 - Math.Pow(left, combat.StrengthCurvePower));
         }
 
         /// <summary>

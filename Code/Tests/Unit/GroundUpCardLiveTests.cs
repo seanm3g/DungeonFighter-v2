@@ -156,10 +156,14 @@ namespace RPGGame.Tests.Unit
             return At(r, slot, d20);
         }
 
+        /// <summary>% one point of rounding on the last <see cref="Gain"/>'s base hit is worth (100 / base).</summary>
+        private static double _gainRounding;
+
         /// <summary>The card's damage with the condition on over off, as a % gain.</summary>
         private static double Gain(string card, string[] strip, int slot, Action<Rig> on, Action<Rig>? off = null, int d20 = 18)
         {
             int a = Hit(strip, slot, on, d20).CardDmg(card), b = Hit(strip, slot, off, d20).CardDmg(card);
+            _gainRounding = b > 0 ? 100.0 / b : 0;
             return b <= 0 ? double.NaN : (a * 100.0 / b) - 100.0;
         }
 
@@ -294,7 +298,7 @@ namespace RPGGame.Tests.Unit
 
             double g = Gain("RETALIATE", S("RETALIATE"), 1, x => { for (int i = 0; i < 5; i++) FoeSwing(x); x.Hero.CurrentHealth = x.Hero.GetEffectiveMaxHealth(); },
                 x => { for (int i = 0; i < 5; i++) FoeSwing(x); x.Hero.CurrentHealth = x.Hero.GetEffectiveMaxHealth(); Tallies.ResetFight(x.Hero); });
-            Check(Near(g, 10), $"RETALIATE: 5 hits taken +{g:0.#}% (want +10%)");
+            Check(Near(g, 10, 4 + _gainRounding), $"RETALIATE: 5 hits taken +{g:0.#}% (want +10%)");
             g = Gain("RETALIATE", S("RETALIATE"), 1, x => x.Hero.CurrentHealth = x.Hero.GetEffectiveMaxHealth() / 3);
             Check(Near(g, 30), $"RETALIATE: below half HP +{g:0.#}% (want +30%)");
             g = Gain("HEADSMAN", S("HEADSMAN"), 1, x => x.Foe.CurrentHealth = x.Foe.MaxHealth / 5);
@@ -353,7 +357,9 @@ namespace RPGGame.Tests.Unit
             int pDeep = Hit(StripWith(plain), slot).CardDmg(plain), pShallow = Hit(StripFirst(plain), 1).CardDmg(plain);
             double cardGain = shallow > 0 ? deep * 1.0 / shallow : 0, plainGain = pShallow > 0 ? pDeep * 1.0 / pShallow : 0;
             double extra = plainGain > 0 ? (cardGain / plainGain - 1) * 100 : double.NaN;
-            Check(Near(extra, wantPct, 6), $"{card} slot {slot}: +{extra:0.#}% beyond slot AMP (want +{wantPct}%) [card {shallow}->{deep}, plain {pShallow}->{pDeep}]");
+            // One point of rounding on the smallest hit (the plain card at slot 1) moves the ratio by 100 / pShallow %.
+            double rounding = pShallow > 0 ? 100.0 / pShallow : 0;
+            Check(Near(extra, wantPct, 6 + rounding), $"{card} slot {slot}: +{extra:0.#}% beyond slot AMP (want +{wantPct}%) [card {shallow}->{deep}, plain {pShallow}->{pDeep}]");
         }
 
         // ------------------------------------------------------------------ replays and chain control

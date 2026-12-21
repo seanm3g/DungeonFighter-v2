@@ -47,6 +47,17 @@ namespace RPGGame
         /// </summary>
         public double StrengthDamagePerPoint { get; set; }
         /// <summary>
+        /// STR damage curve (2026-12-18), heroes and enemies: when above 0 (and <see cref="StrengthDamagePerPoint"/> is
+        /// above 0), the multiplier is 1 + <see cref="StrengthCurveMaxBonus"/> × (1 − (1 − S ÷ <see cref="StrengthCurveEnd"/>)^power)
+        /// × stat damage boost, with S = STR + primary. Early points give the most; points past the end give nothing.
+        /// The first point is worth MaxBonus × power ÷ End. 0 = linear (1 + S × <see cref="StrengthDamagePerPoint"/>).
+        /// </summary>
+        public double StrengthCurvePower { get; set; }
+        /// <summary>STR + primary where the STR curve gives its last damage.</summary>
+        public int StrengthCurveEnd { get; set; } = 1000;
+        /// <summary>Damage multiplier bonus the STR curve gives at <see cref="StrengthCurveEnd"/> (8 = ×9).</summary>
+        public double StrengthCurveMaxBonus { get; set; } = 8;
+        /// <summary>
         /// Material converts pay a percent of the hit instead of flat damage: each banked currency adds the action's
         /// <c>materialScale</c> × this percent of the hit (e.g. materialScale 5 × 1.0 = +5% per currency). 0 = legacy flat
         /// +materialScale damage per currency, which falls behind as hit damage grows with level.
