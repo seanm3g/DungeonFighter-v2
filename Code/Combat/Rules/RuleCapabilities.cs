@@ -36,7 +36,7 @@ namespace RPGGame.Combat.Rules
             ("STRIP", "triggered", "changes the strip (repeat, stop, jump, loop, skip, shuffle, random, disable, replace_next); `STRIP anchor[:n]` puts Anchor on you: your next turn starts the sequence from that slot (n, or the card's own slot)", "all"),
             ("RETRIGGER", "triggered", "replays a strip card after your next hit (next, opener, finisher, slot:n, tag:x); queued in order, 3 at most", "all"),
             ("PLAY", "triggered", "swings a named card after your next hit, on the strip or not", "all"),
-            ("SWING", "triggered", "this swing's damage / speed / AMP n% (lands before damage)", "all"),
+            ("SWING", "triggered", "this swing's damage / speed / AMP n% (lands before damage); `SWING CARD n%` adds n points to the card's own damage %", "all"),
             ("CASH", "triggered", "spends a store for a payout; on a card it is % of the hit, on items and skills the damage lands on your next hit", "all"),
             ("DETONATE", "triggered", "spends the target's largest status (as CASH)", "all"),
             ("RELEASE", "triggered", "pulls every queued buff onto the swing at +n% (items and skills: your next swing)", "all"),

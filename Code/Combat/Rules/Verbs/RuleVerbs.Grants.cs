@@ -129,6 +129,9 @@ namespace RPGGame.Combat.Rules
                     hero.Effects.ConsumedAmpModPercent += v;
                     messages.Add($"{source.Name} gains {v:+0;-0}% amp this swing.");
                     return true;
+                case "CARD":
+                    hero.Effects.ConsumedCardBucketPercent += v;
+                    return true;
             }
             return false;
         }

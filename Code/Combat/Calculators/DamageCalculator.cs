@@ -209,6 +209,9 @@ namespace RPGGame.Combat.Calculators
 
             // CARD: the card's damage %.
             long cardBp = FixedMath.ToBp(action?.DamageMultiplier ?? 1.0);
+            // The card's own SWING CARD lines add to its damage % (rank-scaled cards, TEST_Barbarian_v1).
+            if (attacker is Character cardHero && cardHero is not Enemy && cardHero.Effects.ConsumedCardBucketPercent != 0)
+                cardBp = Math.Max(0, cardBp + FixedMath.PctToBp(cardHero.Effects.ConsumedCardBucketPercent));
 
             // INCREASED: every "+X% damage" bonus, summed.
             long increasedBp = 0;

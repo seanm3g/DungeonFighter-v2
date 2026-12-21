@@ -175,8 +175,8 @@ namespace RPGGame
         public static readonly string[] StripOps =
             { "strip_jump", "strip_skip", "strip_repeat", "strip_loop", "strip_stop", "strip_random", "strip_shuffle", "strip_replace_next", "strip_disable", "strip_anchor" };
         public static readonly string[] RetriggerOps = { "retrigger_next", "retrigger_opener", "retrigger_finisher", "retrigger_slot", "retrigger_tag", "retrigger_play" };
-        /// <summary>SWING: what this swing gains.</summary>
-        public static readonly string[] SwingStats = { "DAMAGE", "SPEED", "AMP" };
+        /// <summary>SWING: what this swing gains. CARD (2026-12-21) adds percentage points to the card's own damage %.</summary>
+        public static readonly string[] SwingStats = { "DAMAGE", "SPEED", "AMP", "CARD" };
         /// <summary>Passive verbs. ARMOR n% scales armor, ARMOR n (no %) adds flat armor. DROP who n% (a class tag or a
         /// material): that share of armor drops take that material. MINTBONUS who n: +n to each mint of that currency
         /// (a keyword, a material, or a class tag for its three materials).</summary>

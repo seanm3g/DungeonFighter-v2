@@ -32,6 +32,8 @@ namespace RPGGame
             Action? forcedAction = null,
             TrainingGroundTutorialScript? tutorialScript = null)
         {
+            // A new turn ends Skull Splitter's brace and Iron Will's bulwark (BarbarianKit).
+            BarbarianKit.OnHeroTurnStart(player);
             // Check if player is stunned
             if (player.StunTurnsRemaining > 0)
             {
@@ -70,6 +72,8 @@ namespace RPGGame
             Action? forcedAction = null,
             TrainingGroundTutorialScript? tutorialScript = null)
         {
+            // Its Sunder stacks count down (BarbarianKit).
+            BarbarianKit.OnEnemyTurnStart(currentEnemy);
             // Check if enemy is stunned
             if (currentEnemy.StunTurnsRemaining > 0)
             {
@@ -116,20 +120,44 @@ namespace RPGGame
             Func<System.Threading.Tasks.Task> freeSwing)
         {
             if (!FreeComboActionsAllowed(tutorialScript))
-                return;
-            int stripLength = actor.GetComboActions().Count;
-            for (int free = 0; free < stripLength - 1 && free < MaxFreeComboActionsPerTurn; free++)
             {
-                if (!EarnedFreeComboAction(actor, comboStepBefore, stripLength))
-                    return;
+                BarbarianKit.ClearReroll(actor);
+                return;
+            }
+            int stripLength = actor.GetComboActions().Count;
+            int comboFrees = 0;
+            // A re-roll (Frenzy HIT, Grit Teeth miss; BarbarianKit) is a free swing on the same slot that doesn't count
+            // toward the strip's free combo actions.
+            for (int free = 0; free < MaxFreeComboActionsPerTurn; free++)
+            {
+                bool reroll = BarbarianKit.TakeReroll(actor);
+                if (!reroll)
+                {
+                    if (comboFrees >= stripLength - 1 || !EarnedFreeComboAction(actor, comboStepBefore, stripLength))
+                        return;
+                    comboFrees++;
+                }
                 if (!player.IsAlive || !currentEnemy.IsAlive || actor.StunTurnsRemaining > 0)
+                {
+                    BarbarianKit.ClearReroll(actor);
                     return;
+                }
                 if (!CombatManager.DisableCombatUIOutput)
-                    BlockDisplayManager.DisplaySystemBlock(CombatFlowColoredText.FormatFreeComboActionColored(actor.Name));
+                    BlockDisplayManager.DisplaySystemBlock(reroll
+                        ? CombatFlowColoredText.FormatRerollActionColored(actor.Name)
+                        : CombatFlowColoredText.FormatFreeComboActionColored(actor.Name));
                 comboStepBefore = actor.ComboStep;
                 CombatTurnQueue.BeginFreeAction(actor);
-                await freeSwing();
+                try
+                {
+                    await freeSwing();
+                }
+                finally
+                {
+                    BarbarianKit.EndRerollSwing(actor);
+                }
             }
+            BarbarianKit.ClearReroll(actor);
         }
 
         /// <summary>Combo growth g: chain costs avg × (1 + g × (actions − 1)) (see ComboSystemConfig.ComboChainGrowth).</summary>

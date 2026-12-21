@@ -117,6 +117,7 @@ namespace RPGGame.Combat.Rules
                 "RANK" => $"+{rule.Amount:0} rank to {(SkillTreeService.Trees?.GetNode(rule.Store)?.Name is { Length: > 0 } rn ? rn : rule.Store)} {SpanText(rule.Scope)}",
                 "AMPLIFY" => $"{AmplifyWho(rule.Store)} {(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% stronger {SpanText(rule.Scope)}",
                 "CHARGE" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0} charge{(Math.Abs(rule.Amount) == 1 ? "" : "s")} on this {SpanText(rule.Scope)}",
+                "SWING" when rule.Store == "CARD" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% card damage this swing{per}",
                 "SWING" => $"{(rule.Amount >= 0 ? "+" : "")}{rule.Amount:0.##}% {rule.Store.ToLowerInvariant()} this swing{per}",
                 "CASH" => $"cashes {(FullestStore.IsToken(rule.Store) ? "your fullest store" : rule.Store)} at {rule.Amount:0.#}%"
                           + (rule.Into == CashPayout.Damage ? "" : $" into {rule.Into}"),

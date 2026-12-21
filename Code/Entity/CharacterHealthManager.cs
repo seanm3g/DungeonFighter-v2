@@ -80,7 +80,9 @@ namespace RPGGame
             int armor = GetFullArmor();
             if (armor > 0)
                 armor = Math.Max(0, armor - character.ArmorWear);
-            return ExposeStatus.ApplyArmorStrip(character, armor) - Math.Max(0, character.AcidArmorReduction);
+            // Sunder (BarbarianKit) stacks, like acid, can push armor below 0.
+            return ExposeStatus.ApplyArmorStrip(character, armor) - Math.Max(0, character.AcidArmorReduction)
+                - BarbarianKit.ShredArmor(character);
         }
 
         /// <summary>Armor before wear, strip and acid: gear (or the enemy's armor) + base + level + fortify + ARMOR rules.</summary>
@@ -97,6 +99,7 @@ namespace RPGGame
             if (character.FortifyArmorBonus is int fortifyBonus && fortifyBonus > 0)
                 max += fortifyBonus;
             max += CrossWires.ArmorFlat(character); // WHILE -> ARMOR n (flat), e.g. Level 2 - Barbarian
+            max += BarbarianKit.GuardArmor(character); // Iron Will: armor gained on connects, for the fight
             // WHILE -> ARMOR n%: hero rules, and an enemy's written lines (2026-11-28).
             double rulePct = CrossWires.Passive(character, "ARMOR");
             // A percent only changes positive armor, and never reaches immunity by itself.

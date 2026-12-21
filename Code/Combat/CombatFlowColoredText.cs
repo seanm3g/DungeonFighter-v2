@@ -61,6 +61,15 @@ namespace RPGGame
             return builder.Build();
         }
 
+        /// <summary>Formats the notice before a re-roll (Frenzy HIT, Grit Teeth miss): same card, combo kept.</summary>
+        public static List<ColoredText> FormatRerollActionColored(string actorName)
+        {
+            var builder = new ColoredTextBuilder();
+            builder.Add(actorName, ColorPalette.Cyan);
+            builder.Add("rolls again for the same card - combo kept!", Colors.White);
+            return builder.Build();
+        }
+
         public static List<ColoredText> FormatRoomRollTriggerColored(string rollerName, string roomName, int triggerRoll)
         {
             var builder = new ColoredTextBuilder();

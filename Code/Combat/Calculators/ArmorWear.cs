@@ -23,7 +23,8 @@ namespace RPGGame.Combat.Calculators
         {
             if (target is not Character defender)
                 return 0;
-            int loss = Math.Min(LossFor(reduced), Math.Max(0, defender.GetMaxArmor()));
+            // Braced (Skull Splitter, BarbarianKit): wear is doubled until the hero's next turn.
+            int loss = Math.Min(LossFor(reduced) * BarbarianKit.WearMultiplier(defender), Math.Max(0, defender.GetMaxArmor()));
             defender.ArmorWear += loss;
             defender.LastHitArmorLost = loss;
             return loss;

@@ -443,6 +443,7 @@ namespace RPGGame.Actions.Execution
                     }
                 }
                 else if ((selected.Type == ActionType.Attack || selected.Type == ActionType.Spell)
+                         && !result.KeepChain // Frenzy's HIT keeps the chain (BarbarianKit)
                          && ComboSystemConfig.EffectiveResetChainOnNormalHit(GameConfiguration.Instance.ComboSystem))
                 {
                     // A completed normal (non-combo) attack breaks the chain â€” start the combo sequence over
@@ -535,7 +536,8 @@ namespace RPGGame.Actions.Execution
             if (source is Character characterMiss)
                 ActionStatisticsTracker.RecordMissAction(characterMiss, result.BaseRoll, result.RollBonus);
             // Exemption rules (WHILE -> EXEMPT COMBO): the miss doesn't end the hero's combo.
-            if (RetriggerDepth == 0 && source is Character comboCharacterMiss
+            // Grit Teeth (BarbarianKit): the saved miss keeps the combo and re-rolls.
+            if (RetriggerDepth == 0 && source is Character comboCharacterMiss && !result.KeepChain
                 && !(comboCharacterMiss is not Enemy && CrossWires.Exempt(comboCharacterMiss, "COMBO", target)))
             {
                 int stepBeforeMiss = comboCharacterMiss.ComboStep;

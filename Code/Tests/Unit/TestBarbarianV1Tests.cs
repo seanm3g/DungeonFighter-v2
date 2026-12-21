@@ -11,8 +11,9 @@ namespace RPGGame.Tests.Unit
 {
     /// <summary>
     /// The TEST_Barbarian_v1 tree (card set <c>test-barbarian-v1</c>, 2026-12-11; built by
-    /// <c>Scripts/build-test-barbarian-v1.py</c>) through the real swing pipeline: its 4 cards (WAR CRY, REAP, CULL, FRENZY,
-    /// armed by <see cref="ArmedSwings"/>), its 6 passive / condition nodes, and the row unlock order.
+    /// <c>Scripts/build-test-barbarian-v1.py</c>) through the real swing pipeline: its cards (WAR CRY, REAP, CULL, FRENZY,
+    /// armed by <see cref="ArmedSwings"/>; rows 2-5 of the 2026-12-21 sheet through <see cref="BarbarianKit"/>), its passive /
+    /// condition nodes, the stance armor %, and the row unlock order.
     /// </summary>
     public static class TestBarbarianV1Tests
     {
@@ -44,6 +45,16 @@ namespace RPGGame.Tests.Unit
                     PainFuelsRage();
                     ScarredHide();
                     LastStand();
+                    StanceAsWritten();
+                    SkullSplitter();
+                    IronJaw();
+                    RecklessCharge();
+                    BulwarkBlow();
+                    BareHide();
+                    TrophyHunger();
+                    Heartseeker();
+                    PainSharpens();
+                    Shatterer();
                 }
             }
             finally
@@ -86,6 +97,13 @@ namespace RPGGame.Tests.Unit
             Check(!SkillTreePrerequisites.AreMet(p, top), "top row needs a middle node");
             p.LearnedSkillRanks["tb-painrage"] = 1;
             Check(SkillTreePrerequisites.AreMet(p, top), "any middle node opens the top row");
+            var row4 = trees.GetNode("tb-act-bulwark")!;
+            var row5 = trees.GetNode("tb-shatterer")!;
+            Check(!SkillTreePrerequisites.AreMet(p, row4), "row 4 needs a row 3 node");
+            p.LearnedSkillRanks["tb-ironjaw"] = 1;
+            Check(SkillTreePrerequisites.AreMet(p, row4) && !SkillTreePrerequisites.AreMet(p, row5), "a row 3 node opens row 4 only");
+            p.LearnedSkillRanks["tb-trophy"] = 1;
+            Check(SkillTreePrerequisites.AreMet(p, row5), "a row 4 node opens row 5");
         }
 
         // ------------------------------------------------------------------ cards
@@ -109,22 +127,222 @@ namespace RPGGame.Tests.Unit
             }
         }
 
+        /// <summary>A HIT-band roll (above the plain-hit line, under the combo line) on slot 2, mid-chain.</summary>
+        private const int HitBand = 10;
+
+        /// <summary>Plays the queued re-roll as the turn loop does (a free swing on the same slot, ComboStep kept).</summary>
+        private static Live.Out Reroll(Live.Rig r, int d20)
+        {
+            bool took = BarbarianKit.TakeReroll(r.Hero);
+            Check(took, "a re-roll was queued");
+            try { return Live.Go(r, d20); }
+            finally { BarbarianKit.EndRerollSwing(r.Hero); }
+        }
+
         private static void Frenzy()
         {
             Name("FRENZY");
             var r = Make("FRENZY", "BRUTE SWING");
             int hp = r.Hero.CurrentHealth;
-            var o1 = Live.At(r, 1);
+            Live.At(r, 1);
             Check(r.Hero.CurrentHealth == hp - 5, $"FRENZY: takes 5 damage ({hp} -> {r.Hero.CurrentHealth})");
-            Check(o1.Extra < 5, $"FRENZY: its own swing does not repeat (extra {o1.Extra}) [{o1.Log}]");
-            var o2 = Live.At(r, 2); var o3 = Live.At(r, 2); var o4 = Live.At(r, 2);
-            Check(o2.Extra > 5 && o3.Extra > 5, $"FRENZY: next 2 hits repeat (extra {o2.Extra}, {o3.Extra}) [{o2.Log}]");
-            Check(o4.Extra < 5, $"FRENZY: the 3rd action does not repeat (extra {o4.Extra}) [{o4.Log}]");
+            Check(!BarbarianKit.HasPendingReroll(r.Hero), "FRENZY: its own swing earns no re-roll");
+            // Armed swing 1: a HIT-band roll mid-chain lands, keeps the combo and queues a re-roll.
+            var o = Live.At(r, 2, HitBand);
+            Check(o.Dealt > 0 && r.Hero.ComboStep == 1 && BarbarianKit.HasPendingReroll(r.Hero),
+                $"FRENZY: a HIT lands, keeps the combo and re-rolls (dealt {o.Dealt}, step {r.Hero.ComboStep}) [{o.Log}]");
+            // The re-roll is the same action: it spends no charge and cannot re-roll again.
+            int left = Stores.Get(r.Hero, ArmedSwings.Frenzy);
+            var again = Reroll(r, HitBand);
+            Check(Stores.Get(r.Hero, ArmedSwings.Frenzy) == left && !BarbarianKit.HasPendingReroll(r.Hero) && r.Hero.ComboStep == 0,
+                $"FRENZY: the re-roll spends nothing and its HIT ends the chain as usual (charges {left} -> {Stores.Get(r.Hero, ArmedSwings.Frenzy)}, step {r.Hero.ComboStep}) [{again.Log}]");
+            // Armed swing 2, then the 3rd action is plain again.
+            Live.At(r, 2, HitBand);
+            Check(BarbarianKit.HasPendingReroll(r.Hero), "FRENZY: the 2nd armed action re-rolls too");
+            BarbarianKit.ClearReroll(r.Hero);
+            Live.At(r, 2, HitBand);
+            Check(!BarbarianKit.HasPendingReroll(r.Hero) && r.Hero.ComboStep == 0, "FRENZY: the 3rd action is plain (chain ends)");
+            // A miss spends a charge without a re-roll.
             r = Make("FRENZY", "BRUTE SWING");
             Live.At(r, 1);
-            var miss = Live.At(r, 2, 2); var after = Live.At(r, 2); var last = Live.At(r, 2);
-            Check(miss.Extra < 5 && after.Extra > 5 && last.Extra < 5,
-                $"FRENZY: a miss spends a charge without repeating (miss {miss.Extra}, next {after.Extra}, then {last.Extra}) [{miss.Log}] [{last.Log}]");
+            Live.At(r, 2, 2);
+            Check(!BarbarianKit.HasPendingReroll(r.Hero) && Stores.Get(r.Hero, ArmedSwings.Frenzy) == 1,
+                $"FRENZY: a miss spends a charge without re-rolling (charges {Stores.Get(r.Hero, ArmedSwings.Frenzy)})");
+        }
+
+        // ------------------------------------------------------------------ rows 2-5 (2026-12-21 sheet)
+
+        private static void StanceAsWritten()
+        {
+            Name("stance armor %");
+            var combat = GameConfiguration.Instance.Combat;
+            Check(StandingBlockIs(0.70, 0.70) && StandingBlockIs(1.10, 1.10) && StandingBlockIs(1.50, 1.50) && StandingBlockIs(0.50, 0.50),
+                "70% / 110% / 150% / 50% armor apply as written");
+            Check(StandingBlockIs(0, combat.StanceAggressiveBlock) && StandingBlockIs(1.80, combat.StanceDefensiveBlock)
+                  && StandingBlockIs(2.00, combat.StanceDefensiveBlock), "0% and 180%+ stay stance markers");
+            var r = Make("MAULING FLURRY");
+            Live.At(r, 1);
+            Check(Math.Abs(r.Hero.StandingBlockPercent - 0.70) < 1e-9, $"MAULING FLURRY sets 70% armor ({r.Hero.StandingBlockPercent})");
+        }
+
+        private static bool StandingBlockIs(double authored, double want) =>
+            Math.Abs(RPGGame.Combat.Calculators.StandingBlock.ResolveAuthoredMultiplier(authored) - want) < 1e-9;
+
+        private static void SkullSplitter()
+        {
+            Name("SKULL SPLITTER");
+            int[] dmg = new int[4];
+            foreach (int rank in new[] { 1, 2, 3 })
+            {
+                var r = Make("SKULL SPLITTER");
+                Learn(r.Hero, "tb-act-skullsplit", rank);
+                dmg[rank] = Live.At(r, 1).CardDmg("SKULL SPLITTER");
+                if (rank == 1)
+                {
+                    Check(BarbarianKit.WearMultiplier(r.Hero) == 2, "SKULL SPLITTER: armor wear doubled after it lands");
+                    BarbarianKit.OnHeroTurnStart(r.Hero);
+                    Check(BarbarianKit.WearMultiplier(r.Hero) == 1, "SKULL SPLITTER: wear is normal again on your next turn");
+                }
+            }
+            double tol = 100.0 / Math.Max(1, dmg[1]) + 1; // one damage point of rounding
+            Check(PctNear(dmg[2], dmg[1], 170.0 / 140 * 100 - 100, tol) && PctNear(dmg[3], dmg[1], 200.0 / 140 * 100 - 100, tol),
+                $"SKULL SPLITTER: 140% / 170% / 200% card damage by rank ({dmg[1]}, {dmg[2]}, {dmg[3]})");
+        }
+
+        private static void IronJaw()
+        {
+            Name("Iron Jaw");
+            var plain = Make("BRUTE SWING", "BRUTE SWING");
+            Live.At(plain, 2, 2);
+            Check(plain.Hero.ComboStep == 0 && !BarbarianKit.HasPendingReroll(plain.Hero), "Iron Jaw: without it a miss ends the chain");
+            var r = Make("BRUTE SWING", "BRUTE SWING");
+            Learn(r.Hero, "tb-ironjaw", 3);
+            int max = r.Hero.GetEffectiveMaxHealth(), hp = r.Hero.CurrentHealth;
+            // The fixed test die is 2 for the save roll too: under max HP x 12%.
+            var miss = Live.At(r, 2, 2);
+            int cost = Math.Max(1, RPGGame.Combat.FixedMath.PctOf(max, 1));
+            Check(r.Hero.ComboStep == 1 && BarbarianKit.HasPendingReroll(r.Hero) && r.Hero.CurrentHealth == hp - cost,
+                $"Iron Jaw: a saved miss keeps the combo, re-rolls and costs 1% max HP (step {r.Hero.ComboStep}, hp {hp} -> {r.Hero.CurrentHealth}, cost {cost}) [{miss.Log}]");
+            Reroll(r, 2);
+            Check(r.Hero.ComboStep == 0 && !BarbarianKit.HasPendingReroll(r.Hero), "Iron Jaw: once per action (the re-roll's miss ends the chain)");
+        }
+
+        private static void RecklessCharge()
+        {
+            Name("RECKLESS CHARGE");
+            var r = Make("RECKLESS CHARGE");
+            r.Hero.ActionLabArmorBonus = 50;
+            int hp = r.Hero.CurrentHealth, wear = r.Hero.ArmorWear;
+            Live.At(r, 1);
+            Check(r.Hero.CurrentHealth == hp - 2 && r.Hero.ArmorWear == wear + 1,
+                $"RECKLESS CHARGE: takes 2 damage and 1 armor wear (hp {hp} -> {r.Hero.CurrentHealth}, wear {wear} -> {r.Hero.ArmorWear})");
+            int Grant(string type) => r.Hero.Effects.TurnBonuses
+                .Where(g => g.Count == 3).SelectMany(g => g.Bonuses).Where(b => b.Type == type).Sum(b => (int)b.Value);
+            Check(Grant("HIT") == 1 && Grant("COMBO") == 1, $"RECKLESS CHARGE: +1 hit and +1 combo on the next 3 rolls (hit {Grant("HIT")}, combo {Grant("COMBO")})");
+            Check(Math.Abs(r.Hero.StandingBlockPercent - 0.50) < 1e-9, $"RECKLESS CHARGE: 50% armor ({r.Hero.StandingBlockPercent})");
+        }
+
+        private static void BulwarkBlow()
+        {
+            Name("BULWARK BLOW");
+            int[] dmg = new int[4];
+            double[] spd = new double[4];
+            foreach (int rank in new[] { 1, 2, 3 })
+            {
+                var r = Make("BULWARK BLOW", "BRUTE SWING");
+                Learn(r.Hero, "tb-act-bulwark", rank);
+                int armor = r.Hero.GetMaxArmor();
+                dmg[rank] = Live.At(r, 1).CardDmg("BULWARK BLOW");
+                spd[rank] = r.Hero.Effects.LastSwingSpeedModPercent;
+                int str = r.Hero.GetEffectiveStrength();
+                if (rank == 1)
+                {
+                    Check(r.Hero.GetMaxArmor() == armor + str, $"BULWARK BLOW: its own connect gives STR armor ({armor} -> {r.Hero.GetMaxArmor()}, STR {str})");
+                    Live.At(r, 2);
+                    Check(r.Hero.GetMaxArmor() == armor + 2 * str, $"BULWARK BLOW: a later connect this turn gives STR again ({r.Hero.GetMaxArmor()})");
+                    BarbarianKit.OnHeroTurnStart(r.Hero);
+                    Live.At(r, 2);
+                    Check(r.Hero.GetMaxArmor() == armor + 2 * str, $"BULWARK BLOW: the armor stays for the fight, new connects next turn add none ({r.Hero.GetMaxArmor()})");
+                }
+            }
+            double tol = 100.0 / Math.Max(1, dmg[1]) + 1; // one damage point of rounding
+            Check(PctNear(dmg[2], dmg[1], 120.0 / 110 * 100 - 100, tol) && PctNear(dmg[3], dmg[1], 130.0 / 110 * 100 - 100, tol),
+                $"BULWARK BLOW: 110% / 120% / 130% damage by rank ({dmg[1]}, {dmg[2]}, {dmg[3]})");
+            Check(spd[2] - spd[1] == 20 && spd[3] - spd[1] == 40, $"BULWARK BLOW: +0 / +20 / +40 speed over rank 1 ({spd[1]}, {spd[2]}, {spd[3]})");
+        }
+
+        private static void BareHide()
+        {
+            Name("Bare Hide");
+            foreach (bool armored in new[] { false, true })
+            {
+                var r = Make("BRUTE SWING");
+                Learn(r.Hero, "tb-barehide", 3);
+                r.Hero.ActionLabArmorBonus = armored ? 50 : 0;
+                r.Foe.MaxHealth = 200;
+                r.Foe.CurrentHealth = 1;
+                int heal = RPGGame.Combat.FixedMath.PctOf(r.Foe.GetEffectiveMaxHealth(), 15);
+                r.Hero.CurrentHealth = r.Hero.GetEffectiveMaxHealth() / 2;
+                int hp = r.Hero.CurrentHealth;
+                Live.At(r, 1);
+                Check(!r.Foe.IsAlive, "Bare Hide: the foe dies");
+                Check(armored ? r.Hero.CurrentHealth == hp : r.Hero.CurrentHealth == hp + heal,
+                    $"Bare Hide ({(armored ? "armored" : "no armor")}): kill heals {(armored ? 0 : heal)} ({hp} -> {r.Hero.CurrentHealth})");
+            }
+        }
+
+        private static void TrophyHunger()
+        {
+            Name("Trophy Hunger");
+            var r = Make("BRUTE SWING");
+            Learn(r.Hero, "tb-trophy", 2);
+            double Dmg() => r.Hero.DungeonCadenceBuffs.Bonuses.Where(b => b.Type == "DAMAGE_MOD").Sum(b => b.Value);
+            double before = Dmg();
+            r.Foe.CurrentHealth = 1;
+            Live.At(r, 1);
+            Check(Dmg() - before == 30, $"Trophy Hunger rank 2: a kill gives +30% damage for the dungeon ({before} -> {Dmg()})");
+        }
+
+        private static void Heartseeker()
+        {
+            Name("HEARTSEEKER");
+            var r = Make("HEARTSEEKER");
+            int tenth = r.Hero.GetEffectiveMaxHealth() / 10;
+            var plain = Live.At(r, 1, 18);
+            var crit = Live.At(r, 1, 20);
+            Check(plain.Extra < Math.Max(1, tenth / 2) && Math.Abs(crit.Extra - tenth) <= 1,
+                $"HEARTSEEKER: a crit deals 10% max HP more ({tenth}; plain extra {plain.Extra}, crit extra {crit.Extra}) [{crit.Log}]");
+            Check(Math.Abs(r.Hero.StandingBlockPercent - 1.10) < 1e-9, $"HEARTSEEKER: 110% armor ({r.Hero.StandingBlockPercent})");
+        }
+
+        private static void PainSharpens()
+        {
+            Name("Pain Sharpens");
+            var r = Make("WAR CRY", "BRUTE SWING");
+            Learn(r.Hero, "tb-painsharp", 1);
+            // A roll that lands WAR CRY without critting (a crit would clear the stacks).
+            var w1 = Live.At(r, 1, 15);
+            var w2 = Live.At(r, 1, 15);
+            Check(Stores.Get(r.Hero, BarbarianKit.Edge) == 2 && Math.Abs(CrossWires.Passive(r.Hero, "CRIT") - 2) < 1e-9,
+                $"Pain Sharpens: each HP payment +1 crit (edge {Stores.Get(r.Hero, BarbarianKit.Edge)}, crit {CrossWires.Passive(r.Hero, "CRIT")}) [{w1.Log}] [{w2.Log}]");
+            Live.At(r, 2, 20);
+            Check(Stores.Get(r.Hero, BarbarianKit.Edge) == 0, $"Pain Sharpens: a crit clears the stacks (edge {Stores.Get(r.Hero, BarbarianKit.Edge)})");
+        }
+
+        private static void Shatterer()
+        {
+            Name("Shatterer");
+            var r = Make("BRUTE SWING");
+            Learn(r.Hero, "tb-shatterer", 2);
+            Check(Math.Abs(CrossWires.Passive(r.Hero, "SPEED") + 10) < 1e-9, $"Shatterer: -10 speed ({CrossWires.Passive(r.Hero, "SPEED")})");
+            int armor = r.Foe.GetMaxArmor();
+            Live.At(r, 1);
+            Live.At(r, 1);
+            Check(BarbarianKit.ShredArmor(r.Foe) == 4 && r.Foe.GetMaxArmor() == armor - 4,
+                $"Shatterer rank 2: two connects take 2 + 2 armor ({armor} -> {r.Foe.GetMaxArmor()})");
+            for (int i = 0; i < 3; i++)
+                BarbarianKit.OnEnemyTurnStart(r.Foe);
+            Check(BarbarianKit.ShredArmor(r.Foe) == 0 && r.Foe.GetMaxArmor() == armor, $"Shatterer: the stacks end after the foe's 3 turns ({r.Foe.GetMaxArmor()})");
         }
 
         private static void Cull()

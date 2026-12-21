@@ -352,6 +352,9 @@ namespace RPGGame.Actions.Execution
                 result.Hit = true;
                 result.MissSalvaged = true;
             }
+            // TEST_Barbarian_v1: Frenzy turns a plain HIT into a combo-keeping hit; Grit Teeth may save a miss (re-roll).
+            if (RetriggerDepth == 0 && source is Character rerollHero && rerollHero is not Enemy)
+                BarbarianKit.AfterRoll(rerollHero, result, result.StatusEffectMessages);
             // Mark is spent by the hit; Brittle by a crit (its bonus rides this swing's damage).
             TempoStatuses.AfterRoll(source, target, result.Hit, result.IsCritical);
 

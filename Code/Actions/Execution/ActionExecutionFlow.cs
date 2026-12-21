@@ -179,10 +179,17 @@ namespace RPGGame.Actions.Execution
             }
             if (source is Character tempDecayCharacter)
                 { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); tempDecayCharacter.UpdateTempEffects(Character.DEFAULT_ACTION_LENGTH); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.UpdateTempEffects", pf); }
+            // "Your next n actions" charges (ArmedSwings): the outer swing spends one of each and is armed for it, before
+            // its roll (Frenzy reads the roll, 2026-12-21).
+            Character? armedHero = source is Character ah && ah is not Enemy ? ah : null;
+            if (armedHero != null && RetriggerDepth == 0)
+                ArmedSwings.BeginSwing(armedHero);
             { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); ApplyPreRollBonuses(source); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.PreRoll", pf); }
             { long pf = RPGGame.Diagnostics.ToolProfiler.Start(); SelectActionAndResolveRoll(source, target, result, lastUsedActions, lastCriticalMissStatus, forcedAction); RPGGame.Diagnostics.ToolProfiler.Stop("Flow.SelectAndRoll", pf); }
             if (result.SelectedAction == null)
             {
+                if (armedHero != null && RetriggerDepth == 0)
+                    ArmedSwings.EndSwing(armedHero);
                 if (sw != null)
                 {
                     sw.Stop();
@@ -219,10 +226,6 @@ namespace RPGGame.Actions.Execution
             // The swinger's target, so its card's hub-event lines (APPLY) land on the foe; enemies included (the mirror).
             if (source is Character swinger && combatTarget != null)
                 RPGGame.Combat.Events.HeroEventHub.SetTarget(swinger, combatTarget);
-            // "Your next n actions" charges (ArmedSwings): the outer swing spends one of each and is armed for it.
-            Character? armedHero = source is Character ah && ah is not Enemy ? ah : null;
-            if (armedHero != null && RetriggerDepth == 0)
-                ArmedSwings.BeginSwing(armedHero);
             bool targetWasAlive = combatTarget is not Character aliveBefore || aliveBefore.IsAlive;
             using (RPGGame.Combat.Rules.ActionRules.BeginSwing(source, result.SelectedAction))
             {
@@ -234,11 +237,8 @@ namespace RPGGame.Actions.Execution
             if (armedHero != null)
             {
                 ArmedSwings.AfterOutcome(armedHero, combatTarget, targetWasAlive, result.StatusEffectMessages);
-                // Frenzy: an armed swing that hits plays its own card again (a replay, below).
-                if (RetriggerDepth == 0 && result.Hit && ArmedSwings.IsArmed(armedHero, ArmedSwings.Frenzy)
-                    && (combatTarget is not Character frenzyFoe || frenzyFoe.IsAlive))
-                    RetriggerScheduler.TrySchedule("retrigger_play", result.SelectedAction.Name, null, result.SelectedAction,
-                        source, result.StatusEffectMessages);
+                // Iron Will armor, Sunder, Bare Hide (BarbarianKit). Frenzy's re-roll is queued at the roll.
+                BarbarianKit.AfterOutcome(armedHero, combatTarget, result.Hit, targetWasAlive, result.StatusEffectMessages);
             }
 
             // Nested strip retrigger (max depth 1) — distinct from Multihit damage ticks.

@@ -80,14 +80,21 @@ namespace RPGGame.Combat.Calculators
 
         public static double ResolveAuthoredMultiplier(double authored)
         {
+            // 2026-12-21 (TEST_Barbarian_v1 rows 4-5): only the two stance markers read the knobs; every other authored
+            // percent applies as written (a 70% card is 70%, a 110% card 110%), so a card can sit between the stances.
             var combat = GameConfiguration.Instance.Combat;
-            return GetStanceName(authored) switch
-            {
-                "aggressive" => ClampMultiplier(combat.StanceAggressiveBlock),
-                "defensive" => ClampMultiplier(combat.StanceDefensiveBlock),
-                _ => ClampMultiplier(authored)
-            };
+            int pts = (int)Math.Round(ClampMultiplier(authored) * 100.0, MidpointRounding.AwayFromZero);
+            if (pts == AggressiveMarkerPoints)
+                return ClampMultiplier(combat.StanceAggressiveBlock);
+            if (pts >= DefensiveMarkerPoints)
+                return ClampMultiplier(combat.StanceDefensiveBlock);
+            return ClampMultiplier(authored);
         }
+
+        /// <summary>Authored 0%: the aggressive stance marker (reads <see cref="CombatConfig.StanceAggressiveBlock"/>).</summary>
+        public const int AggressiveMarkerPoints = 0;
+        /// <summary>Authored 180% or more: the defensive stance marker (reads <see cref="CombatConfig.StanceDefensiveBlock"/>).</summary>
+        public const int DefensiveMarkerPoints = 180;
 
         /// <summary>Below 100% → aggressive, above 100% → defensive, 100% → neutral.</summary>
         public static string GetStanceName(double multiplier)

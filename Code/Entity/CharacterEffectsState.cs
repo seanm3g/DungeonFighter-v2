@@ -231,6 +231,12 @@ namespace RPGGame
         /// </summary>
         public long ConsumedCardDamageModPercentBp { get; set; }
         public double ConsumedCardDamageModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedCardDamageModPercentBp); set => ConsumedCardDamageModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
+        /// <summary>
+        /// The card's own SWING CARD lines this swing (2026-12-21): percentage points added to the card's damage % (the CARD
+        /// bucket, e.g. a 140% card at +30 deals 170%), not to the increased bucket. Cleared with the other consumed mods.
+        /// </summary>
+        public long ConsumedCardBucketPercentBp { get; set; }
+        public double ConsumedCardBucketPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedCardBucketPercentBp); set => ConsumedCardBucketPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
         /// <summary>Stored × 10,000 (integer state; <see cref="ConsumedSpeedModPercent"/> is the decimal view).</summary>
         public long ConsumedSpeedModPercentBp { get; set; }
         public double ConsumedSpeedModPercent { get => RPGGame.Combat.FixedMath.FromBp(ConsumedSpeedModPercentBp); set => ConsumedSpeedModPercentBp = RPGGame.Combat.FixedMath.ToBp(value); }
@@ -314,6 +320,7 @@ namespace RPGGame
         {
             ConsumedDamageModPercent = 0;
             ConsumedCardDamageModPercent = 0;
+            ConsumedCardBucketPercent = 0;
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;
@@ -536,6 +543,7 @@ namespace RPGGame
             PendingActionCadencePreviewSlot = -1;
             ConsumedDamageModPercent = 0;
             ConsumedCardDamageModPercent = 0;
+            ConsumedCardBucketPercent = 0;
             ConsumedSpeedModPercent = 0;
             ConsumedMultiHitMod = 0;
             ConsumedAmpModPercent = 0;

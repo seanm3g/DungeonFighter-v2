@@ -392,6 +392,10 @@ namespace RPGGame
                 yield return FightCounter(id, label);
             foreach (var (id, label) in ArmedSwings.Kinds)
                 yield return FightCounter(id, label, topUp: true);
+            // TEST_Barbarian_v1 rows 2-5 (BarbarianKit, 2026-12-21).
+            foreach (var (id, label) in BarbarianKit.FightCounters)
+                yield return FightCounter(id, label);
+            yield return BarbarianKit.WearStore();
         }
 
         // ------------------------------------------------------------------ fight counters

@@ -39,6 +39,8 @@ namespace RPGGame
         public bool Hit { get; set; }
         /// <summary>True when miss→hit was forced by a fight-scoped salvage_miss charge.</summary>
         public bool MissSalvaged { get; set; }
+        /// <summary>The swing does not end or reset the combo (Frenzy HIT, Grit Teeth miss); a re-roll follows (<see cref="BarbarianKit"/>).</summary>
+        public bool KeepChain { get; set; }
         public int Damage { get; set; }
         /// <summary>Hero 1d20 defense face for this swing (null when not rolled: miss, pierce, or non-hero target).</summary>
         public int? DefenseFace { get; set; }

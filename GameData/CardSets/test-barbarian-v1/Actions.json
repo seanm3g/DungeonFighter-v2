@@ -1059,7 +1059,7 @@
   },
   {
     "action": "FRENZY",
-    "description": "Take 5 damage. Your next 2 actions repeat when they hit.",
+    "description": "Take 5 damage. Your next 2 actions: a plain HIT lands, keeps the combo and rolls again for this card.",
     "rarity": "COMMON",
     "tier": 1,
     "numberOfHits": "1",
@@ -1068,5 +1068,65 @@
     "block": "100",
     "rules": "-> PAY 5 THEN ADD frenzy 2",
     "tags": "common, class, barbarian, mace, setup"
+  },
+  {
+    "action": "SKULL SPLITTER",
+    "description": "140% / 170% / 200% damage at Skull Splitter rank 1 / 2 / 3 (+30% / +60% card damage). Until your next turn, armor wear you take is doubled (brace 1).",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "1",
+    "damage": "140%",
+    "speed": "1.67",
+    "block": "150",
+    "rules": "-> ADD brace 1; IF RANK:tb-act-skullsplit>=2 AND RANK:tb-act-skullsplit<3 -> SWING CARD 30%; IF RANK:tb-act-skullsplit>=3 -> SWING CARD 60%",
+    "tags": "common, class, barbarian, mace, payoff"
+  },
+  {
+    "action": "RECKLESS CHARGE",
+    "description": "Take 2 damage, then 1 armor wear. +1 hit and +1 combo on your next 3 rolls.",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "1",
+    "damage": "70%",
+    "speed": "0.83",
+    "block": "50",
+    "rules": "-> PAY 2 THEN ADD wear 1; -> GRANT HIT 1 FOR rolls 3; -> GRANT COMBO 1 FOR rolls 3",
+    "tags": "common, class, barbarian, mace, setup"
+  },
+  {
+    "action": "BULWARK BLOW",
+    "description": "110% / 120% / 130% damage and -20 / +0 / +20 speed at Bulwark Blow rank 1 / 2 / 3 (+10% / +20% card damage, +20% / +40% speed). Until your next turn: each connect gives armor equal to your STR for the fight (bulwark 1).",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "1",
+    "damage": "110%",
+    "speed": "1.25",
+    "block": "100",
+    "rules": "-> ADD bulwark 1; IF RANK:tb-act-bulwark>=2 AND RANK:tb-act-bulwark<3 -> SWING CARD 10%; IF RANK:tb-act-bulwark>=2 AND RANK:tb-act-bulwark<3 -> SWING SPEED 20%; IF RANK:tb-act-bulwark>=3 -> SWING CARD 20%; IF RANK:tb-act-bulwark>=3 -> SWING SPEED 40%",
+    "tags": "common, class, barbarian, mace, setup"
+  },
+  {
+    "action": "HEARTSEEKER",
+    "description": "Crit: deal 1 damage per 10 max HP (10% of your max HP).",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "1",
+    "damage": "100%",
+    "speed": "0.91",
+    "block": "110",
+    "rules": "ONCRITICAL -> DAMAGE 1 PER MAXHP 10",
+    "tags": "common, class, barbarian, mace, payoff"
+  },
+  {
+    "action": "MAULING FLURRY",
+    "description": "5 hits of 25% damage.",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "5",
+    "damage": "25%",
+    "speed": "0.83",
+    "block": "70",
+    "rules": "",
+    "tags": "common, class, barbarian, mace, payoff"
   }
 ]
