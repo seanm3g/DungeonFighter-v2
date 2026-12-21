@@ -47,6 +47,10 @@ namespace RPGGame.Tests.Unit
                 GameConfiguration.Instance.SkillTrees = trees;
         }
 
+        // The trunk / branch / band tests below use the Warrior (Sword) tree: its layout (stat root, one-file trunk,
+        // branches off the trunk tip, either-or bands) is the class-tree shape, while the shipped Barbarian tree may
+        // be a test tree with another layout (test-barbarian-v1: four Core tiers, no branches).
+
         private static void TestRootAutoGrantOnAward()
         {
             Console.WriteLine("--- Class root is the first paid unlock ---");
@@ -54,20 +58,20 @@ namespace RPGGame.Tests.Unit
             TestBase.AssertEqual(0, p.LearnedSkillRanks.Count, "no learned nodes before award",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            p.AwardClassPoint(WeaponType.Mace);
-            TestBase.AssertEqual("b-might", SkillTreeService.Trees.GetRootNodeId(WeaponType.Mace) ?? "",
-                "Might is the mace tree root", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertTrue(!p.HasLearnedSkill("b-might") && !p.HasLearnedSkill("b-act-shove"),
+            p.AwardClassPoint(WeaponType.Sword);
+            TestBase.AssertEqual("w-agi", SkillTreeService.Trees.GetRootNodeId(WeaponType.Sword) ?? "",
+                "Agility is the sword tree root", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(!p.HasLearnedSkill("w-agi") && !p.HasLearnedSkill("w-act-guardup"),
                 "nothing is granted for free", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(1, p.GetAvailableSkillPoints(WeaponType.Mace), "first point is unspent",
+            TestBase.AssertEqual(1, p.GetAvailableSkillPoints(WeaponType.Sword), "first point is unspent",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing,
-                p.TryLearnSkillNode("b-act-shove", requirePrimaryPath: false), "Shove waits on Might",
+                p.TryLearnSkillNode("w-act-guardup", requirePrimaryPath: false), "Guard Up waits on Agility",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success,
-                p.TryLearnSkillNode("b-might", requirePrimaryPath: false), "first point buys Might",
+                p.TryLearnSkillNode("w-agi", requirePrimaryPath: false), "first point buys Agility",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(0, p.GetAvailableSkillPoints(WeaponType.Mace), "Might costs the point",
+            TestBase.AssertEqual(0, p.GetAvailableSkillPoints(WeaponType.Sword), "Agility costs the point",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             var trees = SkillTreeService.Trees;
@@ -75,8 +79,14 @@ namespace RPGGame.Tests.Unit
                 .Where(n => n.Cost <= 0).Select(n => n.Id).ToList();
             TestBase.AssertTrue(free.Count == 0, "no class-tree unlock is free: " + string.Join(",", free),
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            foreach (var (path, id) in new[] { (WeaponType.Mace, "b-might"), (WeaponType.Sword, "w-agi"),
-                         (WeaponType.Dagger, "r-tec"), (WeaponType.Wand, "z-int") })
+            foreach (var path in new[] { WeaponType.Mace, WeaponType.Sword, WeaponType.Dagger, WeaponType.Wand })
+            {
+                var root = trees.GetNode(trees.GetRootNodeId(path) ?? "");
+                TestBase.AssertTrue(root != null && root.Tier == 0 && root.Branch == "Core",
+                    $"{path} tree opens with a tier 0 Core node ({root?.Id ?? "none"})",
+                    ref _testsRun, ref _testsPassed, ref _testsFailed);
+            }
+            foreach (var (path, id) in new[] { (WeaponType.Sword, "w-agi"), (WeaponType.Dagger, "r-tec"), (WeaponType.Wand, "z-int") })
                 TestBase.AssertEqual(id, trees.GetRootNodeId(path) ?? "", $"{path} tree opens with its stat node",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -84,22 +94,22 @@ namespace RPGGame.Tests.Unit
         private static void TestSpendDoesNotDropLifetimeRank()
         {
             Console.WriteLine("--- Spend does not drop lifetime rank ---");
-            var p = new CharacterProgression { BarbarianPoints = 20 };
+            var p = new CharacterProgression { WarriorPoints = 20 };
             p.EnsureSkillTreeRootsGranted();
-            int lifetimeBefore = p.BarbarianPoints;
-            int mightCost = GameConfiguration.Instance.SkillTrees?.GetNode("b-might")?.Cost ?? 1;
+            int lifetimeBefore = p.WarriorPoints;
+            int rootCost = GameConfiguration.Instance.SkillTrees?.GetNode("w-agi")?.Cost ?? 1;
 
-            var result = p.TryLearnSkillNode("b-might", requirePrimaryPath: false);
+            var result = p.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, result,
                 "root node learns with enough points",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(lifetimeBefore, p.BarbarianPoints,
-                "lifetime BarbarianPoints unchanged after learn",
+            TestBase.AssertEqual(lifetimeBefore, p.WarriorPoints,
+                "lifetime WarriorPoints unchanged after learn",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(lifetimeBefore - mightCost, p.GetAvailableSkillPoints(WeaponType.Mace),
+            TestBase.AssertEqual(lifetimeBefore - rootCost, p.GetAvailableSkillPoints(WeaponType.Sword),
                 "available reduced by node cost",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(mightCost, p.GetSpentSkillPoints(WeaponType.Mace),
+            TestBase.AssertEqual(rootCost, p.GetSpentSkillPoints(WeaponType.Sword),
                 "spent equals learned costs",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
@@ -107,21 +117,21 @@ namespace RPGGame.Tests.Unit
         private static void TestPrerequisitesAndCostGate()
         {
             Console.WriteLine("--- Prerequisites and cost gates ---");
-            var p = new CharacterProgression { BarbarianPoints = 1 };
+            var p = new CharacterProgression { WarriorPoints = 1 };
             p.EnsureSkillTreeRootsGranted();
 
-            var missing = p.TryLearnSkillNode("b-lock", requirePrimaryPath: false);
+            var missing = p.TryLearnSkillNode("w-sentinel", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, missing,
                 "trunk tip without prereq is blocked",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var might = p.TryLearnSkillNode("b-might", requirePrimaryPath: false);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, might,
+            var root = p.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, root,
                 "first trunk node learns",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Spent the only available point on Might — the next trunk node is unaffordable.
-            var unaffordable = p.TryLearnSkillNode("b-act-shove", requirePrimaryPath: false);
+            // Spent the only available point on Agility: the next trunk node is unaffordable.
+            var unaffordable = p.TryLearnSkillNode("w-act-guardup", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.InsufficientPoints, unaffordable,
                 "not enough remaining points for another skill",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -130,40 +140,40 @@ namespace RPGGame.Tests.Unit
         private static void TestBranchesWaitForTrunk()
         {
             Console.WriteLine("--- Branches grow from the trunk tip ---");
-            var tree = GameConfiguration.Instance.SkillTrees?.GetTreeForWeapon(WeaponType.Mace);
+            var tree = GameConfiguration.Instance.SkillTrees?.GetTreeForWeapon(WeaponType.Sword);
             var trunk = tree?.Nodes.Where(n => n.Tier > 0 && n.Branch == "Core").OrderBy(n => n.Tier).ToList()
                 ?? new List<SkillTreeNodeDefinition>();
-            TestBase.AssertEqual(10, trunk.Count, "mace tree opens with a 10-node trunk",
+            TestBase.AssertEqual(10, trunk.Count, "sword tree opens with a 10-node trunk",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual("b-act-shove", trunk.FirstOrDefault()?.Id ?? "", "Shove follows the stat root",
+            TestBase.AssertEqual("w-act-guardup", trunk.FirstOrDefault()?.Id ?? "", "Guard Up follows the stat root",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var p = new CharacterProgression { BarbarianPoints = 30 };
+            var p = new CharacterProgression { WarriorPoints = 30 };
             p.EnsureSkillTreeRootsGranted();
-            p.TryLearnSkillNode("b-might", requirePrimaryPath: false);
+            p.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
             foreach (var node in trunk.Take(trunk.Count - 1))
                 p.TryLearnSkillNode(node.Id, requirePrimaryPath: false);
 
-            var early = p.TryLearnSkillNode("b-w1", requirePrimaryPath: false);
+            var early = p.TryLearnSkillNode("w-c1", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, early,
                 "branch locked until the trunk tip is learned",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Every trunk step costs a point: a hero with three points buys Might, Shove and Heavy Hands, not Blood Oath.
-            var lean = new CharacterProgression { BarbarianPoints = 3 };
+            // Every trunk step costs a point: a hero with three points buys Agility, Guard Up and Bladework, not Quickstep.
+            var lean = new CharacterProgression { WarriorPoints = 3 };
             lean.EnsureSkillTreeRootsGranted();
-            lean.TryLearnSkillNode("b-might", requirePrimaryPath: false);
-            lean.TryLearnSkillNode("b-act-shove", requirePrimaryPath: false);
-            lean.TryLearnSkillNode("b-heavy", requirePrimaryPath: false);
-            var paid = lean.TryLearnSkillNode("b-act-bloodoath", requirePrimaryPath: false);
+            lean.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
+            lean.TryLearnSkillNode("w-act-guardup", requirePrimaryPath: false);
+            lean.TryLearnSkillNode("w-blade", requirePrimaryPath: false);
+            var paid = lean.TryLearnSkillNode("w-act-quickstep", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.InsufficientPoints, paid,
-                "Blood Oath needs a point like every other step",
+                "Quickstep needs a point like every other step",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(3, lean.GetSpentSkillPoints(WeaponType.Mace), "Might, Shove and Heavy Hands are paid for",
+            TestBase.AssertEqual(3, lean.GetSpentSkillPoints(WeaponType.Sword), "Agility, Guard Up and Bladework are paid for",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             p.TryLearnSkillNode(trunk[^1].Id, requirePrimaryPath: false);
-            var open = p.TryLearnSkillNode("b-w1", requirePrimaryPath: false);
+            var open = p.TryLearnSkillNode("w-c1", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, open,
                 "branch opens once the trunk is complete",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -172,35 +182,35 @@ namespace RPGGame.Tests.Unit
         private static void TestMultiRankSink()
         {
             Console.WriteLine("--- Multi-rank sink up to maxRank ---");
-            var might = GameConfiguration.Instance.SkillTrees?.GetNode("b-might");
-            int maxRank = might?.MaxRank ?? 1;
-            TestBase.AssertTrue(maxRank >= 2, "Might (the stat root) allows a multi-rank sink",
+            var root = GameConfiguration.Instance.SkillTrees?.GetNode("w-agi");
+            int maxRank = root?.MaxRank ?? 1;
+            TestBase.AssertTrue(maxRank >= 2, "Agility (the stat root) allows a multi-rank sink",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var p = new CharacterProgression { BarbarianPoints = maxRank * Math.Max(1, might?.Cost ?? 1) };
+            var p = new CharacterProgression { WarriorPoints = maxRank * Math.Max(1, root?.Cost ?? 1) };
             p.EnsureSkillTreeRootsGranted();
             for (int i = 1; i <= maxRank; i++)
             {
-                var r = p.TryLearnSkillNode("b-might", requirePrimaryPath: false);
+                var r = p.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
                 TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, r,
-                    $"Might rank {i} learns",
+                    $"Agility rank {i} learns",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
 
-            TestBase.AssertEqual(maxRank, p.GetSkillRank("b-might"), "Might reached maxRank",
+            TestBase.AssertEqual(maxRank, p.GetSkillRank("w-agi"), "Agility reached maxRank",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(0, p.GetAvailableSkillPoints(WeaponType.Mace), "all points sunk into Might ranks",
+            TestBase.AssertEqual(0, p.GetAvailableSkillPoints(WeaponType.Sword), "all points sunk into Agility ranks",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var capped = p.TryLearnSkillNode("b-might", requirePrimaryPath: false);
+            var capped = p.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.MaxRankReached, capped,
                 "cannot exceed maxRank",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var shove = GameConfiguration.Instance.SkillTrees?.GetNode("b-act-shove");
-            TestBase.AssertEqual(1, shove?.Cost ?? -1, "action node cost is 1",
+            var guardUp = GameConfiguration.Instance.SkillTrees?.GetNode("w-act-guardup");
+            TestBase.AssertEqual(1, guardUp?.Cost ?? -1, "action node cost is 1",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(1, shove?.MaxRank ?? -1, "action node maxRank is 1",
+            TestBase.AssertEqual(1, guardUp?.MaxRank ?? -1, "action node maxRank is 1",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // An action node keeps the ranks its data gives it.
@@ -238,9 +248,10 @@ namespace RPGGame.Tests.Unit
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             p.SkillTreeViewPath = null;
 
-            var ok = p.TryLearnSkillNode("b-might", requirePrimaryPath: true);
+            string maceRoot = SkillTreeService.Trees.GetRootNodeId(WeaponType.Mace) ?? "";
+            var ok = p.TryLearnSkillNode(maceRoot, requirePrimaryPath: true);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, ok,
-                "can spend into primary mace tree",
+                $"can spend into primary mace tree ({maceRoot})",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -325,30 +336,30 @@ namespace RPGGame.Tests.Unit
         private static void TestCoreForksAreEitherOr()
         {
             Console.WriteLine("--- Trunk is single file; branch tiers are bands with either-or forks ---");
-            var tree = SkillTreePrerequisites.FindOwnerTree(SkillTreeService.Trees.GetNode("b-might")!)!;
-            var afterShove = SkillTreePrerequisites.GetCorePredecessorOptions(tree, SkillTreeService.Trees.GetNode("b-heavy")!);
-            TestBase.AssertTrue(afterShove.Count == 1 && afterShove[0].Id == "b-act-shove",
-                "Heavy Hands needs Shove (the trunk does not fork)", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            var band = SkillTreePrerequisites.GetBandPredecessorOptions(tree, SkillTreeService.Trees.GetNode("b-w3")!);
-            TestBase.AssertTrue(band.Select(n => n.Id).OrderBy(x => x).SequenceEqual(new[] { "b-w1", "b-w2" }),
-                "either tier-11 Bone skill opens Spite", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqual(2, SkillTreePrerequisites.GetBandPredecessorOptions(tree, SkillTreeService.Trees.GetNode("b-w5")!).Count,
-                "Wrath Unbound follows the Spite / Bloodthirst fork", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var tree = SkillTreePrerequisites.FindOwnerTree(SkillTreeService.Trees.GetNode("w-agi")!)!;
+            var afterGuard = SkillTreePrerequisites.GetCorePredecessorOptions(tree, SkillTreeService.Trees.GetNode("w-blade")!);
+            TestBase.AssertTrue(afterGuard.Count == 1 && afterGuard[0].Id == "w-act-guardup",
+                "Bladework needs Guard Up (the trunk does not fork)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var band = SkillTreePrerequisites.GetBandPredecessorOptions(tree, SkillTreeService.Trees.GetNode("w-c3")!);
+            TestBase.AssertTrue(band.Select(n => n.Id).OrderBy(x => x).SequenceEqual(new[] { "w-c1", "w-c2" }),
+                "either tier-11 Bronze skill opens Crescendo", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(2, SkillTreePrerequisites.GetBandPredecessorOptions(tree, SkillTreeService.Trees.GetNode("w-c5")!).Count,
+                "Tempo Master follows the Crescendo / Second Wind fork", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            var p = new CharacterProgression { BarbarianPoints = 40 };
+            var p = new CharacterProgression { WarriorPoints = 40 };
             p.EnsureSkillTreeRootsGranted();
-            p.TryLearnSkillNode("b-might", requirePrimaryPath: true);
+            p.TryLearnSkillNode("w-agi", requirePrimaryPath: true);
             foreach (var node in tree.Nodes.Where(n => n.Tier > 0 && n.Branch == "Core").OrderBy(n => n.Tier))
                 p.TryLearnSkillNode(node.Id, requirePrimaryPath: true);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, p.TryLearnSkillNode("b-w3", requirePrimaryPath: true),
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, p.TryLearnSkillNode("w-c3", requirePrimaryPath: true),
                 "a band can't be skipped entirely", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("b-w2", requirePrimaryPath: true),
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("w-c2", requirePrimaryPath: true),
                 "either band skill opens off the trunk tip", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("b-w3", requirePrimaryPath: true),
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("w-c3", requirePrimaryPath: true),
                 "one skill of the band below is enough to move on", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, p.TryLearnSkillNode("b-w4", requirePrimaryPath: true),
-                "Bloodthirst is shut out once Spite is learned", ref _testsRun, ref _testsPassed, ref _testsFailed);
-            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("b-w1", requirePrimaryPath: true),
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.PrerequisitesMissing, p.TryLearnSkillNode("w-c4", requirePrimaryPath: true),
+                "Second Wind is shut out once Crescendo is learned", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, p.TryLearnSkillNode("w-c1", requirePrimaryPath: true),
                 "the other side of a plain band stays learnable later", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -373,18 +384,18 @@ namespace RPGGame.Tests.Unit
         {
             Console.WriteLine("--- Action unlock on learn ---");
             var character = TestDataBuilders.Character().WithName("SkillHero").Build();
-            character.Progression.BarbarianPoints = 30;
+            character.Progression.WarriorPoints = 30;
             character.Progression.EnsureSkillTreeRootsGranted();
 
-            SkillTreeService.TryLearn(character, "b-might", rebuildActions: true);
-            var result = SkillTreeService.TryLearn(character, "b-act-shove", rebuildActions: true);
+            SkillTreeService.TryLearn(character, "w-agi", rebuildActions: true);
+            var result = SkillTreeService.TryLearn(character, "w-act-guardup", rebuildActions: true);
             TestBase.AssertEqualEnum(CharacterProgression.LearnSkillResult.Success, result,
-                "learn the Shove action node",
+                "learn the Guard Up action node",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             bool has = character.ActionPool.Any(a =>
-                string.Equals(a.action.Name, "SHOVE", StringComparison.OrdinalIgnoreCase));
-            TestBase.AssertTrue(has, "SHOVE added to action pool after learn",
+                string.Equals(a.action.Name, "GUARD UP", StringComparison.OrdinalIgnoreCase));
+            TestBase.AssertTrue(has, "GUARD UP added to action pool after learn",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 

@@ -29,6 +29,7 @@ namespace RPGGame.Tests.Unit
         private static void TestSkillTreeUnlockAddsNamedAction()
         {
             Console.WriteLine("--- Skill-tree unlock adds named action ---");
+            // Warrior tree: the shipped Barbarian tree may be a test tree with other ids (test-barbarian-v1).
             var trees = SkillTreesConfig.TryLoadFromGameDataFile() ?? SkillTreesConfig.CreateEmpty();
             var backup = GameConfiguration.Instance.SkillTrees;
             try
@@ -37,15 +38,15 @@ namespace RPGGame.Tests.Unit
                 var manager = new ClassActionManager();
                 var character = TestDataBuilders.Character().WithName("TreeUnlock").Build();
                 var progression = character.Progression;
-                progression.BarbarianPoints = 20;
+                progression.WarriorPoints = 20;
                 progression.EnsureSkillTreeRootsGranted();
-                progression.TryLearnSkillNode("b-might", requirePrimaryPath: false);
-                progression.TryLearnSkillNode("b-act-shove", requirePrimaryPath: false);
+                progression.TryLearnSkillNode("w-agi", requirePrimaryPath: false);
+                progression.TryLearnSkillNode("w-act-guardup", requirePrimaryPath: false);
 
-                manager.AddClassActions(character, progression, WeaponType.Mace);
+                manager.AddClassActions(character, progression, WeaponType.Sword);
                 bool has = character.ActionPool.Any(a =>
-                    string.Equals(a.action.Name, "SHOVE", StringComparison.OrdinalIgnoreCase));
-                TestBase.AssertTrue(has, "Skill-tree SHOVE unlock appears in pool",
+                    string.Equals(a.action.Name, "GUARD UP", StringComparison.OrdinalIgnoreCase));
+                TestBase.AssertTrue(has, "Skill-tree GUARD UP unlock appears in pool",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally
@@ -64,14 +65,14 @@ namespace RPGGame.Tests.Unit
                 GameConfiguration.Instance.SkillTrees = trees;
                 var manager = new ClassActionManager();
                 var character = TestDataBuilders.Character().WithName("NoLearn").Build();
-                character.Progression.BarbarianPoints = 50;
+                character.Progression.WarriorPoints = 50;
                 character.Progression.EnsureSkillTreeRootsGranted();
 
-                manager.AddClassActions(character, character.Progression, WeaponType.Mace);
+                manager.AddClassActions(character, character.Progression, WeaponType.Sword);
                 bool hasShove = character.ActionPool.Any(a =>
-                    string.Equals(a.action.Name, "SHOVE", StringComparison.OrdinalIgnoreCase));
+                    string.Equals(a.action.Name, "GUARD UP", StringComparison.OrdinalIgnoreCase));
                 TestBase.AssertTrue(!hasShove,
-                    "SHOVE not granted until Action node learned",
+                    "GUARD UP not granted until Action node learned",
                     ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
             finally

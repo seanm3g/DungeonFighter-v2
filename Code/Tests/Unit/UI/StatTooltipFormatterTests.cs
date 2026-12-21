@@ -134,32 +134,19 @@ namespace RPGGame.Tests.Unit.UI
                 "amp strip slot rows",
                 ref run, ref passed, ref failed);
 
-            var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            TestBase.AssertTrue(trees != null, "SkillTrees.json loads for the skill-bonus tooltip",
-                ref run, ref passed, ref failed);
-            var mightNode = trees?.GetNode("b-might");
-            TestBase.AssertTrue(mightNode != null, "shipped Barbarian tree has Might (b-might, WHILE -> STR 2)",
-                ref run, ref passed, ref failed);
-            if (trees != null && mightNode != null)
+            // A test-built STR node (fixture, not the shipped tree's ids).
+            var mightNode = RPGGame.Tests.Unit.Combat.TestSkillNodes.Rule("t-might", "WHILE -> STR 2");
+            using (RPGGame.Tests.Unit.Combat.TestSkillNodes.With("Barbarian", mightNode))
             {
-                var previousTrees = GameConfiguration.Instance.SkillTrees;
-                try
-                {
-                    GameConfiguration.Instance.SkillTrees = trees;
-                    c.Level = 30;
-                    c.Progression.LearnedSkillRanks["b-might"] = 1;
-                    int might = (int)Math.Round(2 * mightNode.Power);
-                    var strSkill = StatTooltipFormatter.TryBuild(c, "stat:str", 24)!;
-                    string strSkillFlat = string.Join("\n", strSkill.Select(ColoredTextRenderer.RenderAsPlainText));
-                    TestBase.AssertTrue(strSkillFlat.Contains("Skill tree", StringComparison.Ordinal)
-                            && strSkillFlat.Contains("+" + might, StringComparison.Ordinal),
-                        $"STR tooltip lists the Might skill bonus (+{might})",
-                        ref run, ref passed, ref failed);
-                }
-                finally
-                {
-                    GameConfiguration.Instance.SkillTrees = previousTrees;
-                }
+                c.Level = 30;
+                c.Progression.LearnedSkillRanks["t-might"] = 1;
+                int might = (int)Math.Round(2 * mightNode.Power);
+                var strSkill = StatTooltipFormatter.TryBuild(c, "stat:str", 24)!;
+                string strSkillFlat = string.Join("\n", strSkill.Select(ColoredTextRenderer.RenderAsPlainText));
+                TestBase.AssertTrue(strSkillFlat.Contains("Skill tree", StringComparison.Ordinal)
+                        && strSkillFlat.Contains("+" + might, StringComparison.Ordinal),
+                    $"STR tooltip lists the Might skill bonus (+{might})",
+                    ref run, ref passed, ref failed);
             }
 
             TestBase.PrintSummary("StatTooltipFormatter Tests", run, passed, failed);

@@ -352,11 +352,12 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Console.WriteLine("--- either-or skill choices ---");
             var trees = GameConfiguration.Instance.SkillTrees;
-            // Any two-way pick in the Barbarian tree (node excludes exactly one other node).
-            var blood = trees.Trees.First(t => t.ClassKey == "Barbarian").Nodes.First(n => n.Excludes is { Count: 1 });
+            // Any two-way pick in the Warrior tree (node excludes exactly one other node); the shipped Barbarian tree
+            // may be a test tree without forks (test-barbarian-v1).
+            var blood = trees.Trees.First(t => t.ClassKey == "Warrior").Nodes.First(n => n.Excludes is { Count: 1 });
             var other = trees.GetNode(blood.Excludes[0])!;
             var prog = MakeHero("Choice").Progression;
-            prog.BarbarianPoints = 99;
+            prog.WarriorPoints = 99;
             var tree = SkillTreePrerequisites.FindOwnerTree(blood)!;
             // Open the band below and the trunk.
             foreach (var n in SkillTreePrerequisites.GetBandPredecessorOptions(tree, blood))

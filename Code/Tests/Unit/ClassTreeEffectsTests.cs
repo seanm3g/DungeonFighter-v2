@@ -42,18 +42,19 @@ namespace RPGGame.Tests.Unit
             return hero;
         }
 
-        /// <summary>The highest tier of the Barbarian tree is closed one point below its gate and opens at it.</summary>
+        /// <summary>The highest tier of the Warrior tree is closed one point below its gate and opens at it (the shipped
+        /// Barbarian tree may be a short test tree whose top tier has no gate).</summary>
         private static void TestTierGate()
         {
             var trees = SkillTreesConfig.TryLoadFromGameDataFile();
-            var tree = trees?.Trees.FirstOrDefault(t => t.ClassKey == "Barbarian");
-            TestBase.AssertTrue(tree != null && tree.Nodes.Count > 0, "the shipped trees have a Barbarian tree",
+            var tree = trees?.Trees.FirstOrDefault(t => t.ClassKey == "Warrior");
+            TestBase.AssertTrue(tree != null && tree.Nodes.Count > 0, "the shipped trees have a Warrior tree",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             if (tree == null || tree.Nodes.Count == 0)
                 return;
             var node = tree.Nodes.OrderByDescending(n => n.Tier).First();
-            var low = new CharacterProgression { BarbarianPoints = SkillTreesConfig.TierPointGate(node.Tier) - 1 };
-            var high = new CharacterProgression { BarbarianPoints = SkillTreesConfig.TierPointGate(node.Tier) };
+            var low = new CharacterProgression { WarriorPoints = SkillTreesConfig.TierPointGate(node.Tier) - 1 };
+            var high = new CharacterProgression { WarriorPoints = SkillTreesConfig.TierPointGate(node.Tier) };
             TestBase.AssertTrue(!SkillTreePrerequisites.IsTierOpen(low, tree, node), "top tier closed below its point gate",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertTrue(SkillTreePrerequisites.IsTierOpen(high, tree, node), "top tier opens at its point gate",
