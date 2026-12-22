@@ -23,7 +23,9 @@ saves, starter tables, enemy kits, skill nodes and material converts still find 
 
 ### Choosing a set
 
-The run's set comes from the `DF_CARD_SET` environment value, else the local `cardSet` setting, else the shipped
+The run's set comes from the `DF_CARD_SET` environment value, else the active balance patch's
+`cardSet` ([configuration and patches](../09-data-and-config/configuration-and-patches.md#patches-that-fix-the-card-set)),
+else the local `cardSet` setting, else the shipped
 default (`defaultCardSet` in the shipped defaults, `groundup-2026-11-29` since 2026-12-02). `default` means the base
 data. A named set that does not exist falls back to the base data with a warning. A fresh install therefore plays the
 ground-up set, the one the game is designed and balanced on.

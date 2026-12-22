@@ -1,0 +1,53 @@
+{
+  "_doc": "Ground-up dungeon lines: heroRules joined onto the base dungeon theme.",
+  "dungeons": [
+    {
+      "theme": "Labyrinth",
+      "heroRules": "WHILE -> STRIPSLOT 1"
+    },
+    {
+      "theme": "Pyramids",
+      "heroRules": "WHILE -> STRIPSLOT 1"
+    },
+    {
+      "theme": "Water Temple",
+      "heroRules": "WHILE -> STRIPSLOT 1"
+    },
+    {
+      "theme": "Fire Temple",
+      "heroRules": "WHILE -> STRIPSLOT 1"
+    },
+    {
+      "theme": "Den",
+      "heroRules": "WHILE -> DAMAGE 3% PER CLEARED"
+    },
+    {
+      "theme": "Lava Cave",
+      "heroRules": "WHILE -> DAMAGE 3% PER CLEARED"
+    },
+    {
+      "theme": "Mountains",
+      "heroRules": "WHILE -> DAMAGE 3% PER CLEARED"
+    },
+    {
+      "theme": "Mirror Pond",
+      "heroRules": "WHILE -> DAMAGE 3% PER CLEARED"
+    },
+    {
+      "theme": "Desert",
+      "heroRules": "WHILE -> FIND 10"
+    },
+    {
+      "theme": "Spring",
+      "heroRules": "WHILE -> FIND 10"
+    },
+    {
+      "theme": "Dense Brush",
+      "heroRules": "WHILE -> FIND 10"
+    },
+    {
+      "theme": "Ashen Land",
+      "heroRules": "WHILE -> FIND 10"
+    }
+  ]
+}

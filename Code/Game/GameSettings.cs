@@ -292,6 +292,7 @@ namespace RPGGame
             ActionStripSuccessFlashDurationMs = 3000;
             ActionStripSuccessFlashPulseHalfPeriodMs = 150;
             ActionsActiveSetMaxTier = null;
+            CardSet = null;
             PanelBackgroundColor = "#FFFFFF";
             PanelBorderColor = "#404040";
             PanelTextColor = "#000000";

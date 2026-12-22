@@ -871,6 +871,7 @@ flowchart LR
 - 2026-11-15: each strip slot past the first needs one more on the die, capped at 20.
 - 2026-11-17 (D2.1): a plain HIT resets the chain.
 - 2026-11-17 (D2.3): one AMP formula: INT curve × gear AMP; strip slot k deals AMP^(k−1).
+- 2026-12-11: AMP is linear on combo actions completed: 1 + n × (AMP − 1). Only crit scales damage by roll (×2.0). STATDMG boost.
 - 2026-11-17 (D2.5): a crit amplifies the swing's effects as well as its damage (statuses land twice); a crit miss is a
   miss with 2× recovery time.
 - 2026-11-17 (D2.12): a chain of n swings costs avg swing × (1 + 0.25 × (n − 1)).
@@ -942,7 +943,7 @@ at tick 100. The room joins only when hostile, with a fixed 15 s (1,500 tick) ba
 | Actor | Formula | bal-v99b |
 |---|---|---|
 | Hero | max(floor, base × AGI factor × weapon factor × slow factor ÷ (1 + set speed % + rule SPEED %)) | base 8 s = 800 ticks (`combat.baseAttackTime`), floor 2 s = 200 ticks (`combat.minimumAttackTime`) |
-| Enemy | max(floor, base × AGI factor (its identity's reference AGI) × (weapon factor × archetype attack time × region speed affix × enemy tempo) × slow factor ÷ (1 + rule SPEED %)) | enemy tempo 2.5 (`combat.enemyAttackTimeMultiplier`) |
+| Enemy | max(floor, base × AGI factor (the hero's starting AGI, so an L1 hero's base speed, flat with level) × (weapon factor × identity / archetype attack time × region speed affix) × slow factor ÷ (1 + rule SPEED %)) | `combat.enemyAttackTimeMultiplier` retired 2026-12-14 (no longer read) |
 | Room | 1,500 ticks × action length | fixed |
 
 - AGI factor: AGI clamped to [10, 300] (`combat.agilityMin` / `agilityMax`), progress p = (AGI − 10) / 290, factor =
@@ -1122,7 +1123,7 @@ flowchart LR
 | Knob | bal-v99b |
 |---|---|
 | `combat.baseAttackTime` / `minimumAttackTime` | 8 / 2 |
-| `combat.enemyAttackTimeMultiplier` | 2.5 |
+| `combat.enemyAttackTimeMultiplier` | 2.5 in bal-v99b; not read since 2026-12-14 |
 | `combat.agilityMin` / `agilityMax` / `agilityMinSpeedMultiplier` / `agilityMaxSpeedMultiplier` / `agilitySpeedCurveExponent` | 10 / 300 / 1.0 / 0.3 / 0.8 |
 | `combat.heroAgilitySpeedSoftCap` / `heroAgilitySpeedOverCapEfficiency` / `heroAgilitySoftCapExemptsSets` | 130 / 0.1 / true |
 | `combat.agilityOverflowSpeedPerPoint` | 0.01 |
@@ -1194,7 +1195,7 @@ also rises by 1 per slot from slot 2, capped at 20 ([combo-strip.md](combo-strip
 |---|---|---|
 | Natural face | the d20 rolled (or a forced face from `NEXTROLL` / replace-roll) | the first strip-card pick |
 | Modified face | the natural face after advantage / disadvantage, the card's dice modifiers and the room's structure shift (elegant +, dilapidated −, at most 2: `combat.roomStructureRollShiftCap`) | the face shown; crit; `ONNATURALROLL:n`, `ONEVEN` / `ONODD`; the room trigger face |
-| Attack total | modified face + roll bonus | hit (total > hit threshold), combo (strip card and total ≥ combo threshold), damage roll band, `ONROLLVALUE:n` |
+| Attack total | modified face + roll bonus | hit (total > hit threshold), combo (strip card and total ≥ combo threshold), crit damage, `ONROLLVALUE:n` |
 
 - **Crit**: the crit-eval roll = modified face − Rattle. Crit when it reaches the crit threshold, when the target is
   Marked (crit threshold 1 for this swing), or when a `CRITFACE n` rule set a face floor the modified face meets.
@@ -1336,7 +1337,7 @@ starts.
 ## Design intent
 
 - The chain is the show (D2.8): one turn walks the strip slot by slot until a roll fails.
-- Later slots are harder (+1 per slot from slot 2, 2026-11-15) and stronger (AMP^(slot − 1), D2.3).
+- Later slots are harder (+1 per slot from slot 2, 2026-11-15) and stronger (linear AMP: 1 + actions completed in the chain × (AMP − 1), 2026-12-11).
 - A plain HIT resets the chain (D2.1); a failed link resets it (D2.10); reaching the strip end ends the turn with the
   combo complete, and the chain does not loop unless a card loops it (D2.11).
 - Routing cards always work, whatever the hero's INT (D2.6).
@@ -1352,7 +1353,7 @@ means "not in a chain".
 ```mermaid
 flowchart TD
     A["slot = step mod n"] --> B{"total ≥ combo threshold<br/>(base + rise for this slot)?"}
-    B -->|"yes (natural 20 always picks the card)"| C["card in slot fires<br/>× AMP^(slot − 1)"]
+    B -->|"yes (natural 20 always picks the card)"| C["card in slot fires<br/>× (1 + actions completed × (AMP − 1))"]
     C --> D["route to the next slot"]
     D --> E{"wrapped to slot 1?"}
     E -->|no| F["free roll at the next slot"] --> B
@@ -1396,9 +1397,11 @@ keeping cards the weapon requires.
 **AMP.** Base AMP comes from effective INT on a curve: 1.0 at INT 0, rising as 1 + 1.48 × (INT ÷ 99)^1.1 to 2.48 at
 INT 99, straight to 2.5 at INT 110 (`comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110,
 `comboAmplifierCurveExponent` 1.1), then +0.004 per INT (`comboAmplifierOverflowPerPoint`). Examples: INT 10 ≈ 1.12,
-INT 50 ≈ 1.70. Gear AMP lines multiply it: × (1 + gear AMP). The card in slot k deals AMP^(k − 1): slot 1 × 1, slot 2 ×
-AMP, slot 3 × AMP². In integers (2026-12-08) AMP is basis points and AMP^(k − 1) is k − 1 repeated multiplies from
-10,000, each rounded down (AMP 1.12 = 11,200 bp: slot 3 = 12,544 bp). The slot is the first strip slot that holds that card, so a card placed twice uses its first
+INT 50 ≈ 1.70. Gear AMP lines multiply it: × (1 + gear AMP). AMP is linear (2026-12-11): a combo card deals 1 + n × (AMP − 1), where n is the
+combo actions completed in the chain before it (INT sets the per-step gain AMP − 1). In a straight chain n = slot − 1
+(slot 1 × 1, slot 2 × AMP, slot 3 × (2·AMP − 1)); jumps count actions, not slots, and a loop keeps counting into the next
+lap. A miss, a non-combo roll or a plain wrap ends the chain (n = 0). In integers AMP is basis points: 10,000 +
+(amp_bp − 10,000) × n (AMP 1.12 = 11,200 bp: n = 2 → 12,400 bp). Strip previews project n forward from the current
 position. AMP grants and skill AMP add percents on top ([damage-and-defense.md](damage-and-defense.md)). The unnamed
 normal attack gets no AMP. Enemies use the same curve on their INT.
 
@@ -1486,7 +1489,7 @@ Source: Documentation/Codex/02-combat/damage-and-defense.md
 
 Every hit, hero or enemy, single or multi-hit, goes through one formula: raw damage from the attacker (base × a fixed
 list of multiplier buckets, floored once), then the swing's status, tag and rule reductions, each its own floored
-step, then the defender's Defense curve. Heals
+step, then the defender's armor curve. Heals
 mirror it: flat or percent amounts capped at max HP. One formula means the log, the board's math, tooltips and
 simulations all show the same number.
 
@@ -1496,8 +1499,9 @@ simulations all show the same number.
 
 - STR is damage per success (D2.4): a percent on every hit, no stat cap (2026-11-18).
 - INT is growth through AMP on later strip slots (D2.3, [combo-strip.md](combo-strip.md)).
-- Defense has diminishing returns that hold at every level: DR = D ÷ (D + K), so each point is worth 1/K of effective
-  HP. Statuses move Defense in units of K so they matter at every level.
+- Armor is one signed number anyone can read (2026-12-16): 10 = 10% less damage, 100 = 50%, 1,000 = immune, and below
+  zero the same amounts are added. Everyone starts at 0; armor comes only from sources such as gear. It wears down for
+  the dungeon as it works, so it is a resource, not a permanent discount.
 - Bonuses add, buckets multiply (2026-12-08). "+X% damage" bonuses of one kind add inside one bucket, so stacking
   many cannot compound and a player can add up the card text. STR and INT keep their own buckets, so a card's "+30%"
   is still +30% on a strong hero. Every reduction is its own step and never sums with another.
@@ -1523,13 +1527,16 @@ and every conversion to a whole number rounds down. For one hit, in this order:
    |---|---|---|
    | 1 | Card | the card's damage multiplier (unnamed normal attack 1.0) |
    | 2 | Caller | the swing's own share: a multi-hit tick's share or a verb that rescales the hit; usually 1.0 |
-   | 3 | STR (hero) | 1 + (STR + primary attribute) × 0.025 (`combat.strengthDamagePerPoint`) |
-   | 4 | Increased | 1 + the sum of: this swing's DAMAGE grant % (includes Brittle's bonus on a crit), the next-attack multiplier some cards leave (FOLLOW THROUGH ×3 adds +200%, then spent), passive `DAMAGE` % rules (they may read the target), the early-game starter ramp, speed overflow (hero: 0.75 × (floor ÷ raw swing − 1) when the raw swing is under the 2 s floor), animal set outgoing, the Mark of Class charm on cards carrying the hero's top class tag, and Focus (+0.15 per stack, cap 3); never below 0 |
-   | 5 | Slot AMP | AMP^(slot − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
+   | 3 | STR | heroes and enemies (enemies since 2026-12-14; every enemy's primary is STR, so 1 + 2 × STR × per-point): 1 + (STR + primary attribute) × 0.025 (`combat.strengthDamagePerPoint`) × (1 + stat damage boost %). The boost is Brute Force's rank % plus every passive `STATDMG n%` line (items, skills, cards) plus `GRANT STATDMG n% FOR ...` while it lasts |
+   | 4 | Increased | 1 + the sum of: this swing's DAMAGE grant % (includes Brittle's bonus on a crit), the next-attack multiplier some cards leave (FOLLOW THROUGH ×3 adds +200%, then spent), passive `DAMAGE` % rules (they may read the target), the early-game starter ramp, speed overflow (hero: 0.75 × (floor ÷ raw swing − 1) when the raw swing is under the 2 s floor), animal set outgoing, the Mark of Class charm on cards carrying the hero's top class tag, Focus (+0.15 per stack, cap 3), and for an enemy its damage affixes (HP-gated ones only below their HP line, doubled by the Demon's phase) and its encounter multiplier − 1 (bosses 0.8, `dungeonScaling.bossDamageMultiplier`); never below 0 |
+   | 5 | Slot AMP | 1 + actions completed in the chain × (AMP − 1) for a combo card (1.0 otherwise), [combo-strip.md](combo-strip.md) |
    | 6 | AMP mods | 1 + AMP grant % + skill AMP % + passive `AMP` rules %; never below 0 |
    | 7 | INT (hero) | 1 + INT × `combat.intelligenceAmpPerPoint` (0.005); 1.0 while `comboSystem.singleAmpFormula` is on (bal-v99b: on), so INT works only through AMP |
-   | 8 | Roll band | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 1.59 (`combatBalance.criticalHitDamageMultiplier`); else if total ≥ 14: × 1.5 (`combatBalance.rollDamageMultipliers.comboRollDamageMultiplier`); else if total ≥ 6: × 1.214 (`basicRollDamageMultiplier`). The 14 and 6 are the fixed ladder (`rollSystem`), not the actor's moved thresholds |
-   | 9 | Side | enemy: damage curve band for its level × identity hit damage × identity calibration (or archetype damage) × encounter multiplier (bosses 0.8, `dungeonScaling.bossDamageMultiplier`) × (1 + damage affixes, HP-gated ones only below their HP line, doubled by the Demon's phase), each product floored in basis points; hero: × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`); else 1.0 |
+   | 8 | Crit | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 2.0 (`combatBalance.criticalHitDamageMultiplier`); every other roll × 1.0 (the action-roll and normal-hit bands were removed 2026-12-11) |
+   | 9 | Repeat (hero) | × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`), else 1.0; always 1.0 for an enemy (its dungeon theme scale was removed 2026-12-22). Replaced the old Side bucket 2026-12-14 |
+
+   An enemy's base is not attribute damage: it is `enemySystem.baseDamageCurve` at its level (points, 3.1 at L1, kept
+   in basis points) × its identity hit damage, plus any WEAPON_DAMAGE grant ([../07-world/enemies.md](../07-world/enemies.md)).
 
    Focus and passive `DAMAGE` % add into Increased with every other "+X% damage" bonus; they no longer multiply on
    their own (2026-12-08).
@@ -1546,7 +1553,7 @@ add together, so stacking them cannot reach 100%:
 7. **Verb payout.** + the CASH / DETONATE payout read from its store before the store is spent.
 8. **Prefix damage taken.** × enemy prefix damage-taken (by weapon type, Frozen).
 9. **Taken.** × (1 + the defender's passive `TAKEN` %), at least 0.
-10. **Defense.** remaining = floor(damage × (1 − DR)), below.
+10. **Armor.** remaining = floor(damage × (100 − percent) ÷ 100), below.
 11. **Incoming sets.** × animal set incoming, then × material set incoming, each its own step.
 12. **Minimum.** A hit that still deals something deals at least 2 (`combat.minimumDamage`). A multi-hit applies the
     minimum once to the whole swing instead.
@@ -1557,26 +1564,39 @@ add together, so stacking them cannot reach 100%:
 16. **Lethal check.** A blow that would drop the defender to 0 runs its `ONLETHAL` lines first
     ([events-and-resolution.md](../03-rules/events-and-resolution.md)).
 
-**Defense** (heroes and enemies alike):
+**Armor** (heroes and enemies alike):
 
 ```
-status    = floor(K × 0.15 × (Harden + Fortify − Expose))       each status capped at 3 stacks
-effective = floor(rating × stance) + status                     pierce: only a negative status counts
-DR (bp)   = max(−5,000, floor(effective × 10,000 ÷ (|effective| + K)))     K = 275 (combat.armorReductionFactor)
+status    = 10 × (Harden + Fortify − Expose)          each status capped at 3 stacks
+effective = stance(rating) + status                   pierce: only negative rating and negative status count
+y         = 8^log10(|effective|)
+percent   = 7y ÷ (6y + 512), rounded up to a whole percent; 99% holds until 1,000; sign of effective
 ```
+
+| Armor | 1 | 5 | 10 | 25 | 50 | 100 | 200 | 300 | 500 | 750 | 1,000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Damage removed (added when negative) | 2% | 6% | 10% | 21% | 34% | 50% | 69% | 79% | 89% | 96% | 100% |
+
+The engine reads a table of the armor each percent needs (`ClassDefenseCalculator.ArmorForPercent`), not the formula.
 
 | Input | Value |
 |---|---|
-| Hero rating | gear armor + 6 (`combat.playerBaseArmor`) + hero level + Fortify flat armor + `ARMOR n` rules, × (1 + `ARMOR n%` rules), − Expose strip (10% per application past the cap, up to 30%), − acid shred |
-| Enemy rating | the enemy's armor, with the same rule, Expose and acid changes |
+| Hero rating | gear armor × (1 + "+n% armor" affixes) + Fortify's card armor + `ARMOR n` rules, × (1 + `ARMOR n%` rules), − wear, − Expose strip (10% per application past the cap, up to 30%), − acid. Base and per-level armor are 0 |
+| Enemy rating | the enemy's armor, with the same rules, wear, Expose and acid |
+| Below zero | only Expose and acid push armor negative. `ARMOR n%`, stance, strip and wear only change positive armor, and a multiplier alone stops at 999 |
 | Stance | the actor's last resolved swing: a named card that hit sets its stance (aggressive × 0.5 `stanceAggressiveBlock`, defensive × 1.5 `stanceDefensiveBlock`, other authored values as written); a miss or unnamed attack sets × 1.0. A landed incoming hit resets it to × 1.0. Only the first tick of an incoming multi-hit uses stance |
-| Pierce | a piercing card, or Pierce on the defender, ignores the rating; Expose's negative Defense still counts |
+| Pierce | a piercing card, or Pierce on the defender, ignores positive armor; negative armor still counts |
 
-Example: rating 100, neutral stance: DR = floor(1,000,000 ÷ 375) = 2,666 bp (26.66%). With 3 Expose: status =
-floor(275 × −0.45) = −124, effective = −24, DR = −803 bp (8.03% extra damage).
+**Wear.** A swing whose damage armor reduced costs the defender 10% of the reduced damage in armor, rounded down, at
+least 1. A multi-hit pays once for its total. There is no cap per hit, and a fully blocked hit still wears. Wear stops at
+0, stays with the hero when gear is swapped, and lasts until the dungeon ends (for an enemy, its life). Pierced hits,
+warded hits, damage over time and rule damage wear nothing. Wear is not saved: a loaded hero is always out of the dungeon.
+
+Example: a 100 hit on 10 armor deals 90 and wears 1 armor. The same hit on 1,000 armor deals 0 and wears 10. With 3
+Expose on 0 armor, effective = −30 and the hit deals 124.
 
 **Multi-hit.** Hit count = the card's hits + MULTIHIT grants + chain-position extra hits + gear and `MULTIHIT` rules.
-Each tick runs the full formula (tick n uses the attack total minus Rattle × n for the roll band), lands separately,
+Each tick runs the full formula (tick n uses the attack total minus Rattle × n for the crit check), lands separately,
 can be warded and raises `ONEACHHIT` / `ONEACHHITTAKEN`. Pack enemies cap and spread the ticks across bodies.
 
 **Self-targeting cards** deal the damage to the attacker, or to both sides for a self-and-target card.
@@ -1596,6 +1616,7 @@ enemy), it is taken from the `temphp` store first and only the rest is lost from
 | Owns | Lifetime |
 |---|---|
 | Standing stance per actor | per fight (neutral at start) |
+| Armor wear | per dungeon (enemies: their life) |
 | The multi-hit fraction carry | per swing |
 | The damage trace (every factor's value) | per swing, handed to the log |
 
@@ -1613,10 +1634,10 @@ enemy), it is taken from the `temphp` store first and only the rest is lost from
 flowchart LR
     ATK["Attacker: weapon, gear,<br/>STR + primary, level band"] --> RAW["Raw damage"]
     AMP["Strip slot AMP, grants,<br/>Focus, DAMAGE rules"] --> RAW
-    ROLL["Roll band, crit"] --> RAW
+    ROLL["Crit"] --> RAW
     RAW --> SWING["Swing factors"]
     STO["Weaken, tags,<br/>verb payouts, TAKEN"] --> SWING
-    SWING --> DEF["Defense DR"]
+    SWING --> DEF["Armor"]
     DFD["Defender: rating, stance,<br/>Harden, Fortify, Expose, TAKEN"] --> DEF
     DEF --> HP["HP change"]
     HP -->|"per-hit events, lethal"| RE["Rule engine"]
@@ -1628,8 +1649,10 @@ flowchart LR
 
 | Knob | bal-v99b |
 |---|---|
-| `combat.armorReductionFactor` (K) | 275 |
-| `combat.playerBaseArmor` | 6 |
+| `combat.armorReductionFactor` (the armor that gives 50%; the curve stretches with it) | 100 |
+| `combat.playerBaseArmor` / `playerArmorPerLevel` | 0 / 0 |
+| `equipmentScaling.armorMultiplier` / `armorFlatPerPiece` / `armorPerItemLevel` / `armorPerItemTier` | 0.5 / 1.5 / 0.05 / 2 |
+| `equipmentScaling.armorLatePerItemLevel` above `armorLateStartLevel` (per piece × slot weight; holds level 100 where it was before the overhaul) | 0.3 above 60 |
 | `combat.minimumDamage` | 2 |
 | `combat.strengthDamagePerPoint` | 0.025 |
 | `combat.intelligenceAmpPerPoint` / `comboSystem.singleAmpFormula` | 0.005 / true |
@@ -1637,16 +1660,15 @@ flowchart LR
 | `combat.maximumDamageCap` / `enemyMaximumDamageCap` | 999999 / 999999 |
 | `combat.speedOverflowDamageEfficiency` | 0.75 |
 | `combat.retriggerDamageMultiplier` | 0.5 |
-| `combatBalance.criticalHitDamageMultiplier` | 1.59 |
-| `combatBalance.rollDamageMultipliers.comboRollDamageMultiplier` / `basicRollDamageMultiplier` | 1.5 / 1.214 |
+| `combatBalance.criticalHitDamageMultiplier` | 2.0 |
 | `combat.stanceAggressiveBlock` / `stanceDefensiveBlock` | 0.5 / 1.5 |
 | `combat.statusWeakenDamageMultiplier` / `statusFocusDamagePerStack` | 0.5 / 0.15 |
-| `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.15 / 0.15 / 0.15 / 3 |
+| `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` / `statusMaxStacks` | 0.10 / 0.10 / 0.10 / 3 |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
 | `enemySystem.damageCurve.bands` L1 / L2 / L3 / L4 / L5 / L6 / L7 / L8 / L9 / L10 / L11 / L12 / L13 / L14 / L15 / L16–17 / L18–20 | 0.938 / 1.329 / 1.987 / 1.854 / 1.444 / 1.683 / 1.697 / 1.870 / 1.765 / 1.870 / 3.130 / 3.575 / 3.802 / 4.428 / 4.982 / 6.261 / 6.572 |
 | `dungeonScaling.bossDamageMultiplier` | 0.8 |
 
-Every decimal knob is read as basis points, nearest, once (0.025 = 250 bp, 1.59 = 15,900 bp).
+Every decimal knob is read as basis points, nearest, once (0.025 = 250 bp, 2.0 = 20,000 bp).
 
 Card fields used (Actions data): damage multiplier, hit count, target (enemy, self, self and target), pierce, block
 (stance: 0 aggressive, 180+ defensive), lifesteal, heal amount, tags (element, class, rarity).
@@ -1721,8 +1743,8 @@ Silence, stat drain, HP regen and absorb mark the holder for 3 turns (absorb 5);
 
 **Ticks.** Poison, burn and acid tick together, on both sides, in the after-turn step of each enemy turn, and only when
 500 ticks (5 s) of combat clock passed since that type last ticked; the last tick time per type is kept in ticks. Bleed ticks after the holder's own turn (stun skips count). On
-the hero, burn, acid and bleed ticks are × the enemy damage curve at the hero's level
-(`combat.enemyDotFollowsDamageCurve`); poison is not (it is already a percent). The hero's POTENCY base-modifier lines
+the hero, burn, acid and bleed ticks are × enemy BASE damage at the hero's level ÷ BASE at L1 (`enemySystem.baseDamageCurve`,
+×1 at L1; `combat.enemyDotFollowsDamageCurve`); poison is not (it is already a percent). The hero's POTENCY base-modifier lines
 multiply that hero's DoT ticks on a foe. Enemy tags scale or block statuses (StatusAffinities: 0 = immune, never
 applied; below 1 resists ticks; above 1 weak to ticks). A passive `TAKEN` line scales ticks too. Every tick raises
 `ONTICK` (holder's foe) and `ONTICKTAKEN` (holder) with the HP actually lost.
@@ -1810,7 +1832,8 @@ flowchart LR
 | Knob | bal-v99b |
 |---|---|
 | `combat.statusMaxStacks` (Focus, Guard, Fortify, Expose) | 3 |
-| `combat.statusFocusDamagePerStack` / `statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.15 each |
+| `combat.statusFocusDamagePerStack` | 0.15 |
+| `combat.statusHardenDefensePerStack` / `statusFortifyDefensePerStack` / `statusExposeDefensePerStack` | 0.10 each (10 armor) |
 | `combat.statusExposeArmorStripPerStack` / `statusExposeArmorStripMax` | 0.10 / 0.30 |
 | `combat.statusWeakenDamageMultiplier` | 0.5 |
 | `combat.statusBrittleCritDamagePerStack` / `statusStaggerLengthPerStack` / `statusHasteSpeedPerStack` / `statusExtraMaxStacks` | 0.25 / 0.15 / 0.10 / 5 |
@@ -1869,7 +1892,7 @@ This page says what each record carries and in what order; how the board draws i
 | 3 | Outcome | the band: crit miss, miss, chain ends, hit, combo, crit; on a combo, the strip slot flashes |
 | 4 | Action | the card's name for a strip card; blank for a plain hit; "miss" for a missed plain swing |
 | 5 | Defense | on a landed attack against an actor: the defender's damage reduction % (or "pierce") |
-| 6 | Damage (or Heal) | the damage formula's pieces in order (base → × card → × AMP → × attributes → × roll band → − Defense → final) and the HP bar moving |
+| 6 | Damage (or Heal) | the damage formula's pieces in order (base → × card → × AMP → × attributes → × crit → − Defense → final) and the HP bar moving |
 
 Between Defense and Damage, each status line of the swing adds a **target + effect** pair ("Goblin / weakened").
 Effects land before the damage number. A room's quiet roll is a short beat: hazard, "quiet", roll, outcome.
@@ -2164,7 +2187,7 @@ back after k of the holder's turns). See [../04-cards/verbs-and-cadence.md](../0
 | Enemies, rooms, dungeons | `rules` (EnemyAffixes, EnemyPrefixes), `enemyRules` / `heroRules` (RoomAffixes), `heroRules` (EnemyAffixes dungeons) |
 
 Knobs read by verbs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack`
-0.15, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
+0.10, `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8.
 
 ## Connections
 
@@ -2348,7 +2371,7 @@ Statuses go on the target (APPLY), resources on yourself (ADD).
 
 | Rule id | Card text | Kind | Does |
 |---|---|---|---|
-| `harden` | **Guard** | resource | +0.15 × the armor damage-reduction constant in Defense per stack (`combat.statusHardenDefensePerStack`), cap 3 (`combat.statusMaxStacks`); lasts 3 of your turns, refreshed on each gain; besides wearing off, SPEND / CASH / PURGE / STEAL remove it |
+| `harden` | **Guard** | resource | +10 armor per stack (`combat.statusHardenDefensePerStack`), cap 3 (`combat.statusMaxStacks`); lasts 3 of your turns, refreshed on each gain; besides wearing off, SPEND / CASH / PURGE / STEAL remove it |
 | `rattle` | **Rattle** | status | −1 to the holder's attack and spell rolls per stack, cap 5 (`combat.statusExtraMaxStacks`); wears off after its next roll; every hit of a multi-hit swing takes it |
 | `stagger` | **Stagger** | status | the holder's next action takes +15% longer per stack, then it is spent |
 | `brittle` | **Brittle** | status | the next crit against it deals +25% per stack, then spent; lasts 3 of its turns |
@@ -2509,7 +2532,7 @@ flowchart LR
 
 - Rule lines live in the `rules`, `crossWire`, `modifier`, `enemyRules` and `heroRules` fields
   ([owners-and-rule-book.md](owners-and-rule-book.md#data-and-knobs)).
-- Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.15.
+- Status knobs: `combat.statusMaxStacks` 3, `combat.statusExtraMaxStacks` 5, `combat.statusHardenDefensePerStack` 0.10.
 - Material currencies were removed 2026-12-03 (off since 2026-11-29): their store names still parse and read 0, take
   no adds, and content validation (RULELINT) warns on any line that uses one; FULLEST reads resources.
 - `combat.cashIntoPerUnit`, `combat.verbStatusCashPercentPerUnit` 8: CASH rates ([../04-cards/verbs-and-cadence.md](../04-cards/verbs-and-cadence.md)).
@@ -3153,7 +3176,9 @@ saves, starter tables, enemy kits, skill nodes and material converts still find 
 
 ### Choosing a set
 
-The run's set comes from the `DF_CARD_SET` environment value, else the local `cardSet` setting, else the shipped
+The run's set comes from the `DF_CARD_SET` environment value, else the active balance patch's
+`cardSet` ([configuration and patches](../09-data-and-config/configuration-and-patches.md#patches-that-fix-the-card-set)),
+else the local `cardSet` setting, else the shipped
 default (`defaultCardSet` in the shipped defaults, `groundup-2026-11-29` since 2026-12-02). `default` means the base
 data. A named set that does not exist falls back to the base data with a warning. A fresh install therefore plays the
 ground-up set, the one the game is designed and balanced on.
@@ -3884,7 +3909,7 @@ buy that path's skill tree, open class tiers (a title word), and pull loot towar
 | STR | hero damage × (1 + (STR + primary) × 0.025). A STR-primary hero counts STR twice. No flat attribute damage while the per-point knob is above 0 | `combat.strengthDamagePerPoint` 0.025 |
 | AGI | swing time × agility factor. The factor runs from 1.0 at AGI 10 (and below) to 0.3 at AGI 300: `1.0 + (0.3 − 1.0) × ((AGI − 10) / 290)^0.8`. Hero AGI above 130 counts at 10%; AGI from class material sets and grants counts in full | `combat.agilityMin` 10, `agilityMax` 300, `agilityMinSpeedMultiplier` 1, `agilityMaxSpeedMultiplier` 0.3, `agilitySpeedCurveExponent` 0.8, `heroAgilitySpeedSoftCap` 130, `heroAgilitySpeedOverCapEfficiency` 0.1, `heroAgilitySoftCapExemptsSets` true |
 | TEC | milestones, each lowering one threshold by 1 (cumulative): HIT at 10 / 15 / 20 / 25 / 35; COMBO at 30 / 40 / 45; CRIT at 50 / 75 / 90 / 95 / 100. Nothing above TEC 45 lowers the combo threshold | `combat.techniqueMilestones` |
-| INT | base AMP = 1 + 1.48 × (INT / 99)^1.1 up to INT 99, then rising linearly to 2.5 at INT 110, then +0.004 per point. × gear AMP lines. Strip slot k deals AMP^(k − 1) | `comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110, `comboAmplifierCurveExponent` 1.1, `comboAmplifierOverflowPerPoint` 0.004, `singleAmpFormula` true |
+| INT | base AMP = 1 + 1.48 × (INT / 99)^1.1 up to INT 99, then rising linearly to 2.5 at INT 110, then +0.004 per point. × gear AMP lines. Each combo action completed in the chain adds AMP − 1: 1 + n × (AMP − 1) | `comboSystem.comboAmplifierMax` 2.5, `comboAmplifierMaxTech` 110, `comboAmplifierCurveExponent` 1.1, `comboAmplifierOverflowPerPoint` 0.004, `singleAmpFormula` true |
 
 Examples: INT 10 gives AMP about 1.12, INT 50 about 1.70, INT 110 gives 2.5. A hero with 40 STR and STR primary deals
 ×3.0 damage; with 40 STR and 60 TEC primary, ×3.5.
@@ -4045,6 +4070,7 @@ The active card set may bring its own trees; otherwise the default trees load ([
 |---|---|---|
 | Default | 39–42 nodes: Core trunk t0–t10 (forks at t4 and t8), Rite and three material branches t12–t18, three sink nodes at t18; 132 of the 204 nodes are rule nodes | 7 nodes each, fixed effects |
 | Ground-up (`groundup-2026-11-29`) | 33 nodes: Core t0–t10 (7 rule nodes + 4 card unlocks at t1 / t3 / t5 / t7), three material branches of 6, Rite of 4; rule lines only | 9 nodes each: attribute node + 7 rule nodes with explicit `requires` |
+| TEST_Barbarian_v1 (`test-barbarian-v1`, 2026-12-11) | The ground-up set with the Barbarian tree swapped for a 10-node test tree: Core t0 / t1 / t2 rows (each row opened by any node on the row below), 4 card unlocks (WAR CRY, REAP, CULL, FRENZY; their "next 2 actions" charges are `ArmedSwings`), passives Thick Blood / Brute Force / Scarred Hide, conditions Pain Fuels Rage / Last Stand. Built by `Scripts/build-test-barbarian-v1.py`; tests `TestBarbarianV1Tests` | as ground-up |
 
 **Ground-up branch template** (per archetype):
 
@@ -4163,6 +4189,7 @@ SkillTrees node fields:
 | `id`, `name`, `branch`, `tier` | identity and position (`Core`, `Rite`, a material name, or a hybrid lane) |
 | `type` | Action, Passive, Mastery, Rule (display) |
 | `cost`, `maxRank`, `power`, `free` | price per rank, ranks, rule scale, no-cost flag |
+| `scaleByRank`, `rankValues` | `false` = rule amounts stay as written at every rank (the node gates one line per rank with `IF RANK:id`); a coded effect's amount per rank (`SkillRanks.RankValue`, e.g. Brute Force `str_damage_pct`, which adds to the stat damage boost with `STATDMG` lines) |
 | `requires`, `excludes` | explicit prerequisites (all); either-or partners (checked both ways) |
 | `crossWire`, `unlockActionName`, `customEffectId`, `persist`, `damageModPerRank`, `healOnHitPerRank` | what the node does |
 | `effect`, `payoff` | card text; `{n}` shows as n × power |
@@ -5805,7 +5832,7 @@ flowchart LR
 | EnvironmentalActions | 30 hazards |
 | TravelEvents | 100 road events |
 | Consumables | room-search finds |
-| Balance patch `enemySystem`, `dungeonScaling`, `dungeonGeneration` | curves, identity calibration, dungeon scales, room and enemy counts, boss multipliers |
+| Balance patch `enemySystem`, `dungeonScaling`, `dungeonGeneration` | curves, identity calibration, room and enemy counts, boss multipliers |
 
 
 ================================================================================
@@ -5870,11 +5897,11 @@ growth = 125 × referenceHealthGrowthPercent (4.29%) per level, through progress
          (healthGrowthScale 2.8, attributeGrowthScale 1.25, progressionShape 0.5, pivot level 10)
 HP     = levelScaled × identity HP shape × enemyHealthMultiplier (GeneralSettings, 1)
          × healthCurve(level)   (L1 floored at levelOneHealthMultiplierFloor 0.2)
-then at spawn: × (1 + affix HP) × dungeonScale[home dungeon].health
+then at spawn: × (1 + affix HP)
 ```
 
 Every multiplier step is integer (2026-12-08): the health curve is a per-level table in basis points, and each
-multiplier (identity HP shape, the settings multiplier, affix HP, the dungeon scale, the boss share) is its own
+multiplier (identity HP shape, the settings multiplier, affix HP, the boss share) is its own
 multiply rounded down, at least 1. A rescale that keeps current HP in proportion uses floor(current × new max ÷ old max).
 
 **Attributes.** Row `baseAttributes` plus `growthPerLevel`, with growth normalised so STR + AGI + TEC + INT growth sums
@@ -5892,12 +5919,14 @@ attribute damage is replaced by a reference enemy's: `floor(2 × refAttr × comb
 | Tempo (full strength from L1) | `swarm` 0.55, `fast` 0.75, `normal` 1, `slow` 1.6, `heavy` 3.5 |
 | HP shape | `(archetype HP × healthPercent/100 × healthGrowthPercent / 4.29) ^ intensity`, at least 0.1 before the power |
 | Hit damage | attack time ÷ HP shape |
-| Calibration | per-enemy anchor list in `identity.calibration` (level → multiplier), interpolated by level |
+| Calibration | retired 2026-12-14: `identity.calibration` still loads but combat no longer reads it |
 
-**Damage per swing.** Base = reference attribute damage + the enemy's weapon damage. Scale =
-`damageCurve(level)` × hit damage × calibration × encounter multiplier (the boss's 0.8) × (1 + affix damage) ×
-`dungeonScale[home].damage`, each factor in basis points and each product rounded down, so the scale is one number
-per enemy. The action's own damage % (template) applies on top. Hero mitigation is
+**Damage per swing** (2026-12-14, Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md). Base =
+`enemySystem.baseDamageCurve(level)` × hit damage, in basis points (default anchors L1 3.1, L5 7.3, L10 12.6, L20 23.6,
+L30 41.2, L40 77.2, L50 141.2, L100 1487, log-interpolated). Then the same buckets as a hero: the action's damage %,
+STR (every enemy's primary is STR: 1 + 2 × STR × `combat.strengthDamagePerPoint`), Increased (adds damage affixes
+and the encounter multiplier, e.g. the boss's 0.8), and crit. The dungeon theme
+scale (`dungeonScale`) was removed 2026-12-22. The old `damageCurve` bands are no longer read. Hero mitigation is
 [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
 
 **Action slots**, in order per slot: the slot's signature template under the flavor name (when `enemySystem.actionKits`
@@ -5923,7 +5952,7 @@ skipped.
 | MEND | 60% | 1.0 | lifesteal 100% | steady pressure |
 | CURSE | 80% | 1.0 | expose 1 | kill it first; Fortify |
 | CONCUSS | 105% | 1.0 | on crit: stun | crit-threshold debuffs |
-| PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing, Fortify |
+| PIERCE | 95% | 1.0 | pierce (ignores your armor) | HP, healing |
 
 `aliases` (232) map flavor names to templates; a name with no alias match becomes a plain attack (every enemy action name resolves today).
 
@@ -6003,7 +6032,6 @@ flowchart LR
 | `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |
 | `enemySystem.archetypeCombat` | damage: Knight 1.16, Assassin 1.03, Berserker 0.72, Acrobat 0.73, Brute 1.13, Warlord 1.57, Sage 1.63, Duelist 0.89, Trickster 0.96 | per-archetype damage |
 | `enemySystem.packSizeCurve` | 0.2 at L1 → 1 from L11 | pack bodies |
-| `enemySystem.dungeonScale` (damage / health) | Den 0.74/0.86, Labyrinth 1.48/1.19, Dense Brush 0.59/0.96, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.67/0.85, Fire Temple 1.41/1.10, Lava Cave 1.00/0.95, Desert 1.74/1.04, Pyramids 0.30/1.11, Mountains 1.61/1.02 | per home dungeon (health set so room fights reach the fight-length targets in every dungeon, damage so each meets its band's clear target) |
 | `enemySystem.actionKits` | true | flavor names run templates |
 | `enemySystem.levelVariance` | 1 | enemy level spread (clamped to the dungeon level) |
 | `enemySystem.rarityRewardMultipliers` | empty | gold / XP by rarity |
@@ -6066,7 +6094,7 @@ flowchart TD
     RARE -->|yes| DUN["+ dungeon affix"]
     RARE -->|no| MAT
     DUN --> MAT["weapon material = dungeon's"]
-    MAT --> LEV["HP x dungeonScale, lifesteal"]
+    MAT --> LEV["HP, lifesteal"]
     LEV --> PFX{"prefix roll"}
     PFX -->|hit| ADDP["name, tags, effects"]
     PFX -->|miss| DONE["enemy ready"]
@@ -6143,7 +6171,7 @@ takes a second prefix.
 
 | Lever | Resolves | When |
 |---|---|---|
-| `hp` | max HP × (1 + sum) × `dungeonScale[home].health`, rescaled when affixes change | spawn |
+| `hp` | max HP × (1 + sum), rescaled when affixes change | spawn |
 | `lifesteal` | every action's lifesteal raised to at least the value | spawn |
 | `extraaction` | adds an unused signature template (Crush when the dungeon has none) | spawn |
 | `damage` (`belowHealth` gate) | outgoing damage × (1 + sum) | each swing |
@@ -6189,7 +6217,7 @@ held Demon action and the second-phase flag, and the HP multiplier already appli
 
 **Reads.** The current region (rank, element) and dungeon theme from the dungeon generator; the room's rolled affix
 (Lair forces the dungeon affix, Haunted doubles the prefix chance, Garrisoned adds a start status); the enemy's
-`region`, `biome`, `rarity` and tags; EnemyAffixes, EnemyPrefixes and StatusAffinities; `enemySystem.dungeonScale`;
+`region`, `biome`, `rarity` and tags; EnemyAffixes, EnemyPrefixes and StatusAffinities;
 an active card set's prefix rows.
 
 **Produces.** HP and lifesteal changes at spawn; damage, speed, damage-taken and evasion multipliers read each swing by
@@ -6228,7 +6256,6 @@ flowchart LR
 | EnemyPrefixes `bossPrefix` | `Demonic` | final-boss mark |
 | EnemyPrefixes rows | `name`, `weight`, `minLevel`, `bossOnly`, `requiresTags`, `excludesTags`, `tags`, `effects`, `rules`, `description` | one prefix |
 | StatusAffinities | rows for venomous, armored, frozen, holy and the base tags | prefix immunities and weaknesses |
-| `enemySystem.dungeonScale` | see [enemies.md](enemies.md#data-and-knobs) | HP and damage by home dungeon |
 
 ## Connections
 
@@ -7218,8 +7245,9 @@ it applies:
 | Row | Shows |
 |---|---|
 | Roll | `d20 N`, or `2d20 a,b kept N` under luck dice, plus the roll bonus and total |
-| Base damage | the swing's base damage |
+| Base damage | the swing's base damage (an enemy's is unrounded, e.g. `11.74`, since its level-curve base is fractional) |
 | Action, AMP, Strength, roll band | each multiplier that is not ×1, as `×m` |
+| Repeat | a hero retrigger's trim, when not ×1 |
 | Queued bonus | a queued next-action damage modifier, as ± % |
 | Other bonuses | whatever multiplier is left between those and the pre-rounding total |
 | Convert | flat damage from a conversion |
@@ -7615,7 +7643,7 @@ A full patch has 32 sections. What each tunes:
 | `progression`, `xpRewards`, `experienceSystem` | XP to level 2 and scaling, enemy XP and gold per level, level-difference XP multipliers, dungeon completion bonus, level cap, points per level |
 | `classBalance` | per-class multipliers (`barbarian`, `warrior`, `rogue`, `wizard`); class damage and HP multipliers retired 2026-11-30 (they load, nothing applies them) |
 | `classPresentation` | class names, colors and labels per path |
-| `earlyGame` | early-level helpers: `startingActionBonusLevelCap`, `startingClassPointsBonus`, `startingActionDamageMultiplier` |
+| `earlyGame` | early-level helpers: `startingClassPointsBonus` |
 | `combat` | turn timing, crit and damage rules, status rules (`status*`), TEC milestones (`techniqueMilestones`), cash-in rates (`cashIntoPerUnit`) |
 | `combatBalance` | roll damage multipliers, action mechanics, status scaling, environmental effects |
 | `rollSystem` | d20 threshold bands (miss, hit, combo, crit) |
@@ -7684,7 +7712,25 @@ The chain it was flattened from:
 | `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
 | `bal-v99b` (before flattening) | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
+`enemySystem.dungeonScale` in these patches is no longer read: the dungeon theme damage / HP scale was removed
+2026-12-22.
+
 A long chain is flattened into a new full patch before it reaches the limit.
+
+### Patches that fix the card set
+
+A patch may also hold `"cardSet": "<id>"` (2026-12-22). That patch then decides the cards and skill trees as well as the
+balance numbers, and it wins over the local `cardSet` setting; an overlay takes its base's card set unless it names its own.
+Save As keeps the card set.
+
+A **dated patch** is a fixed snapshot for play tests, named `<name>-<yyyy-mm-dd>`: a full patch with no `base`, plus its
+own card set folder of the same name. `Arik-balance-test-1-2026-12-22` is the first (`speed-v1` balance,
+`test-barbarian-v1` cards and trees). Never edit one; make a new dated patch.
+
+Two players play the same game when they are on the same commit with no local data edits, press **Reset player settings**
+(Settings), pick the same dated patch (Settings → Patches), and restart. The reset puts every `gameSettings` value back to
+its default, the local card set, card tier limit and difficulty multipliers included. It keeps saved heroes, audio, fonts
+and the patch choice.
 
 ### Curves and bands
 
@@ -7719,6 +7765,11 @@ and chains resolve.
 The patch profile (local, not shared) names the active balance and audio patch (a legacy game-settings patch field is ignored). On first run it is created from the
 shipped defaults: balance `bal-v99b`, audio `default`. The shipped defaults also name the card set a fresh install
 plays (`groundup-2026-11-29`) when no `cardSet` setting or `DF_CARD_SET` picks one.
+
+The profile follows the shipped balance default until the player picks a patch: `followedBalancePatch` records the
+default the game applied, and while it equals `activeBalancePatch` the next launch moves both to the current shipped
+default. A picked patch (or one a tool wrote into `activeBalancePatch`) stays; picking the shipped default follows it
+again. Profiles from before 2026-12-22 lack the field: one on a former shipped default follows, any other stays.
 
 ### Player settings
 
@@ -7781,7 +7832,7 @@ flowchart LR
 
 | Data | Fields |
 |---|---|
-| Balance patch | `base` (optional), `description`, the 32 sections |
+| Balance patch | `base` (optional), `cardSet` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
 | Patch profile | `activeBalancePatch` (now `bal-v99b`), `activeAudioPatch` (`default`) |
 | Shipped defaults | `defaultBalancePatch` (`bal-v99b`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |
@@ -9026,27 +9077,28 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 
 ### Damage of one hit
 
-**Step 1, base damage** (whole number, at least 1):
-- hero: attribute damage + weapon damage + scaled weapon flat + equipment flat + modification flat;
-- enemy: reference attribute damage + weapon damage.
+**Step 1, base damage** (at least 1):
+- hero (whole number): attribute damage + weapon damage + scaled weapon flat + equipment flat + modification flat;
+- enemy (basis points, so fractions survive): `enemySystem.baseDamageCurve` at its level (points; 3.1 at L1) × its
+  identity hit damage (the archetype damage multiplier with identity off), floored in bp, + scaled weapon flat. Fixed per
+  enemy, so a port computes it at spawn.
 
 **Step 2, the bucket product.** Start the accumulator at the base and multiply these buckets in this order:
 
 | # | Bucket | Value in bp | What adds inside it |
 |---|---|---|---|
 | 1 | CARD | the card's damage % (170% = 17,000) | nothing; one card |
-| 2 | CALLER | the swing's own multiplier (multi-hit share, a verb rescaling the hit); usually 10,000 | nothing |
-| 3 | STAT | 10,000 + (STR + primary attribute) × per-point bp (heroes; a STR-primary hero counts STR twice) | nothing; one attribute |
-| 4 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp) |
-| 5 | SLOT AMP | the combo slot's multiplier | nothing; one slot |
-| 6 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
-| 7 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
-| 8 | ROLL | crit, combo band or normal band | nothing; one band |
-| 9 | SIDE | enemy damage scaling (curve × identity × encounter × affix, one number per enemy), or the hero's retrigger trim; otherwise 10,000 | nothing |
+| 2 | STAT | 10,000 + (STR + primary attribute) × per-point bp × (1 + stat damage boost %) (a STR-primary hero counts STR twice; every enemy's primary is STR, so an enemy is 10,000 + 2 × STR × per-point bp) | stat damage boost: Brute Force rank % + passive `STATDMG n%` lines (heroes) |
+| 3 | INCREASED | 10,000 + Σ bonuses, floored at 0 | card-text bonuses and passive `WHILE -> DAMAGE n%` lines (cards, items, skills, enemy and dungeon lines; they may read the target); consumed DMGMOD; next-attack multiplier; early-game starter ramp; speed overflow; animal set outgoing; Mark of Class charm; **Focus** (active stacks × per-stack bp); enemy damage affixes (Zealot, Giant; HP-gated ones only below their HP line); a merged pack's encounter scale − 10,000 |
+| 4 | SLOT AMP | 10,000 + (AMP − 10,000) × combo actions completed in the chain | nothing |
+| 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
+| 6 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
+| 7 | ROLL | crit: `criticalHitDamageMultiplier` (20,000); any other roll: 10,000 | nothing |
+| 8 | REPEAT (hero) | hero: the retrigger trim on a retrigger (`combat.retriggerDamageMultiplier`, 5,000), 10,000 otherwise and for every enemy (DUNGEON removed 2026-12-22) | nothing |
 
 ```
-acc = base × 10_000
-for bucket in [CARD, CALLER, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, SIDE]:
+acc = hero base × 10_000   (enemy: acc = enemy base bp)
+for bucket in [CARD, STAT, INCREASED, SLOT_AMP, AMP_MODS, INT, ROLL, REPEAT or DUNGEON]:
     acc.mul(bucket)
 if multi-hit swing: acc += carry; carry = acc.fraction
 raw = acc.whole
@@ -9072,18 +9124,19 @@ order:
 
 ### Defense
 
-The diminishing-returns curve stays, in integers. K is the Defense constant (`combat.armorReductionFactor`, 275 at
-bal-v99b).
+Armor is signed and its curve is a table of 100 whole numbers: the armor needed for 1%, 2%, … 100% (exported as
+`armorForPercent`). K is the armor that gives 50% (`combat.armorReductionFactor`, 100).
 
 ```
 status_points = apply_bp(K, Σ(Harden stacks × bp) + Σ(Fortify stacks × bp) − Σ(Expose stacks × bp))
-effective     = apply_bp(rating, block_bp) + status_points       // pierce: min(0, status_points)
-dr_bp         = 0 if effective == 0
-                else max(−5_000, floor_div(effective × 10_000, |effective| + K))
-d             = max(0, apply_bp(d, 10_000 − dr_bp))
+stanced       = rating if rating <= 0 else apply_bp(rating, block_bp)     // raising stops at 10 × K − 1
+effective     = stanced + status_points                  // pierce: min(0, rating) + min(0, status_points)
+percent       = count(t in armorForPercent where |effective| × 100 >= t × K), with the sign of effective
+d             = max(0, apply_bp(d, 10_000 − percent × 100))
+wear          = 0 if reduced <= 0 else min(rating, max(1, floor_div(reduced, 10)))     // once per swing
 ```
 
-A negative `effective` (Expose) gives a negative DR, which means extra damage, capped at +50%.
+A negative `effective` (Expose, acid) gives a negative percent, which means extra damage, up to double at −1,000.
 
 ### Swing time
 
@@ -9139,16 +9192,15 @@ table and the integer knobs for the active data, patch and card set:
 | Table (JSON key) | Index | Source |
 |---|---|---|
 | `agilitySpeedBp` | AGI 0–400 | `min + (max − min) × ((AGI − 10) / 290)^0.8` |
-| `enemyDamageCurveBp` | enemy level 1–30 | the enemy damage curve (log-space interpolation between anchors) |
+| `enemyBaseDamageBp` | enemy level 1–30 | enemy BASE damage in points × 10,000 (`enemySystem.baseDamageCurve`, log-space interpolation between anchors) |
 | `enemyHealthCurveBp` | enemy level 1–30 | the enemy health curve |
 | `heroHealthCurveBp` | hero level 1–30 | the hero health curve |
 | `xpToNextLevel` | hero level 1–30 | XP needed to advance from that level |
 | `knobs` | | K, base / minimum attack ticks, crit and band bp, per-stack bp, chain growth, DoT interval ticks, damage cap |
 
 Two curves need no table because they are integer loops:
-- **Slot AMP:** AMP^slot is `slot` repeated `apply_bp(mult, amp_bp)` steps from 10,000 (linear mode:
-  10,000 + (amp_bp − 10,000) × slot); the hero's per-slot % is one more `apply_bp`.
-- **Enemy damage scaling:** curve × identity × encounter × affix, each an `apply_bp`.
+- **Slot AMP:** linear, 10,000 + (amp_bp − 10,000) × n, n = combo actions completed in the chain (2026-12-11).
+- **Enemy base:** BASE table entry × identity hit damage, one `apply_bp` at spawn.
 
 Authored data (card damage %, card length, crit multiplier, per-stack values) is converted the same way when data is
 published: nearest bp, once.
@@ -9189,24 +9241,23 @@ as a percent and the others as a fraction.)
 
 ## Worked example
 
-Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30 (its primary attribute), INT 10, slot 1, combo band roll. The target has
+Barbarian, BRUTE SWING (170%, length 1.50), base damage 20, STR 30 (its primary attribute), INT 10, slot 1, a crit roll. The target has
 Defense 50. bal-v99b numbers.
 
 | Step | Value |
 |---|---|
 | acc = 20 × 10,000 | 200,000 |
 | × CARD 17,000 | 340,000 |
-| × CALLER 10,000 | 340,000 |
 | × STAT 25,000 ((STR 30 + primary 30) × 250 bp = +15,000) | 850,000 |
 | × INCREASED 10,000 (no bonuses) | 850,000 |
 | × SLOT AMP 10,000 | 850,000 |
 | × AMP MODS 10,000 | 850,000 |
 | × INT 10,000 (`singleAmpFormula` on; with it off, INT 10 × 50 bp would give 10,500) | 850,000 |
-| × ROLL 15,000 (combo band ×1.5) | 1,275,000 |
-| × SIDE 10,000 | 1,275,000 |
-| raw = floor(1,275,000 ÷ 10,000) | **127** |
-| DR bp = floor(50 × 10,000 ÷ (50 + 275)) | 1,538 |
-| d = floor(127 × 8,462 ÷ 10,000) | **107** |
+| × ROLL 20,000 (crit ×2.0) | 1,700,000 |
+| × REPEAT 10,000 (not a retrigger) | 1,700,000 |
+| raw = floor(1,700,000 ÷ 10,000) | **170** |
+| 50 armor = 34% | 3,400 |
+| d = floor(170 × 6,600 ÷ 10,000) | **112** |
 
 Swing time, same hero: AGI 30 gives an AGI factor of 9,176 bp. With a mace at 12,000 bp:
 800 × 10,000 → × 9,176 → × 12,000 → 8,808,960, so the attack time is 880 ticks. BRUTE SWING: 880 × 1.50 = **1,320
@@ -9238,15 +9289,14 @@ are data a port receives as a table:
 
 | Knob | Read as |
 |---|---|
-| `combat.armorReductionFactor` | K, whole points (275) |
+| `combat.armorReductionFactor` | K, whole points (100) |
 | `combat.baseAttackTime`, `combat.minimumAttackTime` | ticks (800, 200) |
-| `combatBalance.criticalHitDamageMultiplier` | ROLL bp (15,900) |
-| `combatBalance.rollDamageMultipliers.combo` / `.basic` | ROLL bp (15,000 / 12,143) |
+| `combatBalance.criticalHitDamageMultiplier` | ROLL bp on a crit (20,000) |
 | `combat.statusFocusDamagePerStack` | INCREASED bp per stack (1,500) |
 | `combat.statusWeakenDamageMultiplier` | reduction bp (5,000) |
 | `combat.strengthDamagePerPoint`, `combat.intelligenceAmpPerPoint` | bp per point (250, 50) |
 | `comboSystem.singleAmpFormula` | true: the INT bucket stays 10,000 |
-| `combat.statusHardenDefensePerStack` | bp of K per stack (1,500) |
+| `combat.statusHardenDefensePerStack` | bp of K per stack (1,000) |
 | `comboSystem.comboChainGrowth` | bp (2,500) |
 
 ## Connections
@@ -9335,7 +9385,7 @@ page lists:
    | affix % | half-even |
    | enemy affix damage taken | half-even |
    | passive `TAKEN` % | half-even |
-   | defense: DR = effective ÷ (\|effective\| + K), floored at −0.5; remaining = damage × (1 − DR) | away from zero |
+   | armor: whole percent from a table ([integer-math.md](integer-math.md)); remaining = damage × (100 − percent) ÷ 100 | down |
    | incoming set multiplier | half-even |
    | minimum damage | clamp |
 
@@ -9352,8 +9402,8 @@ page lists:
 | Enemy HP: level curve, then × runtime × tempo × health curve | floor, then floor |
 | Enemy identity HP | half-even |
 | Enemy stats and armor, identity reference attributes | floor |
-| Dungeon scale on HP: a ratio rescale of current max | half-even (applied again on every rebuild) |
-| Enemy damage curve × identity × encounter × affix × dungeon scale | stays fractional until the hit pipeline |
+| Affix HP: a ratio rescale of current max | half-even (applied again on every rebuild) |
+| Enemy damage curve × identity × encounter × affix | stays fractional until the hit pipeline |
 | Hero HP per level: round(total(L)) − round(total(L − 1)) | half-even |
 | XP bar | half-even; room and search terms truncate |
 | Gold and XP rewards | half-even |
@@ -9400,7 +9450,6 @@ added. With integers, ties are exact and need the fixed tie-break from the
 | Value | Today | Port |
 |---|---|---|
 | Damage-reduction store | One step reads it as a percent (÷ 100), others read it as a fraction and decay it by 0.1 per turn. | One unit, basis points. |
-| Dungeon scale on enemy HP | Applied as a ratio to the current max and rounded each time, so rebuilding an enemy more than once can drift its HP by a point. | Apply once, to the base HP. |
 | Single-hit vs multi-hit conversion | Truncate vs floor-with-carry. They agree for positive damage. | Keep both. Damage is never negative at that point. |
 
 ## System flow

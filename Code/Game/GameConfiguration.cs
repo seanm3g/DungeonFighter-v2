@@ -18,6 +18,13 @@ namespace RPGGame
         /// <summary>Absolute path to TuningConfig.json once discovered or created; keeps Save and Load on the same file.</summary>
         private static string? _cachedTuningConfigPath;
         
+        /// <summary>
+        /// The card set (cards + skill trees) this patch is played with, or null. Kept here so Save As carries it over;
+        /// <see cref="RPGGame.Data.CardSet.ActiveId"/> reads <see cref="PatchCardSet"/>.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CardSet { get; set; }
+
         // Character-related configurations
         public CharacterConfig Character { get; set; } = new();
         public AttributesConfig Attributes { get; set; } = new();
@@ -126,12 +133,44 @@ namespace RPGGame
             return _cachedTuningConfigPath;
         }
 
+        private static (string Path, string? CardSet)? _patchCardSet;
+        [ThreadStatic] private static bool _resolvingPatchCardSet;
+
+        /// <summary>
+        /// The card set the active balance patch names, or null. Read from the patch file, not <see cref="Instance"/>:
+        /// the config load itself needs the card set (skill trees).
+        /// </summary>
+        public static string? PatchCardSet
+        {
+            get
+            {
+                // Finding the patch can look up data files, which ask for the card set again.
+                if (_resolvingPatchCardSet)
+                    return null;
+                _resolvingPatchCardSet = true;
+                try
+                {
+                    string path = ResolveTuningConfigPathForRead();
+                    if (_patchCardSet is { } known && known.Path == path)
+                        return known.CardSet;
+                    string? cardSet = BalancePatchOverlay.GetCardSet(path);
+                    _patchCardSet = (path, cardSet);
+                    return cardSet;
+                }
+                finally
+                {
+                    _resolvingPatchCardSet = false;
+                }
+            }
+        }
+
         /// <summary>Why the balance patch failed to load (the game then runs on default values), or null when it loaded.</summary>
         public static string? LoadError { get; private set; }
 
         private void LoadFromFile()
         {
             LoadError = null;
+            _patchCardSet = null;
             try
             {
                 string configPath = ResolveTuningConfigPathForRead();
@@ -147,6 +186,8 @@ namespace RPGGame
                     
                     if (config != null)
                     {
+                        CardSet = config.CardSet;
+
                         // Character-related configurations
                         Character = config.Character;
                         Attributes = config.Attributes;
@@ -421,6 +462,7 @@ namespace RPGGame
             {
                 _instance = null;
                 _cachedTuningConfigPath = null;
+                _patchCardSet = null;
             }
         }
 

@@ -146,7 +146,7 @@
                 <TextBlock Text="Active files"
                            Classes="settings-section-header"
                            Margin="0,0,0,4"/>
-                <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="settings-muted" Text="General settings" Margin="0,0,0,6"/>
                     <TextBlock x:Name="GeneralSettingsPathLabel" Grid.Row="0" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
@@ -156,14 +156,17 @@
                     <TextBlock Grid.Row="2" Grid.Column="0" Classes="settings-muted" Text="Balance" Margin="0,0,0,6"/>
                     <TextBlock x:Name="BalancePatchPathLabel" Grid.Row="2" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="settings-muted" Text="First-run default" Margin="0,0,0,6"/>
-                    <TextBlock x:Name="FirstRunDefaultPathLabel" Grid.Row="3" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="settings-muted" Text="Cards and skill trees" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="CardSetLabel" Grid.Row="3" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="settings-muted" Text="Shipped defaults" Margin="0,0,0,6"/>
-                    <TextBlock x:Name="ShippedDefaultsPathLabel" Grid.Row="4" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="settings-muted" Text="First-run default" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="FirstRunDefaultPathLabel" Grid.Row="4" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                    <TextBlock Grid.Row="5" Grid.Column="0" Classes="settings-muted" Text="Profile"/>
-                    <TextBlock x:Name="ProfilePathLabel" Grid.Row="5" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="5" Grid.Column="0" Classes="settings-muted" Text="Shipped defaults" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="ShippedDefaultsPathLabel" Grid.Row="5" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap" Margin="0,0,0,6"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Classes="settings-muted" Text="Profile"/>
+                    <TextBlock x:Name="ProfilePathLabel" Grid.Row="6" Grid.Column="1" Classes="settings-muted" TextWrapping="Wrap"/>
                 </Grid>
             </StackPanel>
 

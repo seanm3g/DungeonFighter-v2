@@ -238,9 +238,19 @@ namespace RPGGame.UI.Avalonia.Managers
             s.ActionStripSuccessFlashPulseHalfPeriodMs = backup.ActionStripSuccessFlashPulseHalfPeriodMs;
         }
 
-        public void ResetToDefaults()
+        /// <summary>
+        /// Puts every game setting back to its default and saves. The balance patch choice, audio, fonts and saved heroes
+        /// stay. Two players who reset and pick the same patch have no local setting left that changes gameplay.
+        /// </summary>
+        /// <returns>False when the settings file could not be written.</returns>
+        public bool ResetToDefaults()
         {
+            string? cardSetBefore = RPGGame.Data.CardSet.ActiveId;
             GameSettings.Instance.ResetToDefaults();
+            bool saved = GameSettings.Instance.SaveSettings();
+            if (RPGGame.Data.CardSet.ActiveId != cardSetBefore)
+                RPGGame.Data.CardSet.ReloadCatalogs();
+            return saved;
         }
 
         /// <summary>

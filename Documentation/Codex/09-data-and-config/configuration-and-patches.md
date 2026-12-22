@@ -109,6 +109,21 @@ The chain it was flattened from:
 
 A long chain is flattened into a new full patch before it reaches the limit.
 
+### Patches that fix the card set
+
+A patch may also hold `"cardSet": "<id>"` (2026-12-22). That patch then decides the cards and skill trees as well as the
+balance numbers, and it wins over the local `cardSet` setting; an overlay takes its base's card set unless it names its own.
+Save As keeps the card set.
+
+A **dated patch** is a fixed snapshot for play tests, named `<name>-<yyyy-mm-dd>`: a full patch with no `base`, plus its
+own card set folder of the same name. `Arik-balance-test-1-2026-12-22` is the first (`speed-v1` balance,
+`test-barbarian-v1` cards and trees). Never edit one; make a new dated patch.
+
+Two players play the same game when they are on the same commit with no local data edits, press **Reset player settings**
+(Settings), pick the same dated patch (Settings → Patches), and restart. The reset puts every `gameSettings` value back to
+its default, the local card set, card tier limit and difficulty multipliers included. It keeps saved heroes, audio, fonts
+and the patch choice.
+
 ### Curves and bands
 
 Level curves (`enemySystem.damageCurve`, `enemySystem.healthCurve`, `enemySystem.packSizeCurve`,
@@ -209,7 +224,7 @@ flowchart LR
 
 | Data | Fields |
 |---|---|
-| Balance patch | `base` (optional), `description`, the 32 sections |
+| Balance patch | `base` (optional), `cardSet` (optional), `description`, the 32 sections |
 | Curve | `enabled`, `baseMultiplier`, `growthPerLevel`, `exponent`, `anchors` [{level, multiplier}], `bands` [{from, to, multiplier}] |
 | Patch profile | `activeBalancePatch` (now `bal-v99b`), `activeAudioPatch` (`default`) |
 | Shipped defaults | `defaultBalancePatch` (`bal-v99b`), `defaultAudioPatch` (`default`), `defaultCardSet` (`groundup-2026-11-29`) |

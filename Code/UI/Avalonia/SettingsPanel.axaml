@@ -91,8 +91,9 @@
                     BorderThickness="0"
                     CornerRadius="4"/>
             <Button x:Name="ResetButton"
-                    Content="Reset"
-                    Width="100"
+                    Content="Reset player settings"
+                    ToolTip.Tip="Puts gameplay, difficulty, display and color settings back to default. Keeps saved heroes, audio, fonts and your chosen patches."
+                    Width="210"
                     Height="40"
                     FontSize="16"
                     FontWeight="SemiBold"

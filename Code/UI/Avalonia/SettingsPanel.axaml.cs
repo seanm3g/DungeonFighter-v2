@@ -295,7 +295,7 @@ namespace RPGGame.UI.Avalonia
             
             // Wire up action buttons
             SaveButton.Click += async (_, _) => await SaveSettingsAsync();
-            ResetButton.Click += (s, e) => ResetSettings();
+            ResetButton.Click += async (_, _) => await ResetSettingsAsync();
             BackButton.Click += (s, e) => onBack?.Invoke();
         }
         
@@ -516,23 +516,31 @@ namespace RPGGame.UI.Avalonia
                 SettingsApplyService.ApplyAfterSave(result, gameStateManager);
         }
         
-        private void ResetSettings()
+        private async System.Threading.Tasks.Task ResetSettingsAsync()
         {
             if (settingsManager == null) return;
             
             try
             {
-                settingsManager.ResetToDefaults();
-                // Reload current panel
-                if (CategoryListBox.SelectedItem is ListBoxItem selectedItem && selectedItem.Tag is string categoryTag)
-                {
-                    if (loadedPanels.ContainsKey(categoryTag))
-                    {
-                        loadedPanels.Remove(categoryTag);
-                        LoadCategoryPanel(categoryTag);
-                    }
-                }
-                ShowStatusMessage("Settings reset to defaults", true);
+                var owner = WindowOwnerResolver.ResolveUsableOwnerWindow(TopLevel.GetTopLevel(this) as Window);
+                bool confirmed = await ConfirmationDialog.ShowAsync(
+                    owner,
+                    "Reset player settings?",
+                    "Gameplay, difficulty, display and color settings go back to default. Saved heroes, audio, fonts and your chosen patches stay.");
+                if (!confirmed) return;
+
+                bool saved = settingsManager.ResetToDefaults();
+                // Drop every loaded player panel: one still showing old values would write them back on the next Save.
+                foreach (var panel in SettingsPanelCatalog.AllPanels)
+                    if (panel.SidebarGroup == SettingsSidebarGroups.Player)
+                        loadedPanels.Remove(panel.Tag);
+                if (CategoryListBox.SelectedItem is ListBoxItem { Tag: string categoryTag } && !loadedPanels.ContainsKey(categoryTag))
+                    LoadCategoryPanel(categoryTag);
+
+                string patch = RPGGame.Config.PatchProfileService.LoadProfile().ActiveBalancePatch;
+                ShowStatusMessage(saved
+                    ? $"Player settings reset. Balance patch: {patch}. Restart the game before playing."
+                    : "Player settings reset for now, but the settings file could not be saved.", saved);
             }
             catch (Exception ex)
             {

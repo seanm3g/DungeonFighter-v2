@@ -26,6 +26,7 @@ namespace RPGGame.Tests.Runners
             ("PatchProfileService", () => PatchProfileServiceTests.RunAllTests()),
             ("BalancePatchOverlay", () => RPGGame.Tests.Unit.Config.BalancePatchOverlayTests.RunAllTests()),
             ("GeneralSettingsStore", () => GeneralSettingsStoreTests.RunAllTests()),
+            ("PatchCardSet", () => PatchCardSetTests.RunAllTests()),
             ("SheetsPushUtilities", () => SheetsPushUtilitiesTests.RunAllTests()),
             ("ActionSheetsPushRowMerger", () => ActionSheetsPushRowMergerTests.RunAllTests()),
             ("JsonArraySheetConverter", () => JsonArraySheetConverterTests.RunAllTests()),

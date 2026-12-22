@@ -69,6 +69,7 @@ namespace RPGGame.UI.Avalonia.Managers.Settings.PanelHandlers
             SetPathLabel(p, "GeneralSettingsPathLabel", GeneralSettingsStore.GetFilePath());
             SetPathLabel(p, "AudioPatchPathLabel", PatchProfileService.GetActivePatchFilePath(PatchCategory.Audio));
             SetPathLabel(p, "BalancePatchPathLabel", PatchProfileService.GetActivePatchFilePath(PatchCategory.Balance));
+            SetPathLabel(p, "CardSetLabel", RPGGame.Data.CardSet.ActiveId ?? "default");
             SetPathLabel(p, "FirstRunDefaultPathLabel", ShippedPatchDefaults.ResolveDefaultBalancePatchName());
             SetPathLabel(p, "ShippedDefaultsPathLabel", ShippedPatchDefaults.GetFilePath());
             SetPathLabel(p, "ProfilePathLabel", PatchProfileService.GetProfileFilePath());
@@ -279,6 +280,8 @@ namespace RPGGame.UI.Avalonia.Managers.Settings.PanelHandlers
                         (false, true) => "Active balance patch updated.",
                         _ => "Active patches updated."
                     };
+                    if (balanceChanged)
+                        message += $" Cards and skill trees: {RPGGame.Data.CardSet.ActiveId ?? "default"}. Restart the game before playing.";
                     showStatusMessage?.Invoke(message, true);
                 }
                 else

@@ -28,6 +28,23 @@ namespace RPGGame.Config
             return node != null && TryGet(node, BaseKey, out var b) && b is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s : null;
         }
 
+        /// <summary>Patch key naming the card set (cards + skill trees) the patch is played with.</summary>
+        public const string CardSetKey = "cardSet";
+
+        /// <summary>The card set a patch, or a base of it, names; null when none does or the patch does not load.</summary>
+        public static string? GetCardSet(string patchPath)
+        {
+            try
+            {
+                return TryGet(Resolve(patchPath, 0), CardSetKey, out var c) && c is JsonValue v
+                    && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+            {
+                return null; // the config load reports the broken patch
+            }
+        }
+
         /// <summary>Path of a base named in a patch: a bare name is a sibling <c>&lt;name&gt;.json</c>.</summary>
         public static string BasePath(string patchPath, string baseName)
         {

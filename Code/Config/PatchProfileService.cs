@@ -162,8 +162,12 @@ namespace RPGGame.Config
                 profile.FollowedBalancePatch = "";
                 FollowShippedBalance(profile);
             }
+            string? cardSetBefore = RPGGame.Data.CardSet.ActiveId;
             SaveProfile(profile);
             InvalidateRuntimeCaches(category);
+            // A patch may name its card set: load that set's cards, skill trees and loot too.
+            if (category == PatchCategory.Balance && RPGGame.Data.CardSet.ActiveId != cardSetBefore)
+                RPGGame.Data.CardSet.ReloadCatalogs();
         }
 
         public static IReadOnlyList<string> ListPatches(PatchCategory category)
