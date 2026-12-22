@@ -421,6 +421,23 @@ namespace RPGGame.Tests.Unit
                 double want = 5 * (str / per);
                 Check(Math.Abs(max - baseMax - want) <= 1.5, $"Thick Blood rank {rank}: +{max - baseMax} max HP (want +{want:0} = 5 x {str / per} at STR {str})");
             }
+            // Learned from the skill screen, each rank raises current HP by the max HP it adds, hurt or not.
+            foreach (int missing in new[] { 0, 7 })
+            {
+                var menu = Make("BRUTE SWING").Hero;
+                menu.Progression.LearnedSkillRanks.Remove("tb-thickblood");
+                menu.Progression.BarbarianPoints = 20;
+                RuleBook.Invalidate();
+                menu.CurrentHealth = menu.GetEffectiveMaxHealth() - missing;
+                for (int rank = 1; rank <= 3; rank++)
+                {
+                    int oldMax = menu.GetEffectiveMaxHealth();
+                    var learned = SkillTreeService.TryLearn(menu, "tb-thickblood");
+                    int newMax = menu.GetEffectiveMaxHealth();
+                    Check(learned == CharacterProgression.LearnSkillResult.Success && newMax > oldMax && menu.CurrentHealth == newMax - missing,
+                        $"Thick Blood learned to rank {rank} ({learned}): max {oldMax} -> {newMax}, current {menu.CurrentHealth} (want {newMax - missing})");
+                }
+            }
             // STR gained mid-fight raises max HP and current HP alike.
             Learn(r.Hero, "tb-painrage", 3);
             r.Hero.CurrentHealth = r.Hero.GetEffectiveMaxHealth() / 2;

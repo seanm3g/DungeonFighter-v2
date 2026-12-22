@@ -40,6 +40,7 @@ namespace RPGGame
             if (character?.Progression == null)
                 return CharacterProgression.LearnSkillResult.UnknownNode;
 
+            int oldMaxHealth = character.GetEffectiveMaxHealth();
             var result = character.Progression.TryLearnSkillNode(nodeId, requirePrimaryPath: true);
             if (result != CharacterProgression.LearnSkillResult.Success)
                 return result;
@@ -51,6 +52,9 @@ namespace RPGGame
                     : (WeaponType?)null;
                 character.Actions.AddClassActions(character, character.Progression, weaponType);
             }
+
+            // A node that raises max HP (Thick Blood) raises current HP by the same amount, as equipping gear does.
+            character.Health.AdjustHealthForMaxHealthChange(oldMaxHealth, character.GetEffectiveMaxHealth());
 
             return result;
         }
