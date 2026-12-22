@@ -63,4 +63,4 @@ flowchart LR
 | EnvironmentalActions | 30 hazards |
 | TravelEvents | 100 road events |
 | Consumables | room-search finds |
-| Balance patch `enemySystem`, `dungeonScaling`, `dungeonGeneration` | curves, identity calibration, dungeon scales, room and enemy counts, boss multipliers |
+| Balance patch `enemySystem`, `dungeonScaling`, `dungeonGeneration` | curves, identity calibration, room and enemy counts, boss multipliers |

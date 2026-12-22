@@ -48,7 +48,7 @@ and every conversion to a whole number rounds down. For one hit, in this order:
    | 6 | AMP mods | 1 + AMP grant % + skill AMP % + passive `AMP` rules %; never below 0 |
    | 7 | INT (hero) | 1 + INT × `combat.intelligenceAmpPerPoint` (0.005); 1.0 while `comboSystem.singleAmpFormula` is on (bal-v99b: on), so INT works only through AMP |
    | 8 | Crit | if crit-eval ≥ crit threshold, or the attack total ≥ 20: × 2.0 (`combatBalance.criticalHitDamageMultiplier`); every other roll × 1.0 (the action-roll and normal-hit bands were removed 2026-12-11) |
-   | 9 | Repeat (hero) / Dungeon (enemy) | hero: × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`), else 1.0. Enemy: its home dungeon's `enemySystem.dungeonScale[theme].damage` (1.0 when none). Replaced the old Side bucket 2026-12-14 |
+   | 9 | Repeat (hero) | × 0.5 on a replayed swing (`combat.retriggerDamageMultiplier`), else 1.0; always 1.0 for an enemy (its dungeon theme scale was removed 2026-12-22). Replaced the old Side bucket 2026-12-14 |
 
    An enemy's base is not attribute damage: it is `enemySystem.baseDamageCurve` at its level (points, 3.1 at L1, kept
    in basis points) × its identity hit damage, plus any WEAPON_DAMAGE grant ([../07-world/enemies.md](../07-world/enemies.md)).

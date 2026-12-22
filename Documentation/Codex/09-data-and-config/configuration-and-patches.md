@@ -104,6 +104,9 @@ The chain it was flattened from:
 | `bal-v99` | `bal-v98` | damage curve re-fit after Temporary HP began soaking damage: L9 1.765, L10 1.870, L11 3.13, L12 3.575 |
 | `bal-v99b` (before flattening) | `bal-v99` | L1–5 dungeons (Den, Dense Brush, Labyrinth) damage × 0.95 for fresh starts: 0.74, 0.592, 1.48 |
 
+`enemySystem.dungeonScale` in these patches is no longer read: the dungeon theme damage / HP scale was removed
+2026-12-22.
+
 A long chain is flattened into a new full patch before it reaches the limit.
 
 ### Curves and bands

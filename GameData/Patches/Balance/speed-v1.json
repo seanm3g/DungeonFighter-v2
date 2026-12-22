@@ -1,6 +1,6 @@
 {
  "base": "plan-v1",
- "description": "speed-v1 (2026-12-15): whole-number SPEED. SPEED = 100 + weapon (+10 to +100) + AGI (brackets, no soft cap) + action (+/-) + bonuses (1% = 1); seconds = 1000 / SPEED. Enemies start at 135 and their type scales the time. Nothing else differs from plan-v1. See Documentation/FLAT_SPEED.md. 2026-12-21: enemySystem.dungeonScale remapped linearly from bal-v99b, damage 0.302-1.743 -> 1-2, health 0.850-1.194 -> 0.8-1.2 (order kept).",
+ "description": "speed-v1 (2026-12-15): whole-number SPEED. SPEED = 100 + weapon (+10 to +100) + AGI (brackets, no soft cap) + action (+/-) + bonuses (1% = 1); seconds = 1000 / SPEED. Enemies start at 135 and their type scales the time. Nothing else differs from plan-v1. See Documentation/FLAT_SPEED.md. 2026-12-22: enemySystem.dungeonScale removed; the game no longer reads it.",
  "combat": {
   "strengthCurvePower": 1.5,
   "strengthCurveEnd": 1000,
@@ -39,58 +39,6 @@
      "perPoint": 0.15
     }
    ]
-  }
- },
- "enemySystem": {
-  "dungeonScale": {
-   "Ashen Land": {
-    "damage": 1.252,
-    "health": 0.8
-   },
-   "Den": {
-    "damage": 1.304,
-    "health": 0.815
-   },
-   "Dense Brush": {
-    "damage": 1.201,
-    "health": 0.93
-   },
-   "Desert": {
-    "damage": 2.0,
-    "health": 1.015
-   },
-   "Fire Temple": {
-    "damage": 1.77,
-    "health": 1.085
-   },
-   "Labyrinth": {
-    "damage": 1.817,
-    "health": 1.2
-   },
-   "Lava Cave": {
-    "damage": 1.482,
-    "health": 0.916
-   },
-   "Mirror Pond": {
-    "damage": 1.444,
-    "health": 0.974
-   },
-   "Mountains": {
-    "damage": 1.908,
-    "health": 0.998
-   },
-   "Pyramids": {
-    "damage": 1.0,
-    "health": 1.103
-   },
-   "Spring": {
-    "damage": 1.448,
-    "health": 0.974
-   },
-   "Water Temple": {
-    "damage": 1.658,
-    "health": 0.974
-   }
   }
  }
 }

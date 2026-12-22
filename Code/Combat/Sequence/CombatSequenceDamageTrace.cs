@@ -13,8 +13,7 @@ namespace RPGGame.Combat.Sequence
         /// <summary>Base before its floor: an enemy's level-curve BASE is fractional (e.g. 11.74); a hero's equals <see cref="BaseDamage"/>.</summary>
         public double ExactBaseDamage { get; set; }
 
-        /// <summary>The formula's last bucket: "Dungeon" (an enemy's home dungeon damage scale) or "Repeat" (a hero
-        /// retrigger's trim); empty and 1.0 when it doesn't apply.</summary>
+        /// <summary>The formula's last bucket: "Repeat" (a hero retrigger's trim); empty and 1.0 when it doesn't apply.</summary>
         public string LastBucketLabel { get; set; } = "";
         public double LastBucketMultiplier { get; set; } = 1.0;
         /// <summary>Action multiplier including <see cref="NextActionDamageModPercent"/> (the product the damage used).</summary>

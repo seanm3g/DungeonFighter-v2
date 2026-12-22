@@ -56,11 +56,11 @@ growth = 125 × referenceHealthGrowthPercent (4.29%) per level, through progress
          (healthGrowthScale 2.8, attributeGrowthScale 1.25, progressionShape 0.5, pivot level 10)
 HP     = levelScaled × identity HP shape × enemyHealthMultiplier (GeneralSettings, 1)
          × healthCurve(level)   (L1 floored at levelOneHealthMultiplierFloor 0.2)
-then at spawn: × (1 + affix HP) × dungeonScale[home dungeon].health
+then at spawn: × (1 + affix HP)
 ```
 
 Every multiplier step is integer (2026-12-08): the health curve is a per-level table in basis points, and each
-multiplier (identity HP shape, the settings multiplier, affix HP, the dungeon scale, the boss share) is its own
+multiplier (identity HP shape, the settings multiplier, affix HP, the boss share) is its own
 multiply rounded down, at least 1. A rescale that keeps current HP in proportion uses floor(current × new max ÷ old max).
 
 **Attributes.** Row `baseAttributes` plus `growthPerLevel`, with growth normalised so STR + AGI + TEC + INT growth sums
@@ -84,8 +84,8 @@ attribute damage is replaced by a reference enemy's: `floor(2 × refAttr × comb
 `enemySystem.baseDamageCurve(level)` × hit damage, in basis points (default anchors L1 3.1, L5 7.3, L10 12.6, L20 23.6,
 L30 41.2, L40 77.2, L50 141.2, L100 1487, log-interpolated). Then the same buckets as a hero: the action's damage %,
 STR (every enemy's primary is STR: 1 + 2 × STR × `combat.strengthDamagePerPoint`), Increased (adds damage affixes
-and the encounter multiplier, e.g. the boss's 0.8), crit, and last `dungeonScale[home].damage` as its own Dungeon
-bucket. The old `damageCurve` bands are no longer read. Hero mitigation is
+and the encounter multiplier, e.g. the boss's 0.8), and crit. The dungeon theme
+scale (`dungeonScale`) was removed 2026-12-22. The old `damageCurve` bands are no longer read. Hero mitigation is
 [../02-combat/damage-and-defense.md](../02-combat/damage-and-defense.md).
 
 **Action slots**, in order per slot: the slot's signature template under the flavor name (when `enemySystem.actionKits`
@@ -191,7 +191,6 @@ flowchart LR
 | `enemySystem.attributeGrowthBudgetPerLevel` | 6 | attribute growth per level |
 | `enemySystem.archetypeCombat` | damage: Knight 1.16, Assassin 1.03, Berserker 0.72, Acrobat 0.73, Brute 1.13, Warlord 1.57, Sage 1.63, Duelist 0.89, Trickster 0.96 | per-archetype damage |
 | `enemySystem.packSizeCurve` | 0.2 at L1 → 1 from L11 | pack bodies |
-| `enemySystem.dungeonScale` (damage / health) | Den 0.74/0.86, Labyrinth 1.48/1.19, Dense Brush 0.59/0.96, Mirror Pond 0.94/1, Spring 0.95/1, Water Temple 1.25/1, Ashen Land 0.67/0.85, Fire Temple 1.41/1.10, Lava Cave 1.00/0.95, Desert 1.74/1.04, Pyramids 0.30/1.11, Mountains 1.61/1.02 | per home dungeon (health set so room fights reach the fight-length targets in every dungeon, damage so each meets its band's clear target) |
 | `enemySystem.actionKits` | true | flavor names run templates |
 | `enemySystem.levelVariance` | 1 | enemy level spread (clamped to the dungeon level) |
 | `enemySystem.rarityRewardMultipliers` | empty | gold / XP by rarity |

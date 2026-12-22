@@ -316,7 +316,7 @@ namespace RPGGame.Tests.Unit.World
             var giant = WithPrefix("Alpha Wolf", "Giant");
             var unprefixed = EnemyLoader.CreateEnemy("Alpha Wolf", 40)!;
             EnemyAffixRuntime.ApplyHome(unprefixed, EnemyLoader.GetEnemyData("Alpha Wolf"), null);
-            // Compared with the same enemy without the prefix: the active patch's dungeonScale also scales DamageMultiplier.
+            // Compared with the same enemy without the prefix.
             Check(EnemyAffixRuntime.AttackTimeMultiplier(giant) > EnemyAffixRuntime.AttackTimeMultiplier(unprefixed)
                   && EnemyAffixRuntime.DamageMultiplier(giant) > EnemyAffixRuntime.DamageMultiplier(unprefixed),
                 "Giant: slower swings, harder hits");

@@ -152,7 +152,7 @@ namespace RPGGame.Combat.Calculators
         /// Raw damage before the target's reductions, in the integer bucket model (Codex 11-onchain/integer-math.md):
         /// <code>
         /// hero:  raw = floor( base × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × INT × ROLL × REPEAT )
-        /// enemy: raw = floor( BASE(level) × hit shape × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × ROLL × DUNGEON )
+        /// enemy: raw = floor( BASE(level) × hit shape × CARD × STAT × (1 + Σ INCREASED) × SLOT AMP × (1 + Σ AMP MODS) × ROLL )
         /// </code>
         /// SIDE was removed 2026-12-14 (Documentation/ENEMY_DAMAGE_REWORK_2026-12-14.md): the hero keeps its retrigger trim as
         /// REPEAT; an enemy starts from its level's BASE (in basis points) and scales by STR like a hero, with its
@@ -304,16 +304,11 @@ namespace RPGGame.Combat.Calculators
             }
             long ampModsBucket = Math.Max(0, FixedMath.One + ampModsBp);
 
-            // Last bucket: REPEAT for a hero (the retrigger trim on a retrigger, 1 otherwise) or DUNGEON for an enemy
-            // (its home dungeon's damage scale). SIDE removed 2026-12-14.
+            // Last bucket: REPEAT for a hero (the retrigger trim on a retrigger, 1 otherwise). SIDE removed 2026-12-14,
+            // the enemy's DUNGEON theme scale 2026-12-22.
             long lastBp = FixedMath.One;
             string lastBucketLabel = "";
-            if (attacker is Enemy dungeonEnemy)
-            {
-                lastBp = GetEnemyDungeonBp(dungeonEnemy);
-                lastBucketLabel = "Dungeon";
-            }
-            else if (attacker is Character && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
+            if (attacker is Character && attacker is not Enemy && RPGGame.Actions.Execution.ActionExecutionFlow.IsResolvingRetrigger)
             {
                 lastBp = FixedMath.ToBp(GameConfiguration.Instance.Combat.GetRetriggerDamageMultiplier());
                 lastBucketLabel = "Repeat";
@@ -554,17 +549,14 @@ namespace RPGGame.Combat.Calculators
         /// <summary>Enemy flat base damage, floored to whole points (display).</summary>
         public static int GetEnemyBaseDamage(Enemy enemy) => (int)FixedMath.FloorDiv(GetEnemyBaseDamageBp(enemy), FixedMath.One);
 
-        /// <summary>DUNGEON bucket: the enemy's home dungeon damage scale (<see cref="EnemySystemConfig.DungeonScale"/>).</summary>
-        public static long GetEnemyDungeonBp(Enemy enemy) => Math.Max(0, FixedMath.ToBp(EnemyAffixRuntime.DungeonScale(enemy).damage));
-
         /// <summary>
-        /// Every enemy-only multiplier on its BASE for previews: STAT (STR) × (1 + damage affixes + encounter) × DUNGEON.
+        /// Every enemy-only multiplier on its BASE for previews: STAT (STR) × (1 + damage affixes + encounter).
         /// Live combat applies the same pieces in their buckets (CalculateRawDamage).
         /// </summary>
         public static double GetEnemyDamageScaling(Enemy enemy)
         {
             double increased = 1.0 + EnemyAffixRuntime.DamageBonus(enemy) + (enemy.EncounterDamageMultiplier - 1.0);
-            return enemy.GetStrengthDamageMultiplier() * Math.Max(0, increased) * EnemyAffixRuntime.DungeonScale(enemy).damage;
+            return enemy.GetStrengthDamageMultiplier() * Math.Max(0, increased);
         }
 
         /// <summary>

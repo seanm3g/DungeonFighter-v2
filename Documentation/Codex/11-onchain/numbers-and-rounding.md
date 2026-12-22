@@ -90,8 +90,8 @@ page lists:
 | Enemy HP: level curve, then × runtime × tempo × health curve | floor, then floor |
 | Enemy identity HP | half-even |
 | Enemy stats and armor, identity reference attributes | floor |
-| Dungeon scale on HP: a ratio rescale of current max | half-even (applied again on every rebuild) |
-| Enemy damage curve × identity × encounter × affix × dungeon scale | stays fractional until the hit pipeline |
+| Affix HP: a ratio rescale of current max | half-even (applied again on every rebuild) |
+| Enemy damage curve × identity × encounter × affix | stays fractional until the hit pipeline |
 | Hero HP per level: round(total(L)) − round(total(L − 1)) | half-even |
 | XP bar | half-even; room and search terms truncate |
 | Gold and XP rewards | half-even |
@@ -138,7 +138,6 @@ added. With integers, ties are exact and need the fixed tie-break from the
 | Value | Today | Port |
 |---|---|---|
 | Damage-reduction store | One step reads it as a percent (÷ 100), others read it as a fraction and decay it by 0.1 per turn. | One unit, basis points. |
-| Dungeon scale on enemy HP | Applied as a ratio to the current max and rounded each time, so rebuilding an enemy more than once can drift its HP by a point. | Apply once, to the base HP. |
 | Single-hit vs multi-hit conversion | Truncate vs floor-with-carry. They agree for positive damage. | Keep both. Damage is never negative at that point. |
 
 ## System flow

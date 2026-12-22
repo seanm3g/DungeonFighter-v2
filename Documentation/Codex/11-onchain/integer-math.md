@@ -67,7 +67,7 @@ acc.fraction     = acc − acc.whole × 10_000                   // carried by m
 | 5 | AMP MODS | 10,000 + Σ bonuses, floored at 0 | consumed AMP_MOD; skill AMP |
 | 6 | INT | 10,000 + INT × per-point bp (heroes); 10,000 while `comboSystem.singleAmpFormula` is on (it is at bal-v99b: INT then acts only through the AMP curve) | nothing; one attribute |
 | 7 | ROLL | crit: `criticalHitDamageMultiplier` (20,000); any other roll: 10,000 | nothing |
-| 8 | REPEAT (hero) / DUNGEON (enemy) | hero: the retrigger trim on a retrigger (`combat.retriggerDamageMultiplier`, 5,000), 10,000 otherwise. Enemy: its home dungeon's `enemySystem.dungeonScale[theme].damage` (10,000 when none) | nothing |
+| 8 | REPEAT (hero) | hero: the retrigger trim on a retrigger (`combat.retriggerDamageMultiplier`, 5,000), 10,000 otherwise and for every enemy (DUNGEON removed 2026-12-22) | nothing |
 
 ```
 acc = hero base × 10_000   (enemy: acc = enemy base bp)

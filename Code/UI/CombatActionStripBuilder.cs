@@ -119,7 +119,7 @@ namespace RPGGame
         /// <summary>
         /// Enemy card damage (playtest 11-21: the card read 6 while the hit did 46). Uses the enemy legs of
         /// <see cref="Combat.Calculators.DamageCalculator.CalculateRawDamage"/> — BASE at the enemy's level × hit shape,
-        /// STR, damage affixes and encounter, the dungeon scale, outgoing statuses — then the hero's Defense when
+        /// STR, damage affixes and encounter, outgoing statuses — then the hero's Defense when
         /// <paramref name="defender"/> is known. The roll band and crits are left out, as on hero cards.
         /// </summary>
         private static int ConvertEnemyDamagePercentToFlat(Enemy enemy, Action action, double damagePercentForDisplay, Character? defender)

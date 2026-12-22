@@ -37,7 +37,7 @@ flowchart TD
     RARE -->|yes| DUN["+ dungeon affix"]
     RARE -->|no| MAT
     DUN --> MAT["weapon material = dungeon's"]
-    MAT --> LEV["HP x dungeonScale, lifesteal"]
+    MAT --> LEV["HP, lifesteal"]
     LEV --> PFX{"prefix roll"}
     PFX -->|hit| ADDP["name, tags, effects"]
     PFX -->|miss| DONE["enemy ready"]
@@ -114,7 +114,7 @@ takes a second prefix.
 
 | Lever | Resolves | When |
 |---|---|---|
-| `hp` | max HP × (1 + sum) × `dungeonScale[home].health`, rescaled when affixes change | spawn |
+| `hp` | max HP × (1 + sum), rescaled when affixes change | spawn |
 | `lifesteal` | every action's lifesteal raised to at least the value | spawn |
 | `extraaction` | adds an unused signature template (Crush when the dungeon has none) | spawn |
 | `damage` (`belowHealth` gate) | outgoing damage × (1 + sum) | each swing |
@@ -160,7 +160,7 @@ held Demon action and the second-phase flag, and the HP multiplier already appli
 
 **Reads.** The current region (rank, element) and dungeon theme from the dungeon generator; the room's rolled affix
 (Lair forces the dungeon affix, Haunted doubles the prefix chance, Garrisoned adds a start status); the enemy's
-`region`, `biome`, `rarity` and tags; EnemyAffixes, EnemyPrefixes and StatusAffinities; `enemySystem.dungeonScale`;
+`region`, `biome`, `rarity` and tags; EnemyAffixes, EnemyPrefixes and StatusAffinities;
 an active card set's prefix rows.
 
 **Produces.** HP and lifesteal changes at spawn; damage, speed, damage-taken and evasion multipliers read each swing by
@@ -199,7 +199,6 @@ flowchart LR
 | EnemyPrefixes `bossPrefix` | `Demonic` | final-boss mark |
 | EnemyPrefixes rows | `name`, `weight`, `minLevel`, `bossOnly`, `requiresTags`, `excludesTags`, `tags`, `effects`, `rules`, `description` | one prefix |
 | StatusAffinities | rows for venomous, armored, frozen, holy and the base tags | prefix immunities and weaknesses |
-| `enemySystem.dungeonScale` | see [enemies.md](enemies.md#data-and-knobs) | HP and damage by home dungeon |
 
 ## Connections
 

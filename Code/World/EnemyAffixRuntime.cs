@@ -244,8 +244,7 @@ namespace RPGGame
         /// <summary>HP and lifesteal: applied when affixes are (re)built. HP rescales from what earlier affixes applied.</summary>
         private static void ApplyStaticLevers(Enemy enemy)
         {
-            // Affix HP plus the patch's per-dungeon HP scale (enemySystem.dungeonScale, by home dungeon).
-            double hp = (1.0 + enemy.Affixes.Where(a => Is(a, LeverHealth)).Sum(a => a.Value)) * DungeonScale(enemy).health;
+            double hp = 1.0 + enemy.Affixes.Where(a => Is(a, LeverHealth)).Sum(a => a.Value);
             double ratio = hp / Math.Max(1e-6, enemy.AppliedAffixHealthMultiplier);
             enemy.ScaleMaxHealth(ratio);
             enemy.AppliedAffixHealthMultiplier = hp;
@@ -265,7 +264,7 @@ namespace RPGGame
         }
 
         /// <summary>Outgoing damage multiplier from damage affixes (HP-gated ones only below their threshold).</summary>
-        public static double DamageMultiplier(Enemy enemy) => (1.0 + DamageBonus(enemy)) * DungeonScale(enemy).damage;
+        public static double DamageMultiplier(Enemy enemy) => 1.0 + DamageBonus(enemy);
 
         /// <summary>Damage affixes summed (Zealot, Giant; 0.25 = +25%). Combat adds this to INCREASED (2026-12-14).</summary>
         public static double DamageBonus(Enemy enemy)
@@ -288,10 +287,6 @@ namespace RPGGame
                 .Sum(a => a.Value * PhaseFactor(enemy, a));
             return Math.Abs(speed) > 1e-9 ? 1.0 / Math.Max(0.1, 1.0 + speed) : 1.0;
         }
-
-        /// <summary>The patch's damage / HP scale for the enemy's home dungeon (enemySystem.dungeonScale).</summary>
-        public static (double damage, double health) DungeonScale(Enemy enemy) =>
-            GameConfiguration.Instance.EnemySystem?.DungeonScaleFor(enemy.HomeDungeonTheme) ?? (1.0, 1.0);
 
         private static bool BelowHealthMet(Enemy enemy, EnemyAffixDef affix) =>
             affix.BelowHealth <= 0 || enemy.MaxHealth <= 0 || enemy.CurrentHealth <= enemy.MaxHealth * affix.BelowHealth;
