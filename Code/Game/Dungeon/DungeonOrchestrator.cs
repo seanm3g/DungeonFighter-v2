@@ -155,6 +155,7 @@ namespace RPGGame
 
                 while (traversal != null && traversal.HasMoreContent)
                 {
+                    DungeonRunScope.ThrowIfAbandoned();
                     int roomNumber = traversal.NextContentIndex + 1;
                     var room = stateManager.CurrentDungeon.Rooms[traversal.NextContentIndex];
 
@@ -262,6 +263,7 @@ namespace RPGGame
                 // Dungeon completed successfully: ONDUNGEONCLEAR (2026-11-29), then rewards.
                 if (stateManager.CurrentPlayer != null) RPGGame.Combat.Rules.DungeonContext.Clear(stateManager.CurrentPlayer);
                 var (xpGained, lootReceived, levelUpInfos, itemsFoundDuringRun, skipDungeonCompletionScreen) = await rewardManager.CompleteDungeon();
+                DungeonRunScope.ThrowIfAbandoned();
 
                 // RewardManager already full-heals on a normal clear; ensure cleanup + heal after
                 // ClearAllTempEffects / search-buff teardown (and Training Ground skip path).
@@ -284,7 +286,7 @@ namespace RPGGame
                 // Trigger event to handle UI display with reward data
                 onDungeonCompleted?.Invoke(xpGained, lootReceived, levelUpInfos, itemsFoundDuringRun);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!DungeonRunScope.IsAbandoned)
             {
                 DungeonErrorHandler.HandleException(ex, customUIManager);
                 throw;

@@ -70,12 +70,13 @@ namespace RPGGame
 
         public static async Task DelayForCombatSpeedAsync(int delayMs)
         {
+            DungeonRunScope.ThrowIfAbandoned();
             if (ShouldSkipDelays && !IsPacedScope)
                 return;
 
             int scaledDelayMs = DeveloperModeState.ScaleDelayMs(delayMs);
             if (scaledDelayMs > 0)
-                await Task.Delay(scaledDelayMs);
+                await Task.Delay(scaledDelayMs, DungeonRunScope.Token);
         }
 
         /// <summary>Longest wait for the center log to finish typing before pacing moves on anyway.</summary>
@@ -88,6 +89,7 @@ namespace RPGGame
         /// </summary>
         public static async Task DelayAfterLogRevealAsync(IUIManager? ui, int delayMs, Character? character = null, int holdAfterRevealMs = 700)
         {
+            DungeonRunScope.ThrowIfAbandoned();
             if (ShouldSkipDelays && !IsPacedScope)
                 return;
 
@@ -98,7 +100,7 @@ namespace RPGGame
             int hold = waitedForReveal ? DeveloperModeState.ScaleDelayMs(holdAfterRevealMs) : 0;
             int remaining = Math.Max(scaledDelayMs - elapsed, hold);
             if (remaining > 0)
-                await Task.Delay(remaining);
+                await Task.Delay(remaining, DungeonRunScope.Token);
         }
 
         /// <summary>
@@ -115,7 +117,7 @@ namespace RPGGame
             while (canvas.IsLogRevealActive(character) && clock.ElapsedMilliseconds < MaxLogRevealWaitMs)
             {
                 waited = true;
-                await Task.Delay(40);
+                await Task.Delay(40, DungeonRunScope.Token);
             }
             return waited;
         }

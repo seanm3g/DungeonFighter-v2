@@ -23,6 +23,7 @@ namespace RPGGame.Tests.Unit.Config
             TestFirstRunUsesShippedBalanceDefault(ref testsRun, ref testsPassed, ref testsFailed);
             TestShippedDefaultFallsBackWhenPatchMissing(ref testsRun, ref testsPassed, ref testsFailed);
             TestSetShippedDefaultBalancePersists(ref testsRun, ref testsPassed, ref testsFailed);
+            TestFollowsShippedBalanceUnlessPicked(ref testsRun, ref testsPassed, ref testsFailed);
 
             TestBase.PrintSummary("PatchProfileService Tests", testsRun, testsPassed, testsFailed);
         }
@@ -252,6 +253,61 @@ namespace RPGGame.Tests.Unit.Config
                     "resolve returns persisted shipped default", ref testsRun, ref testsPassed, ref testsFailed);
                 TestBase.AssertTrue(File.Exists(ShippedPatchDefaults.GetFilePath()),
                     "writes ShippedPatchDefaults.json", ref testsRun, ref testsPassed, ref testsFailed);
+            }
+            finally
+            {
+                PatchProfileServiceTestHooks.RestoreGameDataRoot();
+                try { Directory.Delete(root, true); } catch { }
+            }
+        }
+
+        private static void TestFollowsShippedBalanceUnlessPicked(ref int testsRun, ref int testsPassed, ref int testsFailed)
+        {
+            TestBase.SetCurrentTestName(nameof(TestFollowsShippedBalanceUnlessPicked));
+            string root = CreateTempGameDataRoot();
+            try
+            {
+                string balanceDir = Path.Combine(root, "Patches", "Balance");
+                Directory.CreateDirectory(Path.Combine(balanceDir, "archive"));
+                foreach (string name in new[] { "default", "season-one", "season-two", "mine", "archive/7-30-26" })
+                    File.WriteAllText(Path.Combine(balanceDir, name + ".json"), "{}");
+                string profilePath = Path.Combine(root, PatchProfileService.ProfileFileName);
+                string shippedPath = Path.Combine(root, ShippedPatchDefaults.FileName);
+
+                void Ship(string name) => File.WriteAllText(shippedPath, $"{{\"defaultBalancePatch\":\"{name}\"}}");
+                void Profile(string json) => File.WriteAllText(profilePath, json);
+                // A fresh launch: every cache dropped, profile read from disk.
+                string Launch()
+                {
+                    PatchProfileServiceTestHooks.OverrideGameDataRoot(root);
+                    return PatchProfileService.LoadProfile().ActiveBalancePatch;
+                }
+
+                Ship("season-one");
+                Profile("{\"activeBalancePatch\":\"7-30-26\"}");
+                TestBase.AssertEqual("season-one", Launch(), "old profile on a former default moves to the shipped patch", ref testsRun, ref testsPassed, ref testsFailed);
+                TestBase.AssertTrue(File.ReadAllText(profilePath).Contains("season-one"), "the move is saved", ref testsRun, ref testsPassed, ref testsFailed);
+                Ship("season-two");
+                TestBase.AssertEqual("season-two", Launch(), "follows the next shipped default", ref testsRun, ref testsPassed, ref testsFailed);
+
+                PatchProfileService.SetActivePatch(PatchCategory.Balance, "mine");
+                Ship("season-one");
+                TestBase.AssertEqual("mine", Launch(), "a picked patch stays when the default changes", ref testsRun, ref testsPassed, ref testsFailed);
+                PatchProfileService.SetActivePatch(PatchCategory.Balance, "season-one");
+                Ship("season-two");
+                TestBase.AssertEqual("season-two", Launch(), "picking the shipped default follows it again", ref testsRun, ref testsPassed, ref testsFailed);
+
+                Profile("{\"activeBalancePatch\":\"mine\"}");
+                TestBase.AssertEqual("mine", Launch(), "old profile on a patch that never shipped stays", ref testsRun, ref testsPassed, ref testsFailed);
+                Profile("{\"activeBalancePatch\":\"7-30-26\",\"followedBalancePatch\":\"season-two\"}");
+                TestBase.AssertEqual("7-30-26", Launch(), "an active patch set by a tool counts as picked", ref testsRun, ref testsPassed, ref testsFailed);
+
+                foreach (string broken in new[] { "{\"defaultBalancePatch\":\"not-here\"}", "<<<<<<< HEAD" })
+                {
+                    File.WriteAllText(shippedPath, broken);
+                    Profile("{\"activeBalancePatch\":\"season-one\",\"followedBalancePatch\":\"season-one\"}");
+                    TestBase.AssertEqual("season-one", Launch(), "a broken shipped default moves nobody", ref testsRun, ref testsPassed, ref testsFailed);
+                }
             }
             finally
             {

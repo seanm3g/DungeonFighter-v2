@@ -15,6 +15,10 @@ namespace RPGGame.Config
         [JsonPropertyName("defaultBalancePatch")]
         public string DefaultBalancePatch { get; set; } = PatchProfile.DefaultPatchName;
 
+        /// <summary>False when the file was missing or unreadable, so the names here are only placeholders.</summary>
+        [JsonIgnore]
+        public bool IsFromFile { get; set; }
+
         [JsonPropertyName("defaultAudioPatch")]
         public string DefaultAudioPatch { get; set; } = PatchProfile.DefaultPatchName;
 
@@ -63,6 +67,7 @@ namespace RPGGame.Config
                         if (doc != null)
                         {
                             Normalize(doc);
+                            doc.IsFromFile = true;
                             _cached = doc;
                             return _cached;
                         }
@@ -93,6 +98,7 @@ namespace RPGGame.Config
 
                 string json = JsonSerializer.Serialize(document, JsonOptions);
                 File.WriteAllText(path, json);
+                document.IsFromFile = true;
                 _cached = document;
             }
         }
@@ -122,6 +128,36 @@ namespace RPGGame.Config
                 return name;
 
             return PatchProfile.DefaultPatchName;
+        }
+
+        /// <summary>
+        /// Shipped balance defaults of builds that did not write <see cref="PatchProfile.FollowedBalancePatch"/>. An old
+        /// profile naming one of these got it from the game, not from the player. Closed list: later builds record it.
+        /// </summary>
+        private static readonly string[] DefaultsBeforeFollowing =
+            { PatchProfile.DefaultPatchName, "7-11-26", "7-30-26", "bal-v93", "bal-v96", "bal-v99b" };
+
+        internal static bool WasDefaultBeforeFollowing(string patchName) =>
+            Array.Exists(DefaultsBeforeFollowing, n => string.Equals(n, patchName, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// The shipped balance patch, or null when it can't be trusted (file missing or unreadable, or the patch it names is
+        /// not here), so a broken checkout never moves a player off their patch.
+        /// </summary>
+        internal static string? TryGetShippedBalancePatchName()
+        {
+            var doc = Load();
+            if (!doc.IsFromFile)
+                return null;
+            try
+            {
+                string name = PatchProfileService.SanitizePatchName(doc.DefaultBalancePatch);
+                return PatchProfileService.PatchExists(PatchCategory.Balance, name) ? name : null;
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
         }
 
         /// <summary>

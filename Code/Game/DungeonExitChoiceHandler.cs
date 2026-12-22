@@ -120,17 +120,19 @@ namespace RPGGame
             // Headless with no canvas: still wait on HandleMenuInput (tests drive it directly).
             exitChoiceTaskSource ??= new TaskCompletionSource<bool>();
 
-            // Wait for player choice
+            // Wait for player choice (or for the run to be abandoned)
             bool shouldExit;
             try
             {
-                shouldExit = await exitChoiceTaskSource.Task;
+                var choice = exitChoiceTaskSource;
+                using (DungeonRunScope.Token.Register(() => choice.TrySetCanceled()))
+                    shouldExit = await choice.Task;
             }
             finally
             {
                 DungeonExitChoicePrompt.Close();
+                exitChoiceTaskSource = null;
             }
-            exitChoiceTaskSource = null;
             
             return shouldExit;
         }

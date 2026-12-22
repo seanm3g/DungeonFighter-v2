@@ -281,7 +281,7 @@ namespace RPGGame.Combat.UI
                 _requestInvalidate?.Invoke();
                 try
                 {
-                    while (!showing.Clock.IsDone)
+                    while (!showing.Clock.IsDone && !DungeonRunScope.IsAbandoned)
                         await Task.Delay(16);
                     await DeveloperModeState.WaitWhilePausedAsync();
                 }

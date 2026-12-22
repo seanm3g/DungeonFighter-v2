@@ -108,15 +108,15 @@
                 <TextBlock Text="First-run default"
                            Classes="settings-section-header"
                            Margin="0,0,0,4"
-                           ToolTip.Tip="Shipped default for players with no PatchProfile.json yet (new download / first run). Tracked in GameData/ShippedPatchDefaults.json."/>
-                <TextBlock Text="Balance patch new installs get when no PatchProfile.json exists yet. Does not change your current active selection."
+                           ToolTip.Tip="Shipped default for new players, and for returning players who never picked a patch. Tracked in GameData/ShippedPatchDefaults.json."/>
+                <TextBlock Text="Balance patch for new installs and for players who never picked their own. A patch you picked above stays; otherwise this applies on your next launch."
                            Classes="settings-muted"
                            TextWrapping="Wrap"/>
                 <Grid ColumnDefinitions="160,*">
                     <TextBlock Grid.Column="0" Classes="settings-field-label" Text="Balance patch" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
                         <ComboBox x:Name="ShippedDefaultBalanceCombo" MinWidth="280" HorizontalAlignment="Left"
-                                  ToolTip.Tip="Balance patch new players get on first run. Does not change your current active selection until you Apply above."/>
+                                  ToolTip.Tip="Balance patch for new players, and from the next launch for anyone who never picked their own."/>
                         <Button x:Name="SetShippedDefaultBalanceButton" Content="Set shipped default" MinWidth="150"
                                 ToolTip.Tip="Writes GameData/ShippedPatchDefaults.json (commit this so releases ship the chosen default)."/>
                     </StackPanel>

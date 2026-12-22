@@ -191,6 +191,7 @@ namespace RPGGame
             try
             {
                 using (cancellationToken.Register(() => tcs.TrySetCanceled()))
+                using (DungeonRunScope.Token.Register(() => tcs.TrySetCanceled()))
                     await tcs.Task.ConfigureAwait(false);
             }
             catch (OperationCanceledException)

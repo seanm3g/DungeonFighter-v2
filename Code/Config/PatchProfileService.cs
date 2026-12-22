@@ -112,6 +112,12 @@ namespace RPGGame.Config
                         {
                             NormalizeProfile(profile);
                             _cachedProfile = profile;
+                            if (FollowShippedBalance(profile))
+                            {
+                                // Read-only or locked file: play the right patch now, write it next time.
+                                try { SaveProfile(profile); }
+                                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                            }
                             return _cachedProfile;
                         }
                     }
@@ -150,6 +156,12 @@ namespace RPGGame.Config
 
             var profile = LoadProfile();
             profile.SetActivePatchName(category, sanitized);
+            if (category == PatchCategory.Balance)
+            {
+                // The player's pick stays when the shipped default changes; picking the default itself follows it again.
+                profile.FollowedBalancePatch = "";
+                FollowShippedBalance(profile);
+            }
             SaveProfile(profile);
             InvalidateRuntimeCaches(category);
         }
@@ -378,11 +390,38 @@ namespace RPGGame.Config
         /// First-run local profile: active audio/balance come from tracked
         /// <see cref="ShippedPatchDefaults"/> so new installs match the shipped patch.
         /// </summary>
-        private static PatchProfile CreateFirstRunProfile() => new()
+        private static PatchProfile CreateFirstRunProfile()
         {
-            ActiveAudioPatch = ShippedPatchDefaults.ResolveDefaultAudioPatchName(),
-            ActiveBalancePatch = ShippedPatchDefaults.ResolveDefaultBalancePatchName()
-        };
+            string balance = ShippedPatchDefaults.ResolveDefaultBalancePatchName();
+            return new PatchProfile
+            {
+                ActiveAudioPatch = ShippedPatchDefaults.ResolveDefaultAudioPatchName(),
+                ActiveBalancePatch = balance,
+                FollowedBalancePatch = balance
+            };
+        }
+
+        /// <summary>
+        /// Moves a profile that follows the shipped balance default onto the current one; a patch the player picked stays.
+        /// See <see cref="PatchProfile.FollowedBalancePatch"/>. Returns true when the profile changed.
+        /// </summary>
+        private static bool FollowShippedBalance(PatchProfile profile)
+        {
+            string? shipped = ShippedPatchDefaults.TryGetShippedBalancePatchName();
+            if (shipped == null)
+                return false;
+
+            string active = profile.ActiveBalancePatch;
+            string? followed = profile.FollowedBalancePatch;
+            bool follows = string.Equals(active, shipped, StringComparison.OrdinalIgnoreCase)
+                || (followed == null
+                    ? ShippedPatchDefaults.WasDefaultBeforeFollowing(active)
+                    : string.Equals(active, followed, StringComparison.OrdinalIgnoreCase));
+
+            profile.ActiveBalancePatch = follows ? shipped : active;
+            profile.FollowedBalancePatch = follows ? shipped : "";
+            return profile.ActiveBalancePatch != active || profile.FollowedBalancePatch != followed;
+        }
 
         private static string ResolveMissingActiveFallbackName(PatchCategory category) => category switch
         {

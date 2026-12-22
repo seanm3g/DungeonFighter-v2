@@ -463,6 +463,9 @@ namespace RPGGame
                     break;
                 }
                 
+                // Left mid-turn: the fight has no result, whoever dropped on its last swing.
+                cancellationToken.ThrowIfCancellationRequested();
+
                 // ONFIGHTEND (2026-11-28): the hero's rules for a fight won, before encounter effects are wiped.
                 if (player.IsAlive && !currentEnemy.IsAlive)
                     RPGGame.Combat.Events.HeroEventHub.Raise(player, "ONFIGHTEND");

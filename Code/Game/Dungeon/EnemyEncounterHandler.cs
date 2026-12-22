@@ -152,7 +152,8 @@ namespace RPGGame
                     room!,
                     playerGetsFirstAttack,
                     enemyGetsFirstAttack,
-                    tutorialScript));
+                    tutorialScript,
+                    DungeonRunScope.Token));
             }
             finally
             {
@@ -162,6 +163,9 @@ namespace RPGGame
                     debouncer.Dispose();
                 }
             }
+
+            // Before any result is applied: CurrentPlayer may already be another hero.
+            DungeonRunScope.ThrowIfAbandoned();
 
             WriteCombatSceneLog(player, enemy, room);
 
@@ -188,6 +192,7 @@ namespace RPGGame
                             $"EnemyEncounterHandler: failed to tombstone save on death: {ex.Message}");
                     }
 
+                    DungeonRunScope.ThrowIfAbandoned();
                     stateManager.TransitionToState(GameState.Death);
                     onPlayerDeath?.Invoke(stateManager.CurrentPlayer);
                 }

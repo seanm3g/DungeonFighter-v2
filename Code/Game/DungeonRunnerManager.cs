@@ -27,6 +27,9 @@ namespace RPGGame
         private readonly DungeonExitChoiceHandler? exitChoiceHandler;
         private readonly ExplorationManager? explorationManager;
         
+        private DungeonRunScope.Run? activeRun;
+        private bool waitingForAbandonedRun;
+
         // Specialized managers
         private readonly DungeonOrchestrator orchestrator;
         private readonly RoomProcessor roomProcessor;
@@ -93,6 +96,58 @@ namespace RPGGame
                 (System.Action)OnDungeonExitedEarly,
                 () => PreWeaponTrainingCompleteNavigateToWeaponSelection?.Invoke(),
                 () => PreWeaponTrainingEarlyExitReturnToOffer?.Invoke());
+
+            stateManager.StateChanged += (_, e) =>
+            {
+                if (e.NewState == GameState.MainMenu)
+                    AbandonActiveRun();
+            };
+        }
+
+        /// <summary>
+        /// Stops the run in progress (the player went to the main menu) and takes its combat overlays off the screen.
+        /// The run unwinds on its own flow; see <see cref="DungeonRunScope"/>.
+        /// </summary>
+        private void AbandonActiveRun()
+        {
+            if (activeRun is not { IsAbandoned: false } run)
+                return;
+            run.Abandon();
+            RPGGame.CombatTurnQueue.Unbind();
+            RPGGame.CombatTurnAnnouncement.Reset();
+            RPGGame.Combat.UI.DamageCalcPopup.Reset();
+            RPGGame.Combat.Sequence.CombatSequencePresenter.CancelPlaybackHolds();
+        }
+
+        /// <summary>
+        /// Fights share one <see cref="CombatManager"/>, so a new run waits for an abandoned one's last turn to finish
+        /// (a second or two at most). False when the player moved on meanwhile and the new run should not start.
+        /// </summary>
+        private async Task<bool> WaitForAbandonedRunAsync()
+        {
+            if (activeRun is not { IsAbandoned: true } abandoned)
+                return true;
+            if (waitingForAbandonedRun)
+                return false;
+            var state = stateManager.CurrentState;
+            var player = stateManager.CurrentPlayer;
+            waitingForAbandonedRun = true;
+            try { await abandoned.Finished; }
+            finally { waitingForAbandonedRun = false; }
+            return stateManager.CurrentState == state && ReferenceEquals(stateManager.CurrentPlayer, player);
+        }
+
+        /// <summary>Leaves an abandoned run's hero as leaving the dungeon does: healed, no run effects, no rewards.</summary>
+        private static void CleanUpAbandonedRun(Character hero, CharacterContext? context)
+        {
+            RPGGame.Combat.Rules.DungeonContext.End(hero);
+            RoomScouting.Clear(hero);
+            hero.ResetCombo();
+            RPGGame.Actions.RollModification.RollModificationManager.GetThresholdManager().ResetThresholds(hero);
+            DungeonRunRecovery.RestoreAfterLeavingDungeon(hero);
+            RPGGame.Combat.Narrative.VictoryLimerickService.Instance.ClearPrefetch();
+            RPGGame.Combat.Narrative.VictoryLimerickService.Instance.SetFinaleRoomPrefetchAllowed(false);
+            context?.ClearDungeonState();
         }
         
         /// <summary>
@@ -108,6 +163,9 @@ namespace RPGGame
         {
             DebugLogger.Log("DungeonRunnerManager", $"CombatManager: {(combatManager != null ? "initialized" : "null")}");
             
+            if (!await WaitForAbandonedRunAsync())
+                return;
+
             // Use provided character or fallback to active character
             var activeCharacter = character ?? stateManager.CurrentPlayer;
             
@@ -125,7 +183,24 @@ namespace RPGGame
                 context.SnapshotInventory();
             }
             
-            await orchestrator.RunDungeon();
+            var run = new DungeonRunScope.Run();
+            activeRun = run;
+            DungeonRunScope.Enter(run);
+            try
+            {
+                await orchestrator.RunDungeon();
+            }
+            catch (OperationCanceledException) when (run.IsAbandoned)
+            {
+                CleanUpAbandonedRun(activeCharacter, context);
+                return;
+            }
+            finally
+            {
+                if (ReferenceEquals(activeRun, run))
+                    activeRun = null;
+                run.Finish();
+            }
             
             // Clear dungeon state from character context when dungeon completes or exits
             if (context != null)

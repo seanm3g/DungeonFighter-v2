@@ -143,6 +143,11 @@ The patch profile (local, not shared) names the active balance and audio patch (
 shipped defaults: balance `bal-v99b`, audio `default`. The shipped defaults also name the card set a fresh install
 plays (`groundup-2026-11-29`) when no `cardSet` setting or `DF_CARD_SET` picks one.
 
+The profile follows the shipped balance default until the player picks a patch: `followedBalancePatch` records the
+default the game applied, and while it equals `activeBalancePatch` the next launch moves both to the current shipped
+default. A picked patch (or one a tool wrote into `activeBalancePatch`) stays; picking the shipped default follows it
+again. Profiles from before 2026-12-22 lack the field: one on a former shipped default follows, any other stays.
+
 ### Player settings
 
 Local, not shared. Four groups:

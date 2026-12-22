@@ -102,7 +102,7 @@ namespace RPGGame
         /// </summary>
         public static async System.Threading.Tasks.Task WaitWhilePausedAsync(CancellationToken cancellationToken = default)
         {
-            while (IsCombatPaused && !IsCombatLogInstant)
+            while (IsCombatPaused && !IsCombatLogInstant && !DungeonRunScope.IsAbandoned)
                 await System.Threading.Tasks.Task.Delay(50, cancellationToken);
         }
 

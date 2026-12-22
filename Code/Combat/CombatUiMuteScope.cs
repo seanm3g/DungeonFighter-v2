@@ -15,8 +15,9 @@ namespace RPGGame.Combat
 
         /// <summary>
         /// True when combat UI should be suppressed. AsyncLocal override wins over the process-global flag.
+        /// Always true for a dungeon run abandoned by going to the main menu, while it unwinds.
         /// </summary>
-        public static bool IsMuted => AsyncMuted.Value ?? GlobalMuted;
+        public static bool IsMuted => DungeonRunScope.IsAbandoned || (AsyncMuted.Value ?? GlobalMuted);
 
         /// <summary>
         /// True only inside a <see cref="Begin"/>(muted: true) scope (simulators: lab encounters, smart bot, BUILDLAB),

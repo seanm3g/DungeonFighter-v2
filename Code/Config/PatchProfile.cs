@@ -22,6 +22,14 @@ namespace RPGGame.Config
         [JsonPropertyName("activeBalancePatch")]
         public string ActiveBalancePatch { get; set; } = DefaultPatchName;
 
+        /// <summary>
+        /// The shipped balance default this profile follows (2026-12-22). Same as <see cref="ActiveBalancePatch"/> = the
+        /// player never picked one, so the next shipped default replaces it. Blank, or a different name (a tool edited the
+        /// active patch) = the player's own pick, which stays. Null = a profile from before this field.
+        /// </summary>
+        [JsonPropertyName("followedBalancePatch")]
+        public string? FollowedBalancePatch { get; set; }
+
         /// <summary>Audio and balance patch selection is player-local; game settings always use the repo default.</summary>
         public string GetActivePatchName(PatchCategory category) => category switch
         {
