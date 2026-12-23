@@ -86,7 +86,7 @@ A material's set count over the five worn slots:
 
 | Count | Effect |
 |---|---|
-| 2+ | the material's convert card joins the hero's card pool (it has no material store to spend; under the ground-up card set the convert names map to set cards, e.g. BONE WRATH → HEAVY BLOW) |
+| 2+ | the material's convert card joins the hero's card pool (it has no material store to spend; under the ground-up card set the convert names map to set cards, e.g. IRON CULL → HEAVY BLOW; `test-barbarian-v1` has its own BONE WRATH: 110% + 1% per 1% HP missing, −10 speed, 80% armor) |
 | 2+ | per-piece set passives: swing speed +% per piece, damage taken −% per piece, class attribute per piece (table below) |
 | 3+ Leather | **Lucky**: attack-roll advantage (2d20 keep highest) on one roll per Leather piece worn, per fight |
 

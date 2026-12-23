@@ -1127,5 +1127,17 @@
     "speed": "0.83",
     "block": "70",
     "tags": "common, class, barbarian, mace, payoff"
+  },
+  {
+    "action": "BONE WRATH",
+    "description": "\u002B1% card damage per 1% HP you are missing.",
+    "rarity": "COMMON",
+    "tier": 1,
+    "numberOfHits": "1",
+    "damage": "110%",
+    "speed": "1.11",
+    "block": "80",
+    "rules": "-\u003E SWING CARD 1% PER MISSINGHP",
+    "tags": "common, class, barbarian, mace, payoff, bone"
   }
 ]

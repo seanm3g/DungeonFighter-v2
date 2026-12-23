@@ -50,6 +50,7 @@ namespace RPGGame.Tests.Unit
                     IronJaw();
                     RecklessCharge();
                     BulwarkBlow();
+                    BoneWrath();
                     BareHide();
                     TrophyHunger();
                     Heartseeker();
@@ -269,6 +270,45 @@ namespace RPGGame.Tests.Unit
             Check(PctNear(dmg[2], dmg[1], 120.0 / 110 * 100 - 100, tol) && PctNear(dmg[3], dmg[1], 130.0 / 110 * 100 - 100, tol),
                 $"BULWARK BLOW: 110% / 120% / 130% damage by rank ({dmg[1]}, {dmg[2]}, {dmg[3]})");
             Check(spd[2] - spd[1] == 20 && spd[3] - spd[1] == 40, $"BULWARK BLOW: +0 / +20 / +40 speed over rank 1 ({spd[1]}, {spd[2]}, {spd[3]})");
+        }
+
+        /// <summary>The 2-piece Bone set card: 110% + 1% per 1% HP missing, -10 speed, 80% armor (2026-12-22).</summary>
+        private static void BoneWrath()
+        {
+            Name("BONE WRATH");
+            int Dmg(int missingPercent)
+            {
+                var r = Make("BONE WRATH");
+                int max = r.Hero.GetEffectiveMaxHealth();
+                r.Hero.CurrentHealth = max - max * missingPercent / 100;
+                int dmg = Live.At(r, 1).CardDmg("BONE WRATH");
+                Check(Math.Abs(r.Hero.StandingBlockPercent - 0.80) < 1e-9, $"BONE WRATH sets 80% armor ({r.Hero.StandingBlockPercent})");
+                return dmg;
+            }
+            int full = Dmg(0), half = Dmg(50), low = Dmg(90);
+            double tol = 100.0 / Math.Max(1, full) + 1; // one damage point of rounding
+            Check(PctNear(half, full, 160.0 / 110 * 100 - 100, tol) && PctNear(low, full, 200.0 / 110 * 100 - 100, tol),
+                $"BONE WRATH: 110% / 160% / 200% card damage at 0% / 50% / 90% HP missing ({full}, {half}, {low})");
+            Check(RPGGame.Combat.Calculators.FlatSpeed.Action(ActionLoader.GetAction("BONE WRATH")!.Length) == -10, "BONE WRATH: -10 speed");
+
+            var geared = Make("BONE WRATH").Hero;
+            geared.Equipment.Head = new HeadItem("Cap", 1, 1);
+            geared.Equipment.Head.StatBonuses.Add(new StatBonus { StatType = "Health", Value = 50 });
+            geared.CurrentHealth = geared.GetEffectiveMaxHealth() / 2;
+            Check(geared.GetEffectiveMaxHealth() > geared.MaxHealth && Math.Abs(ItemTriggerMagnitude.MissingHealthPercent(geared) - 50) <= 1,
+                $"BONE WRATH: missing HP counts gear HP ({geared.CurrentHealth}/{geared.GetEffectiveMaxHealth()}, base {geared.MaxHealth}: {ItemTriggerMagnitude.MissingHealthPercent(geared)}%)");
+
+            // Two Bone pieces grant it once however often the pool syncs; taking one off removes it.
+            var hero = new Character("Hero", 1);
+            hero.Equipment.Head = new HeadItem("Cap", 1, 1) { Material = "Bone" };
+            hero.Equipment.Body = new ChestItem("Coat", 1, 1) { Material = "Bone" };
+            int Count() => hero.ActionPool.Count(e => e.action?.Name == "BONE WRATH");
+            MaterialSetController.SyncConvertActionsToPool(hero);
+            MaterialSetController.SyncConvertActionsToPool(hero);
+            Check(Count() == 1, $"BONE WRATH: 2 Bone pieces grant it once ({Count()})");
+            hero.Equipment.Body = null;
+            MaterialSetController.SyncConvertActionsToPool(hero);
+            Check(Count() == 0, $"BONE WRATH: gone below 2 pieces ({Count()})");
         }
 
         private static void BareHide()

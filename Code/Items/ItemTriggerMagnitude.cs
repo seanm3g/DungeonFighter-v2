@@ -48,7 +48,7 @@ namespace RPGGame
         /// <summary>Percent of max HP missing, 0..100 (full HP = 0).</summary>
         public static int MissingHealthPercent(Character character)
         {
-            int max = character.MaxHealth;
+            int max = character.GetEffectiveMaxHealth(); // gear HP included, like IF HP
             if (max <= 0)
                 return 0;
             int cur = Math.Clamp(character.CurrentHealth, 0, max);

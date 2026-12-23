@@ -1,0 +1,335 @@
+{
+  "_doc": "Ground-up enemy counters, added to GameData/EnemyPrefixes.json while the set is active.",
+  "prefixes": [
+    {
+      "name": "Opportunist",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "wrath"
+      ],
+      "description": "Weakens a hero below half HP.",
+      "rules": "ONENEMYACT IF FOE HP<50 -> APPLY weaken 1"
+    },
+    {
+      "name": "Mercy Killer",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "wrath"
+      ],
+      "description": "Silences the hero's skills while the hero is below half HP.",
+      "rules": "WHILE IF FOE HP<50 -> MUTE SKILLS"
+    },
+    {
+      "name": "Steady",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "executioner"
+      ],
+      "description": "Shrugs off Stagger every third time.",
+      "rules": "ONSUFFER:stagger EVERY 3 -> CLEANSE stagger"
+    },
+    {
+      "name": "Last Stand",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "executioner"
+      ],
+      "description": "At a quarter HP heals and wards.",
+      "rules": "ONHPBELOW:25 ONCE -> HEAL 15 THEN ADD ward 2"
+    },
+    {
+      "name": "Braced",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "victor"
+      ],
+      "description": "Guards when the hero's chain runs long.",
+      "rules": "ONENEMYACT IF FOE STEP>=3 -> ADD harden 2"
+    },
+    {
+      "name": "Disrupter",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "victor"
+      ],
+      "description": "Its first hit silences the hero's Payoff cards for two turns.",
+      "rules": "ONFIRSTHIT -> MUTE TAG:payoff FOR turns 2"
+    },
+    {
+      "name": "Drummer",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "cadence"
+      ],
+      "description": "Every second turn staggers the hero (slower actions).",
+      "rules": "ONTURN EVERY 2 -> APPLY stagger 1"
+    },
+    {
+      "name": "Stopwatch",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "cadence"
+      ],
+      "description": "Silences the hero's skills while the hero holds 2+ Haste.",
+      "rules": "WHILE IF FOE haste>=2 -> MUTE SKILLS"
+    },
+    {
+      "name": "Sunderer",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "bulwark"
+      ],
+      "description": "Strips the hero's Guard once it builds.",
+      "rules": "ONTURN IF FOE harden>=3 -> PURGE harden 2"
+    },
+    {
+      "name": "Unslowable",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "bulwark"
+      ],
+      "description": "Immune to slow.",
+      "rules": "WHILE -> IMMUNE slow"
+    },
+    {
+      "name": "Jarring",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "flow"
+      ],
+      "description": "Every third hit it takes rattles the hero.",
+      "rules": "ONTAKEHIT EVERY 3 -> APPLY rattle 1"
+    },
+    {
+      "name": "Spoiler",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "flow"
+      ],
+      "description": "A long hero streak silences the hero's gear for two turns.",
+      "rules": "ONENEMYACT IF FOE HITSTREAK>=4 -> MUTE ITEMS FOR turns 2"
+    },
+    {
+      "name": "Tempered",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "precision"
+      ],
+      "description": "Shakes off Brittle.",
+      "rules": "ONSUFFER:brittle -> CLEANSE brittle"
+    },
+    {
+      "name": "Hardened Shell",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "precision"
+      ],
+      "description": "After the hero's second crit it takes much less.",
+      "rules": "WHILE IF FOE CRITS>=2 -> TAKEN -30%"
+    },
+    {
+      "name": "Plated",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "shade"
+      ],
+      "description": "Armor (many small hits suffer).",
+      "rules": "WHILE -> ARMOR 10%"
+    },
+    {
+      "name": "Barbed",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "shade"
+      ],
+      "description": "Every hit it takes strikes back.",
+      "rules": "ONEACHHITTAKEN -> REFLECT 3"
+    },
+    {
+      "name": "Clotting",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "bounty"
+      ],
+      "description": "Every second Bleed is cleansed.",
+      "rules": "ONSUFFER:bleed EVERY 2 -> CLEANSE bleed"
+    },
+    {
+      "name": "Antivenom",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "bounty"
+      ],
+      "description": "Immune to poison.",
+      "rules": "WHILE -> IMMUNE poison"
+    },
+    {
+      "name": "Interrupter",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "weave"
+      ],
+      "description": "Rattles the hero once the hero's chain runs deep.",
+      "rules": "ONENEMYACT IF FOE STEP>=4 -> APPLY rattle 1"
+    },
+    {
+      "name": "Silencer",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "weave"
+      ],
+      "description": "Its first hit silences the hero's cards for a turn.",
+      "rules": "ONFIRSTHIT -> MUTE CARDS FOR turns 1"
+    },
+    {
+      "name": "Mind Thief",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "lens"
+      ],
+      "description": "Steals Focus once the hero builds it.",
+      "rules": "ONENEMYACT IF FOE focus>=3 -> STEAL focus 1"
+    },
+    {
+      "name": "Null Field",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "lens"
+      ],
+      "description": "Silences the hero's skills while the hero holds 4+ Focus.",
+      "rules": "WHILE IF FOE focus>=4 -> MUTE SKILLS"
+    },
+    {
+      "name": "Fireproof",
+      "weight": 1.0,
+      "minLevel": 1,
+      "tags": [
+        "counter",
+        "sigil"
+      ],
+      "description": "Every second Burn is cleansed.",
+      "rules": "ONSUFFER:burn EVERY 2 -> CLEANSE burn"
+    },
+    {
+      "name": "Salamander",
+      "weight": 0.5,
+      "minLevel": 15,
+      "tags": [
+        "counter",
+        "sigil"
+      ],
+      "description": "Immune to burn.",
+      "rules": "WHILE -> IMMUNE burn"
+    },
+    {
+      "name": "Unshakeable",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "warbrute"
+      ],
+      "description": "Immune to stun.",
+      "rules": "WHILE -> IMMUNE stun"
+    },
+    {
+      "name": "Survivor",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "ravager"
+      ],
+      "description": "At a quarter HP it wards itself.",
+      "rules": "ONHPBELOW:25 ONCE -> ADD ward 3"
+    },
+    {
+      "name": "Patient",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "ragecaller"
+      ],
+      "description": "Takes much less while the hero is below half HP.",
+      "rules": "WHILE IF FOE HP<50 -> TAKEN -20%"
+    },
+    {
+      "name": "Fencing Master",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "duelist"
+      ],
+      "description": "Silences the hero's Duelist cards.",
+      "rules": "WHILE -> MUTE TAG:duelist"
+    },
+    {
+      "name": "Ward Breaker",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "spellblade"
+      ],
+      "description": "Every third turn strips the hero's wards.",
+      "rules": "ONTURN EVERY 3 -> PURGE ward all"
+    },
+    {
+      "name": "Purifier",
+      "weight": 0.8,
+      "minLevel": 8,
+      "tags": [
+        "counter",
+        "hexblade"
+      ],
+      "description": "Every third status suffered, cleanses all.",
+      "rules": "ONSUFFER EVERY 3 -> CLEANSE all"
+    }
+  ]
+}

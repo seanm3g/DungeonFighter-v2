@@ -117,7 +117,13 @@ Save As keeps the card set.
 
 A **dated patch** is a fixed snapshot for play tests, named `<name>-<yyyy-mm-dd>`: a full patch with no `base`, plus its
 own card set folder of the same name. `Arik-balance-test-1-2026-12-22` is the first (`speed-v1` balance,
-`test-barbarian-v1` cards and trees). Never edit one; make a new dated patch.
+`test-barbarian-v1` cards and trees). Never edit one; make a new one.
+
+A **draft patch** ends in `-draft` and has its own card set folder too. It is edited freely, over as many commits as it takes,
+and is never the shipped default. `Arik-balance-test-2-draft` is the current one (test-1 with the BONE WRATH set card). A
+draft is released only when its owner explicitly says so: patch and card set are copied to a dated name, the copy's
+`cardSet` and `description` are updated, and the copy becomes the shipped default if the owner asks for that. Players
+comparing results on a draft must be on the same commit.
 
 Two players play the same game when they are on the same commit with no local data edits, press **Reset player settings**
 (Settings), pick the same dated patch (Settings → Patches), and restart. The reset puts every `gameSettings` value back to

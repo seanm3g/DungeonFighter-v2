@@ -34,7 +34,10 @@ GameData/           Runtime data (JSON)
   ColorCodes.json / ColorTemplates.json  UI color definitions
   CombatDelayConfig.json / TitleAnimationConfig.json  Timing
   Patches/Balance/          Balance patches (overlays via "base"); active one in gitignored PatchProfile.json,
-                            shipped default in ShippedPatchDefaults.json; retired patches in archive/ (still loadable)
+                            shipped default in ShippedPatchDefaults.json; retired patches in archive/ (still loadable).
+                            `<name>-draft` = work in progress, edit freely; `<name>-<yyyy-mm-dd>` = released, never edit.
+                            NEVER release a draft (make a dated copy, or set it as shipped default) unless the user
+                            explicitly instructs it; "done", "commit" or "push" is not a release instruction.
   character_*_save.json     Live save files
   character_*_dead.json     Dead character records
   Audio/Music/              MP3 tracks
