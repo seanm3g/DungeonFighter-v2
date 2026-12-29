@@ -39,7 +39,7 @@ namespace RPGGame.Data.ItemGeneration
         /// <summary>Skip starter-tagged bases when anything else fits (new-game bonus armor).</summary>
         public bool ExcludeStarter { get; set; }
 
-        /// <summary>0–100; null = the hero's magic find. Scales roll-up chances.</summary>
+        /// <summary>0–100; null = the hero's magic find. Scales roll-up chances and, with rarityByDungeonLevel, rarity weights.</summary>
         public double? MagicFind { get; set; }
 
         /// <summary>Tools: every item takes this material (DUNGEONSIM --material).</summary>

@@ -37,11 +37,11 @@ namespace RPGGame.MCP.Tools.LootTuning
 
                 // Calculate expected vs actual
                 var dataCache = LootDataCache.Load();
-                double totalWeight = dataCache.RarityData.Sum(r => r.Weight);
+                var odds = LootRarityProcessor.GetRollDistribution(dataCache, playerLevel).ToDictionary(o => o.Name);
 
                 var analysis = dataCache.RarityData.Select(r => {
                     int actualCount = rarityCounts.ContainsKey(r.Name) ? rarityCounts[r.Name] : 0;
-                    double expectedProbability = totalWeight > 0 ? r.Weight / totalWeight : 0;
+                    double expectedProbability = odds.GetValueOrDefault(r.Name).FinalPercent / 100;
                     int expectedCount = (int)(sampleSize * expectedProbability);
 
                     return new

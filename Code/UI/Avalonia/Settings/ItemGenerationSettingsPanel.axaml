@@ -45,7 +45,7 @@
                         </StackPanel>
                         <StackPanel Spacing="4">
                             <TextBlock Text="Hero level" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"
-                                       ToolTip.Tip="When Rarity is Any, rarity rolls use this level (Epic+ gates)."/>
+                                       ToolTip.Tip="With the dungeon Δ this sets the dungeon level, which decides the rarity odds."/>
                             <TextBox x:Name="HeroLevelTextBox" Classes="ParamField" Text="1" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="3"/>
                         </StackPanel>
                         <StackPanel Spacing="4">
@@ -53,6 +53,13 @@
                                        ToolTip.Tip="Relative to hero: effective dungeon = hero + Δ (clamped 1–99). When Tier is Any, tier rolls use hero vs effective dungeon (LootTierCalculator / TierDistribution.json), same as LootGenerator."/>
                             <TextBox x:Name="DungeonDeltaTextBox" Classes="ParamField" Text="+0" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="4"/>
                         </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Magic find" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"
+                                       ToolTip.Tip="0–100. Raises every rarity's level weight (opening rarities earlier) and the item level and tier roll-up chances."/>
+                            <TextBox x:Name="MagicFindTextBox" Classes="ParamField" Text="0" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="3"/>
+                        </StackPanel>
+                        <CheckBox x:Name="GameRarityOddsCheckBox" Content="Use game rarity odds" IsChecked="True" FontSize="11" Foreground="White"
+                                  ToolTip.Tip="On: rarity Any rolls exactly like dungeon loot. Off: it uses the fixed rarity chances."/>
                         <StackPanel Spacing="4">
                             <TextBlock Text="Count" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"/>
                             <TextBox x:Name="CountTextBox" Classes="ParamField" Text="100" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="9"

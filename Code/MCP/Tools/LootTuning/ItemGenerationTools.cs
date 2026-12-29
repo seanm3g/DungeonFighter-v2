@@ -26,7 +26,7 @@ namespace RPGGame.MCP.Tools.LootTuning
                 var items = new List<Item>();
                 for (int i = 0; i < count; i++)
                 {
-                    var item = LootGenerator.GenerateLoot(playerLevel, dungeonLevel);
+                    var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { HeroLevel = playerLevel, DungeonLevel = dungeonLevel, MagicFind = magicFind });
                     if (item != null)
                         items.Add(item);
                 }
@@ -59,7 +59,7 @@ namespace RPGGame.MCP.Tools.LootTuning
         {
             return McpToolExecutor.ExecuteAsync(() =>
             {
-                var item = LootGenerator.GenerateLoot(playerLevel, dungeonLevel);
+                var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { HeroLevel = playerLevel, DungeonLevel = dungeonLevel, MagicFind = magicFind });
 
                 if (item == null)
                 {

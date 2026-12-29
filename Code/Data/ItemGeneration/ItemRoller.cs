@@ -79,6 +79,7 @@ namespace RPGGame.Data.ItemGeneration
             private readonly HashSet<string> _usedFamilies = new(StringComparer.OrdinalIgnoreCase);
             private readonly HashSet<string> _usedStats = new(StringComparer.OrdinalIgnoreCase);
             private readonly double _rollUpScale;
+            private readonly int _magicFind;
             private Item _item = null!;
             private string _slot = "";
             private int _ilvl;
@@ -93,6 +94,7 @@ namespace RPGGame.Data.ItemGeneration
                 _spec = spec;
                 _seed = seed;
                 double mf = Math.Clamp(request.MagicFind ?? request.Hero?.GetMagicFind() ?? 0, 0, 100);
+                _magicFind = RarityLevelWeights.WholeMagicFind(mf);
                 _rollUpScale = 1.0 + mf / 100.0 * Math.Max(0, _r._cfg.MagicFindRollUpScale);
             }
 
@@ -369,6 +371,9 @@ namespace RPGGame.Data.ItemGeneration
                     return dropRarity;
                 }
 
+                if (RarityLevelWeights.IsActive(Cfg))
+                    return RollRarityByDungeonLevel(rows, out dropRarity);
+
                 var unlocked = rows.Where(r => r.MinLevel <= _ilvl && Weight(r) > 0).ToList();
                 if (unlocked.Count == 0)
                 {
@@ -381,17 +386,38 @@ namespace RPGGame.Data.ItemGeneration
                 if (_req.AllowRollUps)
                 {
                     int steps = Cfg.RarityRollUp.Roll(For("rarity-up"), _rollUpScale);
-                    for (int i = 0; i < steps; i++)
-                    {
-                        int next = RarityOrder.IndexOf(rarity.Name) + 1;
-                        var up = next < RarityOrder.Names.Length
-                            ? rows.FirstOrDefault(r => string.Equals(r.Name, RarityOrder.Names[next], StringComparison.OrdinalIgnoreCase))
-                            : null;
-                        if (up == null || up.MinLevel > _ilvl)
-                            break;
-                        rarity = up;
-                        _spec.RollUps.Add($"rarity>{up.Name}");
-                    }
+                    rarity = StepUpRarity(rows, rarity, steps, ignoreLevels: false);
+                }
+                return rarity;
+            }
+
+            /// <summary>
+            /// First roll by dungeon level and magic find (<see cref="RarityLevelWeights"/>), then the roll-up at its plain
+            /// chance, which can reach rarities the first roll can't pick yet.
+            /// </summary>
+            private RarityData RollRarityByDungeonLevel(List<RarityData> rows, out RarityData dropRarity)
+            {
+                int level = _req.ItemLevel ?? _req.DungeonLevel;
+                var weights = rows.Select(r => RarityLevelWeights.Weight(Cfg, r.Name, level, _magicFind)).ToList();
+                int pick = RandomUtility.WeightedIndex(weights, For("rarity"));
+                dropRarity = pick >= 0 ? rows[pick] : rows.FirstOrDefault() ?? new RarityData { Name = "Common", MinLines = 1, MaxLines = 2 };
+                return _req.AllowRollUps
+                    ? StepUpRarity(rows, dropRarity, Cfg.RarityRollUp.Roll(For("rarity-up")), ignoreLevels: true)
+                    : dropRarity;
+            }
+
+            private RarityData StepUpRarity(List<RarityData> rows, RarityData rarity, int steps, bool ignoreLevels)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    int next = RarityOrder.IndexOf(rarity.Name) + 1;
+                    var up = next < RarityOrder.Names.Length
+                        ? rows.FirstOrDefault(r => string.Equals(r.Name, RarityOrder.Names[next], StringComparison.OrdinalIgnoreCase))
+                        : null;
+                    if (up == null || (!ignoreLevels && up.MinLevel > _ilvl))
+                        break;
+                    rarity = up;
+                    _spec.RollUps.Add($"rarity>{up.Name}");
                 }
                 return rarity;
             }

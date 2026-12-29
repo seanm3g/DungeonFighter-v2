@@ -68,6 +68,7 @@ namespace RPGGame.Tests.Unit.Data
             TestTierWindowDropsLowTiers();
             TestWeaponsLeanToTheirClassLines();
             TestDungeonIdentityFeedsAffinity();
+            RarityLevelWeightsTests.RunAll(ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             TestBase.PrintSummary("ItemRoller Tests", _testsRun, _testsPassed, _testsFailed);
         }

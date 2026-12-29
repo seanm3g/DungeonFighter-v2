@@ -13,10 +13,12 @@ namespace RPGGame.MCP.Tools
         // ============ RARITY ============
 
         [McpServerTool(Name = "get_rarity_distribution", Title = "Get Rarity Distribution")]
-        [Description("Gets current rarity weights and calculates probability percentages.")]
-        public static Task<string> GetRarityDistribution()
+        [Description("Gets rarity weights and odds (first roll, and after the rarity roll-up) for a dungeon level and magic find.")]
+        public static Task<string> GetRarityDistribution(
+            [Description("Dungeon level (default: 1)")] int dungeonLevel = 1,
+            [Description("Magic find, 0-100 (default: 0)")] double magicFind = 0.0)
         {
-            return RarityTuningTools.GetRarityDistribution();
+            return RarityTuningTools.GetRarityDistribution(dungeonLevel, magicFind);
         }
 
         // ============ ITEM GENERATION ============

@@ -67,7 +67,7 @@ flowchart LR
 | 3 | Class | which class's bases | hero class paths | `heroClassShare` | `base` |
 | 4 | Tier | 1–5 | TierDistribution | — | `tier` |
 | 5 | Base | the catalog row; damage / defense / slots | Weapons, Armor | `weaponSpeedPerTier`, `attributePerItemLevel` | `base` |
-| 6 | Rarity | drop rarity, then a roll-up | RarityTable | `rarityRollUp`, `itemAffixByRarity.rarityWeights` | `rarity`, `rarity-up` |
+| 6 | Rarity | drop rarity, then a roll-up | RarityTable | `rarityByDungeonLevel`, `rarityRollUp`, `itemAffixByRarity.rarityWeights` | `rarity`, `rarity-up` |
 | 7 | Material | the piece's material and so its `ONMATERIAL` event | PrefixMaterialQuality material rows, MaterialBuilds | `weaponClassMaterialShare`, `armorClassMaterialShare` | `material` |
 | 8 | Base modifier | the built-in rule, values rolled | the base's `modifier` | — | `implicit` |
 | 9 | Line count + suffixes | how many lines (bare Commons 0); descriptor / animal / poetic suffix | RarityTable, ItemMods | `bareCommonChance`, `suffixKinds`, `poeticSuffixChance` | `bare`, `explode`, `suffixes`, `lines` |
@@ -87,7 +87,8 @@ included, or a uniform value on the hundredths grid for two-decimal values. Item
 different items ([randomness](../11-onchain/randomness.md)).
 
 **Roll-ups.** After a ranked roll: a `chance` to step up one rank; each success rolls again at `chance × decay`, at
-most `max` steps. Every chance is × (1 + magic find / 100 × `magicFindRollUpScale`).
+most `max` steps. Every chance is × (1 + magic find / 100 × `magicFindRollUpScale`),
+except the rarity roll-up while `rarityByDungeonLevel` is set: that stays at its plain chance.
 
 ```mermaid
 flowchart LR
@@ -121,7 +122,7 @@ Not rolled: starter gear is built straight from its catalog row and only gets it
 | hero level, dungeon level | the loot-level formula (step 1) |
 | dungeon theme | the dungeon identity's material, statuses and region lever join the affinity (step 8) |
 | item level | overrides the formula; also turns off the item-level roll-up and LOOTLEVEL rules |
-| hero | class paths (step 3), DROP rules (step 7), LOOTLEVEL rules (step 1), magic find (roll-ups) |
+| hero | class paths (step 3), DROP rules (step 7), LOOTLEVEL rules (step 1), magic find (roll-ups, rarity weights) |
 | slot / weapon or not / weapon type | pin the slot; a weapon type also pins the class and the base's type |
 | class, tier, rarity | pin that step (a pinned rarity has no roll-up) |
 | allow roll-ups | false turns off all three roll-ups |
@@ -175,7 +176,25 @@ Both keep the row's `tags`, attribute requirements and `modifier` template.
 
 ### Step 6: rarity
 
-RarityTable rows unlocked at the item level (`MinLevel`; all are 1 today), picked by `Weight` (a patch's
+**By dungeon level** (`rarityByDungeonLevel`; set in `Arik-balance-test-2-draft`, 2026-12-29). Each rarity's weight grows
+with the dungeon level and magic find, in whole numbers with one division (`RarityLevelWeights`):
+
+`weight = start + floor(dungeon level × scalerBp × (100 + magic find) / 10,000)`, locked (0) below 1
+
+| Rarity | `start` | `scalerBp` (scaler) | Opens at, 0 magic find | Opens at, 100 magic find |
+|---|---|---|---|---|
+| Common | 900 | 10000 (1) | 1 | 1 |
+| Uncommon | -100 | 5000 (0.5) | 3 | 2 |
+| Rare | -100 | 1100 (0.11) | 10 | 5 |
+| Epic | -100 | 340 (0.034) | 30 | 15 |
+| Legendary | -100 | 205 (0.0205) | 50 | 25 |
+| Mythic | -100 | 107 (0.0107) | 95 | 48 |
+
+It uses the dungeon's own level, not the item level (a request with a fixed item level uses that). The roll-up can reach
+locked rarities and magic find does not scale it. RarityTable still gives the line counts. MCP `get_rarity_distribution`
+and Settings → Item Generation show the odds for a dungeon level and magic find.
+
+**Fixed weights** (patches without that block). RarityTable rows unlocked at the item level (`MinLevel`; all are 1 today), picked by `Weight` (a patch's
 `itemAffixByRarity.rarityWeights` replaces a row's weight):
 
 | Rarity | Weight | Share | Lines (min–max) | Explode |
@@ -188,7 +207,7 @@ RarityTable rows unlocked at the item level (`MinLevel`; all are 1 today), picke
 | Mythic | 5 | 0.005% | 6–10 | 0.5 |
 
 The first pick is the **drop rarity**; the roll-up (2% per step, no decay, up to 5, stopping at a rarity not yet
-unlocked) gives the **item rarity**. A pinned rarity is both, with no roll-up.
+unlocked, fixed weights only) gives the **item rarity**. A pinned rarity is both, with no roll-up.
 
 | Reads the item rarity | Reads the drop rarity |
 |---|---|
@@ -428,6 +447,7 @@ flowchart LR
 | `weaponSpeedPerTier` | 0.04 | 5 |
 | `attributePerItemLevel` | 0.02 | 5 |
 | `itemLevelRollUp` | 0.10 · 0.5 · 5 | 1 |
+| `rarityByDungeonLevel` | empty (fixed weights); the draft patch sets it, see step 6 | 6 |
 | `rarityRollUp` | 0.02 · 1.0 · 5 | 6 |
 | `tierRollUp` | 0.08 · 0.5 · 2 | 10 |
 | `magicFindRollUpScale` | 1.0 | roll-ups |
@@ -447,7 +467,7 @@ flowchart LR
 | `animalPackPieces` / `animalPackMultiplier` | 2 / 2.0 | equip |
 | `implicitPercentPerItemLevel` | 0.01 | fallback modifier only |
 
-Rarity weights: `itemAffixByRarity.rarityWeights` (else RarityTable `Weight`).
+Rarity weights: `rarityByDungeonLevel`, else `itemAffixByRarity.rarityWeights` (else RarityTable `Weight`).
 
 ## Connections
 

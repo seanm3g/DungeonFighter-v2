@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,19 +14,24 @@ namespace RPGGame.MCP.Tools.LootTuning
     public static class RarityTuningTools
     {
         [McpServerTool(Name = "get_rarity_distribution", Title = "Get Rarity Distribution")]
-        [Description("Gets current rarity weights and calculates probability percentages.")]
-        public static Task<string> GetRarityDistribution()
+        [Description("Gets rarity weights and odds (first roll, and after the rarity roll-up) for a dungeon level and magic find.")]
+        public static Task<string> GetRarityDistribution(
+            [Description("Dungeon level (default: 1)")] int dungeonLevel = 1,
+            [Description("Magic find, 0-100 (default: 0)")] double magicFind = 0.0)
         {
             return McpToolExecutor.ExecuteAsync(() =>
             {
                 var dataCache = LootDataCache.Load();
-                double totalWeight = dataCache.RarityData.Sum(r => r.Weight);
+                var odds = LootRarityProcessor.GetRollDistribution(dataCache, dungeonLevel, dungeonLevel, magicFind)
+                    .ToDictionary(o => o.Name);
+                double totalWeight = odds.Values.Sum(o => o.Weight);
 
                 var distributions = dataCache.RarityData.Select(r => new
                 {
                     name = r.Name,
-                    weight = r.Weight,
-                    probability = totalWeight > 0 ? (r.Weight / totalWeight) * 100 : 0,
+                    weight = odds.GetValueOrDefault(r.Name).Weight,
+                    probability = odds.GetValueOrDefault(r.Name).FirstRollPercent,
+                    probabilityAfterRollUp = odds.GetValueOrDefault(r.Name).FinalPercent,
                     minLevel = r.MinLevel,
                     minLines = r.MinLines,
                     maxLines = r.MaxLines,
@@ -34,6 +40,9 @@ namespace RPGGame.MCP.Tools.LootTuning
 
                 return new
                 {
+                    dungeonLevel,
+                    magicFind,
+                    byDungeonLevel = RarityLevelWeights.IsActive(GameConfiguration.Instance.LootSystem.ItemGeneration),
                     totalWeight = totalWeight,
                     rarities = distributions
                 };

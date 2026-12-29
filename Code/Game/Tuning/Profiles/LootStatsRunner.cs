@@ -11,7 +11,7 @@ namespace RPGGame.Tuning.Profiles
     /// ITEMSTATS: generates many real loot drops (LootGenerator, guaranteed drop) per level and reports the rarity mix,
     /// affix counts, suffix/prefix frequencies and an item value estimate — the measuring stick for rarity and affix tuning.
     /// </summary>
-    /// <example>DF.exe ITEMSTATS --levels 1,5,10,25,50,100 --count 3000</example>
+    /// <example>DF.exe ITEMSTATS --levels 1,5,10,25,50,100 --count 3000 [--magic-find 50]</example>
     public static class LootStatsRunner
     {
         public static readonly string[] RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" };
@@ -24,10 +24,11 @@ namespace RPGGame.Tuning.Profiles
             var levels = (TuningCliArgs.GetFlagValue(args, "--levels") ?? "1,5,10,25,50,100")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
             int count = TuningCliArgs.GetIntFlag(args, "--count") ?? 2000;
+            int magicFind = TuningCliArgs.GetIntFlag(args, "--magic-find") ?? 0;
             bool detail = args.Any(a => a.Equals("--detail", StringComparison.OrdinalIgnoreCase));
 
             Console.WriteLine($"Balance patch: {FundamentalsMatrixRunner.ActiveBalancePatchPath()}");
-            Console.WriteLine($"=== ITEMSTATS | {count} guaranteed drops per level ===");
+            Console.WriteLine($"=== ITEMSTATS | {count} guaranteed drops per level, magic find {magicFind} ===");
             Console.WriteLine($"{"Level",6}" + string.Concat(RarityOrder.Select(r => $"{r,10}")) + $"{"AvgTier",9}{"Suffix",8}{"Prefix",8}{"Actions",8}{"StatSum",9}");
 
             var record = new List<object>();
@@ -45,7 +46,7 @@ namespace RPGGame.Tuning.Profiles
                 var items = new List<Item>();
                 for (int i = 0; i < count; i++)
                 {
-                    var item = LootGenerator.GenerateLoot(level, level, null);
+                    var item = LootGenerator.Roll(new Data.ItemGeneration.ItemRollRequest { HeroLevel = level, DungeonLevel = level, MagicFind = magicFind });
                     if (item != null)
                         items.Add(item);
                 }
@@ -63,7 +64,7 @@ namespace RPGGame.Tuning.Profiles
                 double actions = items.Count > 0 ? items.Average(i => i.ActionBonuses.Count) : 0;
                 double statSum = items.Count > 0 ? items.Average(i => i.StatBonuses.Sum(s => Math.Abs(s.Value))) : 0;
 
-                Console.WriteLine($"{level,6}" + string.Concat(RarityOrder.Select(r => $"{byRarity[r] * 100,9:F1}%")) +
+                Console.WriteLine($"{level,6}" + string.Concat(RarityOrder.Select(r => $"{byRarity[r] * 100,9:F2}%")) +
                                   $"{avgTier,9:F2}{suffixes,8:F2}{prefixes,8:F2}{actions,8:F2}{statSum,9:F1}");
 
                 foreach (var it in items)

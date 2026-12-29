@@ -106,6 +106,12 @@ namespace RPGGame
             return new[] { "common" };
         }
 
+        /// <summary>
+        /// Rarity weights by dungeon level and magic find (<see cref="RarityLevelWeights"/>): rarity name → start weight and
+        /// scaler. Empty = the fixed weights (<c>itemAffixByRarity.rarityWeights</c>, else RarityTable.json).
+        /// </summary>
+        public Dictionary<string, RarityLevelWeight> RarityByDungeonLevel { get; set; } = new();
+
         public RollUpRule ItemLevelRollUp { get; set; } = new(0.10, 0.5, 5);
         /// <summary>
         /// Rarity roll-up (user 2026-11-15): 2% per step, no decay, any number of steps (up to Mythic). A rolled-up item
@@ -120,7 +126,8 @@ namespace RPGGame
             ["stat"] = 50, ["mechanic"] = 0, ["material"] = 25, ["action"] = 15
         };
 
-        /// <summary>Roll-up chances × (1 + magic find / 100 × this).</summary>
+        /// <summary>Roll-up chances × (1 + magic find / 100 × this). The rarity roll-up skips it while
+        /// <see cref="RarityByDungeonLevel"/> is set: magic find is already in the weights.</summary>
         public double MagicFindRollUpScale { get; set; } = 1.0;
 
         /// <summary>Retired 2026-11-30 (read by nothing): see <see cref="Affinity"/>. Kept so old patches still load.</summary>
@@ -172,6 +179,7 @@ namespace RPGGame
             BareCommonChance = Math.Clamp(BareCommonChance, 0, 1);
             ItemLevelRollUp ??= new RollUpRule(0.10, 0.5, 5);
             RarityRollUp ??= new RollUpRule(0.02, 1.0, 5);
+            RarityByDungeonLevel ??= new Dictionary<string, RarityLevelWeight>();
             WeaponSpeedPerTier = Math.Clamp(WeaponSpeedPerTier, 0, 0.2);
             TierRollUp ??= new RollUpRule(0.08, 0.5, 2);
             HeroClassShare = Math.Clamp(HeroClassShare, 0, 1);

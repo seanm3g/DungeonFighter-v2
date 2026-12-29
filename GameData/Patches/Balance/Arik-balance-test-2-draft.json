@@ -5879,6 +5879,32 @@
         "decay": 0.5,
         "max": 5
       },
+      "rarityByDungeonLevel": {
+        "Common": {
+          "start": 900,
+          "scalerBp": 10000
+        },
+        "Uncommon": {
+          "start": -100,
+          "scalerBp": 5000
+        },
+        "Rare": {
+          "start": -100,
+          "scalerBp": 1100
+        },
+        "Epic": {
+          "start": -100,
+          "scalerBp": 340
+        },
+        "Legendary": {
+          "start": -100,
+          "scalerBp": 205
+        },
+        "Mythic": {
+          "start": -100,
+          "scalerBp": 107
+        }
+      },
       "rarityRollUp": {
         "chance": 0.02,
         "decay": 1,

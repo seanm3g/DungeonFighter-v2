@@ -120,6 +120,10 @@ namespace RPGGame.UI.Avalonia.Settings
             var tierCombo = this.FindControl<ComboBox>("TierCombo");
             if (tierCombo != null)
                 tierCombo.SelectionChanged += (_, __) => RefreshHeroLevelLootPreviews();
+            if (this.FindControl<TextBox>("MagicFindTextBox") is { } magicFind)
+                magicFind.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
+            if (this.FindControl<CheckBox>("GameRarityOddsCheckBox") is { } gameOdds)
+                gameOdds.IsCheckedChanged += (_, __) => RefreshHeroLevelLootPreviews();
             Loaded += (_, __) => RefreshHeroLevelLootPreviews();
 
             var toggleList = this.FindControl<Button>("ToggleGeneratedListButton");
@@ -178,7 +182,7 @@ namespace RPGGame.UI.Avalonia.Settings
         }
 
         /// <summary>
-        /// Rarity line: same base weights as <see cref="LootRarityProcessor.RollRarity"/> when Rarity is Any.
+        /// Rarity line: the game's odds (<see cref="LootRarityProcessor.GetRollDistribution"/>) at the dungeon level and magic find.
         /// Tier lines: <see cref="LootTierCalculator.GetTierRollPreview"/> at loot level (hero vs dungeon 1), matching <see cref="LootGenerator"/>; lab caveat when Tier is Any.
         /// </summary>
         private void RefreshHeroLevelLootPreviews()
@@ -214,22 +218,26 @@ namespace RPGGame.UI.Avalonia.Settings
             }
             else
             {
-                int level = ReadHeroLevel();
+                int level = DungeonLevelMath.ResolveEffectiveDungeonLevel(ReadHeroLevel(), ReadDungeonDelta());
+                int find = ReadMagicFind();
                 try
                 {
                     var cache = LootDataCache.Load();
-                    var rows = LootRarityProcessor.GetBaseRollDistribution(cache, level);
+                    var rows = LootRarityProcessor.GetRollDistribution(cache, level, level, find);
                     if (rows.Count == 0)
                     {
                         rarityPreview.Text = "No rarity table loaded.";
                     }
                     else
                     {
-                        string pct(double p) => p.ToString("0.##", CultureInfo.InvariantCulture) + "%";
-                        string line = "When Rarity is Any, each item’s first rarity roll: " +
-                                       string.Join(" · ", rows.Select(t => $"{t.Name} {pct(t.ProbabilityPercent)}"));
+                        string pct(double p) => p.ToString("0.###", CultureInfo.InvariantCulture) + "%";
+                        string line = $"Game rarity odds at dungeon level {level}, magic find {find}. First roll: " +
+                                       string.Join(" · ", rows.Select(t => $"{t.Name} {(t.Weight > 0 ? pct(t.FirstRollPercent) : "locked")}"));
                         var up = GameConfiguration.Instance?.LootSystem?.ItemGeneration?.RarityRollUp;
-                        string tail = $" Rarity roll-up: {pct((up?.Chance ?? 0) * 100)} to step up a rarity (×{up?.Decay ?? 0:0.##} per further step, max {up?.Max ?? 0}); magic find scales roll-up chances.";
+                        string tail = $"\nAfter the {pct((up?.Chance ?? 0) * 100)} step-up: " +
+                                      string.Join(" · ", rows.Select(t => $"{t.Name} {pct(t.FinalPercent)}"));
+                        if (!UseGameRarityOdds())
+                            tail += "\nNot used by this batch: it rolls the fixed rarity chances.";
                         rarityPreview.Text = line + tail;
                     }
                 }
@@ -332,7 +340,8 @@ namespace RPGGame.UI.Avalonia.Settings
                     ArmorSlot = ReadArmorSlot(),
                     PlayerLevel = heroLevel,
                     DungeonLevel = dungeonLevel,
-                    FixedRarityChancesPercent = ReadFixedRarityChancesPercent(),
+                    MagicFind = ReadMagicFind(),
+                    FixedRarityChancesPercent = UseGameRarityOdds() ? null : ReadFixedRarityChancesPercent(),
                     // New seed each run; a fixed seed makes every batch identical (Random(spec.Seed) in the lab service).
                     Seed = Random.Shared.Next()
                 };
@@ -453,6 +462,13 @@ namespace RPGGame.UI.Avalonia.Settings
                 return Math.Clamp(n, 1, 99);
             return 1;
         }
+
+        private int ReadMagicFind() =>
+            int.TryParse((this.FindControl<TextBox>("MagicFindTextBox")?.Text ?? "").Trim(), out int n)
+                ? Math.Clamp(n, 0, RarityLevelWeights.MaxMagicFind)
+                : 0;
+
+        private bool UseGameRarityOdds() => this.FindControl<CheckBox>("GameRarityOddsCheckBox")?.IsChecked == true;
 
         private int ReadDungeonDelta()
         {

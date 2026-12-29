@@ -193,7 +193,7 @@ namespace RPGGame.Tests.Unit.Config
             const string json = """
 {
   "itemAffixByRarity": { "rarityWeights": { "epic": 7 } },
-  "lootSystem": { "itemGeneration": { "heroClassShare": 0.6, "tierRollUp": { "chance": 0.2, "decay": 0.25, "max": 3 } } }
+  "lootSystem": { "itemGeneration": { "heroClassShare": 0.6, "rarityByDungeonLevel": { "Mythic": { "start": -100, "scalerBp": 107 } }, "tierRollUp": { "chance": 0.2, "decay": 0.25, "max": 3 } } }
 }
 """;
 
@@ -208,6 +208,8 @@ namespace RPGGame.Tests.Unit.Config
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
             var gen = root.LootSystem.ItemGeneration;
             TestBase.AssertEqual(0.6, gen.HeroClassShare, "itemGeneration.heroClassShare reads", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(gen.RarityByDungeonLevel["Mythic"] is { Start: -100, ScalerBp: 107 }, "itemGeneration.rarityByDungeonLevel reads", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertTrue(!RarityLevelWeights.IsActive(new ItemGenerationConfig()), "dungeon-level rarity is off by default", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(3, gen.TierRollUp.Max, "itemGeneration.tierRollUp.max reads", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(0.9, gen.WeaponClassMaterialShare, "unset itemGeneration keys keep their defaults", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }

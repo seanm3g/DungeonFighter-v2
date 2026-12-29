@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Item rarity roll</title>
+<meta name="claude:search" content="An interactive explainer of how a dungeon game picks an item's rarity, from Common to Mythic. Drag dungeon level and magic find to see when each rarity opens and its odds, then follow the roll step by step. Dark violet page with rarity-coloured tracks. Also known as a loot table or drop rate calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b2140;--deep:#1f1730;--ink:#f5f0ff;--soft:#c9bedf;--line:#594b78;--gold:#ffd45e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+section>*{max-width:1080px;margin-inline:auto}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin-top:0}
+h1{font-size:clamp(38px,6vw,52px);margin-bottom:8px}h2{font-size:34px;margin-bottom:18px}
+p{margin:0 auto 18px}.soft{color:var(--soft)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px 36px;margin-bottom:20px}
+label{display:flex;justify-content:space-between;align-items:baseline;font-weight:500}
+output{font-size:28px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+input{width:100%;height:44px;margin:0;accent-color:var(--gold);cursor:pointer}
+input:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) 92px 110px;gap:4px 16px;align-items:center;padding:9px 0;font-variant-numeric:tabular-nums}
+.row b{color:var(--c)}.row>:nth-child(n+3){text-align:right}
+.head{color:var(--soft);font-size:15px;padding-block:0}
+.track{position:relative;height:30px;background:var(--deep);border-radius:4px}
+.fill{position:absolute;inset:0 0 0 auto;background:var(--c);border-radius:4px;opacity:.4}
+.on .fill{opacity:1}
+.tag{position:absolute;top:3px;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink);padding-inline:7px}
+.tag.in{color:#1f1730}
+.now{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink)}
+.deep{background:var(--deep)}
+ol{list-style:none;padding:0;display:grid;gap:34px;margin-block:0}
+li{position:relative;background:var(--bg);border-radius:8px;padding:16px 20px;max-width:720px;width:100%;margin-inline:auto}
+li:not(:last-child)::after{content:"";position:absolute;left:50%;top:100%;height:24px;border-left:3px solid var(--soft)}
+li:not(:last-child)::before{content:"";position:absolute;left:50%;top:calc(100% + 20px);margin-left:-6.5px;border:8px solid transparent;border-top-color:var(--soft);border-bottom:0}
+li strong{display:block;font-size:20px}
+li.up{background:var(--gold);color:#1f1730}
+.eq{display:block;font-size:18px;color:var(--gold);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--soft)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){.head{display:none}.row{grid-template-columns:1fr auto auto}.track{grid-row:2;grid-column:1/-1}}
+</style></head><body>
+<section>
+<h1>How an item gets its rarity</h1>
+<p class="soft">Deeper dungeons and more magic find open rarer tiers. Numbers from the current draft balance patch.</p>
+<div class="controls">
+<div><label for="level">Dungeon level <output id="levelOut" for="level">95</output></label><input type="range" id="level" min="1" max="100" value="95"></div>
+<div><label for="find">Magic find <output id="findOut" for="find">0</output></label><input type="range" id="find" min="0" max="100" value="0"></div>
+</div>
+<div class="row head"><span>Rarity</span><span>Dungeon levels 1 to 100 where the first roll can pick it</span><span>First roll</span><span>With step-up</span></div>
+<div id="rows"></div>
+<p class="sr" id="say" aria-live="polite"></p>
+</section>
+<section class="deep">
+<h2>The roll, step by step</h2>
+<ol>
+<li><strong>Give every rarity a weight</strong>Rounded down to a whole number.<span class="eq">start + 100 × level × scaler × (1 + magic find ÷ 100)</span></li>
+<li><strong>Lock anything below 1</strong>A locked rarity is left out of the first roll.</li>
+<li><strong>Roll one rarity</strong>Its chance is its own weight divided by the total of all open weights.</li>
+<li class="up"><strong>2% chance to step up a tier</strong>Each success moves the item up one tier and rolls the 2% again. This can reach locked rarities.</li>
+<li><strong>That is the item's rarity</strong>An item that reaches Mythic stops there.</li>
+</ol>
+</section>
+<section>
+<h2>Start weights and scalers</h2>
+<table><thead><tr><th>Rarity</th><th>Start</th><th>Scaler</th><th>Weight now</th></tr></thead><tbody id="nums"></tbody></table>
+</section>
+<script>{
+const R=[['Common',900,10000,'#d5d0de'],['Uncommon',-100,5000,'#6fdc7c'],['Rare',-100,1100,'#6cb8ff'],['Epic',-100,340,'#cf94ff'],['Legendary',-100,205,'#ffa347'],['Mythic',-100,107,'#ff7285']],U=.02;
+const $=i=>document.getElementById(i);
+const wt=(r,L,M)=>Math.max(0,Math.floor((r[1]*10000+L*r[2]*(100+M))/10000));
+const opens=(r,M)=>{for(let L=1;L<=100;L++)if(wt(r,L,M))return L;return 0};
+const pc=p=>{p*=100;return p>=1?p.toFixed(1)+'%':p>=.001?p.toFixed(3)+'%':'<0.001%'};
+const one=p=>{const x=1/p;return '1 in '+(x<10?x.toFixed(1):Number(x.toPrecision(3)).toLocaleString('en',{notation:x>=1e6?'compact':'standard'}))};
+const draw=()=>{
+const L=+$('level').value,M=+$('find').value;
+$('levelOut').textContent=L;$('findOut').textContent=M;
+const w=R.map(r=>wt(r,L,M)),t=w.reduce((a,b)=>a+b,0);
+const f=R.map((_,j)=>w.reduce((a,q,i)=>i<=j?a+q/t*U**(j-i)*(j===5?1:1-U):a,0));
+const x=l=>(l-1)/99*100;
+$('rows').innerHTML=R.map((r,i)=>{const o=opens(r,M),far=o>75;
+return `<div class="row ${w[i]?'on':''}" style="--c:${r[3]}"><b>${r[0]}</b><div class="track"><div class="fill" style="left:${x(o)}%"></div><span class="tag ${far?'':'in'}" style="${far?'right:'+(100-x(o)):'left:'+x(o)}%">opens at ${o}</span><div class="now" style="left:${x(L)}%"></div></div><span>${w[i]?pc(w[i]/t):'locked'}</span><span>${one(f[i])}</span></div>`}).join('');
+$('nums').innerHTML=R.map((r,i)=>`<tr><td style="color:${r[3]};font-weight:700">${r[0]}</td><td>${r[1]}</td><td>${r[2]/10000}</td><td>${w[i].toLocaleString('en')}</td></tr>`).join('');
+return `Level ${L}, magic find ${M}. Mythic opens at ${opens(R[5],M)}, ${one(f[5])} with step-up.`};
+for(const i of['level','find']){$(i).addEventListener('input',draw);$(i).addEventListener('change',()=>{$('say').textContent=draw()})}
+const hot=window.claude?.hot,start=d=>{if(d?.level){$('level').value=d.level;$('find').value=d.find}draw()};
+hot?.snapshot?.(()=>({level:$('level').value,find:$('find').value}));
+draw();
+if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
+}</script>
+</body></html>
