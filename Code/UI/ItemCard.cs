@@ -70,6 +70,13 @@ namespace RPGGame.UI
                 line.AddRange(ModifierTooltipFormatter.MaterialLeadSegments(rule, item, Colors.Gold));
                 lines.Add(line);
             }
+            if (RPGGame.Data.ItemGeneration.AffixSlots.Enabled)
+                foreach (string affix in RuleText.AffixLines(item))
+                {
+                    var line = Line("  ◆ ", Colors.Gold);
+                    line.AddRange(ModifierTooltipFormatter.MaterialLeadSegments(affix, item, Colors.Gold));
+                    lines.Add(line);
+                }
 
             // 5. The next set step only.
             if (hero != null && SetLine(hero, item, slot) is { } set)
@@ -162,6 +169,8 @@ namespace RPGGame.UI
             int withIt = worn ? count : count + 1;
             if (!hero.Unlocks.IsUnlocked(GameSystem.MaterialSets) && withIt < 2)
                 return null;
+            if (LeatherSetBonus.AffixMode && LeatherSetBonus.IsLeather(mat))
+                return null; // no set: its Luck line says what it does
             if (string.Equals(mat, LeatherSetBonus.MaterialName, StringComparison.OrdinalIgnoreCase))
             {
                 // Leather's ladder is Lucky: on at 3 pieces, one Lucky roll per piece each fight up to 5.

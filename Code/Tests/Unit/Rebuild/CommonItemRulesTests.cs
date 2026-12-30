@@ -11,8 +11,10 @@ namespace RPGGame.Tests.Unit.Rebuild
 
         public static void RunAllTests()
         {
+            using var lines = new RPGGame.Tests.Unit.AffixSlotSwitch(null);
             Console.WriteLine("=== CommonItemRules Tests ===\n");
             _run = _passed = _failed = 0;
+            using var modifiersOn = new RPGGame.Tests.Unit.BaseModifierSwitch(true);
 
             // Save migration: a Common keeps its modifier and loses its action; an Uncommon keeps both; a starter keeps its action.
             var common = Loaded(new HeadItem("Old Cap", 1, 3) { Rarity = "Common", ImplicitRule = "WHILE -> DAMAGE 5%", GearAction = "BRACE",
@@ -45,6 +47,20 @@ namespace RPGGame.Tests.Unit.Rebuild
             TestBase.AssertTrue((oldSave.ImplicitRule ?? "").StartsWith("ONMATERIAL", StringComparison.OrdinalIgnoreCase),
                 $"An old plain Common gets its base modifier back ({oldSave.ImplicitRule})", ref _run, ref _passed, ref _failed);
             TestBase.AssertTrue(hero.GetComboActions().Count >= 1, "The starter weapon still gives the strip its action", ref _run, ref _passed, ref _failed);
+
+            // baseModifiers off (user 2026-12-30): starters and loaded items have no built-in effect; on again restores it.
+            using (new RPGGame.Tests.Unit.BaseModifierSwitch(false))
+            {
+                var bare = new Character("Bare Starter", 1);
+                new GameInitializer().InitializeNewGame(bare, new List<Dungeon>(), 1);
+                foreach (var item in new Item?[] { bare.Weapon, bare.Head, bare.Body, bare.Legs, bare.Feet })
+                    if (item != null)
+                        TestBase.AssertTrue(string.IsNullOrEmpty(item.ImplicitRule), $"baseModifiers off: starter {item.Name} has no built-in effect", ref _run, ref _passed, ref _failed);
+                TestBase.AssertTrue(LeatherSetBonus.HasLuckyStatus(bare), "baseModifiers off: starter Leather still gives Lucky", ref _run, ref _passed, ref _failed);
+                oldSave = Loaded(oldSave);
+                TestBase.AssertTrue(string.IsNullOrEmpty(oldSave.ImplicitRule), "baseModifiers off: a loaded item drops its built-in effect", ref _run, ref _passed, ref _failed);
+            }
+            TestBase.AssertFalse(string.IsNullOrEmpty(Loaded(oldSave).ImplicitRule), "baseModifiers on again: the built-in effect returns", ref _run, ref _passed, ref _failed);
 
             TestBase.PrintSummary("CommonItemRules Tests", _run, _passed, _failed);
         }

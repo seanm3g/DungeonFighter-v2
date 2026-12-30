@@ -24,6 +24,13 @@ namespace RPGGame
 
             if (LeatherSetBonus.IsLuckyStatusLine(line))
             {
+                if (LeatherSetBonus.AffixMode)
+                {
+                    lines.Add("Trigger: a failed roll (Leather).");
+                    lines.Add("Rolls the die again and keeps the better roll, once per failed roll.");
+                    lines.Add($"{LeatherSetBonus.RollsLeft(hero)} of {LeatherSetBonus.RollsPerFight(hero)} re-rolls left; they come back each fight.");
+                    return lines;
+                }
                 lines.Add("Trigger: 3 or more Leather pieces equipped.");
                 lines.Add("Attack rolls use 2d20 and keep the highest.");
                 lines.Add("Lasts while the Leather set stays equipped.");

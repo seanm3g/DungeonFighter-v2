@@ -92,6 +92,11 @@ A material's set count over the five worn slots:
 
 A new hero wears 4 Leather pieces (head, chest, legs, feet), so it starts with 4 Lucky rolls per fight.
 
+**Luck affix** (`leatherLuckAffix` true, user 2026-12-30, `Arik-balance-test-2-draft`) replaces the Lucky set. Leather's
+trigger is a failed roll (`ONMISS`). `Luck n` on a worn piece gives n re-rolls a fight: a failed attack roll re-rolls the
+die once and keeps the better face; worn Luck adds up. All 5 starting pieces, the weapon included, are Leather with
+Luck 1. Saved starter Leather gains Luck 1 on load.
+
 | Set passive (per worn piece, set formed) | Values |
 |---|---|
 | Swing speed % (`combat.materialSetSpeedPercentPerPiece`) | Willow 10.83, Iron 7.46, Celestial 5.75, Glass 5.47, Silver 4.48, Stone 4.45, Mithril 3.83, Strange 1.77, Unknown 1.55, Bone 1.11, Gold 0.6, Crystal 0.54 |
@@ -145,6 +150,7 @@ flowchart LR
 |---|---|
 | `lootSystem.itemGeneration.weaponClassMaterialShare` / `armorClassMaterialShare` | 0.9 / 0.5 |
 | `combat.materialSetSpeedPercentPerPiece`, `materialSetDamageReductionPercentPerPiece`, `materialSetAttributePerPiece` | above |
+| `lootSystem.itemGeneration.leatherLuckAffix` | false (true in `Arik-balance-test-2-draft`) |
 | Set threshold / Leather threshold | 2 pieces / 3 pieces (fixed) |
 
 ## Connections

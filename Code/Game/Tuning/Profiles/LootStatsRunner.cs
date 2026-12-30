@@ -234,6 +234,8 @@ namespace RPGGame.Tuning.Profiles
                 sb.Append($"\n      {m.ModLine!.Pool,-8} {m.Name} = {m.RolledValue:0.##} (T{m.ModLine.Tier}{(m.ModLine.RolledUp ? ", rolled up" : "")})");
             foreach (var s in item.StatBonuses.Where(s => s.ModLine != null))
                 sb.Append($"\n      {s.ModLine!.Pool,-8} {s.Name} = {s.Value:0.##} (T{s.ModLine.Tier}{(s.ModLine.RolledUp ? ", rolled up" : "")})");
+            if (RPGGame.Data.ItemGeneration.AnimalAffixes.Describe(item) is { } animal)
+                sb.Append($"\n      animal   {animal}");
             foreach (var a in item.ActionBonuses)
                 sb.Append($"\n      action   {a.Name}");
             if (item.RollUps is { Count: > 0 })

@@ -45,7 +45,7 @@ namespace RPGGame.UI
 
         /// <summary>True when <paramref name="actor"/> rolls two dice and keeps the higher (the Leather set's Lucky).</summary>
         public static bool HasExtraDie(Actor actor) =>
-            actor is Character hero && actor is not Enemy && LeatherSetBonus.HasLuckAdvantage(hero);
+            actor is Character hero && actor is not Enemy && !LeatherSetBonus.AffixMode && LeatherSetBonus.HasLuckAdvantage(hero);
 
         public static string FormatPercent(double p)
         {

@@ -14,6 +14,7 @@ namespace RPGGame.Tests.Unit.UI
         {
             Console.WriteLine("=== StatusEffectDisplayLines Tests ===\n");
             int run = 0, passed = 0, failed = 0;
+            using var luckSet = new RPGGame.Tests.Unit.LeatherLuckSwitch(false);
 
             var clean = TestDataBuilders.Character().WithName("CleanHero").WithStats(10, 10, 10, 0).Build();
             var noEffects = StatusEffectDisplayLines.Build(clean, clean);

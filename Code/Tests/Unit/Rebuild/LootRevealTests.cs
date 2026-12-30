@@ -13,6 +13,7 @@ namespace RPGGame.Tests.Unit.Rebuild
         {
             Console.WriteLine("=== LootReveal Tests ===\n");
             _run = _passed = _failed = 0;
+            using var luckSet = new RPGGame.Tests.Unit.LeatherLuckSwitch(false);
             try
             {
                 var hero = new Character("Revealer", 3);

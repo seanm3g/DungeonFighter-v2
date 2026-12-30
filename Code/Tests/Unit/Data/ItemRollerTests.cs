@@ -21,12 +21,15 @@ namespace RPGGame.Tests.Unit.Data
 
         public static void RunAllTests()
         {
+            using var lines = new AffixSlotSwitch(null); // the weighted lines; TestAffixSlots turns the table on
             Console.WriteLine("=== ItemRoller Tests ===\n");
             _testsRun = 0;
             _testsPassed = 0;
             _testsFailed = 0;
             _cache = LootDataCache.Load();
+            using var modifiersOn = new RPGGame.Tests.Unit.BaseModifierSwitch(true);
 
+            TestBaseModifiersOff();
             TestSameSeedSameItem();
             TestItemLevelIsLootLevel();
             TestLineCountsFollowRarity();
@@ -56,8 +59,19 @@ namespace RPGGame.Tests.Unit.Data
             TestMaterialPoolCrossWiresParse();
             TestSuffixesNeverRepeatPrefixes();
             TestHybridsRollBothParts();
-            TestAnimalPackDoubles();
-            TestSuffixKindsFollowRarity();
+            using (new AnimalAffixSwitch(false))
+                TestAnimalPackDoubles();
+            TestAnimalsBoostStatLines();
+            TestAnimalsRollAfterLines();
+            TestAffixSlots();
+            var suffixKinds = GameConfiguration.Instance.LootSystem.ItemGeneration.SuffixKinds;
+            using (new AnimalAffixSwitch(false))
+            {
+                // Default kinds: a patch with animal boosts drops the animal suffix kind.
+                GameConfiguration.Instance.LootSystem.ItemGeneration.SuffixKinds = ItemGenerationConfig.DefaultSuffixKinds();
+                try { TestSuffixKindsFollowRarity(); }
+                finally { GameConfiguration.Instance.LootSystem.ItemGeneration.SuffixKinds = suffixKinds; }
+            }
             TestWeaponsLeanToClassMaterials();
             TestActionsComeFromGearPool();
             TestRarerActionsWeighLess();
@@ -491,6 +505,18 @@ namespace RPGGame.Tests.Unit.Data
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
+        /// <summary>User 2026-12-30: baseModifiers off = no built-in effect on any rarity; the material still rolls.</summary>
+        private static void TestBaseModifiersOff()
+        {
+            using var off = new RPGGame.Tests.Unit.BaseModifierSwitch(false);
+            foreach (string rarity in RarityOrder.Names)
+            {
+                bool ok = Roll(new ItemRollRequest { ItemLevel = 60, Rarity = rarity, AllowRollUps = false }, 100)
+                    .All(x => string.IsNullOrEmpty(x.Item.ImplicitRule) && !string.IsNullOrEmpty(x.Item.Material));
+                TestBase.AssertTrue(ok, $"baseModifiers off: {rarity} items have a material and no built-in effect", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            }
+        }
+
         /// <summary>A saved Common that rolled a cross-wire prefix loses it on load (and its name drops the word).</summary>
         private static void TestLoadedCommonLosesMechanicPrefix()
         {
@@ -728,12 +754,149 @@ namespace RPGGame.Tests.Unit.Data
             var feet = new FeetItem("Boots", 1, 5);
             head.StatBonuses.Add(Bear());
             var one = AnimalPacks.Count(new Item?[] { head, feet });
-            TestBase.AssertEqual(1.0, AnimalPacks.Multiplier(head.StatBonuses[0], one), "one Bear piece: no pack", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.0, AnimalPacks.Multiplier(head.StatBonuses[0], one, head), "one Bear piece: no pack", ref _testsRun, ref _testsPassed, ref _testsFailed);
             feet.StatBonuses.Add(Bear());
             var two = AnimalPacks.Count(new Item?[] { head, feet });
-            TestBase.AssertEqual(2.0, AnimalPacks.Multiplier(head.StatBonuses[0], two), "two Bear pieces: Bear lines x2", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(2.0, AnimalPacks.Multiplier(head.StatBonuses[0], two, head), "two Bear pieces: Bear lines x2", ref _testsRun, ref _testsPassed, ref _testsFailed);
             var prefix = new StatBonus { StatType = "STR", Value = 10, ModLine = new ItemModLineInfo { Pool = "stat", Affix = "prefix", Family = "Strength" } };
-            TestBase.AssertEqual(1.0, AnimalPacks.Multiplier(prefix, two), "only suffix (animal) lines pack", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.0, AnimalPacks.Multiplier(prefix, two, head), "only suffix (animal) lines pack", ref _testsRun, ref _testsPassed, ref _testsFailed);
+        }
+
+        private static void Check(bool ok, string label) => TestBase.AssertTrue(ok, label, ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+        /// <summary>User 2026-12-30: single +20%, +10% per other piece; double +40% to both stats, +20% per other piece.</summary>
+        private static void TestAnimalsBoostStatLines()
+        {
+            using var on = new AnimalAffixSwitch(true);
+            StatBonus Line(string stat, string family, string kind = "common") => new StatBonus
+            {
+                Name = "of " + family, StatType = stat, Value = 100,
+                ModLine = new ItemModLineInfo { Pool = "stat", Affix = "suffix", Family = family, Tier = 1, Keyword = "of " + family, SuffixKind = kind }
+            };
+            Item Piece(Item item, string animal, params string[] stats)
+            {
+                foreach (string s in stats)
+                    item.StatBonuses.Add(Line(s, s));
+                item.Animal = animal;
+                return item;
+            }
+            double Mult(Item item, int line, params Item?[] worn) => AnimalPacks.Multiplier(item.StatBonuses[line], AnimalPacks.Count(worn), item);
+
+            var head = Piece(new HeadItem("Cap", 1, 5), "Bear", "STR", "INT");
+            var feet = Piece(new FeetItem("Boots", 1, 5), "Bear", "STR");
+            var legs = Piece(new LegsItem("Pants", 1, 5), "Bear", "STR");
+            var plain = Piece(new ChestItem("Vest", 1, 5), "", "STR");
+            TestBase.AssertEqual(1.2, Mult(head, 0, head), "one Bear: +20% to its STR", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.3, Mult(head, 0, head, feet), "two Bears: +30% each", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.4, Mult(feet, 0, head, feet, legs), "three Bears: +40% each", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.0, Mult(head, 1, head, feet), "a Bear leaves the item's INT alone", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1.0, Mult(plain, 0, head, plain), "STR on a piece without a Bear is not boosted", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            var g1 = Piece(new HeadItem("Cap", 1, 5), "Griffin", "STR", "AGI");
+            var g2 = Piece(new FeetItem("Boots", 1, 5), "Griffin", "STR", "AGI");
+            Check(Mult(g1, 0, g1, legs) == 1.4 && Mult(g1, 1, g1, legs) == 1.4, "one Griffin: +40% to STR and AGI; a Bear does not add to it");
+            Check(Mult(g1, 0, g1, g2) == 1.6 && Mult(g2, 1, g1, g2) == 1.6, "two Griffins: +60%");
+
+            Check(AnimalAffixes.Eligible(feet).Select(a => a.Name).SequenceEqual(new[] { "Bear" }), "STR alone can only roll Bear");
+            Check(AnimalAffixes.Eligible(g1).Select(a => a.Name).SequenceEqual(new[] { "Bear", "Fox", "Griffin" }), "STR and AGI can roll Bear, Fox or Griffin");
+
+            var old = new HeadItem("Cap", 1, 5);
+            old.StatBonuses.Add(Line("STR", "Strength", "uncommon"));
+            TestBase.AssertEqual(1.2, Mult(old, 0, old), "a saved 'of the Bear' line counts as a Bear", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            Check(ItemTypeConverter.ConvertItemToProperType(g1)!.Animal == "Griffin", "the animal survives a save");
+
+            head.BaseName = "Cap";
+            head.Material = "Iron";
+            Check(ItemGenerator.ComposeRolledItemName(head).EndsWith(" of the Bear"), $"the name ends with the animal ({ItemGenerator.ComposeRolledItemName(head)})");
+            Check(RPGGame.UI.RuleText.ItemModifier(head).Contains("Bear: +20% to this item's Strength; +10% more per other Bear worn"), "the card says what a Bear does");
+
+            // The hero's real stats move by the same amount.
+            var hero = TestDataBuilders.Character().WithName("Tamer").Build();
+            foreach (string slot in new[] { "weapon", "head", "body", "legs", "feet" })
+                hero.UnequipItem(slot);
+            hero.Equipment.Head = Piece(new HeadItem("Cap", 1, 5), "", "MagicFind");
+            hero.Equipment.Head.StatBonuses[0].Value = 1000; // % of a small base: big enough that the boost is not rounded away
+            int before = hero.Equipment.GetMagicFind(hero);
+            hero.Equipment.Head.Animal = "Magpie";
+            Check(before == 30 && hero.Equipment.GetMagicFind(hero) == 36, $"a worn Magpie: 30 magic find becomes 36 ({before} -> {hero.Equipment.GetMagicFind(hero)})");
+        }
+
+        private static void TestAnimalsRollAfterLines()
+        {
+            var template = new ItemRollRequest { ItemLevel = 30, Rarity = "Uncommon", AllowRollUps = false };
+            using (new AnimalAffixSwitch(true, 1.0))
+            {
+                var rolled = Roll(template, 300).ToList();
+                Check(rolled.All(x => (AnimalAffixes.Eligible(x.Item).Count > 0) == (x.Item.Animal.Length > 0)), "at 100% every item with an animal's stat gets one, others none");
+                Check(rolled.All(x => x.Item.Animal.Length == 0 || AnimalAffixes.Eligible(x.Item).Any(a => a.Name == x.Item.Animal)), "the animal always matches the item's stats");
+                Check(rolled.All(x => !x.Item.StatBonuses.Any(AnimalPacks.IsAnimalLine)), "animals no longer roll as stat suffixes");
+            }
+            using (new AnimalAffixSwitch(true, 0.0))
+                Check(Roll(template, 100).All(x => x.Item.Animal.Length == 0), "at 0% nothing gets an animal");
+            using (new AnimalAffixSwitch(false, 1.0))
+                Check(Roll(template, 100).All(x => x.Item.Animal.Length == 0), "switched off, nothing gets an animal");
+        }
+
+        /// <summary>User 2026-12-30: each rarity rolls its exact number of affixes from each group.</summary>
+        private static void TestAffixSlots()
+        {
+            var table = new Dictionary<string, Dictionary<string, int[]>>
+            {
+                ["Common"] = new() { ["action"] = new[] { 1 }, ["material"] = new[] { 1 } },
+                ["Rare"] = new() { ["action"] = new[] { 1 }, ["material"] = new[] { 1 }, ["prefix"] = new[] { 1, 2 }, ["suffix"] = new[] { 1, 2 } },
+                ["Mythic"] = new() { ["action"] = new[] { 3 }, ["prefix"] = new[] { 3 }, ["suffix"] = new[] { 3 }, ["mechanic"] = new[] { 1, 2 } }
+            };
+            var groups = AffixSlots.ReadGroupsFile();
+            var names = groups.SelectMany(g => g.Value).ToList();
+            Check(names.Count > 0 && names.Distinct(StringComparer.OrdinalIgnoreCase).Count() == names.Count, "AffixGroups.json lists each affix once");
+            Check(groups.Keys.All(k => AffixSlots.FamilyGroups.Contains(k) || k == AffixSlots.Unused), "AffixGroups.json uses only known groups");
+
+            using var on = new AffixSlotSwitch(table);
+            foreach (string rarity in table.Keys)
+            {
+                bool ok = true, low = false, high = false;
+                string detail = "";
+                foreach (var (item, spec) in Roll(new ItemRollRequest { ItemLevel = 60, Rarity = rarity, AllowRollUps = false }, 150))
+                {
+                    int Count(string group) => group == AffixSlots.Action
+                        ? spec.Lines.Count(l => l.Pool == ModPools.Action)
+                        : spec.Lines.Count(l => l.Pool != ModPools.Action && AffixSlots.GroupOf(_cache.ItemMods.Find(l.Family)!) == group);
+                    foreach (string group in new[] { AffixSlots.Action, AffixSlots.Prefix, AffixSlots.Suffix, AffixSlots.Mechanic, AffixSlots.Unused })
+                    {
+                        var (min, max) = AffixSlots.Range(rarity, group);
+                        int n = Count(group);
+                        if (n >= min && n <= max)
+                            continue;
+                        ok = false;
+                        detail = $"{item.Name}: {n} {group}";
+                    }
+                    // Not every card set has lines for every material.
+                    bool hasMaterialLines = _cache.ItemMods.Families.Any(f => AffixSlots.GroupOf(f) == AffixSlots.Material && f.AllowsMaterial(item.Material));
+                    int wanted = AffixSlots.Range(rarity, AffixSlots.Material).Max;
+                    if (Count(AffixSlots.Material) != (hasMaterialLines ? wanted : 0))
+                    {
+                        ok = false;
+                        detail = $"{item.Name}: {Count(AffixSlots.Material)} material";
+                    }
+                    low |= Count(AffixSlots.Prefix) == AffixSlots.Range(rarity, AffixSlots.Prefix).Min;
+                    high |= Count(AffixSlots.Prefix) == AffixSlots.Range(rarity, AffixSlots.Prefix).Max;
+                }
+                Check(ok && low && high, $"{rarity} items match the affix table {detail}");
+            }
+
+            var common = new HeadItem("Bone Cap", 1, 5) { Rarity = "Common", BaseName = "Cap", Material = "Bone" };
+            common.ActionBonuses.Add(new ActionBonus { Name = "SHOVE" });
+            common.Modifications.Add(new Modification
+            {
+                Name = "Etched Bone", Effect = "RULE", CrossWire = "ONMATERIAL EVERY 2 -> ADD harden 1",
+                ModLine = new ItemModLineInfo { Pool = "material", Affix = "prefix", Family = "Etched Bone", Tier = 1, Keyword = "Etched Bone" }
+            });
+            var loaded = ItemTypeConverter.ConvertItemToProperType(common)!;
+            CommonItemRules.MakePlain(loaded);
+            Check(loaded.ActionBonuses.Count == 1 && loaded.Modifications.Count == 1, "a Common keeps its action and material affix");
+            TestBase.AssertEqual("Etched Bone Cap", ItemGenerator.ComposeRolledItemName(common), "the material is named once", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var text = RPGGame.UI.RuleText.AffixLines(common);
+            Check(text.Count == 1 && text[0].StartsWith("Bone") && text[0].Contains("harden"), $"the card says what the affix does ({string.Join(" / ", text)})");
         }
 
         private static void TestMaterialPoolCrossWiresParse()

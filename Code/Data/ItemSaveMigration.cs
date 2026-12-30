@@ -17,11 +17,17 @@ namespace RPGGame
             if (item == null)
                 return;
             RemapLegacyMaterialOnItem(item);
-            MigrateLegacyImplicit(item);
-            RefreshCatalogModifier(item);
+            if (RPGGame.Data.ItemGeneration.BaseModifierRoller.Enabled)
+            {
+                MigrateLegacyImplicit(item);
+                RefreshCatalogModifier(item);
+            }
+            else
+                item.ImplicitRule = ""; // Built-in effects are off; RefreshCatalogModifier restores it when they are on again.
             string material = ResolveMaterialName(item);
             if (!string.IsNullOrWhiteSpace(material) && string.IsNullOrWhiteSpace(item.Material))
                 item.Material = ItemMaterialRules.RemapLegacyMaterial(material);
+            LeatherSetBonus.MigrateItem(item);
         }
 
         /// <summary>

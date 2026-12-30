@@ -120,6 +120,13 @@ namespace RPGGame
             // Every base carries its catalog modifier, starters included (user 2026-11-15).
             RPGGame.Data.ItemGeneration.BaseModifierRoller.ApplyCatalogModifier(starterWeapon, catalogRow.Modifier, RandomUtility.Ambient);
             var materialApplier = new LootBonusApplier(LootDataCache.Load(), RandomUtility.Ambient);
+            // Luck as an affix (user 2026-12-30): all starting gear, the weapon too, is Leather with Luck 1.
+            if (LeatherSetBonus.AffixMode)
+            {
+                materialApplier.ApplySpecificMaterial(starterWeapon, LeatherSetBonus.MaterialName, starterWeapon.Rarity);
+                LeatherSetBonus.SetLuck(starterWeapon, LeatherSetBonus.StarterLuck);
+                return starterWeapon;
+            }
             // Starters wear their class's own common material (Mace Bone, Sword Bronze, Dagger Glass, Wand Willow),
             // not a random pick from the shared twelve, so each class starts on its own material.
             if (ItemMaterialRules.TryGetWeaponClassLadder(weaponType, out string classMaterial, out _, out _))

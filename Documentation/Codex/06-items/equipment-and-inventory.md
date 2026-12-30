@@ -107,6 +107,9 @@ on every connect; four Leather pieces form the Lucky set (4 rolls per fight). St
 Commons. No random bonus armor is added at creation. StartingGear is only a fallback when no armor row is tagged
 `starter` (its armor list is empty).
 
+With `leatherLuckAffix` on (draft patch), all 5 starting pieces, the weapon included, are Leather with Luck 1: 5 re-rolls
+of failed rolls per fight, and no set. See [materials-and-sets.md](materials-and-sets.md).
+
 ### Loading a saved item
 
 For each item, in order:

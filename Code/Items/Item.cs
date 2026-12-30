@@ -329,6 +329,10 @@ namespace RPGGame
         [JsonPropertyName("implicitRule")]
         public string ImplicitRule { get; set; } = "";
 
+        /// <summary>Animal rolled on top of the item's lines ("Bear"), or empty. See <see cref="Data.ItemGeneration.AnimalAffixes"/>.</summary>
+        [JsonPropertyName("animal")]
+        public string Animal { get; set; } = "";
+
         /// <summary>The rarity the item dropped as before any rarity roll-up; line values were rolled at this rarity.
         /// Empty when it did not roll up.</summary>
         [JsonPropertyName("dropRarity")]

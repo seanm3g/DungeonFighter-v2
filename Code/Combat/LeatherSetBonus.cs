@@ -8,12 +8,88 @@ namespace RPGGame
     /// (3-5). When they are used up Lucky is gone until the next fight. Lucky offsets early bad luck; the starter
     /// pieces' weak stats make the hero trade it away as found gear arrives (playtest 2026-11-18).
     /// New heroes always start wearing Helmet + Armor + Boots stamped Leather so Lucky is active at creation.
+    /// <para><see cref="AffixMode"/> (<c>lootSystem.itemGeneration.leatherLuckAffix</c>, user 2026-12-30) replaces the set
+    /// bonus: Leather's trigger is a failed roll and the material affix <c>Luck n</c> on a piece re-rolls it, n times a fight.</para>
     /// </summary>
     public static class LeatherSetBonus
     {
         public const string MaterialName = "Leather";
         public const string LuckyStatusName = "Lucky";
         public const int LuckUnlockCount = 3;
+
+        /// <summary>Effect id of the Luck material affix; its rolled value is the re-rolls it gives each fight.</summary>
+        public const string LuckEffect = "LUCK";
+
+        /// <summary>Luck on each piece of starting gear.</summary>
+        public const int StarterLuck = 1;
+
+        /// <summary>Leather's material event in <see cref="AffixMode"/>.</summary>
+        public const string TriggerEvent = "ONMISS";
+
+        /// <summary>True when Luck is a Leather affix that re-rolls failed rolls; false = the 3-piece Lucky set.</summary>
+        public static bool AffixMode => GameConfiguration.Instance?.LootSystem?.ItemGeneration?.LeatherLuckAffix ?? false;
+
+        public static bool IsLeather(string? material) => string.Equals(
+            RPGGame.Data.MaterialBuildData.CanonicalMaterialName(material), MaterialName, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Luck on one item (0 without the affix).</summary>
+        public static int LuckOf(Item? item)
+        {
+            int luck = 0;
+            foreach (var mod in item?.Modifications ?? new System.Collections.Generic.List<Modification>())
+                if (AffixTemplates.Is(mod, LuckEffect))
+                    luck += Math.Max(0, RPGGame.Combat.FixedMath.Units(mod.RolledValue));
+            return luck;
+        }
+
+        /// <summary>Total Luck on worn gear: the re-rolls the hero has each fight.</summary>
+        private static int WornLuck(Character hero)
+        {
+            int luck = 0;
+            foreach (var item in MaterialSetController.EnumerateEquipped(hero))
+                luck += LuckOf(item);
+            return luck;
+        }
+
+        /// <summary>Puts <c>Luck n</c> on <paramref name="item"/>, replacing any it had. The item keeps its name.</summary>
+        public static void SetLuck(Item item, int luck)
+        {
+            item.Modifications.RemoveAll(m => AffixTemplates.Is(m, LuckEffect));
+            if (luck > 0)
+                item.Modifications.Add(new Modification
+                {
+                    Name = "Luck",
+                    PrefixCategory = "ADJECTIVE",
+                    ItemRank = "Common",
+                    Effect = LuckEffect,
+                    Description = LuckText(luck),
+                    MinValue = luck,
+                    MaxValue = luck,
+                    RolledValue = luck
+                });
+        }
+
+        /// <summary>Saved gear follows the active mode: starter Leather gains Luck 1, or loses it when the set bonus is back.</summary>
+        public static void MigrateItem(Item item)
+        {
+            if (!AffixMode)
+                SetLuck(item, 0);
+            else if (CommonItemRules.IsStarter(item) && IsLeather(item.Material) && LuckOf(item) == 0)
+                SetLuck(item, StarterLuck);
+        }
+
+        /// <summary>"Luck 3: re-rolls a failed roll, 3 times each fight".</summary>
+        public static string LuckText(int luck) =>
+            $"Luck {luck}: re-rolls a failed roll, {(luck == 1 ? "once" : luck == 2 ? "twice" : $"{luck} times")} each fight";
+
+        /// <summary>Spends one Luck for a failed roll. False when none is left (or Luck is the set bonus).</summary>
+        public static bool TrySpendReroll(Character? hero)
+        {
+            if (!AffixMode || RollsLeft(hero) <= 0)
+                return false;
+            usedThisFight.GetValue(hero!, _ => new System.Runtime.CompilerServices.StrongBox<int>(0)).Value++;
+            return true;
+        }
 
         /// <summary>Lucky rolls spent this fight, per hero (reset by <see cref="ResetFight"/> at each encounter).</summary>
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Character, System.Runtime.CompilerServices.StrongBox<int>> usedThisFight = new();
@@ -28,11 +104,11 @@ namespace RPGGame
         {
             if (hero == null || hero is Enemy)
                 return false;
-            return CountEquipped(hero) >= LuckUnlockCount;
+            return AffixMode ? WornLuck(hero) > 0 : CountEquipped(hero) >= LuckUnlockCount;
         }
 
         /// <summary>Lucky rolls a fight: one per Leather piece worn once the set is formed (3-5), else 0.</summary>
-        public static int RollsPerFight(Character? hero) => HasLuckyStatus(hero) ? CountEquipped(hero) : 0;
+        public static int RollsPerFight(Character? hero) => !HasLuckyStatus(hero) ? 0 : AffixMode ? WornLuck(hero!) : CountEquipped(hero);
 
         /// <summary>Lucky rolls a fight for <paramref name="leatherPieces"/> worn Leather pieces.</summary>
         public static int RollsPerFight(int leatherPieces) => leatherPieces >= LuckUnlockCount ? leatherPieces : 0;
@@ -62,7 +138,7 @@ namespace RPGGame
         /// </summary>
         public static void CollectAdvantageFlags(Character? hero, ref bool advantage, ref bool disadvantage, bool consume = false)
         {
-            if (!HasLuckAdvantage(hero))
+            if (AffixMode || !HasLuckAdvantage(hero))
                 return;
             advantage = true;
             if (consume)
@@ -94,6 +170,14 @@ namespace RPGGame
         public static System.Collections.Generic.IEnumerable<string> FormatStatusLines(Character? hero)
         {
             int n = CountEquipped(hero);
+            if (AffixMode)
+            {
+                yield return "Trigger: a failed roll";
+                yield return RollsPerFight(hero) > 0
+                    ? $"Luck: {RollsLeft(hero)} of {RollsPerFight(hero)} re-rolls left this fight"
+                    : "Luck: no worn piece has it";
+                yield break;
+            }
             yield return FormatHudLine(n);
             yield return $"WHILE_EQUIPPED {LuckUnlockCount}+ : {LuckyStatusName} (2d20 keep highest) on 1 roll per Leather piece each fight";
             if (n >= LuckUnlockCount)

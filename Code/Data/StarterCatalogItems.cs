@@ -108,6 +108,8 @@ namespace RPGGame
                 if (string.IsNullOrWhiteSpace(item.Rarity))
                     item.Rarity = "Common";
                 materialApplier.ApplySpecificMaterial(item, LeatherSetBonus.MaterialName, item.Rarity);
+                if (LeatherSetBonus.AffixMode)
+                    LeatherSetBonus.SetLuck(item, LeatherSetBonus.StarterLuck);
                 result.Add(item);
             }
 

@@ -152,13 +152,19 @@ namespace RPGGame.Data.ItemGeneration
                 BuildAffinity();
 
                 // 7–8. Line count, then each line's pool by weight, then the lines (actions last).
-                RollLines(PlanLineCount(rarity), rarity);
+                if (AffixSlots.Enabled)
+                    RollAffixSlots(rarity);
+                else
+                    RollLines(PlanLineCount(rarity), rarity);
 
                 string? forcedAffix = _req.ForcedAffix ?? ToolForcedAffix;
                 if (!string.IsNullOrWhiteSpace(forcedAffix))
                     ApplyForcedAffix(forcedAffix!, For("forced"));
 
-                // 9. Finish: tags, requirements, name.
+                // 9. Animal: a boost for the stat lines the item ended up with.
+                AnimalAffixes.Roll(_item, For("animal"));
+
+                // 10. Finish: tags, requirements, name.
                 LootBonusApplier.SyncMaterialPrefixTags(_item);
                 AnimalTagHelper.SyncSuffixTags(_item);
                 _item.RecomputeAttributeRequirementsIncludingModifications();
@@ -474,6 +480,8 @@ namespace RPGGame.Data.ItemGeneration
             private void ApplyImplicit()
             {
                 _item.Implicit = ""; // Commons carry their modifier too (user 2026-11-30): every item has its material trigger.
+                if (!Cfg.BaseModifiers)
+                    return;
                 var rolled = BaseModifierRoller.FromCatalog(_modifierTemplate, For("implicit"));
                 if (rolled is not { } r)
                     return;
@@ -604,6 +612,44 @@ namespace RPGGame.Data.ItemGeneration
             // ---------- 8. lines ----------
 
             /// <summary>
+            /// The rarity's affix slots (<see cref="AffixSlots"/>): each group's count, each pick by family weight × affinity
+            /// among that group's families this item can roll. A group with nothing left to roll (a low-level Epic has one
+            /// material line) comes up short; its slots never go to another group.
+            /// </summary>
+            private void RollAffixSlots(RarityData rarity)
+            {
+                foreach (string group in AffixSlots.FamilyGroups)
+                {
+                    var rng = For("slot-" + group);
+                    int count = AffixSlots.RollCount(rarity.Name, group, rng);
+                    var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    while (count > 0)
+                    {
+                        var open = Cache.ItemMods.Families
+                            .Where(f => f.Weight > 0 && !failed.Contains(f.Family) && AffixSlots.GroupOf(f) == group
+                                && FamilyAllowed(f) && EligibleTiers(f).Count > 0)
+                            .ToList();
+                        if (open.Count == 0)
+                            break;
+                        var family = PickWeighted(rng, open, f => f.Weight * Affinity(f.Tags));
+                        if (RollModLine(family.Pool, rng, family.Pool, chosenFamily: family))
+                            count--;
+                        else
+                            failed.Add(family.Family);
+                    }
+                }
+                if (RPGGame.Data.CardSet.GearActionsOn)
+                {
+                    var rng = For("slot-" + AffixSlots.Action);
+                    for (int i = AffixSlots.RollCount(rarity.Name, AffixSlots.Action, rng); i > 0; i--)
+                        if (!RollAction(rng, ModPools.Action))
+                            break;
+                }
+                foreach (string pool in ModPools.All)
+                    _spec.PlannedLines[pool] = _spec.Lines.Count(l => l.Pool == pool);
+            }
+
+            /// <summary>
             /// The guaranteed actions (and the base's own action minimum) take the first lines; every other line picks a
             /// pool by <see cref="ItemGenerationConfig.PoolWeights"/> × influence among the pools that still have something
             /// this item can roll, and rolls at once so it tilts the next pick. Action lines roll last.
@@ -716,6 +762,9 @@ namespace RPGGame.Data.ItemGeneration
 
             private bool FamilyAllowed(ItemModFamily f)
             {
+                // Animals are boosts, not lines, in this mode.
+                if (AnimalAffixes.Enabled && string.Equals(f.SuffixKind, SuffixKinds.Uncommon, StringComparison.OrdinalIgnoreCase))
+                    return false;
                 if (_usedFamilies.Contains(f.Family) || !f.AllowsSlot(_slot) || !f.AllowsMaterial(_item.Material))
                     return false;
                 switch (f.Kind?.ToLowerInvariant())
@@ -1039,6 +1088,7 @@ namespace RPGGame.Data.ItemGeneration
                             return;
                     }
                     var family = Cache.ItemMods.Families.FirstOrDefault(f => string.Equals(f.Kind, "stat", StringComparison.OrdinalIgnoreCase)
+                        && !(AnimalAffixes.Enabled && string.Equals(f.SuffixKind, SuffixKinds.Uncommon, StringComparison.OrdinalIgnoreCase))
                         && string.Equals(f.StatType, key, StringComparison.OrdinalIgnoreCase));
                     if (family == null || _item.StatBonuses.Any(s => string.Equals(s.StatType, key, StringComparison.OrdinalIgnoreCase)))
                         return;

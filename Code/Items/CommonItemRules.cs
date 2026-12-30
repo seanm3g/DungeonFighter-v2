@@ -9,12 +9,14 @@ namespace RPGGame
     /// Every weapon still grants its type's required basic (<see cref="GearActionNames"/>), so a Common weapon never
     /// leaves the strip empty.
     /// <para>Save migration (Phase 10): a loaded Common keeps its stats and loses its modifier and its rolled actions
-    /// (starters keep their action). Switch: <c>lootSystem.itemGeneration.commonsArePlain</c>.</para>
+    /// (starters keep their action). Switch: <c>lootSystem.itemGeneration.commonsArePlain</c>. The affix slot table
+    /// (<see cref="Data.ItemGeneration.AffixSlots"/>) says what a Common carries instead, so it turns this off.</para>
     /// </summary>
     public static class CommonItemRules
     {
         public static bool Enabled =>
-            GameConfiguration.Instance?.LootSystem?.ItemGeneration?.CommonsArePlain ?? true;
+            !Data.ItemGeneration.AffixSlots.Enabled
+            && (GameConfiguration.Instance?.LootSystem?.ItemGeneration?.CommonsArePlain ?? true);
 
         public static bool IsCommon(Item? item) =>
             item != null && (string.IsNullOrWhiteSpace(item.Rarity) || item.Rarity.Trim().Equals("Common", StringComparison.OrdinalIgnoreCase));

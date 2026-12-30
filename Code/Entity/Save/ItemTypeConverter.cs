@@ -211,6 +211,7 @@ namespace RPGGame
             destination.ItemClass = source.ItemClass ?? "";
             destination.Implicit = source.Implicit ?? "";
             destination.ImplicitRule = source.ImplicitRule ?? "";
+            destination.Animal = source.Animal ?? "";
             destination.DropRarity = source.DropRarity ?? "";
             destination.DefenseRolled = source.DefenseRolled;
             destination.ArmorRescaled = source.ArmorRescaled;

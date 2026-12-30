@@ -335,8 +335,12 @@ namespace RPGGame.Actions.Execution
                 ActionRollTagProcessor.ApplyRollTags(result.SelectedAction, source);
             }
 
+            bool hadCritMissPenalty = source.HasCriticalMissPenalty;
+            int critMissPenaltyTurns = source.CriticalMissPenaltyTurns;
             RefreshRollOutcomeFlags(
                 source, result, thresholdManager, lastCriticalMissStatus, consumeRollBonus: true);
+            // What the first pass spent (temp roll bonus): a Luck re-roll of this same roll keeps it.
+            int spentRollBonus = result.RollBonus - ActionUtilities.CalculateRollBonus(source, result.SelectedAction, false);
             result.Hit = CombatCalculator.CalculateHit(source, target, result.RollBonus, result.AttackRoll);
             if (!actionChoiceLocked
                 && TryReconcileSelectedActionToResolvedDie(source, result, lastUsedActions))
@@ -351,6 +355,30 @@ namespace RPGGame.Actions.Execution
             {
                 result.Hit = true;
                 result.MissSalvaged = true;
+            }
+            // Leather's trigger: a failed roll. Luck rolls the die again, once per failed roll, and the better face stands.
+            if (!result.Hit && RetriggerDepth == 0 && source is Character luckHero && luckHero is not Enemy
+                && LeatherSetBonus.TrySpendReroll(luckHero))
+            {
+                int failedFace = result.ModifiedBaseRoll;
+                int newFace = RollModificationManager.ApplyMultiDiceRoll(
+                    Dice.RollLuckDie(20), pendingAdvantage, pendingDisadvantage, result.SelectedAction, source, target);
+                newFace = EnvironmentRollModifier.ResolveStructureRollShift(
+                    CombatEnvironmentContext.CurrentRoom, luckHero, newFace).Roll;
+                result.MultiDiceRollDetail = MultiDiceRollDetail.FromTwoDice(MultiDiceLuckMode.Advantage, failedFace, newFace);
+                if (newFace > failedFace)
+                {
+                    result.ModifiedBaseRoll = newFace;
+                    source.HasCriticalMissPenalty = hadCritMissPenalty;
+                    source.CriticalMissPenaltyTurns = critMissPenaltyTurns;
+                    if (!actionChoiceLocked && TryReconcileSelectedActionToResolvedDie(source, result, lastUsedActions))
+                        ActionRollTagProcessor.ApplyRollTags(result.SelectedAction, source);
+                    RefreshRollOutcomeFlags(
+                        source, result, thresholdManager, lastCriticalMissStatus, consumeRollBonus: false, spentRollBonus);
+                    result.Hit = CombatCalculator.CalculateHit(source, target, result.RollBonus, result.AttackRoll);
+                }
+                result.StatusEffectMessages.Add(
+                    $"{luckHero.Name}'s Luck re-rolls {failedFace} into {newFace} ({LeatherSetBonus.RollsLeft(luckHero)} left).");
             }
             // TEST_Barbarian_v1: Frenzy turns a plain HIT into a combo-keeping hit; Grit Teeth may save a miss (re-roll).
             if (RetriggerDepth == 0 && source is Character rerollHero && rerollHero is not Enemy)
@@ -407,9 +435,10 @@ namespace RPGGame.Actions.Execution
             ActionExecutionResult result,
             ThresholdManager thresholdManager,
             IDictionary<Actor, bool> lastCriticalMissStatus,
-            bool consumeRollBonus)
+            bool consumeRollBonus,
+            int spentRollBonus = 0)
         {
-            result.RollBonus = ActionUtilities.CalculateRollBonus(source, result.SelectedAction, consumeRollBonus);
+            result.RollBonus = ActionUtilities.CalculateRollBonus(source, result.SelectedAction, consumeRollBonus) + spentRollBonus;
             result.AttackRoll = result.ModifiedBaseRoll + result.RollBonus;
             result.NaturalRollValue = result.ModifiedBaseRoll;
             // Only a roll that would have been a plain hit outside the chain "ends the chain"; a roll in the miss band

@@ -43,6 +43,10 @@ flowchart LR
 | 2026-11-30 | Every item, Commons and starters included, carries its base modifier, and every modifier is an `ONMATERIAL` trigger. |
 | 2026-12-02 | An item modifier's trigger reads as the piece's material ("Obsidian (every 2): 1 brittle on the target"). |
 | 2026-12-03 | Material currencies removed; affix templates work on the material trigger only. |
+| 2026-12-30 | Draft patch: no built-in base effects (`baseModifiers` false); a material trigger needs a material line to do anything. |
+| 2026-12-30 | Draft patch: Leather triggers on a failed roll; its affix Luck n re-rolls n failed rolls a fight; all starting gear is Leather Luck 1. |
+| 2026-12-30 | Draft patch: animals are boosts that roll after an item's lines: single +20% to its stat (+10% per other piece), double +40% to both (+20%). |
+| 2026-12-30 | Draft patch: fixed affix slots per rarity (action, material, prefix, suffix, mechanic) from `AffixGroups.json`; Commons carry an action and a material affix. |
 
 ## Data sets owned
 

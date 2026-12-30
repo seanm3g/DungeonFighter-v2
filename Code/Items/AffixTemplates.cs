@@ -156,6 +156,10 @@ namespace RPGGame
                     label = $"Damage (each action costs {GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent}% max HP)";
                     value = $"+{n}%";
                     return true;
+                case LeatherSetBonus.LuckEffect:
+                    label = "Luck (re-rolls of failed rolls each fight)";
+                    value = $"+{n}";
+                    return true;
                 default:
                     return false;
             }
@@ -178,6 +182,7 @@ namespace RPGGame
                 Opener => $"+{n}% damage on your strip's opener",
                 Finisher => $"+{n}% damage on your strip's finisher",
                 BloodPrice => $"Each action costs {GameConfiguration.Instance.Combat.AffixBloodPriceHpPercent}% max HP, +{n}% damage",
+                LeatherSetBonus.LuckEffect => LeatherSetBonus.LuckText(Value(mod)),
                 CrossWires.RuleEffect or CrossWires.AffixEffect => RuleDescriber.DescribeMod(mod),
                 _ => null
             };

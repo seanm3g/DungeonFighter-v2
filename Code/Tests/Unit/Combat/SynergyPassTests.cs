@@ -22,6 +22,7 @@ namespace RPGGame.Tests.Unit.Combat
         {
             Console.WriteLine("=== SynergyPass Tests ===\n");
             _run = _passed = _failed = 0;
+            using var modifiersOn = new RPGGame.Tests.Unit.BaseModifierSwitch(true);
             var trees = SkillTreesConfig.TryLoadFromGameDataFile();
             if (trees != null)
                 GameConfiguration.Instance.SkillTrees = trees;

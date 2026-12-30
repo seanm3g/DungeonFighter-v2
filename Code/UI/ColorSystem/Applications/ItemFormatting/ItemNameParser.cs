@@ -53,6 +53,16 @@ namespace RPGGame.UI.ColorSystem.Applications.ItemFormatting
             while (foundSuffix && !string.IsNullOrWhiteSpace(baseName))
             {
                 foundSuffix = false;
+
+                // The animal ("of the Bear") sits among the suffixes but is no line of its own.
+                string animal = RPGGame.Data.ItemGeneration.AnimalAffixes.NameSuffix(item);
+                if (animal.Length > 0 && baseName.EndsWith(" " + animal, StringComparison.OrdinalIgnoreCase))
+                {
+                    allSuffixes.Insert(0, (animal, true));
+                    baseName = baseName.Substring(0, baseName.Length - animal.Length).TrimEnd();
+                    foundSuffix = true;
+                    continue;
+                }
                 
                 // Try to match stat bonus suffixes first (they take priority)
                 if (item.StatBonuses != null)

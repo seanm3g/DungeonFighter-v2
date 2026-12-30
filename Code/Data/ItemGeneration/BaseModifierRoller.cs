@@ -36,6 +36,9 @@ namespace RPGGame.Data.ItemGeneration
             [JsonPropertyName("classes")] public Dictionary<string, List<Entry>> Classes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         }
 
+        /// <summary>False when the balance patch switches built-in base effects off (<c>lootSystem.itemGeneration.baseModifiers</c>).</summary>
+        public static bool Enabled => GameConfiguration.Instance?.LootSystem?.ItemGeneration?.BaseModifiers ?? true;
+
         private static readonly System.Text.RegularExpressions.Regex RangeToken =
             new(@"\{(-?[0-9]+(?:\.[0-9]+)?)-(-?[0-9]+(?:\.[0-9]+)?)\}", System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -95,7 +98,7 @@ namespace RPGGame.Data.ItemGeneration
         /// <summary>Sets <paramref name="item"/>'s modifier from a catalog row (starter gear, lab items); no-op without one.</summary>
         public static void ApplyCatalogModifier(Item item, string? template, Random rng)
         {
-            if (item == null || FromCatalog(template, rng) is not { } rolled)
+            if (item == null || !Enabled || FromCatalog(template, rng) is not { } rolled)
                 return; // Commons and starters carry it too (user 2026-11-30; was D0.7: no modifier on Commons).
             item.ImplicitRule = rolled.Rule;
         }

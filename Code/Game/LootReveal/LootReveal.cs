@@ -93,7 +93,8 @@ namespace RPGGame.LootReveal
             beats.AddRange(setLines);
 
             // 4. Its action (Uncommon+), 5. its modifier, then its unique rule (Legendary+): each its own beat.
-            if (rank >= 1)
+            bool slots = RPGGame.Data.ItemGeneration.AffixSlots.Enabled; // every rarity can carry an action and affixes
+            if (rank >= 1 || slots)
             {
                 foreach (string action in GearActionNames.Resolve(item).Where(a => !IsRequiredBasic(item, a)))
                 {
@@ -103,8 +104,11 @@ namespace RPGGame.LootReveal
                 }
                 foreach (string rule in RuleText.ItemModifier(item))
                     beats.Add($"◆ {rule}");
+                if (slots)
+                    foreach (string affix in RuleText.AffixLines(item))
+                        beats.Add($"◆ {affix}");
             }
-            if (rank >= 4)
+            if (rank >= 4 && !slots)
             {
                 foreach (var mod in item.Modifications.Where(m => AffixTemplates.Is(m, CrossWires.RuleEffect)))
                     if (RuleDescriber.DescribeMod(mod) is { Length: > 0 } unique)
@@ -243,7 +247,13 @@ namespace RPGGame.LootReveal
             {
                 int now = Count(lost);
                 bool leather = string.Equals(lost, LeatherSetBonus.MaterialName, StringComparison.OrdinalIgnoreCase);
-                if (leather && now > LeatherSetBonus.LuckUnlockCount)
+                if (leather && LeatherSetBonus.AffixMode)
+                {
+                    int luck = LeatherSetBonus.LuckOf(current);
+                    if (luck > 0)
+                        lines.Add($"Luck: {LeatherSetBonus.RollsPerFight(hero)} → {LeatherSetBonus.RollsPerFight(hero) - luck + LeatherSetBonus.LuckOf(item)} re-rolls each fight");
+                }
+                else if (leather && now > LeatherSetBonus.LuckUnlockCount)
                 {
                     // Lucky is one roll per Leather piece each fight: a fourth or fifth piece costs a roll, not the set.
                     lines.Add($"Lucky: {LeatherSetBonus.RollsPerFight(now)} → {LeatherSetBonus.RollsPerFight(now - 1)} rolls each fight");

@@ -69,6 +69,27 @@ namespace RPGGame
         public bool CommonsArePlain { get; set; } = true;
 
         /// <summary>
+        /// Base items carry their catalog modifier (user 2026-12-30: off in the draft patch). Off = no built-in effect:
+        /// a piece's material trigger only fires its rolled material lines. Saved items drop theirs on load, and get their
+        /// base's one back when this is on again.
+        /// </summary>
+        public bool BaseModifiers { get; set; } = true;
+
+        /// <summary>
+        /// Leather's luck is an affix (user 2026-12-30; draft patch): Leather triggers on a failed roll, and each worn
+        /// <c>Luck n</c> gives n re-rolls a fight. All starting gear, weapon included, is Leather with Luck 1. Off = the
+        /// 3-piece Leather set's Lucky (2d20 keep highest). See <see cref="LeatherSetBonus"/>.
+        /// </summary>
+        public bool LeatherLuckAffix { get; set; } = false;
+
+        /// <summary>
+        /// Fixed affix slots per rarity (user 2026-12-30; draft patch): rarity → group (action, material, prefix, suffix,
+        /// mechanic) → [count] or [min, max]. Replaces line counts, pool weights, suffix kinds, bare and plain Commons.
+        /// Empty = off. See <see cref="Data.ItemGeneration.AffixSlots"/>.
+        /// </summary>
+        public Dictionary<string, Dictionary<string, int[]>> AffixSlots { get; set; } = new();
+
+        /// <summary>
         /// Chance a Common rolls no lines at all: just its material and base (user 2026-11-30). The rest roll the
         /// rarity's usual line count (RarityTable MinLines / MaxLines / Explode).
         /// </summary>
@@ -162,6 +183,23 @@ namespace RPGGame
         /// <summary>Pack rule: lines of a packed animal count × this.</summary>
         public double AnimalPackMultiplier { get; set; } = 2.0;
 
+        /// <summary>
+        /// Animals strengthen lines instead of being lines (user 2026-12-30; draft patch): after an item's lines roll it may
+        /// gain one animal matching its stats. Replaces animal suffixes and packs. See <see cref="Data.ItemGeneration.AnimalAffixes"/>.
+        /// </summary>
+        public bool AnimalAffixes { get; set; } = false;
+
+        /// <summary>Chance that an item with an animal's stats gains an animal (0–1).</summary>
+        public double AnimalChance { get; set; } = 0.25;
+
+        /// <summary>Single animal: % added to its stat line on the item, and % more per other worn piece with it.</summary>
+        public int AnimalSinglePercent { get; set; } = 20;
+        public int AnimalSinglePerExtraPercent { get; set; } = 10;
+
+        /// <summary>Double animal: % added to both its stat lines on the item, and % more per other worn piece with it.</summary>
+        public int AnimalDoublePercent { get; set; } = 40;
+        public int AnimalDoublePerExtraPercent { get; set; } = 20;
+
         /// <summary>A hybrid line (two stats in one keyword) rolls each part at this share of a single-stat line.</summary>
         public double HybridPartShare { get; set; } = 0.6;
 
@@ -177,6 +215,7 @@ namespace RPGGame
                 SuffixKinds = DefaultSuffixKinds();
             PoeticSuffixChance = Math.Clamp(PoeticSuffixChance, 0, 1);
             BareCommonChance = Math.Clamp(BareCommonChance, 0, 1);
+            AnimalChance = Math.Clamp(AnimalChance, 0, 1);
             ItemLevelRollUp ??= new RollUpRule(0.10, 0.5, 5);
             RarityRollUp ??= new RollUpRule(0.02, 1.0, 5);
             RarityByDungeonLevel ??= new Dictionary<string, RarityLevelWeight>();

@@ -152,6 +152,8 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                     // Trigger-only animal suffixes belong under Triggers (ItemTriggerBundleDisplay),
                     // not Stats — duplicating them ate hover wrap budget and clipped trigger body text.
                 }
+                if (RPGGame.Data.ItemGeneration.AnimalAffixes.Describe(item) is { } animal)
+                    list.Add(new ItemStatContribution(animal, ""));
             }
 
             if (wielder != null)

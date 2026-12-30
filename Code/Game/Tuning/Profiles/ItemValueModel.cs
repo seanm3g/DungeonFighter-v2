@@ -88,9 +88,12 @@ namespace RPGGame.Tuning.Profiles
                 _ => 0
             };
 
+            var animals = RPGGame.Data.ItemGeneration.AnimalAffixes.Enabled
+                ? RPGGame.Data.ItemGeneration.AnimalPacks.Count(new[] { item }) : null;
             foreach (var s in item.StatBonuses)
-                foreach (var (type, value) in s.EnumerateContributions())
+                foreach (var (type, raw) in s.EnumerateContributions())
                 {
+                    double value = animals == null ? raw : raw * RPGGame.Data.ItemGeneration.AnimalPacks.Multiplier(s, animals, item);
                     string key = NormalizeStat(type);
                     if (key == "ExtraActionSlots")
                         continue; // priced below from item.ExtraActionSlots

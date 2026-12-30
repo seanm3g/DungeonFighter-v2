@@ -5848,6 +5848,16 @@
         "action": 15
       },
       "commonsArePlain": true,
+      "affixSlots": {
+        "Common": { "action": [1], "material": [1], "prefix": [0], "suffix": [0], "mechanic": [0] },
+        "Uncommon": { "action": [1], "material": [1], "prefix": [1], "suffix": [0, 1], "mechanic": [0] },
+        "Rare": { "action": [1], "material": [1], "prefix": [1, 2], "suffix": [1, 2], "mechanic": [0] },
+        "Epic": { "action": [1, 2], "material": [1, 2], "prefix": [2], "suffix": [2], "mechanic": [0, 1] },
+        "Legendary": { "action": [2], "material": [1, 2], "prefix": [2, 3], "suffix": [2, 3], "mechanic": [1] },
+        "Mythic": { "action": [3], "material": [2], "prefix": [3], "suffix": [3], "mechanic": [1, 2] }
+      },
+      "baseModifiers": false,
+      "leatherLuckAffix": true,
       "bareCommonChance": 0.5,
       "guaranteedActionLines": 1,
       "suffixKinds": {
@@ -5855,7 +5865,7 @@
           "common"
         ],
         "Uncommon": [
-          "uncommon"
+          "common"
         ],
         "Rare": [
           "rare"
@@ -5864,12 +5874,11 @@
           "rare"
         ],
         "Legendary": [
-          "uncommon",
+          "common",
           "rare"
         ],
         "Mythic": [
           "common",
-          "uncommon",
           "rare"
         ]
       },
@@ -6072,6 +6081,12 @@
       "attributePerItemLevel": 0.02,
       "implicitPercentPerItemLevel": 0.01,
       "implicitFlatPerItemLevel": 0.02,
+      "animalAffixes": true,
+      "animalChance": 0.25,
+      "animalSinglePercent": 20,
+      "animalSinglePerExtraPercent": 10,
+      "animalDoublePercent": 40,
+      "animalDoublePerExtraPercent": 20,
       "animalPackPieces": 2,
       "animalPackMultiplier": 2,
       "hybridPartShare": 0.6

@@ -29,6 +29,9 @@ namespace RPGGame.Combat.Rules
         {
             if (string.IsNullOrWhiteSpace(material))
                 return null;
+            // Leather has no MaterialBuilds row; with the Luck affix its trigger is a failed roll (user 2026-12-30).
+            if (LeatherSetBonus.AffixMode && LeatherSetBonus.IsLeather(material))
+                return LeatherSetBonus.TriggerEvent;
             var build = MaterialBuildsLoader.FindByMaterial(
                 MaterialBuildData.CanonicalMaterialName(ItemMaterialRules.RemapLegacyMaterial(material)));
             if (build == null || string.IsNullOrWhiteSpace(build.WhenToken))

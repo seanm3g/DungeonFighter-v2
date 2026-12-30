@@ -302,7 +302,7 @@ namespace RPGGame
                     continue;
                 foreach (var statBonus in item.StatBonuses)
                 {
-                    double mult = AnimalPacks.Multiplier(statBonus, packs);
+                    double mult = AnimalPacks.Multiplier(statBonus, packs, item);
                     foreach (var (contribType, contribValue) in statBonus.EnumerateContributions())
                     {
                         string ct = NormalizeAffixContributionType(contribType);
@@ -329,7 +329,7 @@ namespace RPGGame
                     {
                         string ct = NormalizeAffixContributionType(contribType);
                         if (ContributionMatches(ct, normalizedStat))
-                            sum += contribValue * AnimalPacks.Multiplier(statBonus, packs);
+                            sum += contribValue * AnimalPacks.Multiplier(statBonus, packs, item);
                     }
                 }
             }
@@ -351,7 +351,7 @@ namespace RPGGame
                     {
                         string ct = NormalizeAffixContributionType(contribType);
                         if (ContributionMatches(ct, normalizedStat))
-                            pct += contribValue * AnimalPacks.Multiplier(statBonus, packs);
+                            pct += contribValue * AnimalPacks.Multiplier(statBonus, packs, item);
                     }
                 }
                 pct += AdjectivePercentBonus(item, normalizedStat);

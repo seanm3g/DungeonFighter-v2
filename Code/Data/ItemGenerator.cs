@@ -245,10 +245,13 @@ namespace RPGGame
             var parts = new List<string>();
             if (Best("prefix") is { } prefix)
                 parts.Add(Keyword(prefix));
-            if (!string.IsNullOrWhiteSpace(item.Material))
+            // "Etched Bone" already names the material.
+            if (!string.IsNullOrWhiteSpace(item.Material)
+                && !(parts.Count > 0 && parts[0].EndsWith(" " + item.Material.Trim(), StringComparison.OrdinalIgnoreCase)))
                 parts.Add(item.Material.Trim());
             parts.Add(item.BaseName.Trim());
 
+            string animal = RPGGame.Data.ItemGeneration.AnimalAffixes.NameSuffix(item);
             // Suffixes: one per kind, in kind order (descriptor, animal, poetic phrase). A hybrid's parts share one
             // keyword, so they print once. Old lines without a kind keep the single best suffix.
             var suffixes = lines.Where(l => string.Equals(l.Affix, "suffix", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -257,12 +260,21 @@ namespace RPGGame
                 foreach (var group in suffixes.Where(l => !string.IsNullOrWhiteSpace(l.SuffixKind))
                              .GroupBy(l => l.SuffixKind!, StringComparer.OrdinalIgnoreCase)
                              .OrderBy(g => RPGGame.Data.ItemGeneration.SuffixKinds.Rank(g.Key)))
+                {
+                    if (RPGGame.Data.ItemGeneration.SuffixKinds.Rank(group.Key) > 0 && animal.Length > 0)
+                    {
+                        parts.Add(animal);
+                        animal = "";
+                    }
                     parts.Add(Keyword(group.OrderByDescending(l => l.Tier).First()));
+                }
             }
             else if (Best("suffix") is { } suffix)
             {
                 parts.Add(Keyword(suffix));
             }
+            if (animal.Length > 0)
+                parts.Add(animal);
             if (exceptional)
                 parts.Insert(0, ExceptionalWord);
             return System.Text.RegularExpressions.Regex.Replace(string.Join(" ", parts), @"\s+", " ").Trim();

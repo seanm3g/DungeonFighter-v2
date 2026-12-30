@@ -8,6 +8,7 @@ namespace RPGGame.Data.ItemGeneration
     /// When <see cref="ItemGenerationConfig.AnimalPackPieces"/> or more equipped pieces carry the same animal family, that
     /// family's lines on every one of those pieces count × <see cref="ItemGenerationConfig.AnimalPackMultiplier"/>.
     /// Hybrid creatures (Griffin…) are their own animal: two Griffins form a pack, a Griffin and a Bear do not.
+    /// With <see cref="AnimalAffixes.Enabled"/> the counts and multipliers are that rule's instead.
     /// </summary>
     public static class AnimalPacks
     {
@@ -29,6 +30,12 @@ namespace RPGGame.Data.ItemGeneration
             {
                 if (item?.StatBonuses == null)
                     continue;
+                if (AnimalAffixes.Enabled)
+                {
+                    if (AnimalAffixes.Of(item) is { } animal)
+                        counts[animal.Name] = counts.GetValueOrDefault(animal.Name) + 1;
+                    continue;
+                }
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var b in item.StatBonuses)
                     if (IsAnimalLine(b) && seen.Add(b.ModLine!.Family))
@@ -37,9 +44,13 @@ namespace RPGGame.Data.ItemGeneration
             return counts;
         }
 
-        /// <summary>The multiplier for one line given the equipped pack counts (1 when it is not in a pack).</summary>
-        public static double Multiplier(StatBonus? bonus, IReadOnlyDictionary<string, int> packs)
+        /// <summary>The multiplier for one line of <paramref name="item"/> given the equipped counts (1 = not strengthened).</summary>
+        public static double Multiplier(StatBonus? bonus, IReadOnlyDictionary<string, int> packs, Item? item)
         {
+            if (AnimalAffixes.Enabled)
+                return AnimalAffixes.Of(item) is { } animal && AnimalAffixes.Strengthens(animal, bonus)
+                    ? (100 + AnimalAffixes.BoostPercent(animal, packs.GetValueOrDefault(animal.Name))) / 100.0
+                    : 1.0;
             if (!IsAnimalLine(bonus))
                 return 1.0;
             var cfg = Config();
@@ -52,6 +63,8 @@ namespace RPGGame.Data.ItemGeneration
         public static IEnumerable<(string Family, int Pieces)> Active(IEnumerable<Item?>? equipped)
         {
             var cfg = Config();
+            if (AnimalAffixes.Enabled)
+                yield break;
             foreach (var kv in Count(equipped))
                 if (kv.Value >= cfg.AnimalPackPieces)
                     yield return (kv.Key, kv.Value);

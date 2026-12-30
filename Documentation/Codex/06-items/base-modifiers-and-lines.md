@@ -19,6 +19,8 @@ book in slot order.
   MULTIHIT, attribute, NEXT, BUFF, HEAL or REFLECT verbs.
 - Every item carries its modifier, Commons and starters included. A Common is a material, its modifier and at most one
   stat line (half of Commons have none, 2026-11-30): no cards (starters keep theirs) and no mechanic prefixes.
+- `baseModifiers` false (user 2026-12-30, `Arik-balance-test-2-draft`): bases have no built-in effect. The material still sets
+  the trigger, but only rolled material lines answer it. Loaded items drop their modifier and regain it if it is switched on.
 - Base modifiers grow in complexity with tier, not in size.
 - One line per body stat per item; a suffix never repeats a prefix's stat.
 - New content uses existing verbs and events first.
@@ -119,6 +121,17 @@ lines are (n × 10)% stronger"; STORECOND "+n% damage once &lt;material&gt;'s tr
 **Animal packs**: 2 worn pieces carrying the same animal family → that family's lines on those pieces × 2. A hybrid
 creature is its own animal (two Griffins pack; a Griffin and a Bear do not).
 
+**Animals as boosts** (`animalAffixes` true, user 2026-12-30, `Arik-balance-test-2-draft`) replace animal suffixes and
+packs. After an item's lines roll, it has `animalChance` to gain one animal among those whose stats it carries. The animal
+strengthens those lines on its own item, by how many worn pieces carry the same animal:
+
+| Animal | Stat lines | One piece | Each other piece |
+|---|---|---|---|
+| Bear, Fox, Spider, Owl, Ox, Tortoise, Salamander, Magpie | STR, AGI, TEC, INT, health, armor, regen, magic find | +20% | +10% |
+| Griffin, Minotaur, Sphinx, Basilisk, Phoenix, Kraken (needs both) | STR + AGI, STR + health, INT + TEC, TEC + armor, regen + INT, health + armor | +40% to both | +20% |
+
+A Griffin does not count as a Bear. Gear saved with an old animal suffix counts as that animal.
+
 **Commons** (`commonsArePlain` true): after the roll and on every load, a Common loses its gear card and rolled cards
 (unless starter gear) and every mechanic prefix (material- or mechanic-pool line, RULE, LISTEN, affix template; lost
 strip slots and the line's name word go with it). It keeps stats, material, Quality and the base modifier. A weapon
@@ -153,7 +166,11 @@ flowchart LR
 | `lootSystem.itemGeneration.tierRollUp` | 0.08 · 0.5 · 2 |
 | `lootSystem.itemGeneration.hybridPartShare` | 0.6 |
 | `lootSystem.itemGeneration.animalPackPieces` / `animalPackMultiplier` | 2 / 2.0 |
+| `lootSystem.itemGeneration.affixSlots` | empty (set in `Arik-balance-test-2-draft`; see [item-generation.md](item-generation.md)) |
+| `lootSystem.itemGeneration.animalAffixes`, `animalChance` | false, 0.25 (true in `Arik-balance-test-2-draft`) |
+| `lootSystem.itemGeneration.animalSinglePercent` / `animalSinglePerExtraPercent` / `animalDoublePercent` / `animalDoublePerExtraPercent` | 20 / 10 / 40 / 20 |
 | `lootSystem.itemGeneration.commonsArePlain` | true |
+| `lootSystem.itemGeneration.baseModifiers` | true (false in `Arik-balance-test-2-draft`) |
 | `combat.affixConditionStoreThreshold` | 5 |
 | `combat.affixBloodPriceHpPercent` | 2 |
 

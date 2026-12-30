@@ -72,7 +72,30 @@ namespace RPGGame.UI
         public static List<string> ItemModifier(Item? item) =>
             item == null
                 ? new List<string>()
-                : Lines(item.ImplicitRule, item.Name ?? "").Select(l => WithMaterial(l, item.Material)).ToList();
+                : Lines(item.ImplicitRule, item.Name ?? "").Select(l => WithMaterial(l, item.Material))
+                    .Concat(LeatherSetBonus.LuckOf(item) is > 0 and var luck
+                        ? new[] { $"{MaterialWord(item.Material)} {LeatherSetBonus.LuckText(luck)}" } : Array.Empty<string>())
+                    .Concat(RPGGame.Data.ItemGeneration.AnimalAffixes.Describe(item) is { } animal ? new[] { animal } : Array.Empty<string>())
+                    .ToList();
+
+        /// <summary>
+        /// What the item's rolled effect lines do (material and mechanic affixes, conditional bonuses), one line each. Plain
+        /// stats are left out: the comparison shows them. Luck is part of <see cref="ItemModifier"/>.
+        /// </summary>
+        public static List<string> AffixLines(Item? item) =>
+            (item?.Modifications ?? new List<Modification>())
+                .Where(m => m != null && !AffixTemplates.Is(m, LeatherSetBonus.LuckEffect))
+                .Select(m => (m.Effect ?? "").Trim().ToUpperInvariant() switch
+                {
+                    "BURN" => $"Critical hits apply {RPGGame.Combat.FixedMath.Units(m.RolledValue)} Burn",
+                    "BLEED" => $"Critical hits apply {RPGGame.Combat.FixedMath.Units(m.RolledValue)} Bleed",
+                    "POISON" => $"Critical hits poison for {m.RolledValue.ToString("0.#", CultureInfo.InvariantCulture)}% max HP",
+                    "EXTRASLOTS" => m.Description,
+                    _ => AffixTemplates.Describe(m, item) ?? ""
+                })
+                .Where(l => l.Length > 0)
+                .Select(l => WithMaterial(Plain(l), item!.Material))
+                .ToList();
 
         /// <summary>The ONMATERIAL event's generic label as rule text writes it.</summary>
         public static string MaterialLeadLabel =>

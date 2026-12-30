@@ -293,6 +293,23 @@ One of each kind at most, out of the line count. `poeticSuffixChance` (0) gives 
 a Common never gets one. The **mechanic pool is reached only through the poetic suffix** (its pool weight is 0), so
 mechanic lines appear on Rare and up, and a mechanic-pool **prefix** family never rolls.
 
+### Steps 9 to 11 with affix slots (draft patch)
+
+`lootSystem.itemGeneration.affixSlots` (user 2026-12-30, `Arik-balance-test-2-draft`) replaces the line count, bare and
+plain Commons, suffix kinds and weighted lines. Each rarity rolls a fixed number from each group; a range is an even roll.
+
+| Group | Common | Uncommon | Rare | Epic | Legendary | Mythic |
+|---|---|---|---|---|---|---|
+| action | 1 | 1 | 1 | 1-2 | 2 | 3 |
+| material | 1 | 1 | 1 | 1-2 | 1-2 | 2 |
+| prefix | 0 | 1 | 1-2 | 2 | 2-3 | 3 |
+| suffix | 0 | 0-1 | 1-2 | 2 | 2-3 | 3 |
+| mechanic | 0 | 0 | 0 | 0-1 | 1 | 1-2 |
+
+`GameData/AffixGroups.json` says which group each family is in (`unused` never drops); a material's own lines (Etched
+Bone, ...) are `material` by default. Inside a group the pick is `weight × affinity` among allowed families with an eligible
+tier. A group with nothing left comes up short. Order: material, prefix, suffix, mechanic, action; then the animal check.
+
 ### Step 10: weighted lines
 
 Each remaining line in turn (so each tilts the next):

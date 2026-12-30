@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using RPGGame.Actions.Execution;
+using RPGGame.Combat.Rules;
 using RPGGame;
 using RPGGame.Actions;
 using RPGGame.Tests;
@@ -18,13 +21,92 @@ namespace RPGGame.Tests.Unit.Combat
             Console.WriteLine("=== Leather Set Bonus Tests ===\n");
             _run = _passed = _failed = 0;
 
-            TestThreeLeatherGrantsAdvantage();
-            TestUnequipLosesAdvantage();
-            TestStarterCatalogUnlocksLuck();
-            TestLuckyAppearsAsStatusEffect();
-            TestLuckyRollsRunOutPerFight();
+            using (new LeatherLuckSwitch(false))
+            {
+                TestThreeLeatherGrantsAdvantage();
+                TestUnequipLosesAdvantage();
+                TestStarterCatalogUnlocksLuck();
+                TestLuckyAppearsAsStatusEffect();
+                TestLuckyRollsRunOutPerFight();
+            }
+            using (new LeatherLuckSwitch(true))
+            {
+                TestStartingGearHasLuckOne();
+                TestLuckRerollsFailedRollsUntilSpent();
+                TestLuckSavesFollowTheMode();
+            }
 
             TestBase.PrintSummary("Leather Set Bonus Tests", _run, _passed, _failed);
+        }
+
+        private static void Check(bool ok, string label) => TestBase.AssertTrue(ok, label, ref _run, ref _passed, ref _failed);
+
+        /// <summary>User 2026-12-30: every starting piece, weapon included, is Leather with Luck 1, for each class.</summary>
+        private static void TestStartingGearHasLuckOne()
+        {
+            for (int choice = 1; choice <= 4; choice++)
+            {
+                var hero = new Character("Luck Starter", 1);
+                new GameInitializer().InitializeNewGame(hero, new List<Dungeon>(), choice);
+                var worn = MaterialSetController.EnumerateEquipped(hero).Where(i => i != null).ToList();
+                Check(worn.Count == 5 && worn.All(i => i!.Material == "Leather" && LeatherSetBonus.LuckOf(i) == 1),
+                    $"weapon {choice}: all 5 starting pieces are Leather Luck 1 ({string.Join(", ", worn.Select(i => $"{i!.Name} {LeatherSetBonus.LuckOf(i)}"))})");
+                Check(LeatherSetBonus.RollsPerFight(hero) == 5, "5 re-rolls a fight");
+                Check(worn.All(i => RPGGame.UI.RuleText.ItemModifier(i).Any(l => l == "Leather Luck 1: re-rolls a failed roll, once each fight")),
+                    "the item card says what Luck does");
+            }
+            Check(MaterialTrigger.EventOf("Leather") == "ONMISS", "Leather's trigger is a failed roll");
+        }
+
+        private static void TestLuckRerollsFailedRollsUntilSpent()
+        {
+            var hero = TestDataBuilders.Character().WithName("Rerolled").Build();
+            var foe = TestDataBuilders.Enemy().WithName("Target").Build();
+            var cap = new HeadItem("Cap", 1, 1) { Material = "Leather" };
+            LeatherSetBonus.SetLuck(cap, 3);
+            hero.Equipment.Head = cap;
+            LeatherSetBonus.ResetFight(hero);
+            var used = new Dictionary<Actor, Action>();
+            var crits = new Dictionary<Actor, bool>();
+            ActionExecutionResult Swing(int face, int luckFace)
+            {
+                foe.CurrentHealth = foe.MaxHealth;
+                hero.HasCriticalMissPenalty = false;
+                var strike = new Action { Name = "LuckStrike", Type = ActionType.Attack, Target = TargetType.SingleTarget, DamageMultiplier = 1, Length = 1 };
+                ActionSelector.SetStoredActionRoll(hero, face);
+                Dice.QueueAsyncForcedLuckD20Rolls(luckFace);
+                try { return ActionExecutionFlow.Execute(hero, foe, null, null, strike, null, used, crits); }
+                finally { Dice.ClearAsyncForcedLuckD20Rolls(); }
+            }
+
+            var landed = Swing(12, 20);
+            Check(landed.Hit && landed.ModifiedBaseRoll == 12 && LeatherSetBonus.RollsLeft(hero) == 3, "a roll that lands spends no Luck");
+            var saved = Swing(1, 13);
+            Check(saved.Hit && saved.ModifiedBaseRoll == 13 && !saved.IsCriticalMiss && !hero.HasCriticalMissPenalty,
+                $"a natural 1 re-rolled to 13 hits with no fumble left over (hit {saved.Hit}, {saved.ModifiedBaseRoll})");
+            Check(LeatherSetBonus.RollsLeft(hero) == 2, "that spends one Luck");
+            var failed = Swing(3, 2);
+            Check(!failed.Hit && failed.ModifiedBaseRoll == 3 && LeatherSetBonus.RollsLeft(hero) == 1,
+                "a failed re-roll keeps the better face, misses and spends only one Luck");
+            Swing(3, 13);
+            Check(LeatherSetBonus.RollsLeft(hero) == 0, "Luck 3 is three re-rolls");
+            Check(!Swing(3, 20).Hit, "with no Luck left a failed roll stays failed");
+            LeatherSetBonus.ResetFight(hero);
+            Check(LeatherSetBonus.RollsLeft(hero) == 3, "Luck comes back next fight");
+
+            bool adv = false, dis = false;
+            LeatherSetBonus.CollectAdvantageFlags(hero, ref adv, ref dis, consume: true);
+            Check(!adv && LeatherSetBonus.RollsLeft(hero) == 3, "Luck gives no 2d20 advantage up front");
+        }
+
+        private static void TestLuckSavesFollowTheMode()
+        {
+            var helm = new HeadItem("Leather Helmet", 1, 1) { Rarity = "Common", Material = "Leather", Tags = new List<string> { "starter" } };
+            var loaded = ItemTypeConverter.ConvertItemToProperType(helm)!;
+            Check(LeatherSetBonus.LuckOf(loaded) == 1, "saved starter Leather gains Luck 1 on load");
+            Check(LeatherSetBonus.LuckOf(ItemTypeConverter.ConvertItemToProperType(loaded)!) == 1, "loading again does not stack it");
+            using (new LeatherLuckSwitch(false))
+                Check(LeatherSetBonus.LuckOf(ItemTypeConverter.ConvertItemToProperType(loaded)!) == 0, "the set-bonus mode drops the affix");
         }
 
         private static void TestThreeLeatherGrantsAdvantage()

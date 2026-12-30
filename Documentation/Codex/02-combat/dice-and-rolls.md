@@ -92,7 +92,8 @@ At most 5 HIT, 3 COMBO and 5 CRIT steps: from TEC 45 the combo threshold is 11, 
 Effective TEC includes temporary and gear bonuses.
 
 **Dice.** Advantage rolls a second d20 and keeps the higher, disadvantage the lower; both at once cancel. Sources:
-`ADVANTAGE` / `DISADVANTAGE` grants, the Leather set, and the first roll of a fight after a surprise or scouting
+`ADVANTAGE` / `DISADVANTAGE` grants, the Leather set (a re-roll of failed rolls instead under
+`leatherLuckAffix`, see [../06-items/materials-and-sets.md](../06-items/materials-and-sets.md)), and the first roll of a fight after a surprise or scouting
 opener. A card's dice fields then apply in order: multiple dice (sum, highest, lowest, average rounded down),
 exploding dice at a face, a reroll chance, a multiplier (rounded down), an additive, a clamp.
 

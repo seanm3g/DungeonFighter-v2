@@ -706,7 +706,7 @@ namespace RPGGame
             }
 
             int leatherCount = LeatherSetBonus.CountEquipped(hero);
-            if (leatherCount >= MaterialBuildData.StackUnlockCount
+            if (!LeatherSetBonus.AffixMode && leatherCount >= MaterialBuildData.StackUnlockCount
                 && !list.Any(e => string.Equals(e.Material, LeatherSetBonus.MaterialName, StringComparison.OrdinalIgnoreCase)))
             {
                 list.Add((LeatherSetBonus.MaterialName, leatherCount));
