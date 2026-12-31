@@ -1,0 +1,9 @@
+[mcp_servers.dungeonfighter]
+command = "powershell"
+args = [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    'D:\Code Projects\github projects\DungeonFighter-v2\Scripts\mcp-server.ps1',
+]
