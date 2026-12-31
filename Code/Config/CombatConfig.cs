@@ -82,6 +82,13 @@ namespace RPGGame
         public int MaterialFiveStackMintMultiplier { get; set; }
 
         /// <summary>
+        /// Two worn pieces of a material add its convert card to the hero's pool. User 2026-12-30: off in the draft patch.
+        /// Off with the three per-piece tables below empty = a matching set gives nothing and the set display is hidden
+        /// (<see cref="MaterialSetController.SetsEnabled"/>).
+        /// </summary>
+        public bool MaterialSetCards { get; set; } = true;
+
+        /// <summary>
         /// Hero swing speed % per worn piece of a material, once its set is unlocked (2+ pieces), e.g. Iron 6 → +30% at
         /// 5 pieces. Applied with the set-bonus speed % (swing time ÷ (1 + % / 100)). Empty = off.
         /// </summary>

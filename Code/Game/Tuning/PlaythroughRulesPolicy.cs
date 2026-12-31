@@ -272,7 +272,7 @@ namespace RPGGame.Tuning
                     bool wearable = isHome || string.IsNullOrWhiteSpace(owner);
                     return (material: g.Key, pieces, isHome, wearable);
                 })
-                .Where(s => s.pieces.Count >= MaterialBuildData.StackUnlockCount)
+                .Where(s => MaterialSetController.SetsEnabled && s.pieces.Count >= MaterialBuildData.StackUnlockCount)
                 .OrderByDescending(s => s.wearable)
                 .ThenByDescending(s => s.pieces.Count)
                 .ThenByDescending(s => s.isHome)

@@ -117,21 +117,21 @@ pieces (`ActionLabWeaponFactory`, `ActionLabArmorFactory`) are built straight fr
 ### 1. Item level
 
 ```
-loot level = clamp(1, 100,  dungeon level − (hero level − dungeon level)  + LOOTLEVEL rules)
+loot level = clamp(1, 100,  dungeon level + LOOTLEVEL rules)
 item level = loot level + item-level roll-up            (capped at 100)
 ```
 
 ```mermaid
 flowchart TD
     A{"ItemLevel set<br/>on the request?"} -->|yes| B["item level = ItemLevel<br/>no roll-up, no LOOTLEVEL"]
-    A -->|no| C["loot level = dungeon − (hero − dungeon)<br/>+ LOOTLEVEL rules, clamp 1–100"]
+    A -->|no| C["loot level = dungeon level<br/>+ LOOTLEVEL rules, clamp 1–100"]
     C --> D{"AllowRollUps?"}
     D -->|no| E["item level = loot level"]
     D -->|yes| F["item-level roll-up<br/>10%, decay 0.5, max 5"]
     F --> G["item level = loot level + steps<br/>cap 100"]
 ```
 
-Over-levelled for the dungeon means lower loot; under-levelled means higher. A hero passive `WHILE -> LOOTLEVEL n`
+The hero's level plays no part (since 2026-12-30; before, over-levelled heroes got lower loot). A hero passive `WHILE -> LOOTLEVEL n`
 (`CrossWires.Passive(hero, "LOOTLEVEL")`) adds levels. A request with `ItemLevel` set uses it as is.
 
 **Roll-ups** (`RollUpRule`): after a ranked roll, a `chance` to step up one rank; each success rolls again at
@@ -222,7 +222,8 @@ range; item level does not scale it). Swing time = `attackSpeed × (1 − weapon
 per tier). Extra strip slots roll in `extraActionSlotsMin..Max` (else the fixed `extraActionSlots`).
 
 **Armor** (`BuildArmor`): defense rolls in `defenseMin..defenseMax` (else the fixed `armor`), then
-`EquipmentScaling.ScalePieceArmor(rolled, slot, item level, tier)`. Catalog STR / AGI / TEC / INT ×
+`EquipmentScaling.ScalePieceArmor(rolled, slot, item level, tier)` (neutral in `Arik-balance-test-2-draft`: its own
+`Armor.json` lists the final base armor). Catalog STR / AGI / TEC / INT ×
 (1 + `attributePerItemLevel` × (item level − 1)), 2% per level. Hit / combo / crit, catalog attack speed and
 `minActionBonuses` (heads: at least one action) are copied. Extra slots roll as for weapons.
 

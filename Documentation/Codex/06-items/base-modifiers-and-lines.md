@@ -21,6 +21,9 @@ book in slot order.
   stat line (half of Commons have none, 2026-11-30): no cards (starters keep theirs) and no mechanic prefixes.
 - `baseModifiers` false (user 2026-12-30, `Arik-balance-test-2-draft`): bases have no built-in effect. The material still sets
   the trigger, but only rolled material lines answer it. Loaded items drop their modifier and regain it if it is switched on.
+- `materialStats` false (user 2026-12-30, same patch): the material gives no flat attribute either; loaded items follow the setting.
+- `baseAttributes` false (user 2026-12-30, same patch): base armor's catalog STR / AGI / TEC / INT neither count nor show, on new and loaded items. Base armor's attribute requirements
+  are 60% of the shared catalog's there (new drops; items keep the requirement they dropped with).
 - Base modifiers grow in complexity with tier, not in size.
 - One line per body stat per item; a suffix never repeats a prefix's stat.
 - New content uses existing verbs and events first.
@@ -171,6 +174,7 @@ flowchart LR
 | `lootSystem.itemGeneration.animalSinglePercent` / `animalSinglePerExtraPercent` / `animalDoublePercent` / `animalDoublePerExtraPercent` | 20 / 10 / 40 / 20 |
 | `lootSystem.itemGeneration.commonsArePlain` | true |
 | `lootSystem.itemGeneration.baseModifiers` | true (false in `Arik-balance-test-2-draft`) |
+| `lootSystem.itemGeneration.materialStats` | true (false in `Arik-balance-test-2-draft`) |
 | `combat.affixConditionStoreThreshold` | 5 |
 | `combat.affixBloodPriceHpPercent` | 2 |
 

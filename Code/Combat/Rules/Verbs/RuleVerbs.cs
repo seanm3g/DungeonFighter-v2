@@ -109,6 +109,7 @@ namespace RPGGame.Combat.Rules
             ["HEAL"] = new(VerbStage.Amount, Heal),
             ["REFLECT"] = new(VerbStage.Amount, Reflect),
             ["DAMAGE"] = new(VerbStage.Amount, Damage),
+            ["BLOCK"] = new(VerbStage.Amount, Block),
             // Timed bonuses
             ["SWING"] = new(VerbStage.Raw, SwingVerb),
             ["NEXT"] = new(VerbStage.Amount, Next),

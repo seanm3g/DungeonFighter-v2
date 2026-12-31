@@ -188,6 +188,7 @@ namespace RPGGame.Combat.Events
             if (source is Enemy && target is Character hero && hero is not Enemy)
             {
                 SetTarget(hero, source);
+                BlockPool.OnEnemyAct(hero);
                 Raise(hero, "ONENEMYACT");
             }
         }

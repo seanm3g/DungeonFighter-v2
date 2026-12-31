@@ -180,6 +180,8 @@ namespace RPGGame.UI
                     : "Lucky on 5 rolls a fight (full set)";
                 return $"{mat} {count}/5 — {leatherNext}";
             }
+            if (!MaterialSetController.SetsEnabled)
+                return null;
             string store = Data.MaterialBuildsLoader.FindByMaterial(mat)?.Keyword ?? "";
             string next = count < 2
                 ? $"wear 2 to start{(store.Length > 0 ? $" storing {store.ToUpperInvariant()}" : " the set")}"

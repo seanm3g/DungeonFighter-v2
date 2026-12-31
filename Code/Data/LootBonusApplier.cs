@@ -88,6 +88,8 @@ namespace RPGGame
             if (template != null)
             {
                 mod = CloneRolledModification(template, 0)!;
+                if (!Data.ItemGeneration.MaterialStats.Enabled)
+                    Data.ItemGeneration.MaterialStats.Strip(mod);
             }
             else
             {
@@ -149,6 +151,8 @@ namespace RPGGame
             if (template != null)
             {
                 mod = CloneRolledModification(template, 0)!;
+                if (!Data.ItemGeneration.MaterialStats.Enabled)
+                    Data.ItemGeneration.MaterialStats.Strip(mod);
             }
             else
             {

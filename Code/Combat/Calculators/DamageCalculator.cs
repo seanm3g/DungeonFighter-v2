@@ -415,7 +415,7 @@ namespace RPGGame.Combat.Calculators
         /// <summary>
         /// Calculates damage dealt by an attacker to a target
         /// </summary>
-        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
+        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0, RPGGame.Combat.Events.HitEvents.SwingBlock? block = null)
         {
             var sw = CombatHotPathMetrics.IsEnabled ? Stopwatch.StartNew() : null;
 
@@ -448,11 +448,20 @@ namespace RPGGame.Combat.Calculators
 
             if (_sequenceTrace != null)
                 _sequenceTrace.BeforeArmor = totalDamage;
+            // 6. The hero's block (user 2026-12-30: before armor; armor then reduces only what is left).
+            int beforeBlock = totalDamage;
+            if (block != null)
+                totalDamage = block.Take(totalDamage);
+            if (_sequenceTrace != null)
+                _sequenceTrace.Blocked = beforeBlock - totalDamage;
 
             LastArmorReduced = 0;
             bool pierce = IgnoresArmor(target, action);
             bool inSwing = InMultiHitSwing;
             int minimumDamage = inSwing ? 0 : Math.Max(1, GameConfiguration.Instance.Combat.MinimumDamage);
+            // The minimum never gives back what a block took off.
+            if (totalDamage < beforeBlock)
+                minimumDamage = Math.Min(minimumDamage, totalDamage);
             int finalDamage;
             int reducedAmount;
 

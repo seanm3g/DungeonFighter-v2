@@ -8,10 +8,10 @@ namespace RPGGame.Data.ItemGeneration
     /// </summary>
     public sealed class ItemRollRequest
     {
-        public int HeroLevel { get; set; } = 1;
+        /// <summary>The item level before LOOTLEVEL rules and the roll-up.</summary>
         public int DungeonLevel { get; set; } = 1;
 
-        /// <summary>Overrides the loot-level formula (trade-ups, lab).</summary>
+        /// <summary>Overrides the item level: no LOOTLEVEL rules, no roll-up (trade-ups, lab).</summary>
         public int? ItemLevel { get; set; }
 
         public Character? Hero { get; set; }

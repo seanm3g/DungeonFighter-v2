@@ -5,6 +5,23 @@
              xmlns:settings="clr-namespace:RPGGame.UI.Avalonia.Settings"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="960"
              x:Class="RPGGame.UI.Avalonia.Settings.ItemGenerationSettingsPanel" Classes="settings-ui" Background="#FF1E1E1E">
+    <UserControl.Styles>
+        <Style Selector="Slider.gold">
+            <Setter Property="Foreground" Value="#FFFFD45E"/>
+            <Setter Property="TickFrequency" Value="1"/>
+            <Setter Property="IsSnapToTickEnabled" Value="True"/>
+            <Setter Property="SmallChange" Value="1"/>
+            <Setter Property="LargeChange" Value="10"/>
+            <Style.Resources>
+                <SolidColorBrush x:Key="SliderTrackValueFill" Color="#FFFFD45E"/>
+                <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#FFFFE08A"/>
+                <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#FFFFD45E"/>
+                <SolidColorBrush x:Key="SliderThumbBackground" Color="#FFFFD45E"/>
+                <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFFFE08A"/>
+                <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFFFE08A"/>
+            </Style.Resources>
+        </Style>
+    </UserControl.Styles>
     <Grid Margin="12" ColumnDefinitions="248,*" MinHeight="560">
         <!-- Left: generation parameters -->
         <Border Grid.Column="0"
@@ -22,6 +39,12 @@
                                    FontSize="14"
                                    FontWeight="SemiBold"
                                    Foreground="White"/>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Count" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"/>
+                            <TextBox x:Name="CountTextBox" Classes="ParamField" Text="1" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="9"
+                                     ToolTip.Tip="Batch size (1–1,000,000). Large batches can be slow."/>
+                        </StackPanel>
 
                         <StackPanel Spacing="4">
                             <TextBlock Text="Item type" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"/>
@@ -43,36 +66,8 @@
                             <TextBlock Text="Tier" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"/>
                             <ComboBox x:Name="TierCombo" Classes="ParamCombo" MinHeight="32" HorizontalAlignment="Stretch"/>
                         </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Hero level" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"
-                                       ToolTip.Tip="With the dungeon Δ this sets the dungeon level, which decides the rarity odds."/>
-                            <TextBox x:Name="HeroLevelTextBox" Classes="ParamField" Text="1" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="3"/>
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Dungeon Δ" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"
-                                       ToolTip.Tip="Relative to hero: effective dungeon = hero + Δ (clamped 1–99). When Tier is Any, tier rolls use hero vs effective dungeon (LootTierCalculator / TierDistribution.json), same as LootGenerator."/>
-                            <TextBox x:Name="DungeonDeltaTextBox" Classes="ParamField" Text="+0" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="4"/>
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Magic find" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"
-                                       ToolTip.Tip="0–100. Raises every rarity's level weight (opening rarities earlier) and the item level and tier roll-up chances."/>
-                            <TextBox x:Name="MagicFindTextBox" Classes="ParamField" Text="0" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="3"/>
-                        </StackPanel>
                         <CheckBox x:Name="GameRarityOddsCheckBox" Content="Use game rarity odds" IsChecked="True" FontSize="11" Foreground="White"
                                   ToolTip.Tip="On: rarity Any rolls exactly like dungeon loot. Off: it uses the fixed rarity chances."/>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Count" FontSize="11" FontWeight="SemiBold" Classes="settings-muted"/>
-                            <TextBox x:Name="CountTextBox" Classes="ParamField" Text="100" MinHeight="32" HorizontalAlignment="Stretch" MaxLength="9"
-                                     ToolTip.Tip="Batch size (1–1,000,000). Large batches can be slow."/>
-                        </StackPanel>
-
-                        <Border Background="#FF1E1E1E" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="4" Padding="8,6">
-                            <TextBlock x:Name="HeroLevelRarityPreviewText"
-                                       FontSize="11"
-                                       Foreground="#FFBBBBBB"
-                                       LineHeight="15"
-                                       TextWrapping="Wrap"/>
-                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -106,15 +101,30 @@
                                 CornerRadius="4"
                                 Padding="8">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Real loot — this lab"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="White"/>
+                                <!-- Same sliders and rarity bars as the user's "Item rarity roll" page (2026-12-30). -->
+                                <Grid ColumnDefinitions="*,36,*">
+                                    <StackPanel Grid.Column="0" ToolTip.Tip="1–100. Sets the item level and the rarity odds.">
+                                        <DockPanel>
+                                            <TextBlock x:Name="DungeonLevelValueText" DockPanel.Dock="Right" Text="1" FontSize="24" FontWeight="Bold" Foreground="#FFFFD45E"/>
+                                            <TextBlock Text="Dungeon level" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                                        </DockPanel>
+                                        <Slider x:Name="DungeonLevelSlider" Classes="gold" Minimum="1" Maximum="100" Value="1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" ToolTip.Tip="0–100. Raises every rarity's level weight (opening rarities earlier) and the item level and tier roll-up chances.">
+                                        <DockPanel>
+                                            <TextBlock x:Name="MagicFindValueText" DockPanel.Dock="Right" Text="0" FontSize="24" FontWeight="Bold" Foreground="#FFFFD45E"/>
+                                            <TextBlock Text="Magic find" FontSize="14" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                                        </DockPanel>
+                                        <Slider x:Name="MagicFindSlider" Classes="gold" Minimum="0" Maximum="100" Value="0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <settings:RarityChanceTable x:Name="RarityChances"/>
+                                <TextBlock x:Name="RarityNoteText" FontSize="12" Foreground="#FFFFD45E" TextWrapping="Wrap"/>
                                 <TextBlock FontSize="11"
                                            Foreground="#FFCCCCCC"
                                            TextWrapping="Wrap"
                                            LineHeight="15"
-                                           Text="Batches here use the same item roller as dungeon loot: item level, slot and class, tier, base, rarity, material, then lines. Rarity sets how many lines (RarityTable.json: MinLines, MaxLines, Explode chance per extra line); each line then picks its pool (stat / mechanic / material / action) by lootSystem.itemGeneration.poolWeights. Mod families and their tiers (keyword, value range, item level, weight, rarity gate) live in ItemMods.json; regenerate with Scripts/build-item-mods.py. Roll-ups, class / material shares and influence are under lootSystem.itemGeneration in the balance patch."/>
+                                           Text="Items here use the same roller as dungeon loot, with the active balance patch. How many affixes each rarity gets is lootSystem.itemGeneration.affixSlots in the patch (RarityTable.json line counts when that is empty); which affix is in which group is AffixGroups.json; affix values and level gates are in ItemMods.json."/>
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <TextBlock Text="Combo max (base)" VerticalAlignment="Center" Classes="settings-muted" FontSize="10"/>
                                     <TextBox x:Name="ComboSeqBaseMaxText" Width="44" Classes="ParamField" MaxLength="2"
@@ -130,7 +140,9 @@
                     <StackPanel Grid.Column="2"
                                 Spacing="12"
                                 HorizontalAlignment="Stretch">
-                        <Border Background="#FF252526"
+                        <Border x:Name="LabRarityBox"
+                                IsVisible="{Binding !#GameRarityOddsCheckBox.IsChecked}"
+                                Background="#FF252526"
                                 BorderBrush="#FF3F3F46"
                                 BorderThickness="1"
                                 CornerRadius="4"
@@ -287,7 +299,7 @@
 
                 <Grid x:Name="ResultsSplitGrid"
                       Grid.Row="1"
-                      ColumnDefinitions="2*,22,10,1*"
+                      ColumnDefinitions="2*,22,10,1.6*"
                       VerticalAlignment="Stretch">
                     <Border x:Name="GeneratedItemsHost"
                             Grid.Column="0"
@@ -309,14 +321,15 @@
                                     CornerRadius="4"
                                     Padding="8"
                                     Margin="0,0,0,8">
-                                <Grid ColumnDefinitions="36,84,44,*,88,76,76">
+                                <Grid ColumnDefinitions="36,84,30,*,74,60,120">
                                     <TextBlock Grid.Column="0" Text="#" Foreground="#FFCCCCCC" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" Text="Rarity" Foreground="#FFCCCCCC" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2" Text="T" Foreground="#FFCCCCCC" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="3" Text="Name" Foreground="#FFCCCCCC" Margin="0,0,12,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="4" Text="Dmg/Arm" Foreground="#FFCCCCCC" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="5" Text="Speed" Foreground="#FFCCCCCC" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="6" Text="Affixes" Foreground="#FFCCCCCC" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="6" Text="Affixes" Foreground="#FFCCCCCC" VerticalAlignment="Center"
+                                               ToolTip.Tip="How many of each: A action, M material, P prefix, S suffix, C mechanic change."/>
                                 </Grid>
                             </Border>
 
@@ -334,7 +347,7 @@
                                         <Border CornerRadius="4"
                                                 Padding="8"
                                                 Margin="0,1">
-                                            <Grid ColumnDefinitions="36,84,44,*,88,76,76">
+                                            <Grid ColumnDefinitions="36,84,30,*,74,60,120">
                                                 <TextBlock Grid.Column="0" Text="{Binding Index}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Rarity}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Tier}" Margin="0,0,10,0" VerticalAlignment="Center"/>
@@ -373,11 +386,22 @@
                             BorderThickness="1"
                             CornerRadius="4"
                             Padding="12">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Selected item"
                                        FontSize="15"
                                        FontWeight="SemiBold"
                                        Foreground="White"/>
+                            <TextBlock x:Name="SelectedNameText"
+                                       Text="(none)"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="SelectedStatsText"
+                                       Text=""
+                                       FontSize="13"
+                                       Foreground="#FFCCCCCC"
+                                       TextWrapping="Wrap"/>
                             <Border BorderBrush="#FF3F3F46"
                                     BorderThickness="1"
                                     CornerRadius="4"
@@ -395,17 +419,8 @@
                                                LineHeight="16"/>
                                 </StackPanel>
                             </Border>
-                            <TextBlock x:Name="SelectedNameText"
-                                       Text="(none)"
-                                       FontSize="16"
-                                       FontWeight="Bold"
-                                       TextWrapping="Wrap"/>
-                            <TextBlock x:Name="SelectedStatsText"
-                                       Text=""
-                                       FontSize="13"
-                                       Foreground="#FFCCCCCC"
-                                       TextWrapping="Wrap"/>
                         </StackPanel>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
             </Grid>

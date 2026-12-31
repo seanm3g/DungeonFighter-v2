@@ -56,6 +56,9 @@ namespace RPGGame.Data.ItemGeneration
         /// <summary>Highest item rarity that can roll this tier (null = any). "Common" marks the common-only highs.</summary>
         [JsonPropertyName("maxRarity")] public string? MaxRarity { get; set; }
 
+        /// <summary>Lowest item rarity that can roll this tier (null = any).</summary>
+        [JsonPropertyName("minRarity")] public string? MinRarity { get; set; }
+
         /// <summary>Optional slot limit for this tier only.</summary>
         [JsonPropertyName("slots")] public List<string>? Slots { get; set; }
 
@@ -72,7 +75,8 @@ namespace RPGGame.Data.ItemGeneration
             Slots == null || Slots.Count == 0 || Slots.Any(s => string.Equals(s, slot, StringComparison.OrdinalIgnoreCase));
 
         public bool AllowsRarity(int rarityIndex) =>
-            string.IsNullOrWhiteSpace(MaxRarity) || rarityIndex <= RarityOrder.IndexOf(MaxRarity);
+            (string.IsNullOrWhiteSpace(MinRarity) || rarityIndex >= RarityOrder.IndexOf(MinRarity))
+            && (string.IsNullOrWhiteSpace(MaxRarity) || rarityIndex <= RarityOrder.IndexOf(MaxRarity));
     }
 
     /// <summary>A mod family (+Life, Vampiric, of the Ant …) and its tier ladder.</summary>
@@ -80,6 +84,9 @@ namespace RPGGame.Data.ItemGeneration
     {
         [JsonPropertyName("family")] public string Family { get; set; } = "";
         [JsonPropertyName("pool")] public string Pool { get; set; } = ModPools.Stat;
+
+        /// <summary>Families with the same group never share an item (versions of one <see cref="AffixMod"/>). Empty = none.</summary>
+        [JsonIgnore] public string Group { get; set; } = "";
 
         /// <summary>prefix / suffix: where the keyword goes in the item name.</summary>
         [JsonPropertyName("affix")] public string Affix { get; set; } = "suffix";
@@ -96,6 +103,9 @@ namespace RPGGame.Data.ItemGeneration
         [JsonPropertyName("suffixKind")] public string? SuffixKind { get; set; }
 
         [JsonPropertyName("statType")] public string? StatType { get; set; }
+        /// <summary>stat only: the value is points, not a percent (<see cref="StatBonus.Flat"/>).</summary>
+        [JsonPropertyName("flat")] public bool Flat { get; set; }
+
         [JsonPropertyName("template")] public string? Template { get; set; }
 
         /// <summary>Tooltip text for stat lines; <c>{n}</c> is the rolled value.</summary>

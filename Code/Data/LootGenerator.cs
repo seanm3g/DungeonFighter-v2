@@ -39,18 +39,16 @@ namespace RPGGame
             new ItemRoller(DataCache).Roll(request, _random, out spec);
 
         /// <summary>
-        /// One item for a hero at <paramref name="playerLevel"/> in a dungeon of <paramref name="dungeonLevel"/>
-        /// (item level = dungeon level − (hero level − dungeon level), clamped 1–100). Always returns an item when the
+        /// One item from a dungeon of <paramref name="dungeonLevel"/> (item level = dungeon level + the lucky roll-up,
+        /// clamped 1–100; the hero's level plays no part). Always returns an item when the
         /// catalogs are loaded: drops happen at dungeon end, not per kill.
         /// </summary>
         public static Item? GenerateLoot(
-            int playerLevel,
             int dungeonLevel,
             Character? player = null,
             string? dungeonTheme = null) =>
             Roll(new ItemRollRequest
             {
-                HeroLevel = playerLevel,
                 DungeonLevel = dungeonLevel,
                 Hero = player,
                 DungeonTheme = dungeonTheme
@@ -63,7 +61,6 @@ namespace RPGGame
         public static Item? GenerateTradeUp(int tier, int itemLevel, bool weapon, string rarity, Character? hero) =>
             Roll(new ItemRollRequest
             {
-                HeroLevel = hero?.Level ?? itemLevel,
                 DungeonLevel = itemLevel,
                 ItemLevel = Math.Clamp(itemLevel, 1, 100),
                 Hero = hero,
@@ -96,7 +93,6 @@ namespace RPGGame
             Initialize();
             return Roll(new ItemRollRequest
             {
-                HeroLevel = Math.Max(1, player.Level),
                 DungeonLevel = 1,
                 Hero = player,
                 Weapon = false,

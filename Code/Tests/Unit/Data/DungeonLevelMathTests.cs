@@ -17,7 +17,6 @@ namespace RPGGame.Tests.Unit.Data
             TestResolveEffectiveDungeonLevel_Clamps();
             TestResolveSelectionAnchorLevel();
             TestResolveDungeonLevelAroundAnchor();
-            TestClampDungeonDelta_RespectsHeroBounds();
 
             TestBase.PrintSummary("DungeonLevelMath Tests", _run, _pass, _fail);
             TestBase.ClearCurrentTestName();
@@ -68,17 +67,6 @@ namespace RPGGame.Tests.Unit.Data
             TestBase.AssertEqual(RPGGame.GameConstants.MAX_DUNGEON_LEVEL,
                 DungeonLevelMath.ResolveDungeonLevelAroundAnchor(RPGGame.GameConstants.MAX_DUNGEON_LEVEL, 1),
                 "anchor max +1 clamps to max", ref _run, ref _pass, ref _fail);
-        }
-
-        private static void TestClampDungeonDelta_RespectsHeroBounds()
-        {
-            TestBase.SetCurrentTestName(nameof(TestClampDungeonDelta_RespectsHeroBounds));
-
-            int delta = DungeonLevelMath.ClampDungeonDelta(heroLevel: 10, dungeonDelta: 999);
-            TestBase.AssertEqual(90, delta, "hero 10 max delta is +90 (dungeon 100)", ref _run, ref _pass, ref _fail);
-
-            delta = DungeonLevelMath.ClampDungeonDelta(heroLevel: 10, dungeonDelta: -999);
-            TestBase.AssertEqual(-9, delta, "hero 10 min delta is -9 (dungeon 1)", ref _run, ref _pass, ref _fail);
         }
     }
 }

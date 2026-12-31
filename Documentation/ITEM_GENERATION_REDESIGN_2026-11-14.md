@@ -55,7 +55,7 @@ loot rule changes.
 | # | Stage | Rolls | Notes |
 |---|---|---|---|
 | 0 | ~~Drop chance~~ | — | **Removed.** Every gameplay call site is already guaranteed loot: dungeon end (`RewardManager` ×2), travel events (`TravelModels`) and new game. `baseDropChance` / `dropChancePerLevel` / `magicFindEffectiveness` / `maxDropChance` / `guaranteedLootChance` go away. |
-| 1 | **Item level** | 0 (+ roll-up) | `ilvl = clamp(dungeonLevel − (heroLevel − dungeonLevel), 1, 100)`. Same formula as today's loot level. It is stored on the item and **step 4.5 is deleted**. The only randomness is the item-level roll-up (§4b). |
+| 1 | **Item level** | 0 (+ roll-up) | `ilvl = clamp(dungeonLevel − (heroLevel − dungeonLevel), 1, 100)`. Same formula as today's loot level (replaced 2026-12-30: just the dungeon level). It is stored on the item and **step 4.5 is deleted**. The only randomness is the item-level roll-up (§4b). |
 | 2 | **Slot + class** | 2 | See §2. |
 | 3 | **Tier** | 1 | `TierDistribution.json` row for `ilvl` (unchanged). Tier now means "which base archetype", not power: power comes from ilvl. |
 | 4 | **Base item** | 1 (+ catalog ranges) | Pick from the catalog by slot × tier × class. Catalog min/max ranges roll here on the stage stream. Base stats and the implicit scale with ilvl (§5). |

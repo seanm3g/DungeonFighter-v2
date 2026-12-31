@@ -22,9 +22,9 @@ namespace RPGGame
         /// <summary>
         /// Calculates damage dealt by an attacker to a target
         /// </summary>
-        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0)
+        public static int CalculateDamage(Actor attacker, Actor target, Action? action = null, double comboAmplifier = 1.0, int rollBonus = 0, int roll = 0, bool showWeakenedMessage = true, int? defenseFace = null, int? attackFace = null, int mitigationHitIndex = 0, RPGGame.Combat.Events.HitEvents.SwingBlock? block = null)
         {
-            return DamageCalculator.CalculateDamage(attacker, target, action, comboAmplifier, rollBonus, roll, showWeakenedMessage, defenseFace, attackFace, mitigationHitIndex);
+            return DamageCalculator.CalculateDamage(attacker, target, action, comboAmplifier, rollBonus, roll, showWeakenedMessage, defenseFace, attackFace, mitigationHitIndex, block);
         }
 
         /// <summary>

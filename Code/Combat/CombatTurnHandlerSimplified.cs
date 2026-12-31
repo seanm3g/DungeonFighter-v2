@@ -34,6 +34,7 @@ namespace RPGGame
         {
             // A new turn ends Skull Splitter's brace and Iron Will's bulwark (BarbarianKit).
             BarbarianKit.OnHeroTurnStart(player);
+            BlockPool.OnHeroTurnStart(player);
             // Check if player is stunned
             if (player.StunTurnsRemaining > 0)
             {

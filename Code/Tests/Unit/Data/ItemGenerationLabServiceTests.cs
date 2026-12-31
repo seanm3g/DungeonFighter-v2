@@ -31,6 +31,7 @@ namespace RPGGame.Tests.Unit.Data
             TestFixedRarityChancesOverridesAnyAndIgnoresLevelGates();
             TestBaseRatioBuildsGeometricRarityPercents();
             TestGeneratedRowDetailsIncludesExtraComboStripSlots();
+            TestGeneratedRowDetailsGroupAffixes();
             TestGenerateBatch100CompletesQuickly();
 
             TestBase.PrintSummary("ItemGenerationLabService Tests", _run, _pass, _fail);
@@ -49,7 +50,6 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = WeaponType.Sword,
                 ArmorSlot = ItemGenerationArmorSlot.Any,
                 Seed = 42,
-                PlayerLevel = 1,
                 DungeonLevel = 1
             };
 
@@ -85,7 +85,6 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = null,
                 ArmorSlot = ItemGenerationArmorSlot.Legs,
                 Seed = 777,
-                PlayerLevel = 10,
                 DungeonLevel = 10
             };
 
@@ -137,7 +136,6 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = WeaponType.Mace,
                 ArmorSlot = ItemGenerationArmorSlot.Any,
                 Seed = 777,
-                PlayerLevel = 10,
                 DungeonLevel = 1
             };
 
@@ -175,7 +173,6 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = null,
                 ArmorSlot = ItemGenerationArmorSlot.Any,
                 Seed = 90210,
-                PlayerLevel = 50,
                 DungeonLevel = 1
             };
 
@@ -187,7 +184,7 @@ namespace RPGGame.Tests.Unit.Data
         }
 
         /// <summary>
-        /// Loot level 19 (hero 1 vs dungeon 10): shipped table is mostly tier 2 (~93%).
+        /// Loot level 19 (dungeon 19): shipped table is mostly tier 2 (~93%).
         /// </summary>
         private static void TestAnyTierUsesTierDistributionAtLootLevel19()
         {
@@ -195,8 +192,8 @@ namespace RPGGame.Tests.Unit.Data
 
             var cache = LootDataCache.Load();
             var calc = new LootTierCalculator(cache, new Random(0));
-            int loot = calc.CalculateLootLevel(1, 10);
-            TestBase.AssertEqual(19, loot, "hero 1 vs dungeon 10 → loot level 19", ref _run, ref _pass, ref _fail);
+            int loot = calc.CalculateLootLevel(19);
+            TestBase.AssertEqual(19, loot, "dungeon 19 → loot level 19", ref _run, ref _pass, ref _fail);
 
             var spec = new ItemGenerationSpec
             {
@@ -206,8 +203,7 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = null,
                 ArmorSlot = ItemGenerationArmorSlot.Any,
                 Seed = 31415,
-                PlayerLevel = 1,
-                DungeonLevel = 10
+                DungeonLevel = 19
             };
 
             var rows = ItemGenerationLabService.GenerateBatch(spec, 800);
@@ -229,7 +225,6 @@ namespace RPGGame.Tests.Unit.Data
                 WeaponType = null,
                 ArmorSlot = ItemGenerationArmorSlot.Any,
                 Seed = 123,
-                PlayerLevel = 1,
                 DungeonLevel = 1,
                 FixedRarityChancesPercent = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -292,6 +287,39 @@ namespace RPGGame.Tests.Unit.Data
                 ref _run, ref _pass, ref _fail);
         }
 
+        /// <summary>The detail panel groups affixes and says what each one does.</summary>
+        private static void TestGeneratedRowDetailsGroupAffixes()
+        {
+            TestBase.SetCurrentTestName(nameof(TestGeneratedRowDetailsGroupAffixes));
+
+            var cap = new HeadItem("Etched Bone Cap of Might", 1, 5) { Rarity = "Rare", Material = "Bone" };
+            cap.ActionBonuses.Add(new ActionBonus { Name = "SHOVE" });
+            cap.Modifications.Add(new Modification
+            {
+                Name = "Etched Bone", Effect = "RULE", CrossWire = "ONMATERIAL EVERY 2 -> ADD harden 1",
+                ModLine = new ItemModLineInfo { Pool = "material", Affix = "prefix", Family = "Etched Bone", Tier = 1 }
+            });
+            cap.Modifications.Add(new Modification { Name = "Bone", PrefixCategory = "MATERIAL", Effect = "STR", RolledValue = 2 });
+            foreach (var (effect, value) in new[] { ("DAMAGE", 1.0), ("MULTI-HIT", 0.16) })
+                cap.Modifications.Add(new Modification
+                {
+                    Name = "Vicious", Effect = effect, RolledValue = value,
+                    ModLine = new ItemModLineInfo { Pool = "stat", Affix = "prefix", Family = "Vicious", Tier = 1 }
+                });
+            cap.StatBonuses.Add(new StatBonus
+            {
+                Name = "of Might", StatType = "STR", Value = 7,
+                ModLine = new ItemModLineInfo { Pool = "stat", Affix = "suffix", Family = "of Might", Tier = 1 }
+            });
+            var vm = ItemGeneratedRowViewModel.FromRow(new ItemGeneratedRow { Item = cap, Index = 1, SortKey = "k" }, 1);
+            string text = vm.DetailsText;
+            TestBase.AssertEqual("A1 M1 P1 S1 C0", vm.AffixesText, "affix counts per group, without the built-in stat", ref _run, ref _pass, ref _fail);
+            TestBase.AssertTrue(
+                text.Contains("MATERIAL\n• Etched Bone: Bone (every 2): +1 harden") && text.Contains("SUFFIX\n• of Might: +7% Strength") &&
+                text.Contains("PREFIX\n• Vicious: +1 Damage, +0.16 Extra hits\n") && text.Contains("Bone (built in): +2 Strength") && !text.Contains("MECHANIC"),
+                $"details group affixes with their effects, got: {text}", ref _run, ref _pass, ref _fail);
+        }
+
         /// <summary>
         /// Regression: batch generation must not re-read Actions.json per affix check (UI freeze on Generate).
         /// </summary>
@@ -303,7 +331,6 @@ namespace RPGGame.Tests.Unit.Data
             {
                 ItemType = ItemGenerationItemType.Both,
                 Rarity = "Any",
-                PlayerLevel = 10,
                 DungeonLevel = 10,
                 FixedRarityChancesPercent = RarityChanceMath.BuildGeometricRarityChancesPercent(8),
                 Seed = 4242

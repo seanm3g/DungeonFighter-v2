@@ -19,6 +19,7 @@ namespace RPGGame.Tests.Unit.Combat
             Console.WriteLine("=== Material Set Controller Tests ===" + System.Environment.NewLine);
             _run = _passed = _failed = 0;
             using var luckSet = new RPGGame.Tests.Unit.LeatherLuckSwitch(false);
+            using var setCards = new RPGGame.Tests.Unit.MaterialSetSwitch(true);
 
             MaterialBuildsLoader.Reload();
 

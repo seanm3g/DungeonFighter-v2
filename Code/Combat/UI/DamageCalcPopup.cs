@@ -181,9 +181,14 @@ namespace RPGGame.Combat.UI
                     running = trace.BeforeArmor;
                     rows.Add(new Row("Status & tags", $"{delta:+0;-0}", delta > 0 ? RowTone.Up : RowTone.Down, running));
                 }
+                if (trace.Blocked > 0)
+                {
+                    running = trace.BeforeArmor - trace.Blocked;
+                    rows.Add(new Row("Blocked", $"-{trace.Blocked}", RowTone.Down, running));
+                }
                 if (trace.Block != 0)
                 {
-                    running = Math.Max(0, trace.BeforeArmor - trace.Block);
+                    running = Math.Max(0, trace.BeforeArmor - trace.Blocked - trace.Block);
                     rows.Add(new Row("Armor", $"{-trace.Block:+0;-0}", trace.Block > 0 ? RowTone.Down : RowTone.Up, running));
                 }
             }

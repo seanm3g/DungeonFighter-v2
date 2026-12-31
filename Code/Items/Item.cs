@@ -55,6 +55,10 @@ namespace RPGGame
 
         public string StatType { get; set; } = ""; // Which stat this affects (STR, AGI, TEC, INT, Health, Armor, etc.)
 
+        /// <summary>True = <see cref="Value"/> is points (+12 Strength), not a percent of the hero's own stat. Percent lines never multiply it.</summary>
+        [JsonPropertyName("flat")]
+        public bool Flat { get; set; }
+
         /// <summary>Relative chance to be picked among same-tier suffixes at loot time (default 1; 0 = never drops naturally).</summary>
         public double Weight { get; set; } = 1.0;
 
@@ -161,6 +165,7 @@ namespace RPGGame
                 Name = Name,
                 Description = Description,
                 Value = Value,
+                Flat = Flat,
                 Rarity = Rarity,
                 StatType = StatType,
                 ItemRank = ItemRank,
@@ -643,15 +648,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
-        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
+        /// <summary>Base armor × quality, plus base-stat affixes (<see cref="BaseStatAffix"/>). "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = GetBaseArmor();
-            double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
-
-            // Prevent integer overflow
-            return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
+            return BaseStatAffix.Total(this, GetBaseArmor());
         }
     }
 
@@ -667,15 +667,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
-        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
+        /// <summary>Base armor × quality, plus base-stat affixes (<see cref="BaseStatAffix"/>). "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = GetBaseArmor();
-            double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
-            
-            // Prevent integer overflow
-            return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
+            return BaseStatAffix.Total(this, GetBaseArmor());
         }
     }
 
@@ -691,15 +686,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
-        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
+        /// <summary>Base armor × quality, plus base-stat affixes (<see cref="BaseStatAffix"/>). "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = GetBaseArmor();
-            double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
-            
-            // Prevent integer overflow
-            return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
+            return BaseStatAffix.Total(this, GetBaseArmor());
         }
     }
 
@@ -715,14 +705,10 @@ namespace RPGGame
         /// <summary>Catalog armor after the patch's equipmentScaling armor knobs (before affixes and quality).</summary>
         public int GetBaseArmor() => ScaledBaseArmor(Armor);
 
-        /// <summary>Base armor × quality. "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
+        /// <summary>Base armor × quality, plus base-stat affixes (<see cref="BaseStatAffix"/>). "+n% armor" affixes apply to the whole set (<see cref="EquipmentBonusCalculator.GetTotalArmor"/>).</summary>
         public int GetTotalArmor()
         {
-            int totalArmor = GetBaseArmor();
-            double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            totalArmor = RPGGame.Combat.FixedMath.Times(totalArmor, q);
-
-            return Math.Max(int.MinValue + 1, Math.Min(int.MaxValue - 1, totalArmor));
+            return BaseStatAffix.Total(this, GetBaseArmor());
         }
     }
 
@@ -746,8 +732,7 @@ namespace RPGGame
         public int GetTotalDamage()
         {
             int sum = BaseDamage + RolledDamageBonus + BonusDamage;
-            double q = ItemPrefixHelper.GetGearPrimaryStatMultiplier(this);
-            return Math.Max(1, RPGGame.Combat.FixedMath.Times(sum, q));
+            return Math.Max(1, BaseStatAffix.Total(this, sum));
         }
 
         /// <summary>Single-line damage text: total, then flat components (base, optional catalog roll, optional tier <see cref="Item.BonusDamage"/>).</summary>
@@ -759,6 +744,9 @@ namespace RPGGame
                 parts.Add($"roll {RolledDamageBonus}");
             if (BonusDamage != 0)
                 parts.Add($"tier {BonusDamage}");
+            int affixes = BaseStatAffix.Bonus(this, BaseDamage + RolledDamageBonus + BonusDamage);
+            if (affixes != 0)
+                parts.Add($"affixes {affixes}");
             return $"{total} ({string.Join(" + ", parts)})";
         }
 

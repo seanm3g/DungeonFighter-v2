@@ -190,6 +190,7 @@ namespace RPGGame.Tests.Runners
             RunSuiteSafely("GroundUpCardLiveTests", () => GroundUpCardLiveTests.RunAllTests());
             RunSuiteSafely("TestBarbarianV1Tests", () => TestBarbarianV1Tests.RunAllTests());
             RunSuiteSafely("ReactionLinesTests", () => ReactionLinesTests.RunAllTests());
+            RunSuiteSafely("AffixModsTests", () => AffixModsTests.RunAllTests());
             RunSuiteSafely("RuleWiringTests", () => RuleWiringTests.RunAllTests());
             RunSuiteSafely("AffixTemplatesTests", () => AffixTemplatesTests.RunAllTests());
             RunSuiteSafely("CrossWiresTests", () => CrossWiresTests.RunAllTests());

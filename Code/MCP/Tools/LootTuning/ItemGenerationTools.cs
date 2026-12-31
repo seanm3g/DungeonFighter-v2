@@ -17,7 +17,6 @@ namespace RPGGame.MCP.Tools.LootTuning
         [Description("Generates a batch of items for testing. Returns summary statistics.")]
         public static Task<string> GenerateItemBatch(
             [Description("Number of items to generate (default: 1000)")] int count = 1000,
-            [Description("Player level for generation (default: 1)")] int playerLevel = 1,
             [Description("Dungeon level for generation (default: 1)")] int dungeonLevel = 1,
             [Description("Magic find value (default: 0)")] double magicFind = 0.0)
         {
@@ -26,7 +25,7 @@ namespace RPGGame.MCP.Tools.LootTuning
                 var items = new List<Item>();
                 for (int i = 0; i < count; i++)
                 {
-                    var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { HeroLevel = playerLevel, DungeonLevel = dungeonLevel, MagicFind = magicFind });
+                    var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { DungeonLevel = dungeonLevel, MagicFind = magicFind });
                     if (item != null)
                         items.Add(item);
                 }
@@ -53,13 +52,12 @@ namespace RPGGame.MCP.Tools.LootTuning
         [McpServerTool(Name = "generate_single_item", Title = "Generate Single Item")]
         [Description("Generates a single item and returns full details for inspection.")]
         public static Task<string> GenerateSingleItem(
-            [Description("Player level (default: 1)")] int playerLevel = 1,
             [Description("Dungeon level (default: 1)")] int dungeonLevel = 1,
             [Description("Magic find value (default: 0)")] double magicFind = 0.0)
         {
             return McpToolExecutor.ExecuteAsync(() =>
             {
-                var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { HeroLevel = playerLevel, DungeonLevel = dungeonLevel, MagicFind = magicFind });
+                var item = LootGenerator.Roll(new RPGGame.Data.ItemGeneration.ItemRollRequest { DungeonLevel = dungeonLevel, MagicFind = magicFind });
 
                 if (item == null)
                 {

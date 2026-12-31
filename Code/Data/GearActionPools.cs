@@ -57,9 +57,14 @@ namespace RPGGame.Data
         public static bool IsInClassPool(IEnumerable<string>? tags, IReadOnlyCollection<string> heroClassTags) =>
             IsNeutral(tags) || IsClassActionFor(tags, heroClassTags);
 
-        /// <summary>False for starter attacks, <c>unique</c> rows and material set converts.</summary>
+        /// <summary>False for starter attacks, <c>unique</c> rows, material set converts and (when
+        /// <c>skillTreeActionsOnItems</c> is off) actions a skill tree unlocks.</summary>
         public static bool CanRollOnGear(ActionData? data) =>
-            data == null || (!IsBasicAttack(data.Tags) && MaterialBuildsLoader.FindByConvertAction(data.Name) == null);
+            data == null || (!IsBasicAttack(data.Tags) && MaterialBuildsLoader.FindByConvertAction(data.Name) == null
+                && !(SkillTreeActionsExcluded && SkillTreeService.IsTreeActionName(data.Name)));
+
+        private static bool SkillTreeActionsExcluded =>
+            GameConfiguration.Instance?.LootSystem?.ItemGeneration?.SkillTreeActionsOnItems == false;
 
         /// <summary>The hero's class tags for <paramref name="item"/>: <paramref name="heroClassTags"/>, else the weapon's own class.</summary>
         public static IReadOnlyCollection<string> ResolveClassTags(Item item, IReadOnlyCollection<string>? heroClassTags)

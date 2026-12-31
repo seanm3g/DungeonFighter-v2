@@ -18,6 +18,13 @@ namespace RPGGame.Actions.Execution
 {
     internal static partial class ActionExecutionFlow
     {
+        /// <summary>The hero took a damaging hit from another actor: take-hit rules (ONTAKEHIT, Bone's trigger).</summary>
+        private static void DispatchTakeHit(Actor source, Actor target, int damage, CombatEvent hitEvent, Action selected)
+        {
+            if (damage > 0 && target is Character hurtHero && hurtHero is not Enemy && !ReferenceEquals(source, target))
+                MaterialSetController.DispatchCombatEvent(hurtHero, hitEvent, selected, takeHitOnly: true);
+        }
+
         private static void ApplyHitOutcome(Actor source, Actor target, ActionExecutionResult result, BattleNarrative? battleNarrative)
         {
             var selected = result.SelectedAction;
@@ -92,6 +99,7 @@ namespace RPGGame.Actions.Execution
                 multiHitCount = PackCombat.ResolveOutgoingHitCount(source, multiHitCount);
                 // Capture before ACTION cadence deposits next-action Multihit (must not inflate this swing's log / deferred layers).
                 result.ResolvedMultiHitCount = multiHitCount;
+                var block = selected.Target == TargetType.Self ? null : new HitEvents.SwingBlock(source, target);
                 if (multiHitCount > 1)
                 {
                     int targetLivingBefore = target is Enemy livingTarget ? livingTarget.LivingBodyCount : 0;
@@ -99,9 +107,12 @@ namespace RPGGame.Actions.Execution
                     result.Damage = MultiHitProcessor.ProcessMultiHit(
                         source, target, selected, damageMultiplier, totalRoll,
                         result.ModifiedBaseRoll, result.RollBonus, result.BaseRoll, battleNarrative,
-                        source.RollPenalty, null, result.ModifiedBaseRoll);
+                        source.RollPenalty, null, result.ModifiedBaseRoll, block);
                     PackCombat.AccountAfterDamage(result, target, targetLivingBefore, targetHpBefore, replaceDamage: true);
                     hitEvent.Damage = result.Damage; // rules (HEAL n%, REFLECT) read the hit's damage
+                    // Take-hit rules fire once for the whole swing, as for a one-hit swing below.
+                    if (selected.Target != TargetType.Self)
+                        DispatchTakeHit(source, target, result.Damage, hitEvent, selected);
                     ActionEffectTargetResolver.ApplyLifestealHealing(source, selected, result.Damage);
                 }
                 else
@@ -109,7 +120,7 @@ namespace RPGGame.Actions.Execution
                     DamageCalculator.BeginSequenceTrace();
                     long pfDmg = RPGGame.Diagnostics.ToolProfiler.Start();
                     result.Damage = selected.DamageMultiplier > 0
-                        ? CombatCalculator.CalculateDamage(source, target, selected, damageMultiplier, result.RollBonus, totalRoll, true, null, result.ModifiedBaseRoll)
+                        ? CombatCalculator.CalculateDamage(source, target, selected, damageMultiplier, result.RollBonus, totalRoll, true, null, result.ModifiedBaseRoll, block: block)
                         : 0;
                     RPGGame.Diagnostics.ToolProfiler.Stop("Hit.CalculateDamage", pfDmg);
                     int reducedByArmor = selected.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
@@ -148,14 +159,7 @@ namespace RPGGame.Actions.Execution
                         if (selected.Target != TargetType.Self)
                             RPGGame.Combat.Events.HitEvents.Landed(source, target, 0, result.Damage);
 
-                        // The hero took a successful hit from another actor: take-hit WHENs (Bone RAGE, ONTAKEHIT rules).
-                        if (result.Damage > 0
-                            && target is Character hurtHero
-                            && hurtHero is not Enemy
-                            && !ReferenceEquals(source, target))
-                        {
-                            MaterialSetController.DispatchCombatEvent(hurtHero, hitEvent, selected, takeHitOnly: true);
-                        }
+                        DispatchTakeHit(source, target, result.Damage, hitEvent, selected);
                     }
                     if (source is Character sourceCharacter)
                         ActionStatisticsTracker.RecordAttackAction(sourceCharacter, totalRoll, result.BaseRoll, result.RollBonus, result.Damage, selected, target as Enemy, result.IsCritical);
@@ -167,6 +171,9 @@ namespace RPGGame.Actions.Execution
                     ActionEffectTargetResolver.ApplyLifestealHealing(source, selected, result.Damage);
                 }
 
+                if (block?.Message is { } blockLine)
+                    result.StatusEffectMessages.Add(blockLine);
+                result.StatusEffectMessages.AddRange(BlockPool.TakeRollLines());
                 ActionEventPublisher.PublishLowHealthThresholdIfCrossed(primaryRecipient, targetLowHealthBefore);
                 if (selected.Target == TargetType.SelfAndTarget && !ReferenceEquals(source, target))
                     ActionEventPublisher.PublishLowHealthThresholdIfCrossed(source, sourceLowHealthBefore);

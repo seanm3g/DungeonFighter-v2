@@ -26,7 +26,7 @@ namespace RPGGame.MCP.Tools.LootTuning
                 // Generate items
                 for (int i = 0; i < sampleSize; i++)
                 {
-                    var item = LootGenerator.GenerateLoot(playerLevel, playerLevel);
+                    var item = LootGenerator.GenerateLoot(playerLevel);
                     if (item != null)
                     {
                         if (!rarityCounts.ContainsKey(item.Rarity))
@@ -78,7 +78,7 @@ namespace RPGGame.MCP.Tools.LootTuning
                 // Generate items
                 for (int i = 0; i < sampleSize; i++)
                 {
-                    var item = LootGenerator.GenerateLoot(playerLevel, playerLevel);
+                    var item = LootGenerator.GenerateLoot(playerLevel);
                     if (item != null)
                     {
                         if (!tierCounts.ContainsKey(item.Tier))
@@ -119,7 +119,7 @@ namespace RPGGame.MCP.Tools.LootTuning
 
                 for (int i = 0; i < sampleSize; i++)
                 {
-                    var item = LootGenerator.GenerateLoot(playerLevel, playerLevel);
+                    var item = LootGenerator.GenerateLoot(playerLevel);
                     if (item != null)
                         items.Add(item);
                 }
@@ -205,15 +205,15 @@ namespace RPGGame.MCP.Tools.LootTuning
                 var results = new List<object>();
 
                 // Test 1: Level 1
-                var level1 = GenerateBatch(1, 1, 100);
+                var level1 = GenerateBatch(1, 100);
                 results.Add(new { scenario = "Level 1", itemsGenerated = level1.Count });
 
                 // Test 2: Max level (100)
-                var level100 = GenerateBatch(100, 100, 100);
+                var level100 = GenerateBatch(100, 100);
                 results.Add(new { scenario = "Level 100", itemsGenerated = level100.Count });
 
                 // Test 3: High level
-                var level50 = GenerateBatch(50, 50, 100);
+                var level50 = GenerateBatch(50, 100);
                 results.Add(new { scenario = "Level 50", itemsGenerated = level50.Count });
 
                 return new
@@ -226,12 +226,12 @@ namespace RPGGame.MCP.Tools.LootTuning
 
         // ============ HELPER METHODS ============
 
-        private static List<Item> GenerateBatch(int playerLevel, int dungeonLevel, int count)
+        private static List<Item> GenerateBatch(int dungeonLevel, int count)
         {
             var items = new List<Item>();
             for (int i = 0; i < count; i++)
             {
-                var item = LootGenerator.GenerateLoot(playerLevel, dungeonLevel);
+                var item = LootGenerator.GenerateLoot(dungeonLevel);
                 if (item != null)
                     items.Add(item);
             }

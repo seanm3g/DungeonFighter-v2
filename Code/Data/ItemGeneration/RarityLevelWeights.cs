@@ -49,6 +49,15 @@ namespace RPGGame
             return 0;
         }
 
+        /// <summary>First dungeon level whose first roll can pick <paramref name="rarity"/> with this magic find; 0 = none up to 100.</summary>
+        public static int OpensAt(ItemGenerationConfig cfg, string? rarity, int magicFind)
+        {
+            for (int level = GameConstants.MIN_DUNGEON_LEVEL; level <= GameConstants.MAX_DUNGEON_LEVEL; level++)
+                if (Weight(cfg, rarity, level, magicFind) > 0)
+                    return level;
+            return 0;
+        }
+
         /// <summary>
         /// Percent of drops per rarity after the roll-up, for previews. <paramref name="firstRollPercent"/> is in rarity order.
         /// </summary>

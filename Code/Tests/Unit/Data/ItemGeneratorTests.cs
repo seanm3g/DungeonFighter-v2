@@ -543,6 +543,7 @@ namespace RPGGame.Tests.Unit.Data
 
         private static void TestEquipmentStatBonusIncludesBaseCatalogStrength()
         {
+            using var baseAttributes = new BaseAttributesSwitch(true);
             Console.WriteLine("\n--- Testing equipment STR includes catalog base ---");
             var c = TestDataBuilders.Character().WithName("StrGear").Build();
             var chest = ItemGenerator.GenerateArmorItem(new ArmorData

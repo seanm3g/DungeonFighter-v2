@@ -1,0 +1,6 @@
+{
+  "_doc": "replaces: base GameData files this set swaps out whole (CardSet.Replacement). Armor.json (user 2026-12-30): each piece's armor is the base armor the player gets; nothing scales it. Edits to GameData/Armor.json do not reach this copy.",
+  "replaces": [
+    "Armor.json"
+  ]
+}

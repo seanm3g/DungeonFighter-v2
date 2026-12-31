@@ -47,7 +47,8 @@ heartbeat across gear and skills.
 | Celestial | class-less | Epic | primary +4 | — | ONAFTERMISS | STARFALL |
 | Leather | starter armor only | — | — | — | none: lines fire on every connect | — (3+ pieces: Lucky) |
 
-"Primary +n" goes to the wearer's highest **base** attribute (ties STR > AGI > TEC > INT). Rank decides which
+The flat attribute is off in `Arik-balance-test-2-draft` (`lootSystem.itemGeneration.materialStats` false, user
+2026-12-30), and so are the set passives below. "Primary +n" goes to the wearer's highest **base** attribute (ties STR > AGI > TEC > INT). Rank decides which
 materials an armor piece can draw at its rarity. In the weapon families the three materials are ordered Common /
 Uncommon / Rare (Bone, Steel, Iron; Bronze, Gold, Mithril; Glass, Obsidian, Shadow; Willow, Silver, Crystal); that
 order is a label, all twelve rows are Common rank.
@@ -104,6 +105,10 @@ Luck 1. Saved starter Leather gains Luck 1 on load.
 | Class attribute (`combat.materialSetAttributePerPiece`) | Silver 5.04 INT, Glass 2.43 TEC, Gold 1.4 AGI |
 
 Swing speed: swing time ÷ (1 + total % / 100).
+
+All three are empty in `Arik-balance-test-2-draft` (user 2026-12-30), and `combat.materialSetCards`
+is false there, so a matching set gives nothing: no convert card, no set display (`MaterialSetController.SetsEnabled`).
+Material triggers are unchanged. BONE WRATH and HEADHUNT have no other source; KINDLE is also a skill card.
 
 ### Retired store names
 

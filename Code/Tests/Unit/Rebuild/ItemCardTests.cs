@@ -14,6 +14,7 @@ namespace RPGGame.Tests.Unit.Rebuild
             Console.WriteLine("=== ItemCard Tests ===\n");
             _run = _passed = _failed = 0;
             using var luckSet = new RPGGame.Tests.Unit.LeatherLuckSwitch(false);
+            using var setCards = new RPGGame.Tests.Unit.MaterialSetSwitch(true);
             bool old = ItemCard.Enabled;
             try
             {

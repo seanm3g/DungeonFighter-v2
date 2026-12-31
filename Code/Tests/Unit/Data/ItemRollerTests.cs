@@ -64,6 +64,7 @@ namespace RPGGame.Tests.Unit.Data
             TestAnimalsBoostStatLines();
             TestAnimalsRollAfterLines();
             TestAffixSlots();
+            TestMaterialStatsOff();
             var suffixKinds = GameConfiguration.Instance.LootSystem.ItemGeneration.SuffixKinds;
             using (new AnimalAffixSwitch(false))
             {
@@ -96,7 +97,6 @@ namespace RPGGame.Tests.Unit.Data
             {
                 var req = new ItemRollRequest
                 {
-                    HeroLevel = template.HeroLevel,
                     DungeonLevel = template.DungeonLevel,
                     ItemLevel = template.ItemLevel,
                     Weapon = template.Weapon,
@@ -122,8 +122,8 @@ namespace RPGGame.Tests.Unit.Data
 
         private static void TestSameSeedSameItem()
         {
-            var a = Roller().Roll(new ItemRollRequest { HeroLevel = 20, DungeonLevel = 22, Seed = 77 }, null, out var sa);
-            var b = Roller().Roll(new ItemRollRequest { HeroLevel = 20, DungeonLevel = 22, Seed = 77 }, null, out var sb);
+            var a = Roller().Roll(new ItemRollRequest { DungeonLevel = 22, Seed = 77 }, null, out var sa);
+            var b = Roller().Roll(new ItemRollRequest { DungeonLevel = 22, Seed = 77 }, null, out var sb);
             TestBase.AssertNotNull(a, "an item rolls", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(a?.Name, b?.Name, "same seed, same name", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(string.Join("|", sa.Lines), string.Join("|", sb.Lines), "same seed, same lines", ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -131,11 +131,23 @@ namespace RPGGame.Tests.Unit.Data
 
         private static void TestItemLevelIsLootLevel()
         {
-            var item = Roller().Roll(new ItemRollRequest { HeroLevel = 48, DungeonLevel = 49, AllowRollUps = false, Seed = 1 }, null, out var spec);
-            TestBase.AssertEqual(50, spec.LootLevel, "loot level = dungeon − (hero − dungeon)", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            var item = Roller().Roll(new ItemRollRequest { DungeonLevel = 50, AllowRollUps = false, Seed = 1 }, null, out var spec);
+            TestBase.AssertEqual(50, spec.LootLevel, "loot level = dungeon level", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertEqual(50, item?.Level ?? 0, "item level = loot level (no ±1 roll)", ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            Roller().Roll(new ItemRollRequest { HeroLevel = 40, DungeonLevel = 5, AllowRollUps = false, Seed = 1 }, null, out var low);
+            // The hero's level plays no part (user 2026-12-30), whether under or over the dungeon.
+            foreach (int heroLevel in new[] { 1, 90 })
+            {
+                var hero = new Character("Loot Tester", heroLevel);
+                Roller().Roll(new ItemRollRequest { Hero = hero, DungeonLevel = 20, AllowRollUps = false, Seed = 1 }, null, out var s);
+                TestBase.AssertEqual(20, s.ItemLevel, $"a level {heroLevel} hero gets level 20 items in a level 20 dungeon", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            }
+
+            var levels = Roll(new ItemRollRequest { DungeonLevel = 20 }, 1000).Select(r => r.Spec.ItemLevel).ToList();
+            TestBase.AssertTrue(levels.All(l => l >= 20 && l <= 25) && levels.Any(l => l > 20) && levels.Count(l => l == 20) > 800,
+                "the lucky roll-up still adds levels to some drops", ref _testsRun, ref _testsPassed, ref _testsFailed);
+
+            Roller().Roll(new ItemRollRequest { DungeonLevel = 0, AllowRollUps = false, Seed = 1 }, null, out var low);
             TestBase.AssertEqual(1, low.ItemLevel, "item level clamps at 1", ref _testsRun, ref _testsPassed, ref _testsFailed);
         }
 
@@ -272,7 +284,7 @@ namespace RPGGame.Tests.Unit.Data
         private static void TestRollUpsCanLiftTiersPastItemLevel()
         {
             int lifted = 0, ilvlUps = 0;
-            foreach (var (item, spec) in Roll(new ItemRollRequest { HeroLevel = 10, DungeonLevel = 10, Rarity = "Rare" }, 1500))
+            foreach (var (item, spec) in Roll(new ItemRollRequest { DungeonLevel = 10, Rarity = "Rare" }, 1500))
             {
                 lifted += spec.Lines.Count(l => l.RolledUp && TierOf(l) is { } t && t.LevelFor(spec.Slot) > spec.ItemLevel);
                 ilvlUps += spec.ItemLevel > spec.LootLevel ? 1 : 0;
@@ -897,6 +909,31 @@ namespace RPGGame.Tests.Unit.Data
             TestBase.AssertEqual("Etched Bone Cap", ItemGenerator.ComposeRolledItemName(common), "the material is named once", ref _testsRun, ref _testsPassed, ref _testsFailed);
             var text = RPGGame.UI.RuleText.AffixLines(common);
             Check(text.Count == 1 && text[0].StartsWith("Bone") && text[0].Contains("harden"), $"the card says what the affix does ({string.Join(" / ", text)})");
+        }
+
+        /// <summary>User 2026-12-30: with <c>materialStats</c> off a material gives no attribute, on new and on saved gear.</summary>
+        private static void TestMaterialStatsOff()
+        {
+            static Modification Mat(Item i) => i.Modifications.Single(m => m.GetPrefixCategory() == ModificationPrefixCategory.Material);
+            Item iron;
+            using (new MaterialStatsSwitch(true))
+            {
+                iron = new HeadItem("Cap", 1, 5) { Rarity = "Common", BaseName = "Cap" };
+                new LootBonusApplier(_cache, new Random(1)).ApplySpecificMaterial(iron, "Iron");
+                Check(Mat(iron).Effect == "STRENGTH" && Mat(iron).RolledValue == 4, "on: Iron gives +4 STR");
+            }
+            using (new MaterialStatsSwitch(false))
+            {
+                var rolled = Roll(new ItemRollRequest { ItemLevel = 30 }, 60).Select(r => r.Item).ToList();
+                Check(rolled.All(i => Mat(i).Effect == "" && Mat(i).RolledValue == 0 && i.Material.Length > 0), "off: rolled gear keeps its material, no attribute");
+                ItemSaveMigration.Migrate(iron);
+                Check(Mat(iron).Effect == "" && iron.Material == "Iron" && iron.Name.Contains("Iron"), "off: saved gear loses the attribute, stays Iron");
+            }
+            using (new MaterialStatsSwitch(true))
+            {
+                ItemSaveMigration.Migrate(iron);
+                Check(Mat(iron).Effect == "STRENGTH" && Mat(iron).RolledValue == 4, "on again: the attribute returns");
+            }
         }
 
         private static void TestMaterialPoolCrossWiresParse()

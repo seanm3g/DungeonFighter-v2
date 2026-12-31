@@ -224,7 +224,8 @@ namespace RPGGame
             {
                 // For environmental attacks, calculate damage normally
                 double damageMultiplier = CalculateDamageMultiplier(source, action);
-                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace);
+                int damage = CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, 0, 0, true, defenseFace,
+                    block: new RPGGame.Combat.Events.HitEvents.SwingBlock(source, target));
                 
                 // Apply damage
                 int reducedByArmor = DamageCalculator.LastArmorReduced;

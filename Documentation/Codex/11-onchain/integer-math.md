@@ -106,7 +106,7 @@ stanced       = rating if rating <= 0 else apply_bp(rating, block_bp)     // rai
 effective     = stanced + status_points                  // pierce: min(0, rating) + min(0, status_points)
 percent       = count(t in armorForPercent where |effective| × 100 >= t × K), with the sign of effective
 d             = max(0, apply_bp(d, 10_000 − percent × 100))
-wear          = 0 if reduced <= 0 else min(rating, max(1, floor_div(reduced, 10)))     // once per swing
+wear          = 0 if reduced <= 0 else min(rating, max(1, floor_div(reduced, 10)))     // once per swing; taken from fight armor (guard) first
 ```
 
 A negative `effective` (Expose, acid) gives a negative percent, which means extra damage, up to double at −1,000.

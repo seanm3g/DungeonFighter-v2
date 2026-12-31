@@ -9,6 +9,8 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using RPGGame.Data.ItemGeneration;
+using RPGGame.UI.Avalonia.Renderers.Helpers;
 
 namespace RPGGame.UI.Avalonia.Settings
 {
@@ -19,12 +21,16 @@ namespace RPGGame.UI.Avalonia.Settings
         private bool _refreshingLootPreviews;
         private bool _generateInProgress;
 
+        /// <summary>Loot tables for the previews; kept so a slider drag does not reload them on every step.</summary>
+        private LootDataCache? _previewCache;
+        private LootDataCache PreviewCache => _previewCache ??= LootDataCache.Load();
+
         public ItemGenerationSettingsPanel()
         {
             InitializeComponent();
             InitializeOptions();
             WireEvents();
-            RefreshHeroLevelLootPreviews();
+            RefreshLootPreviews();
         }
 
         private void InitializeComponent()
@@ -82,8 +88,6 @@ namespace RPGGame.UI.Avalonia.Settings
             var generateButton = this.FindControl<Button>("GenerateButton");
             var clearButton = this.FindControl<Button>("ClearButton");
             var list = this.FindControl<ListBox>("ItemsListBox");
-            var heroLevel = this.FindControl<TextBox>("HeroLevelTextBox");
-            var dungeonDelta = this.FindControl<TextBox>("DungeonDeltaTextBox");
             var rarityCombo = this.FindControl<ComboBox>("RarityCombo");
             var baseRatio = this.FindControl<TextBox>("BaseRatioTextBox");
             var fixedC = this.FindControl<TextBox>("FixedChanceCommon");
@@ -99,32 +103,33 @@ namespace RPGGame.UI.Avalonia.Settings
                 clearButton.Click += (_, __) => Clear();
             if (list != null)
                 list.SelectionChanged += (_, __) => UpdateSelectedDetails(list.SelectedItem as ItemGeneratedRowViewModel);
-            if (heroLevel != null)
-                heroLevel.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (dungeonDelta != null)
-                dungeonDelta.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
+            foreach (string slider in new[] { "DungeonLevelSlider", "MagicFindSlider" })
+                if (this.FindControl<Slider>(slider) is { } s)
+                    s.ValueChanged += (_, __) => RefreshLootPreviews();
             if (baseRatio != null)
                 baseRatio.TextChanged += (_, __) =>
                 {
                     TryApplyBaseRatioToFixedChanceBoxes();
-                    RefreshHeroLevelLootPreviews();
+                    RefreshLootPreviews();
                 };
-            if (fixedC != null) fixedC.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (fixedU != null) fixedU.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (fixedR != null) fixedR.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (fixedE != null) fixedE.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (fixedL != null) fixedL.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (fixedM != null) fixedM.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
+            if (fixedC != null) fixedC.TextChanged += (_, __) => RefreshLootPreviews();
+            if (fixedU != null) fixedU.TextChanged += (_, __) => RefreshLootPreviews();
+            if (fixedR != null) fixedR.TextChanged += (_, __) => RefreshLootPreviews();
+            if (fixedE != null) fixedE.TextChanged += (_, __) => RefreshLootPreviews();
+            if (fixedL != null) fixedL.TextChanged += (_, __) => RefreshLootPreviews();
+            if (fixedM != null) fixedM.TextChanged += (_, __) => RefreshLootPreviews();
             if (rarityCombo != null)
-                rarityCombo.SelectionChanged += (_, __) => RefreshHeroLevelLootPreviews();
+                rarityCombo.SelectionChanged += (_, __) => RefreshLootPreviews();
             var tierCombo = this.FindControl<ComboBox>("TierCombo");
             if (tierCombo != null)
-                tierCombo.SelectionChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            if (this.FindControl<TextBox>("MagicFindTextBox") is { } magicFind)
-                magicFind.TextChanged += (_, __) => RefreshHeroLevelLootPreviews();
+                tierCombo.SelectionChanged += (_, __) => RefreshLootPreviews();
             if (this.FindControl<CheckBox>("GameRarityOddsCheckBox") is { } gameOdds)
-                gameOdds.IsCheckedChanged += (_, __) => RefreshHeroLevelLootPreviews();
-            Loaded += (_, __) => RefreshHeroLevelLootPreviews();
+                gameOdds.IsCheckedChanged += (_, __) => RefreshLootPreviews();
+            Loaded += (_, __) =>
+            {
+                _previewCache = null; // the patch or tables may have changed since the panel was last open
+                RefreshLootPreviews();
+            };
 
             var toggleList = this.FindControl<Button>("ToggleGeneratedListButton");
             if (toggleList != null)
@@ -182,10 +187,10 @@ namespace RPGGame.UI.Avalonia.Settings
         }
 
         /// <summary>
-        /// Rarity line: the game's odds (<see cref="LootRarityProcessor.GetRollDistribution"/>) at the dungeon level and magic find.
-        /// Tier lines: <see cref="LootTierCalculator.GetTierRollPreview"/> at loot level (hero vs dungeon 1), matching <see cref="LootGenerator"/>; lab caveat when Tier is Any.
+        /// Rarity bars: the game's odds (<see cref="LootRarityProcessor.GetRollDistribution"/>) at the dungeon level and magic find.
+        /// Tier lines: <see cref="LootTierCalculator.GetTierRollPreview"/> at the dungeon level, matching <see cref="LootGenerator"/>; lab caveat when Tier is Any.
         /// </summary>
-        private void RefreshHeroLevelLootPreviews()
+        private void RefreshLootPreviews()
         {
             if (_refreshingLootPreviews)
                 return;
@@ -193,7 +198,7 @@ namespace RPGGame.UI.Avalonia.Settings
             _refreshingLootPreviews = true;
             try
             {
-                RefreshHeroLevelLootPreviewsCore();
+                RefreshLootPreviewsCore();
             }
             finally
             {
@@ -201,50 +206,31 @@ namespace RPGGame.UI.Avalonia.Settings
             }
         }
 
-        private void RefreshHeroLevelLootPreviewsCore()
+        private void RefreshLootPreviewsCore()
         {
             TryApplyBaseRatioToFixedChanceBoxes();
 
-            var rarityPreview = this.FindControl<TextBlock>("HeroLevelRarityPreviewText");
             var fixedSummary = this.FindControl<TextBlock>("FixedChanceSummaryText");
-            if (rarityPreview == null)
-                return;
+            int level = ReadDungeonLevel(), find = ReadMagicFind();
+            if (this.FindControl<TextBlock>("DungeonLevelValueText") is { } levelText)
+                levelText.Text = level.ToString(CultureInfo.InvariantCulture);
+            if (this.FindControl<TextBlock>("MagicFindValueText") is { } findText)
+                findText.Text = find.ToString(CultureInfo.InvariantCulture);
 
-            var rarityCombo = this.FindControl<ComboBox>("RarityCombo");
-            string rv = rarityCombo?.SelectedItem?.ToString() ?? "Any";
-            if (!string.Equals(rv, "Any", StringComparison.OrdinalIgnoreCase))
+            string rarity = this.FindControl<ComboBox>("RarityCombo")?.SelectedItem?.ToString() ?? "Any";
+            string unused = !rarity.Equals("Any", StringComparison.OrdinalIgnoreCase)
+                ? $"These chances are not in use: the Rarity filter makes every item {rarity}."
+                : !UseGameRarityOdds() ? "These chances are not in use: this batch rolls the lab rarity chances on the right." : "";
+            if (this.FindControl<TextBlock>("RarityNoteText") is { } noteText)
             {
-                rarityPreview.Text = "Rarity is not Any — rolls use the chosen rarity; hero level is not used for rarity.";
+                noteText.Text = unused;
+                noteText.IsVisible = unused.Length > 0;
             }
-            else
+            if (this.FindControl<RarityChanceTable>("RarityChances") is { } table)
             {
-                int level = DungeonLevelMath.ResolveEffectiveDungeonLevel(ReadHeroLevel(), ReadDungeonDelta());
-                int find = ReadMagicFind();
-                try
-                {
-                    var cache = LootDataCache.Load();
-                    var rows = LootRarityProcessor.GetRollDistribution(cache, level, level, find);
-                    if (rows.Count == 0)
-                    {
-                        rarityPreview.Text = "No rarity table loaded.";
-                    }
-                    else
-                    {
-                        string pct(double p) => p.ToString("0.###", CultureInfo.InvariantCulture) + "%";
-                        string line = $"Game rarity odds at dungeon level {level}, magic find {find}. First roll: " +
-                                       string.Join(" · ", rows.Select(t => $"{t.Name} {(t.Weight > 0 ? pct(t.FirstRollPercent) : "locked")}"));
-                        var up = GameConfiguration.Instance?.LootSystem?.ItemGeneration?.RarityRollUp;
-                        string tail = $"\nAfter the {pct((up?.Chance ?? 0) * 100)} step-up: " +
-                                      string.Join(" · ", rows.Select(t => $"{t.Name} {pct(t.FinalPercent)}"));
-                        if (!UseGameRarityOdds())
-                            tail += "\nNot used by this batch: it rolls the fixed rarity chances.";
-                        rarityPreview.Text = line + tail;
-                    }
-                }
-                catch
-                {
-                    rarityPreview.Text = "(Could not load rarity preview.)";
-                }
+                table.Opacity = unused.Length > 0 ? 0.45 : 1;
+                table.Show(LootRarityProcessor.GetRollDistribution(PreviewCache, level, level, find)
+                    .Select(t => new RarityChance(t.Name, t.Weight > 0, t.FirstRollPercent, t.FinalPercent)).ToList(), level, find);
             }
 
             // Fixed rarity summary (used by the lab when Rarity is Any)
@@ -257,9 +243,7 @@ namespace RPGGame.UI.Avalonia.Settings
                                     $"C {pct(fixedMap["Common"])} · U {pct(fixedMap["Uncommon"])} · R {pct(fixedMap["Rare"])} · E {pct(fixedMap["Epic"])} · L {pct(fixedMap["Legendary"])} · M {pct(fixedMap["Mythic"])}";
             }
 
-            int heroLevel = ReadHeroLevel();
-            int dungeonDelta = ReadDungeonDelta();
-            int dungeonLevel = DungeonLevelMath.ResolveEffectiveDungeonLevel(heroLevel, dungeonDelta);
+            int dungeonLevel = ReadDungeonLevel();
             var tierCombo = this.FindControl<ComboBox>("TierCombo");
             string tierChoice = tierCombo?.SelectedItem?.ToString() ?? "Any";
             bool tierIsAny = string.Equals(tierChoice, "Any", StringComparison.OrdinalIgnoreCase);
@@ -278,10 +262,10 @@ namespace RPGGame.UI.Avalonia.Settings
 
             try
             {
-                var cache = LootDataCache.Load();
-                var (lootLevel, tierRows) = LootTierCalculator.GetTierRollPreview(cache, heroLevel, dungeonLevel);
+                var cache = PreviewCache;
+                var (lootLevel, tierRows) = LootTierCalculator.GetTierRollPreview(cache, dungeonLevel);
                 title.Text = "Live loot tier chances";
-                subtitle.Text = $"Loot level {lootLevel} (hero {heroLevel} vs dungeon {dungeonLevel} from Δ {dungeonDelta:+#;-#;0})";
+                subtitle.Text = $"Loot level {lootLevel} (the dungeon level)";
 
                 if (tierRows == null || tierRows.Count == 0)
                 {
@@ -327,9 +311,7 @@ namespace RPGGame.UI.Avalonia.Settings
 
             try
             {
-                int heroLevel = ReadHeroLevel();
-                int dungeonDelta = ReadDungeonDelta();
-                int dungeonLevel = DungeonLevelMath.ResolveEffectiveDungeonLevel(heroLevel, dungeonDelta);
+                int dungeonLevel = ReadDungeonLevel();
 
                 var spec = new ItemGenerationSpec
                 {
@@ -338,7 +320,6 @@ namespace RPGGame.UI.Avalonia.Settings
                     Tier = ReadTier(),
                     WeaponType = ReadWeaponType(),
                     ArmorSlot = ReadArmorSlot(),
-                    PlayerLevel = heroLevel,
                     DungeonLevel = dungeonLevel,
                     MagicFind = ReadMagicFind(),
                     FixedRarityChancesPercent = UseGameRarityOdds() ? null : ReadFixedRarityChancesPercent(),
@@ -441,52 +422,26 @@ namespace RPGGame.UI.Avalonia.Settings
         private int ReadCount()
         {
             var tb = this.FindControl<TextBox>("CountTextBox");
-            if (tb == null) return 100;
+            if (tb == null) return 1;
             string raw = (tb.Text ?? "").Trim();
             if (raw.Length == 0)
-                return 100;
+                return 1;
 
             // Ergonomics: allow "1,000,000" style input.
             raw = raw.Replace(",", "");
 
             if (int.TryParse(raw, out int n))
                 return Math.Clamp(n, 1, 1_000_000);
-            return 100;
-        }
-
-        private int ReadHeroLevel()
-        {
-            var tb = this.FindControl<TextBox>("HeroLevelTextBox");
-            if (tb == null) return 1;
-            if (int.TryParse((tb.Text ?? "").Trim(), out int n))
-                return Math.Clamp(n, 1, 99);
             return 1;
         }
 
+        private int ReadDungeonLevel() =>
+            Math.Clamp((int)Math.Round(this.FindControl<Slider>("DungeonLevelSlider")?.Value ?? 1), GameConstants.MIN_DUNGEON_LEVEL, GameConstants.MAX_DUNGEON_LEVEL);
+
         private int ReadMagicFind() =>
-            int.TryParse((this.FindControl<TextBox>("MagicFindTextBox")?.Text ?? "").Trim(), out int n)
-                ? Math.Clamp(n, 0, RarityLevelWeights.MaxMagicFind)
-                : 0;
+            Math.Clamp((int)Math.Round(this.FindControl<Slider>("MagicFindSlider")?.Value ?? 0), 0, RarityLevelWeights.MaxMagicFind);
 
         private bool UseGameRarityOdds() => this.FindControl<CheckBox>("GameRarityOddsCheckBox")?.IsChecked == true;
-
-        private int ReadDungeonDelta()
-        {
-            var tb = this.FindControl<TextBox>("DungeonDeltaTextBox");
-            if (tb == null) return 0;
-
-            string text = (tb.Text ?? "").Trim();
-            if (text.Length == 0)
-                return 0;
-
-            // Allow leading '+' for ergonomics: "+5"
-            if (text.StartsWith("+", StringComparison.Ordinal))
-                text = text.Substring(1).Trim();
-
-            if (int.TryParse(text, out int n))
-                return DungeonLevelMath.ClampDungeonDelta(ReadHeroLevel(), n);
-            return 0;
-        }
 
         private Dictionary<string, double> ReadFixedRarityChancesPercent()
         {
@@ -669,12 +624,24 @@ namespace RPGGame.UI.Avalonia.Settings
                     lines.Add($"Adds {_item.ExtraActionSlots} extra combo strip {slotWord} (longer attack sequence when equipped).");
                 }
 
-                if (_item.Modifications != null && _item.Modifications.Count > 0)
-                    lines.Add($"Prefix: {string.Join(", ", _item.Modifications.Select(m => m.Name))}");
-                if (_item.StatBonuses != null && _item.StatBonuses.Count > 0)
-                    lines.Add($"Suffix: {string.Join(", ", _item.StatBonuses.Select(s => s.Name))}");
-                if (_item.ActionBonuses != null && _item.ActionBonuses.Count > 0)
-                    lines.Add($"Actions: {string.Join(", ", _item.ActionBonuses.Select(a => a.Name))}");
+                var affixes = ItemAffixBreakdown.Of(_item);
+                lines.AddRange(affixes.Where(a => a.Group == ItemAffixBreakdown.BuiltIn && a.Text.Length > 0).Select(a => $"{a.Name} (built in): {a.Text}"));
+                foreach (var (group, title) in ItemAffixBreakdown.Groups)
+                {
+                    var inGroup = affixes.Where(a => a.Group == group).ToList();
+                    if (inGroup.Count == 0)
+                        continue;
+                    lines.Add("");
+                    lines.Add(title.ToUpperInvariant());
+                    lines.AddRange(inGroup.Select(a => a.Text.Length > 0 ? $"• {a.Name}: {a.Text}" : $"• {a.Name}"));
+                }
+
+                if (AnimalAffixes.Describe(_item) is { } animal)
+                {
+                    lines.Add("");
+                    lines.Add("ANIMAL");
+                    lines.Add("• " + animal);
+                }
 
                 return string.Join("\n", lines);
             }
@@ -694,9 +661,17 @@ namespace RPGGame.UI.Avalonia.Settings
                 Name = row.Item.Name ?? "(unnamed)",
                 PrimaryStat = row.Item is WeaponItem ? row.Damage.ToString() : row.Armor.ToString(),
                 SpeedText = row.Item is WeaponItem ? row.Speed.ToString("0.##") : "—",
-                AffixesText = $"{row.PrefixCount}/{row.SuffixCount}/{row.ActionBonusCount}",
+                AffixesText = AffixCounts(row.Item),
             };
             return vm;
+        }
+
+        /// <summary>"A1 M1 P2 S1 C0": affixes per group, in the order the detail panel lists them.</summary>
+        private static string AffixCounts(Item item)
+        {
+            var affixes = ItemAffixBreakdown.Of(item);
+            return string.Join(" ", ItemAffixBreakdown.Groups.Zip("AMPSC",
+                (g, letter) => $"{letter}{affixes.Count(a => a.Group == g.Group)}"));
         }
 
         private void OnPropertyChanged([CallerMemberName] string? name = null) =>

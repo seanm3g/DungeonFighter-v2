@@ -65,7 +65,7 @@ namespace RPGGame.Combat.Sequence
 
                 if (trace.BeforeArmor != trace.Raw)
                     lines.Add(Line($"Status/tag modifiers: {trace.Raw} → {trace.BeforeArmor}.", Colors.Gray));
-                lines.Add(Line($"Then {trace.BeforeArmor} {(trace.Block < 0 ? "+" : "−")} {Math.Abs(trace.Block)} {(trace.Block < 0 ? "negative armor" : "armor")} = {trace.Final} dealt.", Colors.White));
+                lines.Add(Line($"Then {trace.BeforeArmor}{(trace.Blocked > 0 ? $" − {trace.Blocked} blocked" : "")} {(trace.Block < 0 ? "+" : "−")} {Math.Abs(trace.Block)} {(trace.Block < 0 ? "negative armor" : "armor")} = {trace.Final} dealt.", Colors.White));
                 lines.Add(Line(
                     "Base = attribute damage + weapon + gear + mods. Other = card multipliers, set/charm bonuses, queued damage mods and level curves.",
                     Colors.DarkGray));

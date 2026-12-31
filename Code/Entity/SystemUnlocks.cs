@@ -138,6 +138,8 @@ namespace RPGGame
         /// </summary>
         public bool OnEquipmentChanged(IEnumerable<Item?> worn)
         {
+            if (!MaterialSetController.SetsEnabled)
+                return false;
             var best = worn
                 .Where(i => i != null && !string.IsNullOrWhiteSpace(i.Material) && !CommonItemRules.IsStarter(i))
                 .GroupBy(i => i!.Material.Trim(), StringComparer.OrdinalIgnoreCase)

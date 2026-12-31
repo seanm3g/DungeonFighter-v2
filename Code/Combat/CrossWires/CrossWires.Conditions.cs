@@ -263,6 +263,12 @@ namespace RPGGame
                         && string.Equals(w.WeaponType.ToString(), c.Key, StringComparison.OrdinalIgnoreCase);
                 case "prefix":
                     return target is Enemy e && e.PrefixTags.Any(t => string.Equals(t, c.Key, StringComparison.OrdinalIgnoreCase));
+                // WORN tag>=n (2026-12-30): worn pieces of a material or tag, as PER WORN counts them.
+                case "worn":
+                {
+                    int worn = WornCount(hero, c.Key);
+                    return c.Op.Length == 0 ? worn > 0 : Compare(worn, c.Op, c.Value);
+                }
                 case "room":
                     return DungeonContext.RoomIs(hero, c.Key);
                 case "dungeon":

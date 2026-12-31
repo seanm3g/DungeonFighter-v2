@@ -123,8 +123,8 @@ namespace RPGGame
             if (rolled <= 0 || Math.Abs(rolled - 1.0) < 0.001)
                 return "normal quality (×1.00 primary stats)";
             if (rolled > 1.0)
-                return $"{(rolled - 1.0) * 100:F0}% stronger damage, armor, and weapon speed";
-            return $"{(1.0 - rolled) * 100:F0}% weaker damage, armor, and weapon speed";
+                return $"{(rolled - 1.0) * 100:F0}% stronger base damage or armor";
+            return $"{(1.0 - rolled) * 100:F0}% weaker base damage or armor";
         }
 
         /// <summary>SPEED mods are percent faster: 0.5 ⇒ +50% attack speed (attack time ÷ 1.5).</summary>

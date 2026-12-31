@@ -67,7 +67,8 @@ add together, so stacking them cannot reach 100%:
    warrior beats rogue beats wizard: × 1.2) × rarity (1 + 0.05 × (card rarity tier − target rarity tier)), as one step.
 7. **Verb payout.** + the CASH / DETONATE payout read from its store before the store is spent.
 8. **Prefix damage taken.** × enemy prefix damage-taken (by weapon type, Frozen).
-9. **Taken.** × (1 + the defender's passive `TAKEN` %), at least 0.
+9. **Taken.** × (1 + the defender's passive `TAKEN` %), at least 0. Then the hero's `block` (Bone block affix)
+   takes what it can and is spent; a warded hit leaves it alone. The minimum (12) never gives back what a block took.
 10. **Armor.** remaining = floor(damage × (100 − percent) ÷ 100), below.
 11. **Incoming sets.** × animal set incoming, then × material set incoming, each its own step.
 12. **Minimum.** A hit that still deals something deals at least 2 (`combat.minimumDamage`). A multi-hit applies the
@@ -106,6 +107,8 @@ The engine reads a table of the armor each percent needs (`ClassDefenseCalculato
 least 1. A multi-hit pays once for its total. There is no cap per hit, and a fully blocked hit still wears. Wear stops at
 0, stays with the hero when gear is swapped, and lasts until the dungeon ends (for an enemy, its life). Pierced hits,
 warded hits, damage over time and rule damage wear nothing. Wear is not saved: a loaded hero is always out of the dungeon.
+Armor gained for the fight (the `guard` store: Bone armor affixes, Bulwark Blow) wears like other armor and is
+taken first; whatever is left of it, and the wear it took, are gone when the next fight starts (2026-12-30).
 
 Example: a 100 hit on 10 armor deals 90 and wears 1 armor. The same hit on 1,000 armor deals 0 and wears 10. With 3
 Expose on 0 armor, effective = −30 and the hit deals 124.
@@ -166,7 +169,7 @@ flowchart LR
 |---|---|
 | `combat.armorReductionFactor` (the armor that gives 50%; the curve stretches with it) | 100 |
 | `combat.playerBaseArmor` / `playerArmorPerLevel` | 0 / 0 |
-| `equipmentScaling.armorMultiplier` / `armorFlatPerPiece` / `armorPerItemLevel` / `armorPerItemTier` | 0.5 / 1.5 / 0.05 / 2 |
+| `equipmentScaling.armorMultiplier` / `armorFlatPerPiece` / `armorPerItemLevel` / `armorPerItemTier` | 0.5 / 1.5 / 0.05 / 2 (1 / 0 / 0 / 0 and no late armor in `Arik-balance-test-2-draft`: listed armor is the base armor) |
 | `equipmentScaling.armorLatePerItemLevel` above `armorLateStartLevel` (per piece × slot weight; holds level 100 where it was before the overhaul) | 0.3 above 60 |
 | `combat.minimumDamage` | 2 |
 | `combat.strengthDamagePerPoint` | 0.025 |

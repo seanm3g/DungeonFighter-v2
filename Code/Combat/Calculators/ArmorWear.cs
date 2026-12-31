@@ -7,6 +7,7 @@ namespace RPGGame.Combat.Calculators
     /// damage in armor (rounded down, at least 1). The loss lasts for the dungeon (<see cref="Character.ClearDungeonRunTempEffects"/>)
     /// or, for an enemy, its life. It stops at 0: only Expose and Acid push armor negative. Damage that skips armor
     /// (Pierce, damage over time, rule damage) and warded hits wear nothing. There is no cap per hit, by design.
+    /// Armor gained for the fight (guard) wears first, and that part of the loss ends with the fight (user 2026-12-30).
     /// </summary>
     public static class ArmorWear
     {
@@ -24,9 +25,16 @@ namespace RPGGame.Combat.Calculators
             if (target is not Character defender)
                 return 0;
             // Braced (Skull Splitter, BarbarianKit): wear is doubled until the hero's next turn.
-            int loss = Math.Min(LossFor(reduced) * BarbarianKit.WearMultiplier(defender), Math.Max(0, defender.GetMaxArmor()));
-            defender.ArmorWear += loss;
+            int loss = Take(defender, LossFor(reduced) * BarbarianKit.WearMultiplier(defender));
             defender.LastHitArmorLost = loss;
+            return loss;
+        }
+
+        /// <summary>Takes up to <paramref name="amount"/> armor, never below 0: fight armor first, the rest as dungeon wear.</summary>
+        internal static int Take(Character defender, int amount)
+        {
+            int loss = Math.Min(amount, Math.Max(0, defender.GetMaxArmor()));
+            defender.ArmorWear += loss - Stores.Spend(defender, BarbarianKit.Guard, loss);
             return loss;
         }
     }

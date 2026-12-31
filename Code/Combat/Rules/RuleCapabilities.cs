@@ -52,6 +52,7 @@ namespace RPGGame.Combat.Rules
             ("EXEMPT", "passive", "a miss does not end STREAK / COMBO", "items, skills"),
             ("COUNTAS", "triggered", "a combat event also counts as another (one hop)", "items, skills"),
             ("DROP / MINTBONUS / POTENCY", "passive", "loot material share / +n per mint / DoT strength", "items, skills"),
+            ("BLOCK", "triggered", "`BLOCK n [PER ...]`: rolls 1d(n x PER) and gains that much block (the `block` store; lines fired by the same combat event roll together and only the highest stays): damage taken comes off block before armor. Lasts one turn (your next turn and at least one more enemy action)", "items, skills, sets (heroes)"),
             ("DAMAGE", "triggered", "`DAMAGE n | n% [PER ...] [ALL|RANDOM|LOWEST]`: damage to the target (n% = of the event's amount), past armor", "all"),
             ("PAY", "triggered", "`PAY n | n%`: lose n HP (n% of max HP), never the last; raises ONSELFCOST. `-> PAY 5 THEN ...` pays first", "all"),
             ("CLEANSE", "triggered", "`CLEANSE status|all [n|all]`: takes statuses off yourself (no ONCASH)", "all"),
@@ -112,6 +113,7 @@ namespace RPGGame.Combat.Rules
             ("ACTION name / TAG tag / CLASS class / WEAPON type", "this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon"),
             ("PREV tag / NEXT tag", "the swing before this one has the tag / the strip card after this one has it"),
             ("PREFIX tag", "the enemy's spawn prefix"),
+            ("WORN tag [op n]", "worn pieces of a material or with a tag (`IF WORN bone>=2`)"),
             ("FOE key op n / FOE key op key", "the other side's own values (`IF FOE STEP>=3`, `IF HITSTREAK>FOE HITSTREAK`); `PER FOE key`"),
             ("ROOM x / DUNGEON x / REGION x", "the room you are in (its affix, theme, type or a terrain tag), the dungeon (theme or name), its region"),
             ("key op key / key op TARGET x", "value against value: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP`, `IF harden>TARGET bleed`, `IF TARGET bleed>=harden`"),
@@ -152,6 +154,8 @@ namespace RPGGame.Combat.Rules
                     : EnemyRules.EnemyVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);
             if (owner != RuleOwnerKind.Action)
                 return true;
+            if (verb.Equals("BLOCK", StringComparison.OrdinalIgnoreCase))
+                return false;
             if (!passive && verb is "RANK" or "MUTE" or "IMMUNE")
                 return true;
             return !OwnerOnlyPassiveVerbs.Contains(verb, StringComparer.OrdinalIgnoreCase);

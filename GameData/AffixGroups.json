@@ -16,18 +16,12 @@
     "Swiftness",
     "Flurry",
     "Amplify",
-    "Quality",
     "Savage",
     "Flowing",
     "Precise",
     "Echoing"
   ],
   "suffix": [
-    "Might",
-    "Grace",
-    "Finesse",
-    "Wit",
-    "Vigor",
     "Warding",
     "Mending",
     "Fortune",
@@ -55,7 +49,6 @@
   "mechanic": [
     "Listening",
     "Attuned",
-    "Doubled",
     "Spiteful",
     "Resonant",
     "Measured",
@@ -90,6 +83,13 @@
     "of Long Reach"
   ],
   "unused": [
+    "Might",
+    "Grace",
+    "Finesse",
+    "Wit",
+    "Vigor",
+    "Quality",
+    "Doubled",
     "Steady",
     "Tactician's",
     "Vampiric (ground-up)",

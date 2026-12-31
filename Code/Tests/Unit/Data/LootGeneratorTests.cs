@@ -55,7 +55,7 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing GenerateLoot ---");
 
             // Test basic loot generation
-            var loot = LootGenerator.GenerateLoot(playerLevel: 1, dungeonLevel: 1);
+            var loot = LootGenerator.GenerateLoot(dungeonLevel: 1);
             
             // Loot generation is probabilistic, so we test that it doesn't crash
             // and returns either null or a valid item
@@ -92,7 +92,6 @@ namespace RPGGame.Tests.Unit.Data
 
             // Test guaranteed loot generation
             var loot = LootGenerator.GenerateLoot(
-                playerLevel: 1, 
                 dungeonLevel: 1);
 
             // Loot is always generated (drops happen at dungeon end, not per kill).
@@ -112,7 +111,6 @@ namespace RPGGame.Tests.Unit.Data
                 .Build();
 
             var loot = LootGenerator.GenerateLoot(
-                playerLevel: 5,
                 dungeonLevel: 5,
                 player: character,
                 dungeonTheme: "Forest");
@@ -131,8 +129,8 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing GenerateLoot Scaling ---");
 
             // Test that higher levels generate appropriate items
-            var loot1 = LootGenerator.GenerateLoot(playerLevel: 1, dungeonLevel: 1);
-            var loot5 = LootGenerator.GenerateLoot(playerLevel: 5, dungeonLevel: 5);
+            var loot1 = LootGenerator.GenerateLoot(dungeonLevel: 1);
+            var loot5 = LootGenerator.GenerateLoot(dungeonLevel: 5);
 
             // Both might be null due to probability, but if they exist, higher level should scale
             if (loot1 != null && loot5 != null)

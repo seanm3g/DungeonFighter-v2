@@ -88,10 +88,21 @@ namespace RPGGame
             return HybridTrees.MergedPartners(hero, classTag).SelectMany(ClassTags.MaterialsOf).ToList();
         }
 
+        /// <summary>False when a matching set gives nothing: no card and no per-piece bonus.</summary>
+        public static bool SetsEnabled
+        {
+            get
+            {
+                var c = GameConfiguration.Instance.Combat;
+                return c.MaterialSetCards || c.MaterialSetSpeedPercentPerPiece is { Count: > 0 }
+                    || c.MaterialSetDamageReductionPercentPerPiece is { Count: > 0 } || c.MaterialSetAttributePerPiece is { Count: > 0 };
+            }
+        }
+
         public static IReadOnlyList<string> GetGrantedConvertActionNames(Character? hero)
         {
             var names = new List<string>();
-            if (hero == null)
+            if (hero == null || !GameConfiguration.Instance.Combat.MaterialSetCards)
                 return names;
             foreach (var build in MaterialBuildsLoader.GetAll())
             {
@@ -112,6 +123,9 @@ namespace RPGGame
         public static void SyncConvertActionsToPool(Character? hero)
         {
             if (hero == null || hero is Enemy)
+                return;
+            // Sets grant no cards: a card with a convert's name came from a skill or gear, so leave it.
+            if (!GameConfiguration.Instance.Combat.MaterialSetCards)
                 return;
 
             var granted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -697,7 +711,7 @@ namespace RPGGame
                 return list;
             foreach (var build in MaterialBuildsLoader.GetAll())
             {
-                if (string.IsNullOrWhiteSpace(build.Material))
+                if (!SetsEnabled || string.IsNullOrWhiteSpace(build.Material))
                     continue;
                 int n = CountEquipped(hero, build.Material);
                 if (n < MaterialBuildData.StackUnlockCount)
@@ -771,7 +785,8 @@ namespace RPGGame
             }
 
             int n = hero != null ? CountEquipped(hero, build.Material) : 0;
-            yield return FormatFormingSetHudLine(build.Material, n);
+            if (SetsEnabled)
+                yield return FormatFormingSetHudLine(build.Material, n);
             foreach (var line in DescribeSetGeneration(hero, build, n))
                 yield return line;
         }

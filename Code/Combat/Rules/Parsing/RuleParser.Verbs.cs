@@ -451,7 +451,7 @@ namespace RPGGame.Combat.Rules
                 store = verb;
             if (!TryAmount(right[amountAt], out double amount, out bool pct))
                 return null;
-            if (!h.Passive && amount <= 0)
+            if (!h.Passive && (amount <= 0 || (verb == "BLOCK" && pct)))
                 return null;
             var tail = ParseAmountTail(verb, right, amountAt + 1, pct);
             if (tail == null)

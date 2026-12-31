@@ -134,11 +134,11 @@ Not rolled: starter gear is built straight from its catalog row and only gets it
 ### Step 1: item level
 
 ```
-loot level = clamp(1, 100,  dungeon level − (hero level − dungeon level)  + LOOTLEVEL rules)
+loot level = clamp(1, 100,  dungeon level + LOOTLEVEL rules)
 item level = loot level + item-level roll-up            (capped at 100)
 ```
 
-A worn `WHILE -> LOOTLEVEL n` adds levels. A pinned item level is used as is.
+The hero's level plays no part (since 2026-12-30). A worn `WHILE -> LOOTLEVEL n` adds levels. A pinned item level is used as is.
 
 ### Step 2: slot
 
@@ -169,7 +169,9 @@ tier, any class (recorded as relaxed: class); none → the nearest tier (lower w
   not scale it). Swing time = `attackSpeed × (1 − 0.04 × (tier − 1))` (`weaponSpeedPerTier`). Extra strip slots roll in
   `extraActionSlotsMin..Max` (else the fixed `extraActionSlots`).
 - **Armor**: defense rolls in `defenseMin..defenseMax` (else the fixed `armor`), then scales by slot, item level and
-  tier. Catalog STR / AGI / TEC / INT × (1 + 0.02 × (item level − 1)) (`attributePerItemLevel`). Hit / combo / crit,
+  tier. In `Arik-balance-test-2-draft` (user 2026-12-30) nothing scales it: the set's own `Armor.json` lists the final
+  base armor per piece (the old formula at a typical item level for the tier: 7 / 24 / 48 / 72 / 89) and
+  `defenseMin` = `defenseMax` = `armor`, so every copy of a base has the same base armor. Catalog STR / AGI / TEC / INT × (1 + 0.02 × (item level − 1)) (`attributePerItemLevel`); off in the draft patch (`baseAttributes` false). Hit / combo / crit,
   catalog attack speed and `minActionBonuses` (heads: at least one card) are copied; extra slots roll as for weapons.
 
 Both keep the row's `tags`, attribute requirements and `modifier` template.
@@ -310,6 +312,62 @@ plain Commons, suffix kinds and weighted lines. Each rarity rolls a fixed number
 Bone, ...) are `material` by default. Inside a group the pick is `weight × affinity` among allowed families with an eligible
 tier. A group with nothing left comes up short. Order: material, prefix, suffix, mechanic, action; then the animal check.
 
+### AffixMods.json: one entry per affix
+
+The user's format (2026-12-30). `GameData/AffixMods.json` and the active card set's own `AffixMods.json` hold a `mods` list;
+each entry rolls with no other file touched (`AffixMods.cs`).
+
+| Field | Meaning |
+|---|---|
+| `pool` | group: material, prefix, suffix, mechanic |
+| `material` | only on this material (empty = any) |
+| `slots` | only on these slots: weapon, head, chest, legs, feet (empty = any) |
+| `minLootLevel` | hard minimum item level: no tier window, no tier roll-up |
+| `minRarity` / `maxRarity` | item rarity gate (empty max = no limit) |
+| `weight` | against the rest of the pool; 100 = a normal material affix (family weight 3), × affinity |
+| `modifier` / `range` | rule text; `{n}` is rolled from `[min, max]` |
+| `name` / `family` | item name word / versions of one affix: an item holds at most one per family |
+
+Bone armor (`Arik-balance-test-2-draft`): when Bone triggers, +n armor per Bone piece worn, for the fight (store `guard`).
+Knit 1 (level 1, weight 100), Ribbed 2 (25, 80), Plated 3 (50, 60), Ossified 4 (75, 40). The names are placeholders.
+
+Bone block (same draft): `ONMATERIAL IF WORN bone>=2 -> BLOCK {n} PER WORN bone`. With 2 or more Bone pieces worn (weapon included),
+each time Bone triggers (an enemy swing takes health; once per swing) it rolls 1d(n x Bone worn) and gives that much block, a store
+(`BlockPool.cs`) that later damage comes off before armor. Block lasts one turn: the hero's next turn and at least one more enemy
+action. A swing that block takes whole does not trigger Bone. Every piece with the affix rolls its own die at once and only the highest
+roll stays, so more pieces raise the odds of a high roll, never the maximum. Buffered 1, Shielded 2, Bulwark 3,
+Unbroken 4, with the same levels and weights as Bone armor. A separate family, so one item can hold a block and an armor rung.
+
+Base stat affixes (same draft, `BaseStatAffix.cs`): `BASE +{n}%` (prefix) and `BASE +{n}` (suffix) raise the piece's own damage or
+armor. Neutral: any material or class. Both work from the original base, so they add and never multiply each other; each
+gives at least 1. They replace Quality, which is `unused` in `AffixGroups.json`; old items keep theirs. Names are placeholders.
+
+| Loot level | Weight | Prefix, damage or armor | Suffix, damage | Suffix, armor |
+|---|---|---|---|---|
+| 1 | 100 | 10-20% | 1-3 | 1 |
+| 10 | 90 | 15-25% | 2-4 | 1 |
+| 20 | 80 | 20-30% | 4-6 | 1-2 |
+| 30 | 70 | 30-40% | 7-10 | 2-3 |
+| 40 | 60 | 40-50% | 11-16 | 4-6 |
+| 50 | 50 | 50-60% | 17-24 | 6-8 |
+| 60 | 40 | 60-70% | 25-35 | 8-11 |
+| 70 | 30 | 70-85% | 40-55 | 12-17 |
+| 80 | 20 | 85-100% | 60-85 | 18-25 |
+| 90 | 10 | 100-150% | 100-150 | 28-40 |
+
+Max life (same draft): a neutral prefix on armor pieces only, `WHILE -> MAXHP {n}`, same loot levels and weights. Ranges:
+5-10, 20-35, 45-65, 75-105, 115-155, 165-215, 225-285, 295-365, 370-445, 450-600.
+
+Max life percent (same draft): a neutral suffix on armor pieces only, `LIFE +{n}%`, with the percent prefix's ranges (10-20% to
+100-150%), loot levels and weights. A `Health` stat line: a share of the hero's own max health, so it never multiplies the flat
+prefix, and Ox, Minotaur and Kraken strengthen it. Replaces Vigor (`unused`; old items keep theirs).
+
+Attributes (same draft): four neutral suffix families on weapons and armor, `STR +{n}`, `AGI +{n}`, `INT +{n}`, `TEC +{n}`. Flat
+points (`StatBonus.Flat`): no percent line multiplies them, the attribute's animals strengthen them. Same loot levels, half the
+weights (50 down to 5). STR / AGI / INT: 1-3, 3-5, 5-8, 8-12, 12-16, 16-21, 21-27, 27-34, 34-42, 42-55. TEC is smaller because its
+milestones end at 100: 1-2, 2-3, 3-4, 4-6, 6-8, 8-10, 10-13, 13-16, 16-20, 20-25. They replace the percent suffixes Might, Grace,
+Finesse and Wit (`unused`; old items keep theirs, as percents).
+
 ### Step 10: weighted lines
 
 Each remaining line in turn (so each tilts the next):
@@ -364,7 +422,8 @@ tooltips and the name read it.
 Cards = reserved + action-pool picks, raised to the base's `minActionBonuses` (not on a Common). Each: candidates are
 gear-rollable cards (not starters, unique rows or set converts) not already on the piece. A weapon picks from its own
 class's cards (class or hybrid tags) 70% of the time (`weaponActionClassShare`), else from the rest; other slots use
-the whole pool. Pick by `max(1, weight) × affinity(card tags)`; the card's tags join the coherence set. The hero's first item that
+the whole pool. With `actionsByWeaponType` on, another class's cards are left out first, and armor keeps only neutral
+ones. Pick by `max(1, weight) × affinity(card tags)`; the card's tags join the coherence set. The hero's first item that
 carries a card is forced to carry its class's `firstcard` card (CRUSH, STRIKE, STAB, BOLT) instead. A weapon also always
 grants its type's basic card, outside the line count, so a Common weapon never leaves the strip empty.
 
@@ -480,6 +539,8 @@ flowchart LR
 | `bareCommonChance` | 0.5 | 9 |
 | `hybridPartShare` | 0.6 | 10 |
 | `weaponActionClassShare` | 0.7 | 11 |
+| `skillTreeActionsOnItems` | true (draft patch: false) | 11: whether actions a skill tree node unlocks can roll |
+| `actionsByWeaponType` | false (draft patch: true) | 11: weapons roll own class (hybrids included) or neutral actions, armor neutral only; the first card is exempt |
 | `commonsArePlain` | true | 12, load |
 | `animalPackPieces` / `animalPackMultiplier` | 2 / 2.0 | equip |
 | `implicitPercentPerItemLevel` | 0.01 | fallback modifier only |

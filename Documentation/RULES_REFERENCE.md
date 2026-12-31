@@ -95,6 +95,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | EXEMPT | passive | a miss does not end STREAK / COMBO | items, skills |
 | COUNTAS | triggered | a combat event also counts as another (one hop) | items, skills |
 | DROP / MINTBONUS / POTENCY | passive | loot material share / +n per mint / DoT strength | items, skills |
+| BLOCK | triggered | `BLOCK n [PER ...]`: rolls 1d(n x PER) and gains that much block (the `block` store; lines fired by the same combat event roll together and only the highest stays): damage taken comes off block before armor. Lasts one turn (your next turn and at least one more enemy action) | items, skills, sets (heroes) |
 | DAMAGE | triggered | `DAMAGE n | n% [PER ...] [ALL|RANDOM|LOWEST]`: damage to the target (n% = of the event's amount), past armor | all |
 | PAY | triggered | `PAY n | n%`: lose n HP (n% of max HP), never the last; raises ONSELFCOST. `-> PAY 5 THEN ...` pays first | all |
 | CLEANSE | triggered | `CLEANSE status|all [n|all]`: takes statuses off yourself (no ONCASH) | all |
@@ -155,6 +156,7 @@ the same chain, which runs until a rule would fire a second time in it.
 | ACTION name / TAG tag / CLASS class / WEAPON type | this swing's card (name with _ for spaces), a tag it has or counts as, its class, your weapon |
 | PREV tag / NEXT tag | the swing before this one has the tag / the strip card after this one has it |
 | PREFIX tag | the enemy's spawn prefix |
+| WORN tag [op n] | worn pieces of a material or with a tag (`IF WORN bone>=2`) |
 | FOE key op n / FOE key op key | the other side's own values (`IF FOE STEP>=3`, `IF HITSTREAK>FOE HITSTREAK`); `PER FOE key` |
 | ROOM x / DUNGEON x / REGION x | the room you are in (its affix, theme, type or a terrain tag), the dungeon (theme or name), its region |
 | key op key / key op TARGET x | value against value: `IF STR>AGI`, `IF harden>=FULLEST`, `IF HP<TARGET HP`, `IF harden>TARGET bleed`, `IF TARGET bleed>=harden` |
@@ -175,4 +177,4 @@ the same chain, which runs until a rule would fire a second time in it.
 - A status a rule applies outside a hit raises ONSTATUSAPPLY itself; inside a hit the hit's snapshot raises it once.
 - Item and skill SWING lines land on the swing whose event they hear, before damage, after the card's own.
 - Item and skill CASH / DETONATE spend at once; their damage payout lands on your next hit. RELEASE lands on your next swing.
-- Stores: acid (status), BEAT (mint), bleed (status), brace (resource), brittle (status), bulwark (resource), burn (status), CHAIN (mint), CONTACT (mint), CRISIS (mint), cull (resource), DRAG (mint), edge (resource), ENIGMA (mint), expose (status), feast (resource), focus (resource), fortify (resource), FRAY (mint), frenzy (resource), GRAZE (mint), GRIT (mint), guard (resource), harden (resource), haste (resource), KINDLING (mint), LENS (mint), loaded (resource), mark (status), ODDITY (mint), OMEN (mint), poison (status), RAGE (mint), rattle (status), resist (resource), salvage (resource), slow (status), stagger (status), STREAK (mint), stun (status), SWING (mint), temphp (resource), TRIUMPH (mint), TROPHY (mint), ward (resource), weaken (status), wear (resource).
+- Stores: acid (status), BEAT (mint), bleed (status), block (resource), brace (resource), brittle (status), bulwark (resource), burn (status), CHAIN (mint), CONTACT (mint), CRISIS (mint), cull (resource), DRAG (mint), edge (resource), ENIGMA (mint), expose (status), feast (resource), focus (resource), fortify (resource), FRAY (mint), frenzy (resource), GRAZE (mint), GRIT (mint), guard (resource), harden (resource), haste (resource), KINDLING (mint), LENS (mint), loaded (resource), mark (status), ODDITY (mint), OMEN (mint), poison (status), RAGE (mint), rattle (status), resist (resource), salvage (resource), slow (status), stagger (status), STREAK (mint), stun (status), SWING (mint), temphp (resource), TRIUMPH (mint), TROPHY (mint), ward (resource), weaken (status), wear (resource).

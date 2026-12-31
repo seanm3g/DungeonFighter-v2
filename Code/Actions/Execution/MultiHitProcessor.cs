@@ -38,7 +38,8 @@ namespace RPGGame.Actions.Execution
             BattleNarrative? battleNarrative,
             int rollPenalty = 0,
             int? defenseFace = null,
-            int? attackFace = null)
+            int? attackFace = null,
+            RPGGame.Combat.Events.HitEvents.SwingBlock? block = null)
         {
             int multiHitCount = action.Advanced.MultiHitCount;
             if (source is Character character && character.Effects.ConsumedMultiHitMod != 0)
@@ -54,7 +55,7 @@ namespace RPGGame.Actions.Execution
             bool capSelf = source is Enemy && ((Enemy)source).IsPack
                 && (action.Target == TargetType.Self || action.Target == TargetType.SelfAndTarget);
             if (capTarget || capSelf)
-                return ProcessPackCappedMultiHit(source, target, action, damageMultiplier, totalRoll, modifiedBaseRoll, rollBonus, naturalRoll, battleNarrative, multiHitCount, defenseFace, attackFace);
+                return ProcessPackCappedMultiHit(source, target, action, damageMultiplier, totalRoll, modifiedBaseRoll, rollBonus, naturalRoll, battleNarrative, multiHitCount, defenseFace, attackFace, block);
 
             // Always resolve every planned tick so combat-log totals match (attack − armor) × hits
             // (and the `(N hits)` label). TakeDamage already clamps HP at 0; remaining ticks overkill.
@@ -64,7 +65,7 @@ namespace RPGGame.Actions.Execution
                 // Roll-based damage: apply RollPenalty per hit (hit 0 uses the same total as the hit roll; later hits stack the debuff again)
                 int perHitTotalRoll = GetMultihitDamageTotalRoll(totalRoll, source, hit);
                 int hitDamage = action.DamageMultiplier > 0
-                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
+                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit, block)
                     : 0;
                 int hitReduced = action.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
 
@@ -126,9 +127,9 @@ namespace RPGGame.Actions.Execution
                 ArmorWear.Apply(target, reducedByArmor);
 
             // Minimum damage applies to the whole swing, not to each tick (a fully mitigated swing still deals 0).
-            if (action.DamageMultiplier > 0 && totalDamage > 0 && totalDamage < DamageCalculator.SwingMinimumDamage)
+            if (action.DamageMultiplier > 0 && totalDamage > 0 && totalDamage + (block?.Blocked ?? 0) < DamageCalculator.SwingMinimumDamage)
             {
-                int topUp = DamageCalculator.SwingMinimumDamage - totalDamage;
+                int topUp = DamageCalculator.SwingMinimumDamage - totalDamage - (block?.Blocked ?? 0); // a block is not topped back up
                 if (action.Target == TargetType.SelfAndTarget)
                 {
                     ActionUtilities.ApplyDamage(target, topUp);
@@ -185,7 +186,8 @@ namespace RPGGame.Actions.Execution
             BattleNarrative? battleNarrative,
             int multiHitCount,
             int? defenseFace,
-            int? attackFace)
+            int? attackFace,
+            RPGGame.Combat.Events.HitEvents.SwingBlock? block)
         {
             int rawTarget = 0;
             int rawSelf = 0;
@@ -196,7 +198,7 @@ namespace RPGGame.Actions.Execution
             {
                 int perHitTotalRoll = GetMultihitDamageTotalRoll(totalRoll, source, hit);
                 int hitDamage = action.DamageMultiplier > 0
-                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit)
+                    ? CombatCalculator.CalculateDamage(source, target, action, damageMultiplier, rollBonus, perHitTotalRoll, true, defenseFace, attackFace ?? modifiedBaseRoll, hit, block)
                     : 0;
                 int hitReduced = action.DamageMultiplier > 0 ? DamageCalculator.LastArmorReduced : 0;
                 if (hitDamage <= 0)
@@ -232,7 +234,7 @@ namespace RPGGame.Actions.Execution
             // Minimum damage applies to the whole swing, not to each tick.
             if (action.DamageMultiplier > 0)
             {
-                int floor = DamageCalculator.SwingMinimumDamage;
+                int floor = DamageCalculator.SwingMinimumDamage - (block?.Blocked ?? 0);
                 if (action.Target != TargetType.Self && rawTarget > 0 && rawTarget < floor)
                 {
                     targetHits[targetHits.Count - 1] += floor - rawTarget;

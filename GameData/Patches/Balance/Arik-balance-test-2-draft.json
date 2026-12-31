@@ -758,29 +758,10 @@
     "materialConvertMaxUnits": 0,
     "materialConvertPaysDamage": true,
     "materialFiveStackMintMultiplier": 2,
-    "materialSetSpeedPercentPerPiece": {
-      "Iron": 7.4568,
-      "Bone": 1.1136,
-      "Mithril": 3.8322,
-      "Glass": 5.4708,
-      "Willow": 10.8259,
-      "Crystal": 0.5441,
-      "Silver": 4.4802,
-      "Gold": 0.6,
-      "Stone": 4.4502,
-      "Unknown": 1.5465,
-      "Strange": 1.767,
-      "Celestial": 5.7491
-    },
-    "materialSetDamageReductionPercentPerPiece": {
-      "Bronze": 4,
-      "Obsidian": 4.3616
-    },
-    "materialSetAttributePerPiece": {
-      "Gold": 1.4,
-      "Glass": 2.4315,
-      "Silver": 5.0403
-    },
+    "materialSetCards": false,
+    "materialSetSpeedPercentPerPiece": {},
+    "materialSetDamageReductionPercentPerPiece": {},
+    "materialSetAttributePerPiece": {},
     "materialConvertPrimaryStatPerUnit": {
       "RAGE": 0,
       "TRIUMPH": 0,
@@ -5773,17 +5754,17 @@
     "maxTier": 10,
     "enchantmentChance": 0,
     "description": "",
-    "armorMultiplier": 0.5,
-    "armorFlatPerPiece": 1.5,
-    "armorPerItemLevel": 0.05,
-    "armorPerItemTier": 2,
-    "armorLatePerItemLevel": 0.3,
+    "armorMultiplier": 1,
+    "armorFlatPerPiece": 0,
+    "armorPerItemLevel": 0,
+    "armorPerItemTier": 0,
+    "armorLatePerItemLevel": 0,
     "armorLateStartLevel": 60,
     "armorSlotWeights": {
-      "chest": 1.3,
-      "legs": 1.1,
-      "head": 0.8,
-      "feet": 0.8
+      "chest": 1,
+      "legs": 1,
+      "head": 1,
+      "feet": 1
     }
   },
   "lootSystem": {
@@ -5857,6 +5838,10 @@
         "Mythic": { "action": [3], "material": [2], "prefix": [3], "suffix": [3], "mechanic": [1, 2] }
       },
       "baseModifiers": false,
+      "materialStats": false,
+      "baseAttributes": false,
+      "skillTreeActionsOnItems": false,
+      "actionsByWeaponType": true,
       "leatherLuckAffix": true,
       "bareCommonChance": 0.5,
       "guaranteedActionLines": 1,

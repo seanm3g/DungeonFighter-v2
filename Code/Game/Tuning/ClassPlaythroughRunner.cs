@@ -94,7 +94,7 @@ namespace RPGGame.Tuning
                 {
                     // Rolled for this hero (class tags, magic find, material bias) like real drops in RewardManager;
                     // a null player rolled every class evenly (25% home class instead of the real share).
-                    var item = LootGenerator.GenerateLoot(lvl, lvl, hero);
+                    var item = LootGenerator.GenerateLoot(lvl, hero);
                     if (item != null)
                         hero.AddToInventory(item);
                 }

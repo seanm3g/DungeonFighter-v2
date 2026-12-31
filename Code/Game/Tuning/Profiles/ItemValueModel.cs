@@ -98,7 +98,7 @@ namespace RPGGame.Tuning.Profiles
                     if (key == "ExtraActionSlots")
                         continue; // priced below from item.ExtraActionSlots
                     if (StatRates.TryGetValue(key, out double rate))
-                        score += rate * value * (hero == null ? 1 : AttributeFit(hero, key));
+                        score += rate * value * (hero == null ? 1 : s.Flat ? FlatFit(hero) : AttributeFit(hero, key));
                 }
 
             if (hero == null)
@@ -115,7 +115,7 @@ namespace RPGGame.Tuning.Profiles
 
             List<string>? cards = null;
             foreach (var m in item.Modifications)
-                if (m != null && m.GetPrefixCategory() == ModificationPrefixCategory.Adjective)
+                if (m != null && m.GetPrefixCategory() == ModificationPrefixCategory.Adjective && !BaseStatAffix.Is(m)) // already in the piece's damage / armor
                 {
                     double fit = 1;
                     // Reaction lines (RULE) pay only when the hero's cards can feed them (card redesign §7c).
@@ -166,6 +166,13 @@ namespace RPGGame.Tuning.Profiles
         }
 
         /// <summary>Attribute lines: the hero's attribute / its highest attribute × <see cref="AttributeFitScale"/>; 1 for other stats.</summary>
+        /// <summary>
+        /// The fit of a flat attribute point: n points are n / own attribute as a percent, so the own attribute cancels out of
+        /// <see cref="AttributeFit"/> and a point is worth the same on any attribute, less as the hero grows.
+        /// </summary>
+        private static double FlatFit(Character hero) => 100.0 * AttributeFitScale / Math.Max(1, Math.Max(
+            Math.Max(hero.GetEffectiveStrength(), hero.GetEffectiveAgility()), Math.Max(hero.GetEffectiveTechnique(), hero.GetEffectiveIntelligence())));
+
         private static double AttributeFit(Character hero, string stat)
         {
             int str = hero.GetEffectiveStrength(), agi = hero.GetEffectiveAgility(), tec = hero.GetEffectiveTechnique(), intel = hero.GetEffectiveIntelligence();
@@ -407,6 +414,7 @@ namespace RPGGame.Tuning.Profiles
                 // 2026-11-29: rewriting rules is worth about a lasting boost; dungeon verbs a little.
                 "DAMAGE" => rule.Percent ? rule.Amount / 100.0 : ImplicitGrantShare * Math.Max(1, rule.Amount / 5.0),
                 "PAY" => -ImplicitGrantShare,
+                "BLOCK" => ImplicitGrantShare * Math.Max(1, rule.Amount),
                 "CLEANSE" or "IMMUNE" => ImplicitGrantShare * 2,
                 "REWRITE" or "SHUFFLE" => ImplicitAmplifyShare * 0.3 * ImplicitLastingShare * Span(rule),
                 "NEXTROOM" or "SKIPROOM" => ImplicitGrantShare,

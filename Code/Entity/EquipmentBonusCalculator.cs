@@ -49,6 +49,7 @@ namespace RPGGame
             if (IsLiteralRollModifierSuffixStat(t))
                 return flat + SumSuffixStatBonusFlatInteger(t);
 
+            flat += SumFlatLines(t);
             double pct = SumSuffixPercentTotal(characterContext, t);
             if (pct <= 0)
                 return flat;
@@ -91,6 +92,7 @@ namespace RPGGame
             if (IsLiteralRollModifierSuffixStat(t))
                 return flat + SumSuffixStatBonusFlatDouble(t);
 
+            flat += SumFlatLines(t);
             double pct = SumSuffixPercentTotal(characterContext, t);
             if (pct <= 0)
                 return flat;
@@ -337,6 +339,27 @@ namespace RPGGame
             return sum;
         }
 
+        /// <summary>Points from <see cref="StatBonus.Flat"/> lines, animals included; outside every percent reference.</summary>
+        private int SumFlatLines(string normalizedStat)
+        {
+            int sum = 0;
+            Dictionary<string, int>? packs = null;
+            foreach (var item in slots.GetEquippedItems())
+            {
+                if (item == null)
+                    continue;
+                foreach (var bonus in item.StatBonuses)
+                {
+                    if (!bonus.Flat)
+                        continue;
+                    foreach (var (type, value) in bonus.EnumerateContributions())
+                        if (ContributionMatches(NormalizeAffixContributionType(type), normalizedStat))
+                            sum += RPGGame.Combat.FixedMath.Units(value, AnimalPacks.Multiplier(bonus, packs ??= AnimalPacks.Count(slots.GetEquippedItems()), item));
+                }
+            }
+            return sum;
+        }
+
         private double SumSuffixPercentTotal(Character character, string normalizedStat)
         {
             double pct = 0;
@@ -347,6 +370,8 @@ namespace RPGGame
                     continue;
                 foreach (var statBonus in item.StatBonuses)
                 {
+                    if (statBonus.Flat)
+                        continue;
                     foreach (var (contribType, contribValue) in statBonus.EnumerateContributions())
                     {
                         string ct = NormalizeAffixContributionType(contribType);
@@ -526,9 +551,14 @@ namespace RPGGame
             return totalBonus;
         }
 
+        /// <summary>False = base items give no attributes (<c>lootSystem.itemGeneration.baseAttributes</c>).</summary>
+        internal static bool BaseAttributesCount => GameConfiguration.Instance?.LootSystem?.ItemGeneration?.BaseAttributes ?? true;
+
         private static int BaseCatalogStatBonus(Item item, string statType)
         {
             string t = (statType ?? "").Trim();
+            if (!BaseAttributesCount && t.ToUpperInvariant() is ("STR" or "STRENGTH" or "AGI" or "AGILITY" or "TEC" or "TECHNIQUE" or "INT" or "INTELLIGENCE"))
+                return 0;
             if (string.Equals(t, "STR", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(t, "STRENGTH", StringComparison.OrdinalIgnoreCase))
                 return item.BaseStrength;

@@ -4,7 +4,7 @@ Generated from the code by `DF.exe RULEREF` (`Code/Combat/Rules/RuleGrid.cs`); d
 Every "no" cell carries a decision (`RuleGrid.Decisions`): by design, or a gap. `RuleWiringTests` fails on
 an undecided cell, so a new event, verb or modifier has to be decided for every owner.
 
-848 cells: 643 yes, 205 no (18 gaps, 0 undecided).
+859 cells: 648 yes, 211 no (21 gaps, 0 undecided).
 
 A rule reads one system (or hears its event) and changes another, so a system can affect every system that
 is changeable once it is readable or raises an event.
@@ -118,6 +118,7 @@ is changeable once it is readable or raises an event.
 | PAY (triggered) | yes | yes | yes | yes | yes | yes |
 | CLEANSE (triggered) | yes | yes | yes | yes | yes | yes |
 | IMMUNE (triggered) | yes | yes | yes | yes | yes | yes |
+| BLOCK (triggered) | gap | yes | yes | gap | gap | yes |
 | DAMAGE (passive) | yes | yes | yes | yes | yes | yes |
 | ARMOR (passive) | yes | yes | yes | yes | yes | yes |
 | SPEED (passive) | yes | yes | yes | yes | yes | yes |
@@ -179,6 +180,7 @@ is changeable once it is readable or raises an event.
 | PAY (triggered) | no | no | no | no | yes |
 | CLEANSE (triggered) | no | no | no | no | yes |
 | IMMUNE (triggered) | no | no | no | yes | yes |
+| BLOCK (triggered) | yes | no | no | no | yes |
 | DAMAGE (passive) | yes |  |  |  |  |
 | ARMOR (passive) | yes |  |  |  |  |
 | SPEED (passive) | yes |  |  |  |  |
@@ -260,6 +262,9 @@ is changeable once it is readable or raises an event.
 | RANK (triggered) / Room | by design: enemies have no skill tree |
 | SKIPROOM (triggered) / Enemy | by design: the path through the dungeon is the hero's |
 | SKIPROOM (triggered) / Room | by design: the path through the dungeon is the hero's |
+| BLOCK (triggered) / Card | gap: no card rolls block (`ADD block n` gives a card a fixed amount) |
+| BLOCK (triggered) / Enemy | gap: only the hero rolls blocks |
+| BLOCK (triggered) / Room | gap: only the hero rolls blocks |
 | COMBO (passive) / Enemy | gap: no rule bonus to an enemy's combo roll (HIT / CRIT only) |
 | COMBO (passive) / Room | gap: no rule bonus to an enemy's combo roll (HIT / CRIT only) |
 | AMP (passive) / Enemy | by design: AMP is the hero's strip amplifier; enemies use DAMAGE n% |
@@ -407,6 +412,9 @@ is changeable once it is readable or raises an event.
 | IMMUNE (triggered) / PER | by design: it reads its written amount (CASH / DETONATE scale with the store they spend) |
 | IMMUNE (triggered) / ALL target | by design: it acts on your own side or your next swing |
 | IMMUNE (triggered) / FOR dungeon | by design: a lasting immunity is a passive line (WHILE -> IMMUNE x) |
+| BLOCK (triggered) / ALL target | by design: it acts on your own side (or names its own target) |
+| BLOCK (triggered) / FOR dungeon | by design: block lasts one turn |
+| BLOCK (triggered) / FOR turns | by design: block lasts one turn |
 | AMPLIFY (passive) / PER | gap: AMPLIFY / CHARGE take no PER (a boost that scales with a count) |
 | TAGAS (passive) / PER | by design: not an amount |
 | RANK (passive) / PER | by design: not an amount |

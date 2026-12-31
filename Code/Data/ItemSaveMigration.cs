@@ -27,6 +27,7 @@ namespace RPGGame
             string material = ResolveMaterialName(item);
             if (!string.IsNullOrWhiteSpace(material) && string.IsNullOrWhiteSpace(item.Material))
                 item.Material = ItemMaterialRules.RemapLegacyMaterial(material);
+            RPGGame.Data.ItemGeneration.MaterialStats.Migrate(item);
             LeatherSetBonus.MigrateItem(item);
         }
 

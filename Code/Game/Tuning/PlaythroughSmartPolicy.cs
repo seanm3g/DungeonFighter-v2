@@ -209,7 +209,7 @@ namespace RPGGame.Tuning
                     string key = $"{PlaythroughGearPolicy.SlotOf(item)}: {item.Name} #{index}";
                     tried.Add((key, clone));
                     // A piece that grows a class set already worn counts as a class-set move.
-                    bool growsClassSet = IsClassMaterial(item.Material, heroClass) && MaterialSetController.CountEquipped(hero, item.Material) > 0;
+                    bool growsClassSet = MaterialSetController.SetsEnabled && IsClassMaterial(item.Material, heroClass) && MaterialSetController.CountEquipped(hero, item.Material) > 0;
                     moves[key] = (new List<int> { index }, growsClassSet ? ClassSetThreshold : ImprovementThreshold);
                 }
                 // Whole-set packages: one piece at a time never crosses the gap where the first piece breaks the
@@ -281,6 +281,8 @@ namespace RPGGame.Tuning
         private static List<(string Material, List<int> Indices)> SetPackages(Character hero)
         {
             var packages = new List<(string, List<int>)>();
+            if (!MaterialSetController.SetsEnabled)
+                return packages; // a matching set gives nothing, so each piece is judged on its own
             var currentType = hero.Weapon is WeaponItem w ? w.WeaponType : (WeaponType?)null;
             var wearable = hero.Inventory
                 .Select((item, index) => (item, index, material: ItemMaterialRules.RemapLegacyMaterial(item.Material)))

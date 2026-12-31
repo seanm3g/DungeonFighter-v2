@@ -29,7 +29,7 @@ namespace RPGGame.Tests.Unit.Data
             TestClampLootLevel();
             TestRollTier();
             TestGetTierDistribution();
-            TestGetTierRollPreviewHero1Dungeon1MatchesShippedJson();
+            TestGetTierRollPreviewDungeon1MatchesShippedJson();
             TestGetTierRollPreviewSumsToOneHundred();
 
             TestBase.PrintSummary("LootTierCalculator Tests", _testsRun, _testsPassed, _testsFailed);
@@ -45,26 +45,12 @@ namespace RPGGame.Tests.Unit.Data
             var random = new Random(12345);
             var calculator = new LootTierCalculator(cache, random);
 
-            // Player level equals dungeon level
-            int level1 = calculator.CalculateLootLevel(5, 5);
-            TestBase.AssertEqual(5, level1,
-                "When player level equals dungeon level, loot level should equal dungeon level",
+            TestBase.AssertEqual(5, calculator.CalculateLootLevel(5),
+                "Loot level is the dungeon level",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
-            // Player level higher than dungeon level
-            int level2 = calculator.CalculateLootLevel(10, 5);
-            TestBase.AssertTrue(level2 < 5,
-                "When player level is higher than dungeon level, loot level should be lower",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            // Player level lower than dungeon level
-            int level3 = calculator.CalculateLootLevel(3, 10);
-            TestBase.AssertTrue(level3 > 10,
-                "When player level is lower than dungeon level, loot level should be higher",
-                ref _testsRun, ref _testsPassed, ref _testsFailed);
-
-            // Edge case: player level 1, dungeon level 1
-            int level4 = calculator.CalculateLootLevel(1, 1);
+            // Edge case: dungeon level 1
+            int level4 = calculator.CalculateLootLevel(1);
             TestBase.AssertTrue(level4 >= 1 && level4 <= 100,
                 "Loot level should be clamped to valid range",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -79,13 +65,13 @@ namespace RPGGame.Tests.Unit.Data
             var calculator = new LootTierCalculator(cache, random);
 
             // Test negative level clamping
-            int level1 = calculator.CalculateLootLevel(100, 1);
+            int level1 = calculator.CalculateLootLevel(-5);
             TestBase.AssertTrue(level1 >= 1,
                 "Negative loot level should be clamped to 1",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
 
             // Test very high level clamping
-            int level2 = calculator.CalculateLootLevel(1, 200);
+            int level2 = calculator.CalculateLootLevel(200);
             TestBase.AssertTrue(level2 <= 100,
                 "Loot level above 100 should be clamped to 100",
                 ref _testsRun, ref _testsPassed, ref _testsFailed);
@@ -161,14 +147,14 @@ namespace RPGGame.Tests.Unit.Data
         /// <summary>
         /// Shipped <c>TierDistribution.json</c> level 1 row: Tier1 93.10, Tier2 6.90, rest 0.
         /// </summary>
-        private static void TestGetTierRollPreviewHero1Dungeon1MatchesShippedJson()
+        private static void TestGetTierRollPreviewDungeon1MatchesShippedJson()
         {
-            Console.WriteLine("\n--- Testing GetTierRollPreview (hero 1 vs dungeon 1) ---");
+            Console.WriteLine("\n--- Testing GetTierRollPreview (dungeon 1) ---");
 
             var cache = LootDataCache.Load();
-            var (lootLevel, rows) = LootTierCalculator.GetTierRollPreview(cache, 1, 1);
+            var (lootLevel, rows) = LootTierCalculator.GetTierRollPreview(cache, 1);
 
-            TestBase.AssertEqual(1, lootLevel, "loot level should be 1 for hero 1 vs dungeon 1", ref _testsRun, ref _testsPassed, ref _testsFailed);
+            TestBase.AssertEqual(1, lootLevel, "loot level should be 1 for dungeon 1", ref _testsRun, ref _testsPassed, ref _testsFailed);
             TestBase.AssertNotNull(rows, "preview rows", ref _testsRun, ref _testsPassed, ref _testsFailed);
             if (rows == null) return;
 
@@ -184,12 +170,12 @@ namespace RPGGame.Tests.Unit.Data
             Console.WriteLine("\n--- Testing GetTierRollPreview sums ---");
 
             var cache = LootDataCache.Load();
-            for (int hero = 1; hero <= 20; hero += 3)
+            for (int level = 1; level <= 100; level += 9)
             {
-                var (_, rows) = LootTierCalculator.GetTierRollPreview(cache, hero, 1);
+                var (_, rows) = LootTierCalculator.GetTierRollPreview(cache, level);
                 if (rows == null) continue;
                 double sum = rows.Sum(r => r.ProbabilityPercent);
-                TestBase.AssertTrue(Math.Abs(sum - 100.0) < 0.15, $"hero {hero}: percents sum ~100, got {sum}", ref _testsRun, ref _testsPassed, ref _testsFailed);
+                TestBase.AssertTrue(Math.Abs(sum - 100.0) < 0.15, $"level {level}: percents sum ~100, got {sum}", ref _testsRun, ref _testsPassed, ref _testsFailed);
             }
         }
 

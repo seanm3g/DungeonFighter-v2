@@ -128,6 +128,12 @@ namespace RPGGame
             label = "";
             value = "";
             string effect = mod.Effect?.Trim().ToUpperInvariant() ?? "";
+            if (BaseStatAffix.Is(mod))
+            {
+                label = item switch { null => "Base damage or armor", WeaponItem => "Base damage", _ => "Base armor" };
+                value = BaseStatAffix.ValueText(mod) ?? "";
+                return true;
+            }
             string n = Value(mod).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string material = item != null && !string.IsNullOrWhiteSpace(item.Material) ? MaterialOf(item) : "material";
             switch (effect)
@@ -170,6 +176,8 @@ namespace RPGGame
         {
             if (ListenerAffix.IsListener(mod))
                 return ListenerAffix.Describe(mod, item);
+            if (BaseStatAffix.Describe(mod, item) is { } baseStat)
+                return baseStat;
             string n = Value(mod).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string material = item != null ? MaterialOf(item) : "its material";
             return mod.Effect?.Trim().ToUpperInvariant() switch

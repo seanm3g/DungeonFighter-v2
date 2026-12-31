@@ -21,6 +21,7 @@ namespace RPGGame.Tests.Unit.UI
 
         private static void RunAllTestsLegacyLayout()
         {
+            using var baseAttributes = new BaseAttributesSwitch(true);
             Console.WriteLine("=== ItemTooltipFormatter Tests ===\n");
             int run = 0, passed = 0, failed = 0;
 

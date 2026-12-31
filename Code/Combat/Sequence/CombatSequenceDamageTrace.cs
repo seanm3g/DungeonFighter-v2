@@ -56,5 +56,8 @@ namespace RPGGame.Combat.Sequence
 
         /// <summary>Raw damage after status/set outgoing and tag modifiers, before the target's armor.</summary>
         public int BeforeArmor { get; set; }
+
+        /// <summary>Taken off <see cref="BeforeArmor"/> by the block store, before armor.</summary>
+        public int Blocked { get; set; }
     }
 }

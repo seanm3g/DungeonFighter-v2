@@ -303,6 +303,19 @@ namespace RPGGame.Tests.Unit
             hero.Equipment.Head = new HeadItem("Cap", 1, 1) { Material = "Bone" };
             hero.Equipment.Body = new ChestItem("Coat", 1, 1) { Material = "Bone" };
             int Count() => hero.ActionPool.Count(e => e.action?.Name == "BONE WRATH");
+            using (new MaterialSetSwitch(false))
+            {
+                MaterialSetController.SyncConvertActionsToPool(hero);
+                Check(Count() == 0 && MaterialSetController.GetFormingSets(hero).Count == 0 && !hero.Unlocks.OnEquipmentChanged(new[] { hero.Equipment.Head, hero.Equipment.Body }),
+                    "Set rewards off: 2 Bone pieces grant no card and show no set");
+                var lines = MaterialSetController.FormatSetStatusLinesForMaterial(hero, "Bone").ToList();
+                Check(lines.Count == 1 && lines[0].StartsWith("Trigger: "), $"Set rewards off: the tooltip still names the trigger ({string.Join(" / ", lines)})");
+                hero.AddAction(ActionLoader.GetAction("BONE WRATH")!, 1.0);
+                MaterialSetController.SyncConvertActionsToPool(hero);
+                Check(Count() == 1, "Set rewards off: a card from elsewhere stays");
+                hero.RemoveAllActionsByName("BONE WRATH");
+            }
+            using var setCards = new MaterialSetSwitch(true);
             MaterialSetController.SyncConvertActionsToPool(hero);
             MaterialSetController.SyncConvertActionsToPool(hero);
             Check(Count() == 1, $"BONE WRATH: 2 Bone pieces grant it once ({Count()})");

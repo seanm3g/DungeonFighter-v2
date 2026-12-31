@@ -40,6 +40,39 @@ namespace RPGGame.Combat.Events
             return 0;
         }
 
+        /// <summary>
+        /// The hero's block (<see cref="BlockPool"/>) against one live swing: each hit takes from it before armor reduces the rest.
+        /// Passed only by swings that land, so previews never spend it.
+        /// </summary>
+        public sealed class SwingBlock
+        {
+            private readonly Actor _source, _target;
+
+            /// <summary>Damage the block took this swing.</summary>
+            public int Blocked { get; private set; }
+
+            public SwingBlock(Actor source, Actor target)
+            {
+                _source = source;
+                _target = target;
+                BlockPool.TakeRollLines(); // rolls from outside a swing do not belong in this one's log
+            }
+
+            /// <summary>What is left of a hit after the block. A ward blocks the whole hit, so block is kept.</summary>
+            public int Take(int damage)
+            {
+                if (damage <= 0 || _target is not Character hero || hero is Enemy || ReferenceEquals(_source, _target)
+                    || Stores.Get(hero, WardStore) > 0)
+                    return damage;
+                int blocked = Stores.Spend(hero, BlockPool.Id, damage);
+                Blocked += blocked;
+                return damage - blocked;
+            }
+
+            /// <summary>Combat log line, or null when nothing was blocked.</summary>
+            public string? Message => Blocked <= 0 ? null : $"{_target.Name}'s block takes {Blocked} damage";
+        }
+
         /// <summary>Hit <paramref name="hitIndex"/> (0-based) of a swing landed <paramref name="damage"/>.</summary>
         public static void Landed(Actor source, Actor target, int hitIndex, int damage)
         {

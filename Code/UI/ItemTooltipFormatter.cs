@@ -421,6 +421,9 @@ namespace RPGGame
                 parts.Add($"affixes {affixArmor:+0;-0}% of all worn armor");
             if (Math.Abs(quality - 1.0) > 0.001)
                 parts.Add($"quality ×{quality.ToString("0.##", CultureInfo.InvariantCulture)}");
+            int baseStat = BaseStatAffix.Bonus(item, baseArmor.Value);
+            if (baseStat != 0)
+                parts.Add($"base armor affixes +{baseStat}");
             return $"{total} ({string.Join(", ", parts)})";
         }
 

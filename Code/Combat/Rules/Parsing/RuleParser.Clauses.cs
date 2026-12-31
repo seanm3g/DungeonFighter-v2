@@ -226,6 +226,16 @@ namespace RPGGame.Combat.Rules
                 i += 2;
                 return new RuleCondition { Subject = head.ToLowerInvariant(), Key = body.ToLowerInvariant() };
             }
+            if (head == "WORN" && i + 1 < t.Length)
+            {
+                // WORN tag [op n] (2026-12-30): worn pieces of a material or tag.
+                string body = t[i + 1];
+                i += 2;
+                var wm = Compare.Match(body);
+                return wm.Success
+                    ? new RuleCondition { Subject = "worn", Key = wm.Groups[1].Value.ToLowerInvariant(), Op = wm.Groups[2].Value, Value = Num(wm.Groups[3].Value) }
+                    : new RuleCondition { Subject = "worn", Key = body.ToLowerInvariant() };
+            }
             if (head == "FOE" && i + 1 < t.Length)
                 return ParseFoeCondition(t, ref i);
             if (head is "TARGET" or "PREFIX" && i + 1 < t.Length)

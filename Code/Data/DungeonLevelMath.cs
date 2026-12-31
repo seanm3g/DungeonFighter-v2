@@ -38,17 +38,6 @@ namespace RPGGame
             anchorLevel = Math.Clamp(anchorLevel, GameConstants.MIN_DUNGEON_LEVEL, GameConstants.MAX_DUNGEON_LEVEL);
             return Math.Clamp(anchorLevel + dungeonDelta, GameConstants.MIN_DUNGEON_LEVEL, GameConstants.MAX_DUNGEON_LEVEL);
         }
-
-        /// <summary>
-        /// Clamp deltas so they cannot push beyond the configured dungeon level range.
-        /// </summary>
-        public static int ClampDungeonDelta(int heroLevel, int dungeonDelta)
-        {
-            heroLevel = Math.Clamp(heroLevel, GameConstants.MIN_CHARACTER_LEVEL, GameConstants.MAX_CHARACTER_LEVEL);
-            int minDelta = GameConstants.MIN_DUNGEON_LEVEL - heroLevel;
-            int maxDelta = GameConstants.MAX_DUNGEON_LEVEL - heroLevel;
-            return Math.Clamp(dungeonDelta, minDelta, maxDelta);
-        }
     }
 }
 

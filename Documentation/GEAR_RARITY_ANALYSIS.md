@@ -337,7 +337,7 @@ The **rarity upgrade** cascade (`lootSystem.rarityUpgrade`) does not receive pla
 - **Rarity affects**: Number of bonuses, not base stats
 
 ### Loot Generation Flow
-1. Calculate loot level (player level vs dungeon level)
+1. Loot level = dungeon level
 2. Roll item tier (1-5) based on loot level
 3. Select base item from tier
 4. Apply tier-based stat scaling

@@ -154,6 +154,8 @@ namespace RPGGame.Tests.Unit.Combat
             Eq(10, scaling.ScalePieceArmor(10, ItemType.Chest, 60), "no late armor at item level 60");
             Eq(30, scaling.ScalePieceArmor(10, ItemType.Chest, 100), "item level 100: 40 levels x 0.5");
             Eq(20, scaling.LatePieceArmor(ItemType.Chest, 100), "the late part alone");
+            var plain = new EquipmentScalingConfig { ArmorMultiplier = 1 };
+            Eq(37, plain.ScalePieceArmor(37, ItemType.Chest, 100, 5), "with the armor knobs off, listed armor is the base armor");
         }
 
         private static void SaveConversion()

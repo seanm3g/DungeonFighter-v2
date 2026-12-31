@@ -83,6 +83,7 @@ namespace RPGGame
             LoadModifications();
             LoadRarityData();
             ItemMods = Data.ItemGeneration.ItemModTable.Load();
+            Data.ItemGeneration.AffixMods.AddTo(ItemMods, Modifications);
         }
 
         private void LoadTierDistributions()

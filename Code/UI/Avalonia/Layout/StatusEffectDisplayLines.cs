@@ -15,7 +15,7 @@ namespace RPGGame.UI.Avalonia.Layout
         private static readonly (string Prefix, string Icon)[] IconPrefixes =
         {
             ("Weakened (", "weaken"), ("Stunned (", "stun"), ("Poison ", "poison"), ("Bleed ", "bleed"),
-            ("Burn ", "burn"), ("Acid ", "acid"), ("Guard x", "harden"), ("Rattle x", "accuracy"),
+            ("Burn ", "burn"), ("Acid ", "acid"), ("Guard x", "harden"), ("Block x", "block"), ("Rattle x", "accuracy"),
             ("Fortify x", "fortify"), ("Focus x", "focus"), ("Expose x", "expose"), ("HP Regen x", "hpregen"),
             ("Pierce (", "pierce"), ("Silence (", "silence"), ("Absorb (", "absorb"),
             ("Temp HP (", "temporaryhp"), ("Confused (", "confusion"), ("Marked (", "mark"), ("Slow (", "slow"),
@@ -126,6 +126,8 @@ namespace RPGGame.UI.Avalonia.Layout
                 lines.Add($"Crit miss ({actor.CriticalMissPenaltyTurns} turn{(actor.CriticalMissPenaltyTurns != 1 ? "s" : "")})");
             if (actor.HardenStacks > 0 && actor.HardenTurns > 0)
                 lines.Add($"Guard x{actor.HardenStacks} ({actor.HardenTurns}t)");
+            if (Stores.Get(actor, BlockPool.Id) is > 0 and var block)
+                lines.Add($"Block x{block}");
             if (actor.FortifyStacks > 0 && actor.FortifyTurns > 0)
                 lines.Add($"Fortify x{actor.FortifyStacks} ({actor.FortifyTurns}t)");
             if (actor.FocusStacks > 0 && actor.FocusTurns > 0)

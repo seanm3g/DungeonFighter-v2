@@ -59,14 +59,7 @@ namespace RPGGame
         internal static StoreDef WearStore() =>
             new(Wear, "Armor wear", StoreKind.Resource, StoreScope.Dungeon,
                 read: a => a is Character c ? c.ArmorWear : 0,
-                add: (a, n) =>
-                {
-                    if (a is not Character c)
-                        return 0;
-                    int loss = Math.Min(n, Math.Max(0, c.GetMaxArmor()));
-                    c.ArmorWear += loss;
-                    return loss;
-                });
+                add: (a, n) => a is Character c ? RPGGame.Combat.Calculators.ArmorWear.Take(c, n) : 0);
 
         // ------------------------------------------------------------------ turns
 
@@ -95,7 +88,7 @@ namespace RPGGame
         /// <summary>× on armor wear while the defender is braced.</summary>
         public static int WearMultiplier(Character defender) => Stores.Get(defender, Brace) > 0 ? 2 : 1;
 
-        /// <summary>Armor gained this fight (Iron Will).</summary>
+        /// <summary>Armor gained this fight (Iron Will, Bone affixes). Hits wear it before other armor.</summary>
         public static int GuardArmor(Character c) => c is Enemy ? 0 : Stores.Get(c, Guard);
 
         /// <summary>Armor Sunder stacks take off <paramref name="actor"/>.</summary>

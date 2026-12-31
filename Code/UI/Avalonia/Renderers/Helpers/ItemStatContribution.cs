@@ -89,10 +89,13 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                     list.Add(new ItemStatContribution("Armor", $"+{armor.Value}"));
             }
 
-            AddCatalogAttribute(list, item, item.BaseStrength, "Strength");
-            AddCatalogAttribute(list, item, item.BaseAgility, "Agility");
-            AddCatalogAttribute(list, item, item.BaseTechnique, "Technique");
-            AddCatalogAttribute(list, item, item.BaseIntelligence, "Intelligence");
+            if (EquipmentBonusCalculator.BaseAttributesCount)
+            {
+                AddCatalogAttribute(list, item, item.BaseStrength, "Strength");
+                AddCatalogAttribute(list, item, item.BaseAgility, "Agility");
+                AddCatalogAttribute(list, item, item.BaseTechnique, "Technique");
+                AddCatalogAttribute(list, item, item.BaseIntelligence, "Intelligence");
+            }
             AddCatalogAttribute(list, item, item.BaseHit, "Hit threshold");
             AddCatalogAttribute(list, item, item.BaseCombo, "Action threshold");
             AddCatalogAttribute(list, item, item.BaseCrit, "Crit threshold");
@@ -129,8 +132,8 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
             if (Math.Abs(quality - 1.0) > 0.001)
             {
                 string pct = quality > 1.0
-                    ? $"+{(quality - 1.0) * 100:F0}% armor, damage, speed"
-                    : $"−{(1.0 - quality) * 100:F0}% armor, damage, speed";
+                    ? $"+{(quality - 1.0) * 100:F0}% {BaseStatAffix.StatName(item)}"
+                    : $"−{(1.0 - quality) * 100:F0}% {BaseStatAffix.StatName(item)}";
                 list.Add(new ItemStatContribution("Quality", pct, sourceTag: null, isDebuff: quality < 1.0));
             }
 
@@ -145,7 +148,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
                         if (Math.Abs(contribValue) < 1e-9)
                             continue;
                         string label = GetDisplayLabel(contribType);
-                        string value = FormatSuffixValue(contribType, contribValue);
+                        string value = bonus.Flat ? contribValue.ToString("+0.##;-0.##", CultureInfo.InvariantCulture) : FormatSuffixValue(contribType, contribValue);
                         string? tag = string.IsNullOrEmpty(bonus.Name) ? null : bonus.Name;
                         list.Add(new ItemStatContribution(label, value, tag, isDebuff: contribValue < 0));
                     }
@@ -310,7 +313,7 @@ namespace RPGGame.UI.Avalonia.Renderers.Helpers
             string u = effect.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
             return u is "STR" or "STRENGTH" or "EQUIPMENTSTR" or "AGI" or "AGILITY" or "EQUIPMENTAGI" or
                 "TEC" or "TECH" or "TECHNIQUE" or "EQUIPMENTTEC" or "INT" or "INTELLIGENCE" or "EQUIPMENTINT" or
-                "HIT" or "COMBO" or "CRIT" or "ARMOR" or "MULTIHIT" or "MULTI-HIT" or "MAGICFIND" or "ROLLBONUS" or
+                "HIT" or "COMBO" or "CRIT" or "ARMOR" or "MAGICFIND" or "ROLLBONUS" or
                 "ACCURACY" or "DAMAGE" or "AMP" or "HEALTH" or "HEALTHBONUS";
         }
 

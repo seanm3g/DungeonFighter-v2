@@ -542,7 +542,6 @@ namespace RPGGame
                 string lootTheme = PickTravelLootDungeonTheme(destination, journeyDungeonThemes);
                 lootReceived = LootGenerator.GenerateLoot(
                     player.Level,
-                    player.Level,
                     player,
                     dungeonTheme: lootTheme);
 

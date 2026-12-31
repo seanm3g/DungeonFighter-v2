@@ -46,7 +46,7 @@ namespace RPGGame.Tuning.Profiles
                 var items = new List<Item>();
                 for (int i = 0; i < count; i++)
                 {
-                    var item = LootGenerator.Roll(new Data.ItemGeneration.ItemRollRequest { HeroLevel = level, DungeonLevel = level, MagicFind = magicFind });
+                    var item = LootGenerator.Roll(new Data.ItemGeneration.ItemRollRequest { DungeonLevel = level, MagicFind = magicFind });
                     if (item != null)
                         items.Add(item);
                 }
@@ -140,7 +140,7 @@ namespace RPGGame.Tuning.Profiles
 
         /// <summary>
         /// <c>ITEMSTATS --dump out.json [--levels 1-100] [--count 100] [--seed 1]</c>: rolls <c>count</c> items per level
-        /// (hero level = dungeon level, so item level = that level before roll-ups) and writes every roll decision per item
+        /// (item level = that level before roll-ups) and writes every roll decision per item
         /// (the <see cref="Data.ItemGeneration.ItemRollSpec"/> plus the item's damage / defense) for offline analysis.
         /// </summary>
         private static int Dump(string[] args, string path)
@@ -164,7 +164,7 @@ namespace RPGGame.Tuning.Profiles
             {
                 for (int i = 0; i < count; i++)
                 {
-                    var item = LootGenerator.Roll(new Data.ItemGeneration.ItemRollRequest { HeroLevel = level, DungeonLevel = level }, out var spec);
+                    var item = LootGenerator.Roll(new Data.ItemGeneration.ItemRollRequest { DungeonLevel = level }, out var spec);
                     if (item == null)
                         continue;
                     int power = item switch

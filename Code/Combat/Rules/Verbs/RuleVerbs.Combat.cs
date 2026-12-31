@@ -40,6 +40,13 @@ namespace RPGGame.Combat.Rules
             return true;
         }
 
+        /// <summary>BLOCK n [PER ...] (2026-12-30): the hero gains 1d(n x PER) block for a turn (<see cref="BlockPool"/>).</summary>
+        private static bool Block(VerbCall v)
+        {
+            int sides = RPGGame.Combat.FixedMath.Units(v.Amount);
+            return !v.IsCard && sides > 0 && v.Hero is { } hero && hero is not Enemy && BlockPool.Roll(hero, sides, v.Event);
+        }
+
         /// <summary>REFLECT n (flat) or n% of the event amount back at the target (owned rules only).</summary>
         private static bool Reflect(VerbCall v)
         {

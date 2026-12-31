@@ -51,14 +51,21 @@ namespace RPGGame.Data.ItemGeneration
         }
 
         /// <summary>The group a family rolls in: AffixGroups.json, else by its pool (material lines, stat prefixes and suffixes, mechanics).</summary>
-        public static string GroupOf(ItemModFamily family)
+        public static string GroupOf(ItemModFamily family) => GroupOf(family.Family, family.Pool, family.Affix);
+
+        /// <summary>The group of a line already on an item; a line with no family record (old gear) goes by where its name sits.</summary>
+        public static string GroupOf(ItemModLineInfo? line, bool isSuffix) => line == null
+            ? (isSuffix ? Suffix : Prefix)
+            : GroupOf(line.Family, line.Pool, line.Affix);
+
+        private static string GroupOf(string family, string pool, string affix)
         {
             _groups ??= LoadGroups();
-            if (_groups.TryGetValue(family.Family, out string? group))
+            if (_groups.TryGetValue(family, out string? group))
                 return group;
-            if (string.Equals(family.Pool, ModPools.Stat, StringComparison.OrdinalIgnoreCase))
-                return string.Equals(family.Affix, "suffix", StringComparison.OrdinalIgnoreCase) ? Suffix : Prefix;
-            return string.Equals(family.Pool, ModPools.Material, StringComparison.OrdinalIgnoreCase) ? Material : Mechanic;
+            if (string.Equals(pool, ModPools.Stat, StringComparison.OrdinalIgnoreCase))
+                return string.Equals(affix, "suffix", StringComparison.OrdinalIgnoreCase) ? Suffix : Prefix;
+            return string.Equals(pool, ModPools.Material, StringComparison.OrdinalIgnoreCase) ? Material : Mechanic;
         }
 
         /// <summary>AffixGroups.json: group name → family names.</summary>

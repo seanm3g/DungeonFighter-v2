@@ -76,6 +76,31 @@ namespace RPGGame
         public bool BaseModifiers { get; set; } = true;
 
         /// <summary>
+        /// Each material gives its piece a flat attribute (Iron +4 STR). User 2026-12-30: off in the draft patch. Loaded gear
+        /// follows the setting. See <see cref="Data.ItemGeneration.MaterialStats"/>.
+        /// </summary>
+        public bool MaterialStats { get; set; } = true;
+
+        /// <summary>
+        /// Base armor gives its catalog STR / AGI / TEC / INT. User 2026-12-30: off in the draft patch, so a base piece is just
+        /// armor and attributes come only from affixes. Items keep the numbers; the setting decides whether they count or show.
+        /// </summary>
+        public bool BaseAttributes { get; set; } = true;
+
+        /// <summary>
+        /// Actions a skill tree node unlocks can also roll on items. User 2026-12-30: off in the draft patch (WAR CRY and the
+        /// like come only from their tree). Saved items keep theirs. See <see cref="Data.GearActionPools.CanRollOnGear"/>.
+        /// </summary>
+        public bool SkillTreeActionsOnItems { get; set; } = true;
+
+        /// <summary>
+        /// Actions are split by weapon type (user 2026-12-30: on in the draft patch): a weapon rolls its own class's actions,
+        /// hybrids with that class, or neutral ones; armor rolls neutral ones only. The hero's first card
+        /// (<see cref="Data.ItemGeneration.FirstCard"/>) still lands on whatever drops first. Off = any action on any item.
+        /// </summary>
+        public bool ActionsByWeaponType { get; set; } = false;
+
+        /// <summary>
         /// Leather's luck is an affix (user 2026-12-30; draft patch): Leather triggers on a failed roll, and each worn
         /// <c>Luck n</c> gives n re-rolls a fight. All starting gear, weapon included, is Leather with Luck 1. Off = the
         /// 3-piece Leather set's Lucky (2d20 keep highest). See <see cref="LeatherSetBonus"/>.

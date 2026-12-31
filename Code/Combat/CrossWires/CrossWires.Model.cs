@@ -168,7 +168,9 @@ namespace RPGGame
               // 2026-11-29: pay HP; take statuses off yourself (no ONCASH).
               "PAY", "CLEANSE",
               // 2026-11-29: what comes next in the dungeon; rewriting rules.
-              "NEXTROOM", "SKIPROOM", "REWRITE", "SHUFFLE" };
+              "NEXTROOM", "SKIPROOM", "REWRITE", "SHUFFLE",
+              // 2026-12-30: roll a die and gain that much block for a turn (BlockPool).
+              "BLOCK" };
         /// <summary>PURGE / STEAL / PASS: the store-moving verbs (2026-11-29).</summary>
         public static readonly string[] MoveVerbs = { "PURGE", "STEAL", "PASS" };
         /// <summary>STRIP / RETRIGGER operations (the strip vocabulary, 2026-11-19).</summary>

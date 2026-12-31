@@ -104,12 +104,11 @@ namespace RPGGame.Data.ItemGeneration
 
             public Item? Run()
             {
-                // 1. Item level = loot level (+ roll-up).
-                int hero = Math.Max(1, _req.HeroLevel);
+                // 1. Item level = dungeon level (+ LOOTLEVEL rules, + roll-up). Hero level plays no part (user 2026-12-30).
                 int dungeon = Math.Max(1, _req.DungeonLevel);
                 // Passive LOOTLEVEL n rules (2026-11-29) raise the loot level of rolled drops.
                 int ruleLevels = _req.ItemLevel == null && _req.Hero != null ? RPGGame.Combat.FixedMath.Units(CrossWires.Passive(_req.Hero, "LOOTLEVEL")) : 0;
-                int lootLevel = Math.Clamp(_req.ItemLevel ?? dungeon - (hero - dungeon) + ruleLevels, 1, 100);
+                int lootLevel = Math.Clamp(_req.ItemLevel ?? dungeon + ruleLevels, 1, 100);
                 _spec.LootLevel = lootLevel;
                 _ilvl = lootLevel;
                 if (_req.AllowRollUps && _req.ItemLevel == null)
@@ -765,6 +764,8 @@ namespace RPGGame.Data.ItemGeneration
                 // Animals are boosts, not lines, in this mode.
                 if (AnimalAffixes.Enabled && string.Equals(f.SuffixKind, SuffixKinds.Uncommon, StringComparison.OrdinalIgnoreCase))
                     return false;
+                if (f.Group.Length > 0 && _usedFamilies.Any(u => string.Equals(Cache.ItemMods.Find(u)?.Group, f.Group, StringComparison.OrdinalIgnoreCase)))
+                    return false;
                 if (_usedFamilies.Contains(f.Family) || !f.AllowsSlot(_slot) || !f.AllowsMaterial(_item.Material))
                     return false;
                 switch (f.Kind?.ToLowerInvariant())
@@ -920,6 +921,7 @@ namespace RPGGame.Data.ItemGeneration
                             Name = tier.Keyword,
                             Description = (f.Description ?? "+{n} " + f.StatType).Replace("{n}", value.ToString("0.##")),
                             Value = value,
+                            Flat = f.Flat,
                             StatType = f.StatType ?? "",
                             Rarity = _item.Rarity,
                             ModLine = info
@@ -1021,8 +1023,15 @@ namespace RPGGame.Data.ItemGeneration
                 var firstPick = first == null ? default : candidates.FirstOrDefault(x => x.Bonus.Name.Equals(first, StringComparison.OrdinalIgnoreCase));
                 if (firstPick.Bonus != null)
                     candidates = new() { firstPick };
+                else if (Cfg.ActionsByWeaponType)
+                {
+                    candidates = candidates.Where(x => GearActionPools.IsNeutral(x.Data?.Tags)
+                        || _item is WeaponItem w && GearActionPools.IsClassAction(x.Data?.Tags, w.WeaponType)).ToList();
+                    if (candidates.Count == 0)
+                        return false;
+                }
 
-                // Weapons lean to their own class's actions; every other slot draws from the whole pool.
+                // Weapons lean to their own class's actions; every other slot draws from all the candidates.
                 if (_item is WeaponItem weapon)
                 {
                     var classPool = candidates.Where(x => GearActionPools.IsClassAction(x.Data?.Tags, weapon.WeaponType)).ToList();

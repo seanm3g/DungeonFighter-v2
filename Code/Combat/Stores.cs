@@ -396,6 +396,7 @@ namespace RPGGame
             foreach (var (id, label) in BarbarianKit.FightCounters)
                 yield return FightCounter(id, label);
             yield return BarbarianKit.WearStore();
+            yield return BlockPool.Store();
         }
 
         // ------------------------------------------------------------------ fight counters
@@ -436,8 +437,10 @@ namespace RPGGame
         /// <summary>New fight: clears the actor's fight counters.</summary>
         public static void ResetFightCounters(Actor? actor)
         {
-            if (actor != null)
-                _counters.Remove(actor);
+            if (actor == null)
+                return;
+            _counters.Remove(actor);
+            BlockPool.Reset(actor);
         }
 
         private static StoreDef StackResource(string id, string label,

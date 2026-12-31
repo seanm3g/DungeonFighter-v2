@@ -19,17 +19,11 @@ namespace RPGGame
         }
 
         /// <summary>
-        /// Calculates the adjusted loot level based on player level relative to dungeon level
-        /// If character is higher level than dungeon, they get lower-tier loot
-        /// If character is lower level than dungeon, they get higher-tier loot
+        /// Loot level of a dungeon's drops: the dungeon level, clamped to 1-100. The hero's level plays no part.
         /// </summary>
-        public int CalculateLootLevel(int playerLevel, int dungeonLevel)
+        public int CalculateLootLevel(int dungeonLevel)
         {
-            // Determine loot level based on character level relative to dungeon level
-            int lootLevel = dungeonLevel - (playerLevel - dungeonLevel);
-            
-            // Clamp loot level to valid range
-            return ClampLootLevel(lootLevel);
+            return ClampLootLevel(dungeonLevel);
         }
 
         /// <summary>
@@ -96,18 +90,15 @@ namespace RPGGame
         /// <c>TierDistribution.json</c> for that row — same inputs as <see cref="RollTier"/> (first roll only).
         /// </summary>
         /// <param name="cache">Loaded loot cache (tier table).</param>
-        /// <param name="playerLevel">Hero / player level (clamped 1–99 for preview).</param>
         /// <param name="dungeonLevel">Dungeon content level (minimum 1).</param>
         /// <returns>Loot level and five percentages (Tier1..Tier5), or <c>Rows</c> null if no table row.</returns>
         public static (int LootLevel, IReadOnlyList<(int Tier, double ProbabilityPercent)>? Rows) GetTierRollPreview(
             LootDataCache cache,
-            int playerLevel,
             int dungeonLevel)
         {
             var calc = new LootTierCalculator(cache, new RPGGame.DfRng(0));
-            playerLevel = Math.Clamp(playerLevel, 1, 99);
             dungeonLevel = Math.Max(1, dungeonLevel);
-            int lootLevel = calc.CalculateLootLevel(playerLevel, dungeonLevel);
+            int lootLevel = calc.CalculateLootLevel(dungeonLevel);
             var dist = calc.GetTierDistribution(lootLevel);
             if (dist == null)
                 return (lootLevel, null);

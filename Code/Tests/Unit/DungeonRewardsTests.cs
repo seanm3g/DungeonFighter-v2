@@ -49,7 +49,6 @@ namespace RPGGame.Tests.Unit
 
             // Test guaranteed loot generation
             var loot = LootGenerator.GenerateLoot(
-                character.Level,
                 dungeonLevel,
                 character
             );
@@ -81,7 +80,6 @@ namespace RPGGame.Tests.Unit
             for (int i = 0; i < 20; i++)
             {
                 var loot = LootGenerator.GenerateLoot(
-                    character.Level,
                     dungeonLevel,
                     character
                 );
@@ -109,7 +107,6 @@ namespace RPGGame.Tests.Unit
             int dungeonLevel = 10; // Higher dungeon level
 
             var loot = LootGenerator.GenerateLoot(
-                character.Level,
                 dungeonLevel,
                 character
             );
@@ -190,7 +187,6 @@ namespace RPGGame.Tests.Unit
             for (int i = 0; i < 30; i++)
             {
                 var loot = LootGenerator.GenerateLoot(
-                    character.Level,
                     dungeonLevel,
                     character
                 );
@@ -220,7 +216,6 @@ namespace RPGGame.Tests.Unit
             string dungeonTheme = "Forest";
 
             var loot = LootGenerator.GenerateLoot(
-                character.Level,
                 5,
                 character,
                                 dungeonTheme: dungeonTheme
@@ -239,7 +234,6 @@ namespace RPGGame.Tests.Unit
 
             // Test that loot generation doesn't crash even with edge cases
             var loot = LootGenerator.GenerateLoot(
-                character.Level,
                 1,
                 character
             );

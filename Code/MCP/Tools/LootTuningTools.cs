@@ -27,21 +27,19 @@ namespace RPGGame.MCP.Tools
         [Description("Generates a batch of items for testing. Returns summary statistics.")]
         public static Task<string> GenerateItemBatch(
             [Description("Number of items to generate (default: 1000)")] int count = 1000,
-            [Description("Player level for generation (default: 1)")] int playerLevel = 1,
             [Description("Dungeon level for generation (default: 1)")] int dungeonLevel = 1,
             [Description("Magic find value (default: 0)")] double magicFind = 0.0)
         {
-            return ItemGenerationTools.GenerateItemBatch(count, playerLevel, dungeonLevel, magicFind);
+            return ItemGenerationTools.GenerateItemBatch(count, dungeonLevel, magicFind);
         }
 
         [McpServerTool(Name = "generate_single_item", Title = "Generate Single Item")]
         [Description("Generates a single item and returns full details for inspection.")]
         public static Task<string> GenerateSingleItem(
-            [Description("Player level (default: 1)")] int playerLevel = 1,
             [Description("Dungeon level (default: 1)")] int dungeonLevel = 1,
             [Description("Magic find value (default: 0)")] double magicFind = 0.0)
         {
-            return ItemGenerationTools.GenerateSingleItem(playerLevel, dungeonLevel, magicFind);
+            return ItemGenerationTools.GenerateSingleItem(dungeonLevel, magicFind);
         }
 
         [McpServerTool(Name = "reload_loot_data", Title = "Reload Loot Data")]

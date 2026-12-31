@@ -103,6 +103,7 @@ namespace RPGGame.Combat.Rules
             string amount = rule.Percent ? $"{rule.Amount:0.##}% of it" : $"{rule.Amount:0.##}";
             string what = rule.Verb switch
             {
+                "ADD" when rule.Store.Equals(BarbarianKit.Guard, StringComparison.OrdinalIgnoreCase) => $"+{amount} armor{per} for the fight",
                 "ADD" => MaterialBuildsLoader.FindByKeyword(rule.Store.ToUpperInvariant()) != null
                     ? $"+{amount} {rule.Store.ToUpperInvariant()}{per}"
                     : $"+{amount} {rule.Store}{per}",
@@ -125,6 +126,7 @@ namespace RPGGame.Combat.Rules
                 "RELEASE" => $"every queued buff lands on this action at +{rule.Amount:0.#}%",
                 "REFLECT" => (rule.Flat ? $"deal {rule.Amount:0.##} damage back" : $"deal {rule.Amount:0.##}% of it back") + per,
                 "REWRITE" => DescribeRewrite(rule),
+                "BLOCK" => $"roll 1d{(rule.Per == null ? $"{rule.Amount:0.##}" : rule.Per.Kind == "worn" && rule.Per.Div <= 1 ? $"({rule.Amount:0.##} x {rule.Per.Arg} pieces worn)" : $"({rule.Amount:0.##} {per.Trim()})")} and gain that much block for 1 turn (only your highest roll counts)",
                 "DAMAGE" => (rule.Percent ? $"deal {rule.Amount:0.##}% of it as damage" : $"deal {rule.Amount:0.##} damage") + per
                     + (rule.TargetMode == null ? "" : $" ({rule.TargetMode})"),
                 "PAY" => $"pay {rule.Amount / (rule.Scale > 0 ? rule.Scale : 1):0.##}{(rule.Percent ? "% max" : "")} HP",
@@ -322,6 +324,7 @@ namespace RPGGame.Combat.Rules
             return c.Subject switch
             {
                 "prefix" => $"vs {c.Key}",
+                "worn" => c.Op == ">=" ? $"with {c.Value:0}+ {c.Key} pieces worn" : $"{c.Key} pieces worn{cmp}",
                 "room" => $"in a {c.Key} room",
                 "dungeon" => $"in {c.Key}",
                 "region" => $"in the {c.Key} region",

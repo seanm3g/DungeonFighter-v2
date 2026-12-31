@@ -338,6 +338,7 @@ namespace RPGGame.Tests.Unit.UI
 
         private static void TestCatalogAttributesCollected()
         {
+            using var baseAttributes = new BaseAttributesSwitch(true);
             Console.WriteLine("--- TestCatalogAttributesCollected ---");
             var feet = new FeetItem("Moccassins", 1, 0)
             {

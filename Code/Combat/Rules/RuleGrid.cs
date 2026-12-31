@@ -38,6 +38,7 @@ namespace RPGGame.Combat.Rules
             ("REWRITE", "REWRITE ITEMS STORE FROM bleed INTO burn"), ("SHUFFLE", "SHUFFLE ITEMS EVENT"),
             ("NEXTROOM", "NEXTROOM ENEMIES -1"), ("SKIPROOM", "SKIPROOM 1"),
             ("DAMAGE", "DAMAGE 10"), ("PAY", "PAY 5"), ("CLEANSE", "CLEANSE stun"), ("IMMUNE", "IMMUNE stun FOR turns 2"),
+            ("BLOCK", "BLOCK 2"),
         };
 
         /// <summary>One sample per passive verb.</summary>
@@ -107,6 +108,12 @@ namespace RPGGame.Combat.Rules
         /// </summary>
         public static readonly Dictionary<string, string> Decisions = new(StringComparer.OrdinalIgnoreCase)
         {
+            ["BLOCK|Card|triggered"] = "gap: no card rolls block (`ADD block n` gives a card a fixed amount)",
+            ["BLOCK|Enemy|triggered"] = "gap: only the hero rolls blocks",
+            ["BLOCK|Room|triggered"] = "gap: only the hero rolls blocks",
+            ["BLOCK|ALL target|triggered"] = "by design: it acts on your own side (or names its own target)",
+            ["BLOCK|FOR dungeon|triggered"] = "by design: block lasts one turn",
+            ["BLOCK|FOR turns|triggered"] = "by design: block lasts one turn",
             ["STRIPSLOT|Card|passive"] = "by design: a card is only up during its own swing; standing effects belong on items and skills",
             ["STRIPSLOT|Enemy|passive"] = "by design: an enemy's strip is its spawn kit",
             ["STRIPSLOT|Room|passive"] = "by design: an enemy's strip is its spawn kit",

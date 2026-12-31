@@ -288,6 +288,7 @@ namespace RPGGame
                 "pierce" => "Attacks ignore positive armor.",
                 "silence" => "Spells cannot be cast.",
                 "absorb" => "Stores incoming damage and releases it after 50 is stored.",
+                "block" => "Takes damage before armor. Lasts 1 turn.",
                 "temporaryhp" => "Grants 10 temporary HP per stack.",
                 "confusion" => "Attacks may strike a random target.",
                 "mark" => "The next hit is a critical hit.",
@@ -372,6 +373,7 @@ namespace RPGGame
             if (Starts(line, "Reflect")) return "reflect";
             if (Starts(line, "Silence")) return "silence";
             if (Starts(line, "Absorb")) return "absorb";
+            if (Starts(line, "Block")) return "block";
             if (Starts(line, "Temp HP")) return "temporaryhp";
             if (Starts(line, "Confused")) return "confusion";
             if (Starts(line, "Marked")) return "mark";

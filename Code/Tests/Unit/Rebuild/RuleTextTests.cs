@@ -86,7 +86,7 @@ namespace RPGGame.Tests.Unit.Rebuild
             for (int i = 0; i < 150 && leak == null; i++)
             {
                 int level = 1 + (i % 30);
-                var item = LootGenerator.GenerateLoot(level, level, hero);
+                var item = LootGenerator.GenerateLoot(level, hero);
                 if (item == null)
                     continue;
                 checkedItems++;

@@ -79,7 +79,11 @@ namespace RPGGame
         {
             int armor = GetFullArmor();
             if (armor > 0)
-                armor = Math.Max(0, armor - character.ArmorWear);
+                {
+                // Dungeon wear is on the other armor only: hits spend fight armor (guard) directly (ArmorWear.Take).
+                int guard = Math.Min(armor, BarbarianKit.GuardArmor(character));
+                armor = Math.Max(0, armor - guard - character.ArmorWear) + guard;
+            }
             // Sunder (BarbarianKit) stacks, like acid, can push armor below 0.
             return ExposeStatus.ApplyArmorStrip(character, armor) - Math.Max(0, character.AcidArmorReduction)
                 - BarbarianKit.ShredArmor(character);

@@ -44,6 +44,17 @@ flowchart LR
 | 2026-12-02 | An item modifier's trigger reads as the piece's material ("Obsidian (every 2): 1 brittle on the target"). |
 | 2026-12-03 | Material currencies removed; affix templates work on the material trigger only. |
 | 2026-12-30 | Draft patch: no built-in base effects (`baseModifiers` false); a material trigger needs a material line to do anything. |
+| 2026-12-30 | Draft patch: materials give no flat attribute (`materialStats` false) and matching sets give no speed, damage reduction or attribute (`materialSet*PerPiece` empty) or card (`materialSetCards` false); Doubled no longer rolls. |
+| 2026-12-30 | New one-entry affix format `AffixMods.json`; first four: Bone armor per Bone piece (draft patch). |
+| 2026-12-30 | Base stat affixes (draft patch): a neutral percent prefix (10-20% to 100-150%) and flat suffix (1-3 to 100-150 damage) replace Quality. |
+| 2026-12-30 | Max life prefix (draft patch): neutral, armor pieces only, +5-10 at loot level 1 to +450-600 at 90. |
+| 2026-12-30 | Max life percent suffix (draft patch): neutral, armor pieces only, +10-20% to +100-150%; replaces Vigor. |
+| 2026-12-30 | Flat attribute suffixes (draft patch): neutral, all slots, ten rungs, STR / AGI / INT +1-3 to +42-55, TEC +1-2 to +20-25; replace the percent Might, Grace, Finesse, Wit. |
+| 2026-12-30 | Draft patch: base armor gives no attributes (`baseAttributes` false); they come only from affixes. |
+| 2026-12-30 | Draft patch: base armor attribute requirements cut to 60% (its own `Armor.json`); weapons unchanged. |
+| 2026-12-30 | Bone block affix (draft patch): 2+ Bone worn, a hit that hurts gives 1d(1-4 x Bone worn) block, taken before armor, for one turn; several pieces roll together and only the highest stays. |
+| 2026-12-30 | Actions unlocked by a skill tree no longer roll on items (`skillTreeActionsOnItems`, draft patch). |
+| 2026-12-30 | Actions split by weapon type (`actionsByWeaponType`, draft patch): weapons roll own class, hybrid or neutral; armor neutral only. |
 | 2026-12-30 | Draft patch: Leather triggers on a failed roll; its affix Luck n re-rolls n failed rolls a fight; all starting gear is Leather Luck 1. |
 | 2026-12-30 | Draft patch: animals are boosts that roll after an item's lines: single +20% to its stat (+10% per other piece), double +40% to both (+20%). |
 | 2026-12-30 | Draft patch: fixed affix slots per rarity (action, material, prefix, suffix, mechanic) from `AffixGroups.json`; Commons carry an action and a material affix. |

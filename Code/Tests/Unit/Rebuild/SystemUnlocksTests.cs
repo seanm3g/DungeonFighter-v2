@@ -12,6 +12,7 @@ namespace RPGGame.Tests.Unit.Rebuild
 
         public static void RunAllTests()
         {
+            using var setCards = new RPGGame.Tests.Unit.MaterialSetSwitch(true);
             Console.WriteLine("=== SystemUnlocks Tests ===\n");
             _run = _passed = _failed = 0;
 

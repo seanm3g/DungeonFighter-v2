@@ -30,8 +30,7 @@ namespace RPGGame
         public WeaponType? WeaponType { get; set; } = null; // null => any
         public ItemGenerationArmorSlot ArmorSlot { get; set; } = ItemGenerationArmorSlot.Any;
 
-        /// <summary>Hero level; with <see cref="DungeonLevel"/> it sets the item level exactly as dungeon loot does.</summary>
-        public int PlayerLevel { get; set; } = 1;
+        /// <summary>Sets the item level exactly as dungeon loot does.</summary>
         public int DungeonLevel { get; set; } = 1;
         public int Seed { get; set; } = 12345;
 
@@ -110,7 +109,6 @@ namespace RPGGame
 
                 var item = LootGenerator.Roll(new ItemRollRequest
                 {
-                    HeroLevel = Math.Clamp(spec.PlayerLevel, 1, 99),
                     DungeonLevel = Math.Max(1, spec.DungeonLevel),
                     Weapon = weapon,
                     Slot = slot,

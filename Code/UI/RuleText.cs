@@ -85,17 +85,20 @@ namespace RPGGame.UI
         public static List<string> AffixLines(Item? item) =>
             (item?.Modifications ?? new List<Modification>())
                 .Where(m => m != null && !AffixTemplates.Is(m, LeatherSetBonus.LuckEffect))
-                .Select(m => (m.Effect ?? "").Trim().ToUpperInvariant() switch
+                .Select(m => AffixLine(m, item!))
+                .Where(l => l.Length > 0)
+                .ToList();
+
+        /// <summary>What one rolled effect line does, or "" for a plain stat.</summary>
+        public static string AffixLine(Modification m, Item item) =>
+            WithMaterial(Plain((m.Effect ?? "").Trim().ToUpperInvariant() switch
                 {
                     "BURN" => $"Critical hits apply {RPGGame.Combat.FixedMath.Units(m.RolledValue)} Burn",
                     "BLEED" => $"Critical hits apply {RPGGame.Combat.FixedMath.Units(m.RolledValue)} Bleed",
                     "POISON" => $"Critical hits poison for {m.RolledValue.ToString("0.#", CultureInfo.InvariantCulture)}% max HP",
                     "EXTRASLOTS" => m.Description,
                     _ => AffixTemplates.Describe(m, item) ?? ""
-                })
-                .Where(l => l.Length > 0)
-                .Select(l => WithMaterial(Plain(l), item!.Material))
-                .ToList();
+                }), item.Material);
 
         /// <summary>The ONMATERIAL event's generic label as rule text writes it.</summary>
         public static string MaterialLeadLabel =>
